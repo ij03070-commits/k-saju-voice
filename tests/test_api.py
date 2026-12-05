@@ -1462,3 +1462,235 @@ def test_consult_intake_still_starts_a_reading_with_defaults(client, app_module,
                            json={"token": token, "reader_id": "yuna", "birth": birth_payload})
     assert response.status_code == 200
     assert response.json()["reader"]["id"] == "yuna"
+
+
+# ---------------------------------------------------------------------------
+# Paid continuation: five more minutes, bought each time
+# ---------------------------------------------------------------------------
+
+def paid_reading(client, app_module, monkeypatch, birth_payload, email="mina@example.com"):
+    """A paid reading that is already open in the voice room."""
+    mock_secret(monkeypatch, app_module)
+    import uuid
+    session = app_module.store.create_session(kind="paid", email=email,
+                                              order_id="sale_read_" + uuid.uuid4().hex[:8])
+    started = start_session(client, session["token"], birth_payload)
+    assert started.status_code == 200
+    return started.json()["session_id"]
+
+
+def extension_ping(client, session_id="", sale_id="ext_1", **overrides):
+    body = {
+        "sale_id": sale_id,
+        "product_id": "prod_ext",
+        "product_permalink": "k-saju-extension",
+        "product_name": "K-Saju Extension — 5 more minutes",
+        "price": "799",
+    }
+    if session_id:
+        body["url_params[ksession]"] = session_id
+    body.update(overrides)
+    return post_ping(client, **body)
+
+
+def test_paid_room_carries_the_paid_continuation(client, app_module, monkeypatch, birth_payload):
+    mock_secret(monkeypatch, app_module)
+    token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+    page = client.get(f"/start?token={token}").text
+    assert 'id="extendPanel"' in page
+    assert "Continue for 5 more minutes — $7.99" in page
+    assert "canExtend: true" in page
+    assert "3:12" not in page                      # the timer is filled in by the script
+
+
+def test_free_demo_has_no_continuation(client):
+    page = client.get(f"/start?token={demo_token(client)}").text
+    assert 'id="extendPanel"' not in page
+    assert "Continue for 5 more minutes" not in page
+    assert "canExtend: false" in page
+
+
+def test_the_extension_checkout_carries_the_session(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-extension")
+    session = app_module.store.create_session(kind="paid", email="mina@example.com")
+    session["chart"] = {"x": 1}
+    app_module.store.save_birth(session["id"], {}, {"pillars": {}}, "Mina", "")
+    response = client.post("/api/consult/extend/checkout", json={"session_id": session["id"]})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["price"] == "$7.99" and data["seconds"] == 300
+    assert data["url"].startswith("https://ijaydreamer66.gumroad.com/l/k-saju-extension?")
+    assert f"ksession={session['id']}" in data["url"]
+    assert "wanted=true" in data["url"]
+
+
+def test_time_is_not_added_before_the_payment_lands(client, app_module, monkeypatch, birth_payload):
+    calls = []
+
+    async def spy(instructions, max_seconds=300, voice=None):
+        calls.append(max_seconds)
+        return {"client_secret": "ek_spy", "expires_at": 0, "model": "gpt-realtime-2.1",
+                "voice": voice or "marin", "ttl_seconds": 480, "endpoint": "client_secrets"}
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", spy)
+
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    calls.clear()
+    response = client.post("/api/consult/extend/claim", json={"session_id": session_id})
+    assert response.status_code == 200
+    assert response.json()["status"] == "pending"
+    assert calls == []                             # no voice session, no cost, no time
+
+
+def test_a_reading_without_a_chart_cannot_be_extended(client, app_module):
+    session = app_module.store.create_session(kind="paid", email="mina@example.com")
+    response = client.post("/api/consult/extend/claim", json={"session_id": session["id"]})
+    assert response.status_code == 409
+
+
+def test_demo_cannot_be_extended(client):
+    token = demo_token(client)
+    response = client.post("/api/consult/extend/checkout", json={"token": token})
+    assert response.status_code == 403
+    assert "free demo" in response.json()["detail"].lower()
+
+
+def test_gumroad_extension_ping_adds_five_minutes(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    before = app_module.store.stats().get("total", 0)
+
+    response = extension_ping(client, session_id)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["extension"] is True and body["matched"] is True and body["session"] == session_id
+    assert app_module.store.stats().get("total", 0) == before       # no new reading link minted
+    assert app_module.store.get_by_order("ext_1") is None
+
+    status = client.get(f"/api/consult/extend/status?session_id={session_id}").json()
+    assert status["pending"] == 1 and status["used"] == 0
+
+
+def test_extension_claim_gives_five_minutes_and_the_thread(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    seen = {}
+
+    async def capture(instructions, max_seconds=300, voice=None):
+        seen["instructions"] = instructions
+        seen["max_seconds"] = max_seconds
+        return {"client_secret": "ek_ext", "expires_at": 0, "model": "gpt-realtime-2.1",
+                "voice": voice or "marin", "ttl_seconds": 480, "endpoint": "client_secrets"}
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", capture)
+    extension_ping(client, session_id, sale_id="ext_2")
+    turns = [{"role": "seeker", "text": "Will I move house this year?"},
+             {"role": "master", "text": "Your month pillar points south — the move is already forming."}]
+
+    response = client.post("/api/consult/extend/claim", json={"session_id": session_id, "turns": turns})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "active"
+    assert data["max_seconds"] == 300 and seen["max_seconds"] == 300
+    assert "Will I move house this year?" in seen["instructions"]
+    assert "continuation" in seen["instructions"].lower()
+    assert "Do not greet them again" in seen["instructions"]
+    assert "do not greet" in data["opening"].lower()
+
+    # The block was spent by the claim, so a second claim waits for another payment.
+    again = client.post("/api/consult/extend/claim", json={"session_id": session_id}).json()
+    assert again["status"] == "pending" and again["used"] == 1
+
+
+def test_one_payment_extends_one_time(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    assert extension_ping(client, session_id, sale_id="ext_3").status_code == 200
+    duplicate = extension_ping(client, session_id, sale_id="ext_3")
+    assert duplicate.status_code == 200 and duplicate.json()["duplicate"] is True
+    assert client.get(f"/api/consult/extend/status?session_id={session_id}").json()["pending"] == 1
+
+
+def test_a_buyer_can_keep_buying_five_minutes(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    for index in (1, 2):
+        extension_ping(client, session_id, sale_id=f"ext_loop_{index}")
+        data = client.post("/api/consult/extend/claim", json={"session_id": session_id}).json()
+        assert data["status"] == "active", index
+        assert data["extension_no"] == index
+    status = client.get(f"/api/consult/extend/status?session_id={session_id}").json()
+    assert status["used"] == 2 and status["pending"] == 0
+
+
+def test_refunded_extension_is_taken_back(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    extension_ping(client, session_id, sale_id="ext_refund")
+    refund = extension_ping(client, session_id, sale_id="ext_refund",
+                            refunded="true", resource_name="refund")
+    assert refund.status_code == 200 and refund.json()["extension_revoked"] is True
+    assert client.get(f"/api/consult/extend/status?session_id={session_id}").json()["pending"] == 0
+
+
+def test_extension_ping_without_a_handle_finds_the_reading_by_email(client, app_module,
+                                                                   monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload, email="buyer@example.com")
+    response = extension_ping(client, "", sale_id="ext_by_mail", email="Buyer@Example.com")
+    assert response.status_code == 200
+    assert response.json()["matched"] is True and response.json()["session"] == session_id
+
+
+def test_report_and_extend_page_offer_the_continuation(client, app_module, monkeypatch, birth_payload):
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    finished = client.post("/api/consult/finish", json={
+        "session_id": session_id,
+        "turns": [{"role": "seeker", "text": "What about my career?"}],
+        "duration_sec": 300,
+    }).json()
+
+    report_page = client.get(finished["url"]).text
+    assert "Continue for 5 more minutes — $7.99" in report_page
+    assert f"/extend?report={finished['report_id']}" in report_page
+
+    extend_page = client.get(f"/extend?report={finished['report_id']}").text
+    assert 'mode: "extend"' in extend_page
+    assert "What about my career?" in extend_page          # the thread comes back with it
+    assert "Continue for 5 more minutes — $7.99" in extend_page
+
+
+def test_finishing_after_an_extension_rewrites_the_same_report(client, app_module,
+                                                              monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    first = client.post("/api/consult/finish", json={
+        "session_id": session_id,
+        "turns": [{"role": "seeker", "text": "First question."}],
+        "duration_sec": 300,
+    }).json()
+
+    extension_ping(client, session_id, sale_id="ext_rewrite")
+    client.post("/api/consult/extend/claim", json={"session_id": session_id})
+    turns = [{"role": "seeker", "text": "First question."},
+             {"role": "seeker", "text": "And the follow-up I paid for."}]
+    second = client.post("/api/consult/finish", json={
+        "session_id": session_id, "turns": turns, "duration_sec": 300,
+    }).json()
+    assert second["report_id"] == first["report_id"]        # the link the buyer has keeps working
+
+    page = client.get(second["url"]).text
+    assert "And the follow-up I paid for." in page
+    session = app_module.store.get(session_id)
+    assert session["duration_sec"] == 600
+    assert session["extensions"] == 1
+
+
+def test_health_reports_the_continuation(client):
+    data = client.get("/health").json()
+    assert data["extension"]["price"] == "$7.99"
+    assert data["extension"]["seconds"] == 300
+    assert data["extension"]["link_param"] == "ksession"
