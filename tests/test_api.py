@@ -1694,3 +1694,19 @@ def test_health_reports_the_continuation(client):
     assert data["extension"]["price"] == "$7.99"
     assert data["extension"]["seconds"] == 300
     assert data["extension"]["link_param"] == "ksession"
+
+
+def test_birth_date_can_be_typed_or_picked_from_a_calendar(client, app_module):
+    """Typing the digits must be as valid as the calendar, on both entry points."""
+    token = app_module.store.create_session(kind="demo")["token"]
+    pages = {"landing": client.get("/").text, "consult": client.get(f"/start?token={token}").text}
+    for name, page in pages.items():
+        assert 'class="date-input"' in page, name
+        assert 'id="birthDate"' in page, name
+        assert 'inputmode="numeric"' in page, name
+        assert 'placeholder="YYYY-MM-DD (e.g. 1988-05-14)"' in page, name
+        assert 'id="birthDateNative"' in page, name
+        assert 'min="1900-01-01"' in page and 'max="2050-12-31"' in page, name
+        # The visible field is a text box now; the calendar lives beside it.
+        assert '<input type="date" id="birthDate"' not in page, name
+        assert page.index('id="birthDate"') < page.index('id="birthDateNative"'), name
