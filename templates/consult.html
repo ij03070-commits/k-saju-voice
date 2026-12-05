@@ -69,6 +69,11 @@
         </div>
 
         <div class="field">
+          <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
+          <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
+        </div>
+
+        <div class="field">
           <label class="lbl">Gender</label>
           <div class="chip-row" role="group" aria-label="Gender">
             <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
@@ -90,17 +95,11 @@
         </div>
 
         <details class="optional-fields">
-          <summary>Optional details — name, email, lunar calendar, time zone</summary>
+          <summary>Optional details — email, lunar calendar, time zone</summary>
           <div class="optional-body">
-            <div class="row">
-              <div class="field">
-                <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
-                <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
-              </div>
-              <div class="field">
-                <label class="lbl" for="email">Email <span style="opacity:.5">(optional)</span></label>
-                <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
-              </div>
+            <div class="field">
+              <label class="lbl" for="email">Email <span style="opacity:.5">(optional)</span></label>
+              <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
             </div>
 
             <div class="row">
