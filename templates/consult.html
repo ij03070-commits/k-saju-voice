@@ -47,42 +47,13 @@
 
         <div class="row">
           <div class="field">
-            <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
-            <input type="text" id="name" maxlength="60" placeholder="What should the master call you?">
-          </div>
-          <div class="field">
-            <label class="lbl" for="email">Email <span style="opacity:.5">(optional)</span></label>
-            <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="field">
-            <label class="lbl" for="calendar">Calendar</label>
-            <select id="calendar">
-              <option value="solar">Solar (Gregorian)</option>
-              <option value="lunar">Lunar (Korean)</option>
-            </select>
-          </div>
-          <div class="field">
             <label class="lbl" for="birthDate" id="dateLabel">Date of birth</label>
             <input type="date" id="birthDate" min="1900-01-01" required>
-            <div class="hint" id="leapHint" hidden>
-              <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
-            </div>
           </div>
-        </div>
-
-        <div class="row">
           <div class="field">
             <label class="lbl" for="birthTime">Time of birth</label>
             <input type="time" id="birthTime" value="12:00">
             <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
-          </div>
-          <div class="field">
-            <label class="lbl" for="tz">Time zone at your birthplace</label>
-            <select id="tz"></select>
-            <div class="hint">The clock time where you were born — not your current time zone.</div>
           </div>
         </div>
 
@@ -106,6 +77,41 @@
             <option value="health">Energy &amp; wellbeing</option>
           </select>
         </div>
+
+        <details class="optional-fields">
+          <summary>Optional details — name, email, lunar calendar, time zone</summary>
+          <div class="optional-body">
+            <div class="row">
+              <div class="field">
+                <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
+                <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
+              </div>
+              <div class="field">
+                <label class="lbl" for="email">Email <span style="opacity:.5">(optional)</span></label>
+                <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label class="lbl" for="calendar">Calendar</label>
+                <select id="calendar">
+                  <option value="solar">Solar (Gregorian)</option>
+                  <option value="lunar">Lunar (Korean)</option>
+                </select>
+                <div class="hint" id="leapHint" hidden>
+                  <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
+                </div>
+              </div>
+              <div class="field">
+                <label class="lbl" for="tz">Time zone at your birthplace</label>
+                <select id="tz"></select>
+                <div class="hint">The clock time where you were born — not your current time zone.
+                  Set automatically from this browser; change it only if you were born elsewhere.</div>
+              </div>
+            </div>
+          </div>
+        </details>
 
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px">
           <button type="submit" class="btn btn-gold" id="beginBtn">Begin the reading</button>
