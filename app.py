@@ -82,7 +82,10 @@ GUMROAD_CHECKOUT_URL = os.getenv("GUMROAD_CHECKOUT_URL", "").strip()
 # new reading link. The checkout link carries the session id as a URL parameter,
 # which Gumroad hands back to the ping in url_params — that is what ties a
 # payment to the room it was made from.
-GUMROAD_EXTENSION_URL = os.getenv("GUMROAD_EXTENSION_URL", "").strip()
+# The extension product created for this store; overridable, but the default keeps
+# the room working when the dashboard variable was never added.
+GUMROAD_EXTENSION_URL = os.getenv("GUMROAD_EXTENSION_URL",
+                                  "https://ijaydreamer66.gumroad.com/l/k-saju-extension").strip()
 GUMROAD_EXTENSION_PRODUCT_ID = os.getenv("GUMROAD_EXTENSION_PRODUCT_ID", "").strip()
 GUMROAD_EXTENSION_SLUG = os.getenv("GUMROAD_EXTENSION_SLUG", "k-saju-extension").strip().lower()
 EXTENSION_URL_PARAM = "ksession"
