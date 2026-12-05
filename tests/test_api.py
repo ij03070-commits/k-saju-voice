@@ -83,7 +83,7 @@ def test_landing_grounds_k_saju_in_the_korean_calendar(client):
 def test_landing_has_the_first_screen_free_chart_calculator(client):
     body = client.get("/").text
     assert 'id="chartForm"' in body                      # the calculator lives on the first screen
-    assert 'id="chart"' in body and 'class="hero"' in body
+    assert 'id="chart"' in body and 'class="hero' in body
     assert "Free K-Saju chart" in body
     assert "Calculate My Free Chart" in body
     assert 'id="chartResult"' in body
@@ -1331,3 +1331,27 @@ def test_a_card_call_button_reaches_that_readers_demo(client):
     assert page.status_code == 200
     assert 'class="pick" data-reader="jiwoo"' in page.text
     assert 'aria-pressed="true"' in page.text
+
+
+def test_reader_lineup_comes_first_before_the_free_chart(client):
+    """AstroTalk-style: the portraits and call buttons open the page."""
+    body = client.get("/").text
+    assert body.index('id="readers"') < body.index('id="chartForm"')
+    assert body.index('id="readers"') < body.index('class="kstrip"')
+    # The free chart is still on the page, unchanged, just below the lineup.
+    assert "Calculate My Free Chart" in body
+    assert 'id="chartResult"' in body
+
+
+def test_reader_card_photo_cannot_overflow_its_column(client):
+    """The mobile bug was a fixed 104px portrait in an 84px column: keep the CSS bounded."""
+    css = client.get("/static/styles.css").text
+    assert "grid-template-columns: minmax(0, 104px) minmax(0, 1fr)" in css
+    assert ".reader-photo { display: block; width: 100%; max-width: 104px; overflow: hidden;" in css
+    assert "width: 100%; max-width: 100%; height: auto; aspect-ratio: 1 / 1;" in css
+    assert ".reader-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }" in css
+    # The badge is no longer absolutely positioned over the portrait.
+    badge = css[css.index(".reader-ai-badge {"):]
+    badge = badge[:badge.index("}")]
+    assert "position: absolute" not in badge
+    assert "display: inline-block" in badge
