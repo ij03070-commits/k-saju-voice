@@ -88,6 +88,8 @@ GUMROAD_EXTENSION_URL = os.getenv("GUMROAD_EXTENSION_URL",
                                   "https://ijaydreamer66.gumroad.com/l/k-saju-extension").strip()
 GUMROAD_EXTENSION_PRODUCT_ID = os.getenv("GUMROAD_EXTENSION_PRODUCT_ID", "").strip()
 GUMROAD_EXTENSION_SLUG = os.getenv("GUMROAD_EXTENSION_SLUG", "k-saju-extension").strip().lower()
+# The short product id is the one in the dashboard URL (.../products/xjdsrh).
+GUMROAD_EXTENSION_SHORT_ID = os.getenv("GUMROAD_EXTENSION_SHORT_ID", "xjdsrh").strip()
 EXTENSION_URL_PARAM = "ksession"
 GUMROAD_SELLER_ID = os.getenv("GUMROAD_SELLER_ID", "").strip()
 GUMROAD_PRODUCT_ID = os.getenv("GUMROAD_PRODUCT_ID", "").strip()
@@ -209,19 +211,26 @@ def extension_checkout(session_id: str) -> str:
                                        urlencode(pairs), parts.fragment)))
 
 
-def is_extension_ping(product_id: str, permalink: str, url_params: dict[str, str]) -> bool:
+def is_extension_ping(product_id: str, permalink: str, url_params: dict[str, str],
+                      short_id: str = "", product_name: str = "") -> bool:
     """Tell an extension sale from a reading sale.
 
-    A configured extension product id wins. Without one, the product permalink
-    names the extension product, and — as a last resort on an account where
-    neither product is pinned — the session parameter only ever appears on the
-    extension link.
+    A configured extension product id wins, then the product's own identifiers
+    (permalink, short id) and finally its name. Only when none of those say
+    anything does the session parameter decide — it appears on the extension link
+    and nowhere else. A ping that carries nothing at all is treated as a reading,
+    which is the older, safe behaviour.
     """
     if GUMROAD_EXTENSION_PRODUCT_ID:
         return bool(product_id) and hmac.compare_digest(product_id,
                                                        GUMROAD_EXTENSION_PRODUCT_ID)
     slug = (permalink or "").strip().lower()
     if slug and GUMROAD_EXTENSION_SLUG and slug.split("/")[-1] == GUMROAD_EXTENSION_SLUG:
+        return True
+    if (short_id or "").strip() and GUMROAD_EXTENSION_SHORT_ID \
+            and short_id.strip() == GUMROAD_EXTENSION_SHORT_ID:
+        return True
+    if "extension" in (product_name or "").strip().lower():
         return True
     if GUMROAD_PRODUCT_ID and product_id:
         return False
@@ -1332,7 +1341,9 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     product_id = str(data.get("product_id") or "").strip()
     permalink = str(data.get("product_permalink") or data.get("permalink") or "").strip()
     params = url_parameters(data)
-    extension_sale = is_extension_ping(product_id, permalink, params)
+    extension_sale = is_extension_ping(product_id, permalink, params,
+                                       short_id=str(data.get("short_product_id") or ""),
+                                       product_name=str(data.get("product_name") or ""))
     if GUMROAD_SELLER_ID and seller_id and not hmac.compare_digest(seller_id.encode("utf-8"),
                                                                   GUMROAD_SELLER_ID.encode("utf-8")):
         log.warning("Rejected Gumroad ping %s: seller %s is not ours", sale_id, seller_id[:12])
