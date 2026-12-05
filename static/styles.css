@@ -768,3 +768,11 @@ input[type="text"], input[type="email"], input[type="date"], input[type="time"],
   .intake { padding-left: 0; padding-right: 0; }
   .intake h1 { font-size: 26px; }
 }
+
+/* Hard guard for the reading room: a phone must never scroll sideways. */
+body.room { overflow-x: hidden; }
+body.room .wrap { max-width: 100%; }
+body.room .room-main,
+body.room .intake,
+body.room .form-card { width: 100%; max-width: 100%; }
+body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
