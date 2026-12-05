@@ -1,4 +1,4 @@
-/* Landing page: timezone detection, lunar toggle, free chart preview. */
+/* Landing page: the free K-Saju chart calculator (timezone, lunar toggle, result card). */
 (function () {
   "use strict";
 
@@ -18,6 +18,7 @@
 
   function buildTimezones() {
     const select = $("#tz");
+    if (!select) return;
     const browserOffset = -new Date().getTimezoneOffset() / 60;
     OFFSETS.forEach(([value, label]) => {
       const option = document.createElement("option");
@@ -77,9 +78,7 @@
       minute: timeKnown ? minute : 0,
       gender: selectedGender(),
       tz_offset: Number($("#tz").value || 9),
-      concern: $("#concern").value,
-      name: $("#name").value.trim(),
-      email: $("#email").value.trim()
+      concern: "general"
     };
   }
 
@@ -91,9 +90,6 @@
     if (saved.time) $("#birthTime").value = saved.time;
     if (saved.calendar) $("#calendar").value = saved.calendar;
     if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
-    if (saved.concern) $("#concern").value = saved.concern;
-    if (saved.name) $("#name").value = saved.name;
-    if (saved.email) $("#email").value = saved.email;
     if (saved.leap) $("#leap").checked = true;
     if (saved.timeKnown === false) { $("#timeKnown").checked = true; $("#birthTime").disabled = true; }
     if (saved.gender) {
@@ -103,13 +99,13 @@
     $("#calendar").dispatchEvent(new Event("change"));
   }
 
+  /* The paid session form reads this back, so the answers carry over to /start. */
   function remember(birth) {
     const date = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`;
     const time = birth.time_known
       ? `${String(birth.hour).padStart(2, "0")}:${String(birth.minute).padStart(2, "0")}` : null;
     const payload = {
       date, time, calendar: birth.calendar, leap: birth.leap, tz: birth.tz_offset,
-      concern: birth.concern, name: birth.name, email: birth.email,
       timeKnown: birth.time_known, gender: birth.gender
     };
     try { localStorage.setItem("ksaju.birth", JSON.stringify(payload)); } catch (e) { /* private mode */ }
@@ -123,8 +119,7 @@
     card.innerHTML = `
       <div class="lbl">${label}</div>
       <div class="ch">${pillar.hanja}</div>
-      <div class="ro">${pillar.roman}</div>
-      <div class="ro">${pillar.element}</div>`;
+      <div class="ro">${pillar.roman} · ${pillar.element}</div>`;
     return card;
   }
 
@@ -136,7 +131,7 @@
     ["year", "month", "day", "hour"].forEach((key) => {
       if (chart.pillars[key]) {
         const card = pillarCard(labels[key], chart.pillars[key]);
-        if (key === "day") { card.classList.add("dm"); }
+        if (key === "day") card.classList.add("dm");
         grid.appendChild(card);
       }
     });
@@ -151,7 +146,12 @@
     const dm = chart.day_master;
     $("#chartDayMaster").innerHTML =
       `Day master: <b>${dm.hanja} ${dm.roman}</b> — ${dm.yin_yang} ${dm.element}. ` +
-      `Born in the ${chart.season.toLowerCase()} season, with <b>${chart.dominant_element}</b> strongest in your chart.`;
+      `Strongest element: <b>${chart.dominant_element}</b> · season: <b>${chart.season}</b>.`;
+
+    const jeol = chart.month_jeol || {};
+    $("#chartJeol").innerHTML =
+      `<span class="jeol-chip">Month opened by ${jeol.english || "the solar term"} ${jeol.name || ""}</span>` +
+      `<span class="jeol-chip">Korean manse-ryeok · KASI-aligned jeolgi, to the minute</span>`;
 
     const elements = $("#chartElements");
     elements.innerHTML = "";
@@ -162,7 +162,7 @@
       row.className = "elem-row";
       row.innerHTML = `<span>${name}</span>
         <span class="elem-bar"><i class="${ELEMENT_CLASS[name]}" style="width:${Math.max(percent, 2)}%"></i></span>
-        <span style="text-align:right">${count}${count === 1 ? "" : ""} · ${percent}%</span>`;
+        <span class="elem-val">${count} · ${percent}%</span>`;
       elements.appendChild(row);
     });
 
@@ -170,7 +170,10 @@
     if (chart.unknown_time) notes.push("Birth time unknown — the hour pillar is left out.");
     if (chart.missing_elements.length) notes.push("Missing element(s): " + chart.missing_elements.join(", ") + ".");
     if (chart.boundary_note) notes.push(chart.boundary_note);
-    notes.push(`Solar date ${chart.solar_date}${chart.lunar_date ? ` · lunar ${chart.lunar_date.year}-${String(chart.lunar_date.month).padStart(2, "0")}-${String(chart.lunar_date.day).padStart(2, "0")}${chart.lunar_date.leap ? " (leap)" : ""}` : ""} · ${chart.input.tz_label}`);
+    const lunar = chart.lunar_date
+      ? ` · Korean lunar ${chart.lunar_date.year}-${String(chart.lunar_date.month).padStart(2, "0")}-${String(chart.lunar_date.day).padStart(2, "0")}${chart.lunar_date.leap ? " (leap)" : ""}`
+      : "";
+    notes.push(`Solar ${chart.solar_date}${lunar} · ${chart.input.tz_label}`);
     $("#chartNote").textContent = notes.join(" ");
 
     $("#chartResult").classList.add("show");
@@ -190,9 +193,9 @@
     }
     button.disabled = true;
     msg.className = "form-msg";
-    msg.textContent = "Calculating your pillars…";
+    msg.textContent = "Calculating your K-Saju…";
     try {
-      const response = await fetch("/api/chart", {
+      const response = await fetch("/api/chart-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ birth })
@@ -201,7 +204,7 @@
       if (!response.ok) throw new Error(data.detail || "Could not calculate the chart.");
       remember(birth);
       msg.className = "form-msg good";
-      msg.textContent = "Chart calculated.";
+      msg.textContent = "Chart calculated — free.";
       render(data);
     } catch (error) {
       msg.className = "form-msg bad";
