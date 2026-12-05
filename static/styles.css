@@ -753,3 +753,18 @@ body.room { overflow: hidden; height: 100vh; display: flex; flex-direction: colu
 @media (max-width: 640px) {
   .optional-fields { padding: 0 12px; }
 }
+
+/* ---------- consult page: never let a wide child stretch the phone layout ---------- */
+.room-main { min-width: 0; }
+.room-main > * { min-width: 0; max-width: 100%; }
+.intake { min-width: 0; max-width: 100%; }
+.form-card { min-width: 0; max-width: 100%; }
+.form-card .field, .form-card .row, .form-card details { min-width: 0; }
+.reader-pick { min-width: 0; max-width: 100%; }
+input[type="text"], input[type="email"], input[type="date"], input[type="time"], select, textarea {
+  max-width: 100%; min-width: 0;
+}
+@media (max-width: 640px) {
+  .intake { padding-left: 0; padding-right: 0; }
+  .intake h1 { font-size: 26px; }
+}
