@@ -1,4 +1,17 @@
-"""Email delivery: SMTP, an HTTPS webhook (Google Apps Script), or off."""
+"""Email delivery: SMTP, an HTTPS webhook (Google Apps Script), or off.
+
+`EMAIL_BACKEND` picks the road (read at call time, so a dashboard change takes
+effect without a restart):
+
+    auto      (default) — the webhook when it is configured, otherwise SMTP, otherwise off
+    off       — never send; the caller falls back to showing the link on screen
+    smtp      — SMTP only
+    webhook   — the HTTPS webhook only
+
+**Render's Free plan blocks outbound SMTP (ports 25, 465 and 587)**, so on a free
+instance the SMTP road cannot deliver: use the webhook (Apps Script over 443), an
+SMTP relay on an unblocked port such as 2525, or a paid instance.
+"""
 
 from __future__ import annotations
 
@@ -9,47 +22,94 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 from email.utils import formataddr, parseaddr
+from typing import Any, Iterable
 
 import httpx
 
 log = logging.getLogger("ksaju.mail")
 
-SMTP_HOST = os.getenv("SMTP_HOST", "")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
-SMTP_USER = os.getenv("SMTP_USER", "")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
-EMAIL_FROM = os.getenv("EMAIL_FROM", "") or SMTP_USER
-EMAIL_WEBHOOK_URL = os.getenv("EMAIL_WEBHOOK_URL", "")
-EMAIL_WEBHOOK_SECRET = os.getenv("EMAIL_WEBHOOK_SECRET", "")
-BRAND = os.getenv("BRAND_NAME", "K-Fortune")
+
+def _cfg() -> dict[str, Any]:
+    """Current settings, read from the environment on every call."""
+    port = os.getenv("SMTP_PORT", "465").strip() or "465"
+    try:
+        port_num = int(port)
+    except ValueError:
+        port_num = 465
+    return {
+        "backend": (os.getenv("EMAIL_BACKEND", "auto") or "auto").strip().lower(),
+        "host": os.getenv("SMTP_HOST", "").strip(),
+        "port": port_num,
+        "user": os.getenv("SMTP_USER", "").strip(),
+        "password": os.getenv("SMTP_PASSWORD", ""),
+        "from": os.getenv("EMAIL_FROM", "").strip(),
+        "webhook_url": os.getenv("EMAIL_WEBHOOK_URL", "").strip(),
+        "webhook_secret": os.getenv("EMAIL_WEBHOOK_SECRET", "").strip(),
+        "brand": os.getenv("BRAND_NAME", "K-Fortune").strip() or "K-Fortune",
+    }
+
+
+def _smtp_ready(cfg: dict[str, Any]) -> bool:
+    return bool(cfg["host"] and cfg["user"] and cfg["password"])
+
+
+def _webhook_ready(cfg: dict[str, Any]) -> bool:
+    return bool(cfg["webhook_url"] and cfg["webhook_secret"])
 
 
 def mode() -> str:
-    if EMAIL_WEBHOOK_URL and EMAIL_WEBHOOK_SECRET:
+    """'smtp', 'webhook' or 'off' — what `send()` would use right now."""
+    cfg = _cfg()
+    backend = cfg["backend"]
+    if backend in ("off", "none", "disabled", "0", "false", "no"):
+        return "off"
+    if backend == "smtp":
+        return "smtp" if _smtp_ready(cfg) else "off"
+    if backend in ("webhook", "https", "apps_script", "appsscript"):
+        return "webhook" if _webhook_ready(cfg) else "off"
+    # auto (and anything unrecognised): webhook first — it works on hosts that
+    # block SMTP, which is exactly where it gets configured.
+    if _webhook_ready(cfg):
         return "webhook"
-    if SMTP_HOST and SMTP_USER and SMTP_PASSWORD:
+    if _smtp_ready(cfg):
         return "smtp"
     return "off"
 
 
-def _smtp_send(to: str, subject: str, text: str, html: str) -> None:
-    _, from_addr = parseaddr(EMAIL_FROM or SMTP_USER)
+def status() -> dict[str, Any]:
+    """Non-secret summary for /health and the startup log."""
+    cfg = _cfg()
+    return {
+        "backend": cfg["backend"],
+        "mode": mode(),
+        "smtp_configured": _smtp_ready(cfg),
+        "smtp_host": cfg["host"] or "",
+        "smtp_port": cfg["port"],
+        "webhook_configured": _webhook_ready(cfg),
+        "hint": "" if mode() != "off" else
+                "set EMAIL_WEBHOOK_URL + EMAIL_WEBHOOK_SECRET (works on Render Free) "
+                "or SMTP_HOST/SMTP_USER/SMTP_PASSWORD (needs a paid instance)",
+    }
+
+
+def _smtp_send(cfg: dict[str, Any], to: str, subject: str, text: str, html: str) -> None:
+    _, from_addr = parseaddr(cfg["from"] or cfg["user"])
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = formataddr((BRAND, from_addr or SMTP_USER))
+    msg["From"] = formataddr((cfg["brand"], from_addr or cfg["user"]))
     msg["To"] = to
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
-    if SMTP_PORT == 465:
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=25,
+    if cfg["port"] == 465:
+        with smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=25,
                               context=ssl.create_default_context()) as server:
-            server.login(SMTP_USER, SMTP_PASSWORD)
+            server.login(cfg["user"], cfg["password"])
             server.send_message(msg)
     else:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=25) as server:
+        with smtplib.SMTP(cfg["host"], cfg["port"], timeout=25) as server:
             server.ehlo()
             server.starttls(context=ssl.create_default_context())
-            server.login(SMTP_USER, SMTP_PASSWORD)
+            server.login(cfg["user"], cfg["password"])
             server.send_message(msg)
 
 
@@ -57,6 +117,7 @@ async def send(to: str, subject: str, text: str, html: str) -> str:
     """Send an email and return a short human-readable status."""
     if not to:
         return "no recipient"
+    cfg = _cfg()
     kind = mode()
     if kind == "off":
         log.warning("Email not configured — message '%s' was not sent.", subject)
@@ -64,8 +125,8 @@ async def send(to: str, subject: str, text: str, html: str) -> str:
     if kind == "webhook":
         try:
             async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
-                resp = await client.post(EMAIL_WEBHOOK_URL, json={
-                    "secret": EMAIL_WEBHOOK_SECRET, "to": to,
+                resp = await client.post(cfg["webhook_url"], json={
+                    "secret": cfg["webhook_secret"], "to": to,
                     "subject": subject, "text": text, "html": html,
                 })
             if resp.status_code >= 400:
@@ -75,22 +136,43 @@ async def send(to: str, subject: str, text: str, html: str) -> str:
             log.error("Email webhook failed: %s", exc)
             return f"failed: {exc}"
     try:
-        await asyncio.to_thread(_smtp_send, to, subject, text, html)
+        await asyncio.to_thread(_smtp_send, cfg, to, subject, text, html)
         return "sent"
     except Exception as exc:
         log.error("SMTP send failed: %s", exc)
         return f"failed: {exc}"
 
 
-def access_email(link: str, brand: str = BRAND) -> tuple[str, str, str]:
+def _shell(brand: str, eyebrow: str, heading: str, intro: str, body_html: str,
+           footer: str) -> str:
+    return f"""<!doctype html><html><body style="margin:0;padding:24px;background:#0f1220;
+font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#f3ead6">
+<div style="max-width:560px;margin:0 auto;background:#151a2b;border:1px solid #2a3150;border-radius:14px;padding:28px">
+  <div style="letter-spacing:.28em;font-size:11px;color:#e8c88a">{eyebrow}</div>
+  <h1 style="font-family:Georgia,serif;font-weight:500;font-size:26px;margin:14px 0 10px">{heading}</h1>
+  <p style="color:#c8cbd9;line-height:1.6;font-size:15px">{intro}</p>
+  {body_html}
+  <p style="color:#6f7590;font-size:11px;margin-top:22px">{footer}</p>
+</div></body></html>"""
+
+
+def access_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[str, str, str]:
+    """The one-time reading link, sent right after payment."""
+    brand = brand or _cfg()["brand"]
     subject = f"Your {brand} saju reading is ready"
+    lost = (f"\nKeep this email. If you lose the link, open {retrieve_url} and enter the "
+            f"email address you paid with.\n" if retrieve_url else "")
     text = (
         f"Thank you for your {brand} reading.\n\n"
         f"Open your private session here (the link works once):\n{link}\n\n"
         "You will enter your birth date, time and place, then speak with Master Haneul "
-        "for five minutes. A written report follows.\n\n"
+        "for five minutes. A written report follows.\n"
+        f"{lost}\n"
         "For guidance and reflection only — not medical, legal or financial advice.\n"
     )
+    lost_html = (f'<p style="color:#8a90a8;font-size:12px;line-height:1.6">Lost the link? Go to '
+                 f'<a href="{retrieve_url}" style="color:#e8c88a">{retrieve_url}</a> and enter the '
+                 f'email address you paid with.</p>' if retrieve_url else "")
     html = f"""<!doctype html><html><body style="margin:0;padding:24px;background:#0f1220;
 font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#f3ead6">
 <div style="max-width:560px;margin:0 auto;background:#151a2b;border:1px solid #2a3150;border-radius:14px;padding:28px">
@@ -105,13 +187,40 @@ font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#f3ead6">
     padding:13px 22px;border-radius:999px;font-weight:600">Begin my reading</a></p>
   <p style="color:#8a90a8;font-size:12px;line-height:1.6">This link works once. If the button does
   not open, paste this address into your browser:<br>{link}</p>
+  {lost_html}
   <p style="color:#6f7590;font-size:11px;margin-top:22px">For guidance and reflection only. Not
   medical, legal, financial or professional advice.</p>
 </div></body></html>"""
     return subject, text, html
 
 
-def report_email(chart: dict, report: dict, url: str, brand: str = BRAND) -> tuple[str, str, str]:
+def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
+                   masked_email: str = "") -> tuple[str, str, str]:
+    """A `/retrieve` request: the link(s) for the paying address, sent to that address."""
+    brand = brand or _cfg()["brand"]
+    rows = [(label, url) for label, url in links if url]
+    subject = f"Your {brand} saju link"
+    lines = [f"You asked {brand} to resend the link for your purchase"
+             + (f" ({masked_email})" if masked_email else "") + ".", ""]
+    for label, url in rows:
+        lines += [f"{label}: {url}"]
+    lines += ["", "A reading link works once. If it has already been used, this email will say so "
+                  "when you open it.", ""]
+    body = "".join(
+        f'<p style="margin:0 0 6px;color:#8a90a8;font-size:12px">{label}</p>'
+        f'<p style="margin:0 0 16px;word-break:break-all"><a href="{url}" style="color:#e8c88a">'
+        f'{url}</a></p>'
+        for label, url in rows
+    )
+    intro = ("You asked us to resend the link for your purchase"
+             + (f" ({masked_email})" if masked_email else "") + ".")
+    return subject, "\n".join(lines), _shell(brand, "K-FORTUNE · KOREAN SAJU",
+                                             "Your link", intro, body,
+                                             "For guidance and reflection only.")
+
+
+def report_email(chart: dict, report: dict, url: str, brand: str = "") -> tuple[str, str, str]:
+    brand = brand or _cfg()["brand"]
     subject = f"Your {brand} saju report — {report.get('headline', 'Four Pillars reading')}"
     lines = [report.get("headline", ""), "", report.get("summary", ""), ""]
     for section in report.get("sections", []):
@@ -125,17 +234,10 @@ def report_email(chart: dict, report: dict, url: str, brand: str = BRAND) -> tup
         f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0">{section["body"]}</p>'
         for section in report.get("sections", [])
     )
-    html = f"""<!doctype html><html><body style="margin:0;padding:24px;background:#0f1220;
-font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
-<div style="max-width:600px;margin:0 auto;background:#151a2b;border:1px solid #2a3150;border-radius:14px;padding:30px">
-  <div style="letter-spacing:.28em;font-size:11px;color:#e8c88a">K-FORTUNE · KOREAN SAJU</div>
-  <h1 style="font-family:Georgia,serif;font-weight:500;font-size:26px;color:#f3ead6;margin:14px 0 8px">
-    {report.get('headline','')}</h1>
-  <p style="color:#c8cbd9;line-height:1.6;font-size:15px">{report.get('summary','')}</p>
-  {body}
-  <p style="margin:28px 0 0"><a href="{url}" style="color:#e8c88a">Open the full report with your
-  chart and transcript →</a></p>
-  <p style="color:#6f7590;font-size:11px;margin-top:24px">For guidance and reflection only. Not
-  medical, legal, financial or professional advice.</p>
-</div></body></html>"""
+    body += (f'<p style="margin:28px 0 0"><a href="{url}" style="color:#e8c88a">'
+             f'Open the full report with your chart and transcript →</a></p>')
+    html = _shell(brand, "K-FORTUNE · KOREAN SAJU", report.get("headline", ""),
+                  report.get("summary", ""), body,
+                  "For guidance and reflection only. Not medical, legal, financial or "
+                  "professional advice.")
     return subject, text, html

@@ -97,6 +97,11 @@ def new_token() -> str:
     return secrets.token_urlsafe(24)
 
 
+def normalize_email(email: str) -> str:
+    """One canonical form for comparing buyer addresses (stored verbatim otherwise)."""
+    return " ".join((email or "").split()).strip().lower()
+
+
 def new_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:20]}"
 
@@ -148,6 +153,25 @@ def get_by_report(report_id: str) -> Optional[dict[str, Any]]:
         return _row(conn.execute("SELECT * FROM sessions WHERE report_id=?", (report_id,)).fetchone())
 
 
+def paid_sessions_for_email(email: str, limit: int = 10) -> list[dict[str, Any]]:
+    """Paid sessions bought with this address, newest first.
+
+    This is what `/retrieve` shows a buyer who lost the link: only rows created from
+    a real payment record carry an `order_id`, so a guessed address shows nothing
+    unless a payment was actually made with it.
+    """
+    key = normalize_email(email)
+    if not key:
+        return []
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM sessions WHERE kind='paid' AND order_id IS NOT NULL "
+            "AND lower(trim(email))=? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (key, limit),
+        ).fetchall()
+    return [session for session in (_row(row) for row in rows) if session]
+
+
 def is_expired(session: dict[str, Any], at: Optional[datetime] = None) -> bool:
     try:
         expires = datetime.fromisoformat(session["expires_at"])
@@ -181,10 +205,16 @@ def release_token(session_id: str) -> None:
 
 def save_birth(session_id: str, birth: dict[str, Any], chart: dict[str, Any],
                name: str = "", email: str = "") -> None:
+    """Store the intake details.
+
+    The address a paid session was bought with is the key `/retrieve` finds the
+    purchase by, so an address typed at intake only fills an empty one — it never
+    replaces the payer's address.
+    """
     with _connect() as conn:
         conn.execute(
             "UPDATE sessions SET birth_json=?, chart_json=?, name=COALESCE(NULLIF(?,''), name), "
-            "email=COALESCE(NULLIF(?,''), email) WHERE id=?",
+            "email=CASE WHEN email IS NULL OR trim(email)='' THEN ? ELSE email END WHERE id=?",
             (json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False),
              name, email, session_id),
         )

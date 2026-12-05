@@ -84,6 +84,20 @@ CHECKOUT_ENV_VARS = {"gumroad": "GUMROAD_CHECKOUT_URL", "lemonsqueezy": "LEMONSQ
                      "checkout": "CHECKOUT_URL"}
 PROVIDER_LABELS = {"gumroad": "Gumroad", "lemonsqueezy": "Lemon Squeezy"}
 
+# --- lost-link recovery (/retrieve) ----------------------------------------
+# A buyer who closes the /thanks page has nothing left but their receipt, so the
+# reading link has to be reachable again from the address they paid with. Two
+# sources back that page: the sale record in the local database, and — when the
+# address cannot be found locally (a redeploy wiped the SQLite file, or the ping
+# never arrived) — Gumroad's own sales API. The API road needs a personal access
+# token; without one, the page explains that a human has to resend by hand.
+GUMROAD_ACCESS_TOKEN = os.getenv("GUMROAD_ACCESS_TOKEN", "").strip()
+GUMROAD_API_BASE = os.getenv("GUMROAD_API_BASE", "https://api.gumroad.com").rstrip("/")
+RETRIEVE_LIMIT_PER_HOUR = int(os.getenv("RETRIEVE_LIMIT_PER_HOUR", "10"))
+# Show the link on screen even when email delivery works (handy while testing).
+RETRIEVE_SHOW_ON_SCREEN = os.getenv("RETRIEVE_SHOW_ON_SCREEN", "0").strip().lower() in ("1", "true", "yes", "on")
+TRUTHY = {"1", "true", "yes", "on"}
+
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
 DEMO_DAILY_LIMIT = int(os.getenv("DEMO_DAILY_LIMIT", "20"))
@@ -167,6 +181,10 @@ async def lifespan(_: FastAPI):
              GUMROAD_SELLER_ID or "-", GUMROAD_PRODUCT_ID or "-")
     log.info("  price %s · paid session %ss · demo %ss · db %s",
              PRICE_LABEL, SESSION_SECONDS, DEMO_SECONDS, store.DB_PATH)
+    log.info("  lost-link recovery: /retrieve · gumroad sales API %s · %s lookups/hour/IP · %s",
+             "token set" if GUMROAD_ACCESS_TOKEN else "NO TOKEN (local sale records only)",
+             RETRIEVE_LIMIT_PER_HOUR,
+             "email" if notify.mode() != "off" else "shows the link on screen")
     log.info("=" * 70)
     yield
 
@@ -202,47 +220,50 @@ async def landing(request: Request):
 async def thanks(request: Request, sale_id: str = ""):
     """Landing spot for the Gumroad product's “Redirect URL after purchase”.
 
-    The Ping webhook creates the session; this page tells the buyer where the link
-    is. The link itself is shown only while it has not gone out by email (no mail
-    backend configured, or the send has not finished yet) — never as a bare
-    credential for anyone who knows a sale id.
+    The Ping webhook creates the session; this page hands the buyer their link and
+    makes sure they keep it: a link that is not emailed exists nowhere else, and
+    the buyer who closes this tab would otherwise have bought nothing. The link is
+    shown only while it has not gone out by email (no mail backend configured, or
+    the send has not finished) — never as a bare credential for anyone who knows a
+    sale id.
     """
     sale_id = sale_id.strip()
     session = store.get_by_order(sale_id) if sale_id else None
+    base = base_url(request)
     if session and session.get("report_id"):
         return RedirectResponse(f"/report/{session['report_id']}", status_code=303)
+
+    context = {"brand": BRAND, "state": "preparing", "masked": "", "link": "",
+               "retrieve_url": f"{base}/retrieve"}
     if session and session["status"] == "issued" and not store.is_expired(session):
         masked = _mask_email(session.get("email") or "")
         sent = (session.get("email_status") or "").startswith("sent")
+        context["masked"] = masked
         if sent:
-            return templates.TemplateResponse(request, "message.html", {
-                "brand": BRAND, "title": "Payment received",
-                "body": f"Thank you. Your private reading link is on its way to {masked} — it "
-                        "arrives within a minute or two. The link works once, and it stays "
-                        "valid for a limited time.",
-                "cta_href": "/", "cta_label": "Back to the home page",
-            })
-        if not masked:
-            return templates.TemplateResponse(request, "message.html", {
-                "brand": BRAND, "title": "Payment received",
-                "body": "Thank you. Your payment went through, but no email address came with "
-                        "the order, so there is nowhere to send the link. Reply to your Gumroad "
-                        "receipt and the link will be sent by hand.",
-                "cta_href": "/", "cta_label": "Back to the home page",
-            })
-        return templates.TemplateResponse(request, "message.html", {
-            "brand": BRAND, "title": "Payment received — open your reading",
-            "body": f"Thank you. The private link was prepared for {masked}; it is also in your "
-                    "email. You can open it right here, once.",
-            "cta_href": f"/start?token={session['token']}", "cta_label": "Begin my reading",
-        })
-    return templates.TemplateResponse(request, "message.html", {
-        "brand": BRAND, "title": "Thank you",
-        "body": "If you have just paid, your private reading link is being prepared and will be "
-                "sent to the email address on your Gumroad receipt. Keep that receipt — the "
-                "address at the bottom reaches a person if anything goes wrong.",
-        "cta_href": "/", "cta_label": "Back to the home page",
-    })
+            context["state"] = "emailed"
+        elif masked:
+            context["state"] = "show"
+            context["link"] = f"{base}/start?token={session['token']}"
+        else:
+            context["state"] = "no_email"
+    return templates.TemplateResponse(request, "thanks.html", context)
+
+
+# ---------------------------------------------------------------------------
+# Lost-link recovery: /retrieve
+# ---------------------------------------------------------------------------
+# The link is a one-time credential and the deployment has no mail service yet, so
+# a buyer who closes /thanks has no obvious way back. /retrieve takes the address
+# they paid with and looks the sale up in two places, in this order:
+#
+#   1. the local sale record (Gumroad ping -> sessions row, keyed by sale id)
+#   2. Gumroad's own sales API, when a token is configured — this is the road that
+#      survives a redeploy wiping the SQLite file
+#
+# A guessed address finds nothing unless a payment was actually made with it, and
+# each address is looked up at most RETRIEVE_LIMIT_PER_HOUR times an hour. When
+# email delivery is configured the link is sent to that address instead of being
+# printed, which is what turns the address from a guess into proof of ownership.
 
 
 def _mask_email(email: str) -> str:
@@ -253,6 +274,176 @@ def _mask_email(email: str) -> str:
     if len(user) <= 2:
         return f"{user[:1]}***@{domain}"
     return f"{user[:2]}***@{domain}"
+
+
+async def gumroad_find_sale(email: str) -> tuple[str, Optional[dict[str, Any]]]:
+    """Ask Gumroad whether this address bought the reading.
+
+    Returns (status, sale) where status is one of 'found', 'none', 'unconfigured'
+    or 'error'. Only a sale that is neither refunded, disputed nor a test purchase
+    counts as found.
+    """
+    if not GUMROAD_ACCESS_TOKEN:
+        return "unconfigured", None
+    params: dict[str, str] = {"access_token": GUMROAD_ACCESS_TOKEN, "email": email}
+    if GUMROAD_PRODUCT_ID:
+        params["product_id"] = GUMROAD_PRODUCT_ID
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.get(f"{GUMROAD_API_BASE}/v2/sales", params=params)
+        payload = resp.json() if resp.content else {}
+    except Exception as exc:
+        log.warning("Gumroad sale lookup failed for a /retrieve request: %s", exc)
+        return "error", None
+    if resp.status_code >= 400:
+        log.error("Gumroad sale lookup answered %s: %s", resp.status_code, str(payload)[:200])
+        return "error", None
+    sales = payload.get("sales") if isinstance(payload, dict) else None
+    if not isinstance(sales, list):
+        log.warning("Gumroad sale lookup returned an unexpected body: %s", str(payload)[:200])
+        return "error", None
+
+    wanted = store.normalize_email(email)
+    for sale in sales:
+        if not isinstance(sale, dict):
+            continue
+        if store.normalize_email(str(sale.get("email") or "")) != wanted:
+            continue
+        if GUMROAD_PRODUCT_ID and str(sale.get("product_id") or "") not in ("", GUMROAD_PRODUCT_ID):
+            continue
+        if str(sale.get("refunded") or "").strip().lower() in TRUTHY:
+            continue
+        if str(sale.get("disputed") or "").strip().lower() in TRUTHY:
+            continue
+        if str(sale.get("test") or "").strip().lower() in TRUTHY and not GUMROAD_ALLOW_TEST:
+            continue
+        sale_id = str(sale.get("id") or sale.get("sale_id") or "").strip()
+        if not sale_id or store.is_revoked(sale_id):
+            continue
+        return "found", sale
+    return "none", None
+
+
+def session_from_gumroad_sale(sale: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Recreate the paid session from a Gumroad sale record (idempotent on sale id)."""
+    sale_id = str(sale.get("id") or sale.get("sale_id") or "").strip()
+    if not sale_id:
+        return None
+    existing = store.get_by_order(sale_id)
+    if existing:
+        return existing
+    amount: Optional[int] = None
+    try:
+        amount = int(sale.get("price")) if sale.get("price") is not None else None
+    except (TypeError, ValueError):
+        amount = None
+    session = store.create_session(
+        kind="paid", email=str(sale.get("email") or "")[:120], order_id=sale_id,
+        amount_cents=amount, currency=str(sale.get("currency") or "").upper()[:8],
+    )
+    store.set_email_status(session["id"], "recovered from the Gumroad sales API")
+    log.info("Paid session %s recreated from Gumroad sale %s for /retrieve", session["id"], sale_id)
+    return session
+
+
+def retrieval_rows(sessions: list[dict[str, Any]], base: str) -> list[dict[str, str]]:
+    """Turn sale records into what the buyer may be shown, never inventing one."""
+    rows: list[dict[str, str]] = []
+    for session in sessions:
+        if session.get("report_id"):
+            rows.append({"label": "Your written report", "url": f"{base}/report/{session['report_id']}",
+                         "note": "This reading is complete — the report is yours to keep.",
+                         "kind": "report"})
+        elif session.get("status") == "issued" and not store.is_expired(session):
+            rows.append({"label": "Open your reading",
+                         "url": f"{base}/start?token={session['token']}",
+                         "note": "Works once.", "kind": "start"})
+        elif session.get("status") == "started":
+            rows.append({"label": "Reading already started", "url": "",
+                         "note": "A reading was started with this purchase, so the link has been "
+                                 "used. Its report appears here once the call has ended.",
+                         "kind": "started"})
+        elif session.get("status") == "revoked":
+            rows.append({"label": "Refunded", "url": "",
+                         "note": "This purchase was refunded, so its link no longer opens.",
+                         "kind": "revoked"})
+        else:
+            rows.append({"label": "Link expired", "url": "",
+                         "note": "This link was valid for a limited time and has expired.",
+                         "kind": "expired"})
+    return rows
+
+
+def _retrieve_context(request: Request) -> dict[str, Any]:
+    return {"brand": BRAND, "email": "", "state": "form", "rows": [], "masked": "",
+            "message": "", "api": "", "delivery": notify.mode(),
+            "retrieve_url": f"{base_url(request)}/retrieve"}
+
+
+@app.get("/retrieve", response_class=HTMLResponse)
+async def retrieve_form(request: Request):
+    return templates.TemplateResponse(request, "retrieve.html", _retrieve_context(request))
+
+
+@app.post("/retrieve", response_class=HTMLResponse)
+async def retrieve_submit(request: Request):
+    ip = client_ip(request)
+    if rate_limited(f"retrieve:{ip}", limit=RETRIEVE_LIMIT_PER_HOUR, window_sec=3600):
+        context = _retrieve_context(request)
+        context.update(state="error", message="Too many lookups from this network. Please wait a "
+                                               "little while and try again.")
+        return templates.TemplateResponse(request, "retrieve.html", context, status_code=429)
+
+    try:
+        form = await request.form()
+    except Exception:
+        form = {}
+    raw = str(form.get("email") or "")
+    email = store.normalize_email(raw)
+    context = _retrieve_context(request)
+    context["email"] = email
+    if "@" not in email or email.startswith("@") or email.endswith("@") or " " in email or len(email) > 120:
+        context.update(state="error", message="Please enter the email address you paid with.")
+        return templates.TemplateResponse(request, "retrieve.html", context, status_code=400)
+
+    sessions = store.paid_sessions_for_email(email)
+    if not sessions and GUMROAD_ACCESS_TOKEN:
+        lookup, sale = await gumroad_find_sale(email)
+        context["api"] = lookup
+        if lookup == "found" and sale:
+            recovered = session_from_gumroad_sale(sale)
+            if recovered:
+                sessions = [recovered]
+
+    rows = retrieval_rows(sessions, base_url(request))
+    context["masked"] = _mask_email(email)
+    context["rows"] = rows
+    log.info("/retrieve lookup from %s: %d sale(s) for %s (api: %s)",
+             ip, len(rows), context["masked"] or "?", context["api"] or "not used")
+
+    if not rows:
+        context["state"] = "none"
+        context["message"] = ("We could not find a purchase for that address. Check the exact "
+                              "address on your Gumroad receipt — it is the address the link was "
+                              "sent to. If it still does not appear, reply to your receipt and a "
+                              "person will send the link by hand.")
+        return templates.TemplateResponse(request, "retrieve.html", context)
+
+    links = [(row["label"], row["url"]) for row in rows if row["url"]]
+    delivery = notify.mode()
+    context["delivery"] = delivery
+    if links and delivery != "off" and not RETRIEVE_SHOW_ON_SCREEN:
+        subject, text, html = notify.retrieve_email(links, BRAND, context["masked"])
+        result = await notify.send(email, subject, text, html)
+        log.info("/retrieve delivery to %s: %s", context["masked"], result)
+        if result.startswith("sent"):
+            context["state"] = "emailed"
+            context["rows"] = []
+            return templates.TemplateResponse(request, "retrieve.html", context)
+        context["message"] = ("We found your purchase but could not email it just now — here is "
+                              "the link instead.")
+    context["state"] = "show"
+    return templates.TemplateResponse(request, "retrieve.html", context)
 
 
 @app.get("/demo")
@@ -278,17 +469,18 @@ async def start_page(request: Request, token: str = ""):
     if not session:
         return templates.TemplateResponse(request, "message.html", {
             "brand": BRAND, "title": "This link isn't valid",
-            "body": "Check the link from your email, or start a new reading.",
-            "cta_href": "/", "cta_label": "Go to the home page",
+            "body": "The link may have been copied incompletely. If you bought a reading, enter the "
+                    "email address you paid with at /retrieve and we will give you the link again.",
+            "cta_href": "/retrieve", "cta_label": "Find my link",
         }, status_code=404)
     if session.get("report_id"):
         return RedirectResponse(f"/report/{session['report_id']}", status_code=303)
     if store.is_expired(session):
         return templates.TemplateResponse(request, "message.html", {
             "brand": BRAND, "title": "This link has expired",
-            "body": "Private links stay valid for a limited time. Book a new reading and a fresh "
-                    "link will arrive by email.",
-            "cta_href": "/", "cta_label": "Return home",
+            "body": "Private links stay valid for a limited time. If you bought a reading and never "
+                    "used it, enter the email address you paid with at /retrieve.",
+            "cta_href": "/retrieve", "cta_label": "Find my link",
         }, status_code=410)
     if session["status"] != "issued":
         return templates.TemplateResponse(request, "message.html", {
@@ -577,7 +769,6 @@ async def report_email(request: Request, report_id: str):
 # sale_id and a refund is remembered even when no session exists yet.
 # https://gumroad.com/ping
 
-TRUTHY = {"1", "true", "yes", "on"}
 REFUND_RESOURCES = {"refund", "dispute", "dispute_won", "cancellation"}
 
 
@@ -638,7 +829,8 @@ async def deliver_gumroad_access(session_id: str, email: str, link: str) -> None
     """Send the one-time link after the ping has been acknowledged."""
     status = "no recipient email"
     if email:
-        subject, text, html = notify.access_email(link, BRAND)
+        retrieve_url = f"{PUBLIC_BASE_URL}/retrieve" if PUBLIC_BASE_URL else ""
+        subject, text, html = notify.access_email(link, BRAND, retrieve_url)
         status = await notify.send(email, subject, text, html)
     store.set_email_status(session_id, status)
     log.info("Gumroad access link for %s → %s (%s)", session_id, email or "?", status)
@@ -794,7 +986,8 @@ async def lemon_webhook(request: Request):
     link = f"{base_url(request)}/start?token={session['token']}"
     status = "no recipient email"
     if email:
-        subject, text, html = notify.access_email(link, BRAND)
+        retrieve_url = f"{base_url(request)}/retrieve"
+        subject, text, html = notify.access_email(link, BRAND, retrieve_url)
         status = await notify.send(email, subject, text, html)
         store.set_email_status(session["id"], status)
     log.info("Paid session %s created for %s (email: %s)", session["id"], email or "?", status)
@@ -818,6 +1011,13 @@ async def health():
         "voice": realtime.REALTIME_VOICE,
         "report_model": realtime.REPORT_MODEL,
         "email": notify.mode(),
+        "email_delivery": notify.status(),
+        "retrieve": {
+            "path": "/retrieve",
+            "gumroad_api": bool(GUMROAD_ACCESS_TOKEN),
+            "lookups_per_hour": RETRIEVE_LIMIT_PER_HOUR,
+            "shows_link_on_screen": notify.mode() == "off" or RETRIEVE_SHOW_ON_SCREEN,
+        },
         "payment_provider": checkout["provider"] or "none",
         "checkout_configured": bool(checkout["url"]),
         "lemonsqueezy_webhook_configured": bool(WEBHOOK_SECRET),

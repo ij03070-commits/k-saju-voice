@@ -39,6 +39,12 @@ services:
         sync: false
       - key: GUMROAD_ALLOW_TEST
         value: "0"
+      # Lost-link recovery (/retrieve): a personal access token with view_sales
+      # lets the page ask Gumroad when the local sale record is gone.
+      - key: GUMROAD_ACCESS_TOKEN
+        sync: false
+      - key: RETRIEVE_LIMIT_PER_HOUR
+        value: "10"
       # ---- payments: Lemon Squeezy, only if you use it instead ----
       - key: LEMONSQUEEZY_CHECKOUT_URL
         sync: false
@@ -52,8 +58,11 @@ services:
         value: "180"
       - key: DEMO_DAILY_LIMIT
         value: "20"
-      # Email is optional. Without it the paid link is only written to the log,
-      # so set SMTP_* (Gmail app password) or the Apps Script webhook before selling.
+      # Email is optional. Without it the paid link is shown on /thanks and can
+      # be fetched again at /retrieve; with it, the link is emailed.
+      # Render Free blocks outbound SMTP (25/465/587): use the webhook below.
+      - key: EMAIL_BACKEND
+        value: auto
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
@@ -63,4 +72,8 @@ services:
       - key: SMTP_PASSWORD
         sync: false
       - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_WEBHOOK_URL
+        sync: false
+      - key: EMAIL_WEBHOOK_SECRET
         sync: false

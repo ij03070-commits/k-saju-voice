@@ -20,6 +20,8 @@ file, one OpenAI key.
    │  intake → chart → EPHEMERAL Realtime key → browser ⇄ OpenAI WebRTC
    ▼
  POST /api/consult/finish  →  written report  /report/<id>
+
+ lost the link?  /retrieve  ← enter the paying email → the link (or the report) again
 ```
 
 ## What's inside
@@ -33,12 +35,15 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Dark/gold landing page, live consultation room, printable report |
-| Tests | `tests/` | 53 engine/API tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 74 engine/API tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
 
 - **One-time access tokens** — issuing, single use, expiry, refund revocation, idempotent webhook.
+- **Lost-link recovery** — `/retrieve` takes the address the buyer paid with and hands the link
+  back (from the sale record, or from Gumroad's sales API when the database no longer has it).
+  `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
 - **Demo path** (`/demo`) — a free 3-minute session so the owner (or a curious visitor) can test the
   full voice + report loop without buying anything.
@@ -174,6 +179,34 @@ background after the 2xx):
 - Screw-up recovery: a 4xx is not retried by Gumroad, so a rejected ping is gone; the sale is still
   visible in the Gumroad dashboard and can be mailed by hand.
 
+### If the buyer loses the link
+
+The link is a one-time credential, and on a deployment without mail service `/thanks` is the only
+place it appears. Two pages cover that:
+
+- **`/thanks`** shows the link inside a “save this link” box (with a copy button) and says the link
+  is not emailed. The moment an email backend is configured the link is emailed instead and the
+  page says so.
+- **`/retrieve`** asks for the email address the buyer paid with and returns the link — or the
+  finished report — for that address. It never invents a link: it only shows rows that came from a
+  Gumroad sale, and it rate-limits lookups (`RETRIEVE_LIMIT_PER_HOUR`, default 10 per IP per hour).
+
+Where `/retrieve` looks, in order:
+
+| Source | Env | Survives a redeploy? |
+| --- | --- | --- |
+| `sessions` row created by the ping (keyed by `sale_id`) | — | no (Free plan disk is ephemeral) |
+| `GET https://api.gumroad.com/v2/sales?email=…` | `GUMROAD_ACCESS_TOKEN` (scope `view_sales`) | yes |
+
+The token is generated at <https://gumroad.com/settings/advanced#application-form> → *Generate
+access token*. A sale that is refunded, disputed or `test` is not offered. Without the token the
+page still works while the SQLite record lives and otherwise tells the buyer to reply to their
+receipt.
+
+When email delivery is configured, `/retrieve` **emails** the link to the address instead of
+printing it — that is what turns “knows the address” into “owns it”. Set
+`RETRIEVE_SHOW_ON_SCREEN=1` to print it as well while testing.
+
 **Refunds and chargebacks.** The Settings Ping is sent for sales; whether it repeats for refunds
 depends on the account. To be sure a refund revokes the link, add a resource subscription for the
 `refund` event to the same URL (one-off, with your Gumroad access token):
@@ -200,15 +233,40 @@ endpoint accepts either a valid signature or the URL secret, never neither.
 
 ## Email delivery
 
-Two options, chosen automatically by `notify.py`:
+`EMAIL_BACKEND` chooses the road (read at request time, so a dashboard change takes effect without
+a restart):
 
-- **SMTP** — `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`, `SMTP_PASSWORD` (a Gmail *app password*),
-  `EMAIL_FROM`. Works on Render's paid instances and most VPSs.
-- **HTTPS webhook** — `EMAIL_WEBHOOK_URL` + `EMAIL_WEBHOOK_SECRET`, e.g. a Google Apps Script web app
-  (Render's free plan blocks outbound SMTP). The script receives
-  `{secret,to,subject,text,html}` and sends with `MailApp.sendEmail`.
+| Value | Behaviour |
+| --- | --- |
+| `auto` (default) | the HTTPS webhook if configured, otherwise SMTP, otherwise off |
+| `webhook` | HTTPS webhook only |
+| `smtp` | SMTP only |
+| `off` | never send; `/thanks` and `/retrieve` show the link on screen instead |
 
-Without either, links are logged and the report page still offers the download.
+- **HTTPS webhook** — `EMAIL_WEBHOOK_URL` + `EMAIL_WEBHOOK_SECRET`. A Google Apps Script web app
+  receives `{secret,to,subject,text,html}` over 443 and sends with `MailApp.sendEmail`:
+
+  ```javascript
+  function doPost(e) {
+    const body = JSON.parse(e.postData.contents);
+    if (body.secret !== 'PASTE_THE_SAME_SECRET') return ContentService.createTextOutput('no');
+    MailApp.sendEmail({to: body.to, subject: body.subject, body: body.text,
+                       htmlBody: body.html, name: 'K-Fortune'});
+    return ContentService.createTextOutput('ok');
+  }
+  ```
+
+  Deploy it as *Web app → execute as me → access: anyone*, and paste the `/exec` URL into
+  `EMAIL_WEBHOOK_URL`.
+- **SMTP** — `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`. `SMTP_PORT=465`
+  uses implicit TLS, anything else STARTTLS.
+
+> **Render's Free plan blocks outbound SMTP on ports 25, 465 and 587** (Render changelog,
+> 2025-09-16; port 25 is blocked on every plan). A Gmail app password on a free instance will time
+> out no matter how right the credentials are. On a free instance use the HTTPS webhook, an SMTP
+> relay on an unblocked port such as 2525, or upgrade the instance.
+
+Without either, the link is written to the log and both `/thanks` and `/retrieve` show it.
 
 ## Deploy to Render
 
@@ -239,7 +297,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 53 passed, 2 skipped (live tests skipped)
+pytest                                   # 74 passed, 2 skipped (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -266,7 +324,9 @@ What is covered:
 | GET | `/` | Landing page with free chart form |
 | POST | `/api/chart` | `{birth:{…}}` → chart JSON (free, rate-limited) |
 | GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
-| GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) |
+| GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
+| GET | `/retrieve` | Lost-link form (email address) |
+| POST | `/retrieve` | Look the purchase up and return/email the link or report |
 | GET | `/start?token=` | Intake + consultation room |
 | POST | `/api/consult/start` | Claim token, compute chart, return ephemeral Realtime key |
 | POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` |
@@ -303,8 +363,11 @@ page and start again with the same link — the link is single-use, so they cann
 - Birth data is stored with the session so the report can be produced; it is not shared with anyone
   except OpenAI for voice/report generation. Payment data never touches this service (Gumroad
   hosts checkout); the Ping carries the buyer's email and the amount, not card details.
-- `/thanks` shows the masked buyer email, and the one-time link only until it has been emailed —
+- `/thanks` shows the masked buyer email and the one-time link only until it has been emailed —
   never a link keyed on a sale id alone.
+- `/retrieve` reveals a link only for an address a Gumroad sale was actually made with, masks the
+  address, rate-limits lookups per IP, and emails the link instead of printing it once an email
+  backend is configured.
 - The master introduces itself as an AI in the first turn; instructions forbid medical, legal,
   financial, investment and immigration advice, predictions of death/illness/disaster, and invented
   facts about the visitor.
@@ -349,10 +412,15 @@ uvicorn app:app --port 8000
 3. 상품의 **Checkout 탭 → Redirect URL after purchase**에 `https://<도메인>/thanks`를 넣고,
    영수증 사용자 문구(custom receipt text)에 “결제 직후 링크를 메일로 보내 드리며, 받은 영수증으로
    회신하면 사람이 직접 보내 드립니다” 같은 안내를 넣습니다.
-4. `PUBLIC_BASE_URL`에 실제 주소, 메일 발송을 위해 `SMTP_*`(Gmail 앱 비밀번호) 또는
-   Apps Script 웹훅 설정. 메일이 없으면 링크는 서버 로그에만 남습니다.
+4. `PUBLIC_BASE_URL`에 실제 주소, 메일 발송을 위해 `EMAIL_BACKEND`와 함께 Apps Script 웹훅
+   (`EMAIL_WEBHOOK_URL`·`EMAIL_WEBHOOK_SECRET`, Render 무료에서 유일하게 동작) 또는 `SMTP_*`를
+   설정합니다. **Render 무료 인스턴스는 SMTP 포트 25·465·587을 막으므로 Gmail 앱 비밀번호는
+   시간 초과로 실패합니다** — 무료로 쓰려면 Apps Script 웹훅, 2525 포트 릴레이, 또는 유료 인스턴스.
+   메일이 없으면 링크는 `/thanks` 화면과 `/retrieve`에서 보입니다.
 5. Render는 `render.yaml` 블루프린트로 바로 배포됩니다. 무료 플랜은 디스크가 휘발성이라
-   SQLite가 재배포 때 초기화되니, 실서비스 전에 디스크를 붙이거나 Postgres로 옮기세요.
+   SQLite가 재배포 때 초기화되니, 실서비스 전에 디스크를 붙이거나 Postgres로 옮기세요. 그
+   전까지는 `GUMROAD_ACCESS_TOKEN`(`view_sales` 권한)을 넣어 두면 `/retrieve`가 Gumroad 판매
+   기록을 직접 조회해 링크를 되살립니다.
 
 **결제 처리 규칙** — Gumroad Ping은 `x-www-form-urlencoded` 폼으로 오고 모든 값이 문자열입니다.
 `price`는 미국센트, `test`/`refunded`/`disputed`는 `"true"`입니다. 한 `sale_id`는 한 번만 링크를
@@ -362,9 +430,10 @@ uvicorn app:app --port 8000
 (`GUMROAD_ALLOW_TEST=1`이면 링크 발급). 응답에는 토큰을 담지 않습니다.
 
 **확인된 것** — 만세력 계산(입춘·절입 시각 KASI 대조, 60개 임의 날짜 교차검증), 1회용 토큰과
-Gumroad Ping(폼·서명·멱등·환불·셀러/상품 차단)·Lemon Squeezy 웹훅, 실제 OpenAI Realtime 음성
-왕복(오디오 40여 청크 + 대본), WebRTC SDP·ICE·데이터채널 연결까지 테스트로 확인했습니다.
-자세한 내용은 위쪽 영문 문서를 참고하세요.
+Gumroad Ping(폼·서명·멱등·환불·셀러/상품 차단)·Lemon Squeezy 웹훅, 링크 분실 복구(`/retrieve`:
+이메일로 판매 조회 → 링크 반환, 남의 이메일·환불·만료 차단, 레이트리밋, 메일 발송 경로 전환),
+실제 OpenAI Realtime 음성 왕복(오디오 40여 청크 + 대본), WebRTC SDP·ICE·데이터채널 연결까지
+테스트로 확인했습니다. 자세한 내용은 위쪽 영문 문서를 참고하세요.
 
 ---
 

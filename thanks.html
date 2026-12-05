@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }} — payment received</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="wrap wrap-narrow" style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:24px;padding-bottom:40px">
+  <div class="topbar"><a class="brand" href="/"><span class="dot"></span><b>K·FORTUNE</b></a></div>
+  <div class="report-card" style="padding:40px 28px">
+    <div class="eyebrow" style="text-align:center">K·FORTUNE</div>
+
+    {% if state == 'show' %}
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
+      Payment received — save your link</h1>
+    <p style="color:var(--muted);margin:0 auto 20px;max-width:34em;text-align:center">
+      Thank you{% if masked %} — the reading was prepared for <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
+      This is your private reading link. <b style="color:var(--gold)">It is not emailed on this
+      deployment yet, so this page is the only place it appears.</b></p>
+
+    <div style="border:1px solid var(--line);border-radius:12px;background:rgba(232,200,138,.06);padding:16px 16px 14px;margin:0 0 8px">
+      <div style="font-size:11px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:8px">
+        Your one-time link</div>
+      <a href="{{ link }}" id="readingLink" style="word-break:break-all;font-size:13.5px;line-height:1.6;color:var(--text)">{{ link }}</a>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-gold" href="{{ link }}">Begin my reading</a>
+        <button class="btn btn-ghost" type="button" id="copyBtn" data-link="{{ link }}">Copy link</button>
+      </div>
+      <div id="copyMsg" class="form-msg good" style="min-height:0"></div>
+    </div>
+
+    <div class="notice" style="margin-top:14px">
+      <b style="color:var(--text)">Save it now</b> — copy it into a note, or bookmark this page
+      before you close the tab. The link opens the reading once and stays usable for a limited time.
+    </div>
+    <div class="notice" style="margin-top:10px">
+      Closed the tab already? Go to <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the
+      email address you paid with — the link comes back. Keep your Gumroad receipt: the address at
+      the bottom of it reaches a person.
+    </div>
+
+    {% elif state == 'emailed' %}
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
+      Payment received</h1>
+    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
+      Thank you. Your private reading link is on its way to {{ masked }} — it arrives within a minute
+      or two. The link works once and stays usable for a limited time.</p>
+    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
+      Nothing in your inbox? Check the spam folder, or go to
+      <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email address you paid with.</p>
+    <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
+
+    {% elif state == 'no_email' %}
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
+      Payment received</h1>
+    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
+      Thank you. Your payment went through, but no email address came with the order, so there is
+      nowhere to send the link. Reply to your Gumroad receipt and the link will be sent by hand.</p>
+    <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
+
+    {% else %}
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
+      Thank you</h1>
+    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
+      If you have just paid, your private reading link is being prepared and is sent to the email
+      address on your Gumroad receipt. Keep that receipt.</p>
+    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
+      You can also go to <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email
+      address you paid with.</p>
+    <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
+    {% endif %}
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('copyBtn');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var link = btn.getAttribute('data-link') || '';
+    var msg = document.getElementById('copyMsg');
+    var done = function () { if (msg) msg.textContent = 'Copied — paste it somewhere safe.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { if (msg) msg.textContent = link; });
+    } else if (msg) { msg.textContent = link; }
+  });
+})();
+</script>
+</body>
+</html>
