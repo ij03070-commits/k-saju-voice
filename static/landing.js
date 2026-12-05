@@ -131,7 +131,8 @@
     card.innerHTML = `
       <div class="lbl">${label}</div>
       <div class="ch">${pillar.hanja}</div>
-      <div class="ro">${pillar.roman} · ${pillar.element}</div>`;
+      <div class="ro">${pillar.roman}</div>
+      <div class="ro ro-el">${pillar.element}</div>`;
     return card;
   }
 
