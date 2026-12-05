@@ -66,6 +66,13 @@
     const heroDemo = $("#heroDemo");
     if (name) name.textContent = card.dataset.name || id;
     if (detail) detail.textContent = `K-Saju · ${card.dataset.title || ""} · voice ${card.dataset.voice || ""}`;
+    const offerReader = $("#offerReader");
+    if (offerReader) offerReader.textContent = card.dataset.name || id;
+    const offerDemo = $("#offerDemo");
+    if (offerDemo) {
+      offerDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
+      offerDemo.textContent = `Hear ${card.dataset.name || id} free for 1 minute first`;
+    }
     if (demo) demo.href = `/demo?reader=${encodeURIComponent(id)}`;
     if (heroDemo) heroDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
     const chartDemo = $("#demoLink");

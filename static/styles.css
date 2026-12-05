@@ -702,3 +702,36 @@ body.room { overflow: hidden; height: 100vh; display: flex; flex-direction: colu
   .hero-solo { padding: 18px 0 4px; }
   .hero-solo .hero-note { font-size: 12px; }
 }
+
+/* ---------- paid CTA right under the lineup ---------- */
+.reader-offer { padding: 34px 0 10px; border-top: 0; }
+.offer-card {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 26px 32px;
+  align-items: center;
+  background:
+    radial-gradient(600px 240px at 8% 0%, rgba(184, 134, 59, 0.16), transparent 65%),
+    linear-gradient(180deg, #fffdf8, #f8f1e3);
+  border: 1px solid rgba(154, 107, 47, 0.45); border-radius: 22px; padding: 26px 28px;
+  box-shadow: 0 20px 44px -30px rgba(122, 80, 30, 0.55);
+}
+.offer-copy h2 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 2.6vw, 31px);
+  line-height: 1.2; margin: 8px 0 10px; letter-spacing: -.005em;
+}
+.offer-copy p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; max-width: 40em; }
+.offer-copy p b { color: var(--text); }
+.offer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.offer-list li {
+  position: relative; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.5;
+}
+.offer-list li::before {
+  content: "✦"; position: absolute; left: 0; top: 0; color: var(--gold); font-size: 10px;
+}
+.offer-actions { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.offer-buy { width: 100%; padding: 15px 22px; font-size: 15.5px; }
+.offer-actions .btn-ghost { width: 100%; }
+.offer-note { font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
+@media (max-width: 820px) {
+  .offer-card { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px 18px; }
+  .reader-offer { padding: 22px 0 6px; }
+}
