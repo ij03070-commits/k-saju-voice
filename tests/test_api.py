@@ -864,6 +864,26 @@ def test_terms_page_is_public_and_disclaims_professional_advice(client):
         assert phrase in body, phrase
 
 
+def test_terms_page_makes_all_sales_final_and_non_refundable(client):
+    """The operator's policy is that a purchase is never refunded."""
+    body = client.get("/terms").text
+    lowered = body.lower()
+    assert "All sales are final and non-refundable" in body
+    assert "replacement session link" in lowered
+    assert "full refund" not in lowered
+    assert "refund the purchase" not in lowered
+    assert "non-refundable" in lowered
+
+
+def test_landing_page_does_not_promise_a_refund(client):
+    """The public FAQ must not contradict the all-sales-final terms."""
+    body = client.get("/").text
+    lowered = body.lower()
+    assert "Can I get a refund?" in body
+    assert "All sales are final" in body
+    assert "reissued or refunded" not in lowered
+
+
 def test_legal_pages_link_to_each_other(client):
     privacy = client.get("/privacy").text
     terms = client.get("/terms").text
