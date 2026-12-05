@@ -1,0 +1,371 @@
+# K-Fortune · K-Saju English AI voice reading
+
+A fully unattended, browser-based Korean **saju (사주팔자 / Four Pillars of Destiny)** reading for
+an international audience: the visitor enters their birth details, the service calculates the real
+chart, and an AI saju master reads it aloud in English over a five-minute WebRTC voice session —
+then hands over a written report.
+
+No phone numbers, no app install, no international call charges. One FastAPI service, one SQLite
+file, one OpenAI key.
+
+```
+ landing (/)
+   │  free chart preview  →  POST /api/chart
+   ▼
+ Gumroad checkout  ($7.99)          ← Lemon Squeezy still supported
+   │  Ping webhook (POST /api/webhook/gumroad, form-encoded)
+   │  buyer is also redirected to /thanks?sale_id=…
+   ▼
+ one-time link  /start?token=…
+   │  intake → chart → EPHEMERAL Realtime key → browser ⇄ OpenAI WebRTC
+   ▼
+ POST /api/consult/finish  →  written report  /report/<id>
+```
+
+## What's inside
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Saju engine | `saju.py` | Korean lunar→solar conversion, exact solar terms (立春 · 12 절), year/month/day/hour pillars, day master, five-element balance |
+| Voice master | `prompts.py` | Master Haneul's persona, timing, safety and chart-grounding rules in English |
+| Realtime | `realtime.py` | Ephemeral browser keys (`/v1/realtime/client_secrets`), WebRTC SDP pass-through, live probe, written-report model |
+| Web app | `app.py` | Landing, intake/consult room, report, one-time tokens, Gumroad Ping + Lemon Squeezy webhooks, `/thanks`, health |
+| Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
+| Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
+| Front end | `templates/`, `static/` | Dark/gold landing page, live consultation room, printable report |
+| Tests | `tests/` | 53 engine/API tests + two opt-in live OpenAI tests |
+| Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
+
+Features that matter for running it as a business:
+
+- **One-time access tokens** — issuing, single use, expiry, refund revocation, idempotent webhook.
+- **Chart preview before payment** — a conversion hook that also proves the engine works.
+- **Demo path** (`/demo`) — a free 3-minute session so the owner (or a curious visitor) can test the
+  full voice + report loop without buying anything.
+- **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
+  printable as PDF, emailable.
+- **Graceful degradation** — if the report model is down the report is assembled from the chart
+  itself; if the voice service is down the paid link is *not* burned and the customer can retry.
+
+## Quick start
+
+```bash
+cd k-saju-voice
+python -m venv .venv && source .venv/bin/activate      # Python 3.11+
+pip install -r requirements.txt
+cp .env.example .env                                   # then paste your OPENAI_API_KEY
+uvicorn app:app --reload --port 8000
+```
+
+Open <http://127.0.0.1:8000>, reveal a chart, then press **Try a demo**.
+
+> The microphone needs a secure context. `http://localhost` counts as secure; a LAN address does
+> not — use `https` (Render does this for you) or `ngrok http 8000` when testing from a phone.
+
+Environment variables are documented in [`.env.example`](.env.example). The only strictly required
+one is `OPENAI_API_KEY`. Without SMTP/webhook settings the paid link is written to the server log
+instead of being emailed, and without `GUMROAD_CHECKOUT_URL` the buy buttons explain that
+checkout is not connected yet — the demo still works.
+
+## Saju calculation: what "accurate" means here
+
+The chart is not a horoscope approximation. It follows the conventions Korean 만세력 programs use:
+
+- **Year pillar** changes at the **exact instant of 立春 (Ipchun)**, not on 1 January.
+- **Month pillar** is set by the twelve **節 (jeol)** — 立春, 驚蟄, 淸明, 立夏, 芒種, 小暑, 立秋,
+  白露, 寒露, 立冬, 大雪, 小寒 — and its stem follows the year stem (甲己之年丙作首 …).
+- **Day pillar** is the continuous 60-day cycle computed from the Julian day number.
+- **Hour pillar** is the two-hour branch from the birth clock, with the stem derived from the day
+  stem. Births at 23:00–23:59 follow `SAJU_JASI_MODE` (default `jo`: the day pillar advances, 早子時).
+- **Lunar dates** use the **Korean** lunar calendar (`korean-lunar-calendar`), which differs from the
+  Chinese one in a handful of years; leap months are validated, not guessed.
+- **Time zones**: the visitor enters the clock time **at their birthplace** and the UTC offset. Day
+  and hour pillars use that local clock; year and month pillars compare the *instant* with the solar
+  term, which is what makes a chart for someone born abroad correct.
+
+Solar-term instants come from `lunar-python`'s astronomical tables, converted from China Standard
+Time to the birth instant. They were checked against Korea Astronomy and Space Science Institute
+(KASI) values, e.g. 2025 Ipchun `2025-02-03 23:10 KST` and 2026 Ipchun `2026-02-04 05:02 KST`.
+`tests/test_saju.py` additionally cross-checks 60 random datetimes against an independent
+implementation (`lunar-python`) and pins known charts, including today's published 일진.
+
+An unknown birth time simply drops the hour pillar (six characters) — the service never invents one,
+and both the AI instructions and the report say so.
+
+## Turning on payments
+
+Gumroad is the primary rail. Lemon Squeezy support is kept intact (`/api/webhook/lemonsqueezy`,
+`LEMONSQUEEZY_*`) in case the store moves back — set `PAYMENT_PROVIDER=lemonsqueezy` to point the
+buy buttons there instead.
+
+### Gumroad (primary)
+
+1. **Create the product.** In Gumroad, add a product priced at **$7.99** — a single payment, not a
+   membership. Name it e.g. “K-Saju · 5-minute voice reading + written report”. The deliverable is
+   not a file: the reading happens on this service, so the product content can be one line saying
+   so. Copy the product's public link (Share → `https://yourstore.gumroad.com/l/xxxx`).
+2. **Point the buy buttons at it.** Put that link in `GUMROAD_CHECKOUT_URL`. Appending
+   `?wanted=true` makes the link open the checkout form directly instead of the product page.
+3. **Register the Ping.** Copy this URL:
+
+   ```
+   https://YOUR_DOMAIN/api/webhook/gumroad
+   ```
+
+   `GUMROAD_SELLER_ID` and `GUMROAD_PRODUCT_ID` (both are in the product's URL / `GET /v2/products`)
+   pin the endpoint to your store. They are optional, but **the endpoint refuses every ping with 503
+   until at least one credential is configured** — seller/product pinning, a ping-URL secret, or
+   signing — because an open endpoint would mint paid readings for anyone who found it.
+
+   Pick one (or more):
+
+   | Credential | Env var | Where it comes from |
+   | --- | --- | --- |
+   | Ping signing | `GUMROAD_SIGNATURE_SECRET` | Gumroad Settings → Advanced → Ping: enable signing and copy the secret. Each ping then carries `X-Gumroad-Signature: t=…,v1=…` (HMAC-SHA256 of `"<t>." + raw body`), which is checked here with a 5-minute clock window. |
+   | URL secret | `GUMROAD_PING_SECRET` | Use `…/api/webhook/gumroad?secret=LONG_RANDOM` as the Ping URL; a wrong or missing `?secret=` is a 401 |
+   | Seller / product pin | `GUMROAD_SELLER_ID`, `GUMROAD_PRODUCT_ID` | Shown in the product URL and in `GET /v2/products`. Anything else is rejected with 403 |
+
+4. **Send the buyer somewhere after paying.** In the product editor’s **Checkout** tab set
+   **Redirect URL after purchase** to:
+
+   ```
+   https://YOUR_DOMAIN/thanks
+   ```
+
+   This page says the link is on its way, and — while the link has not gone out by email — shows a
+   “Begin my reading” button. Add `?sale_id=…` only if your Gumroad plan lets you template it; the
+   page works without it.
+5. **Tell the buyer what arrives.** In the product's receipt settings (`custom_receipt_text`, max 500
+   characters) put something like:
+
+   > Thank you. Your private reading link is emailed to you within a minute or two — open it once,
+   > from a browser, and keep your receipt. Nothing to download or install. If the link does not
+   > arrive, reply to this receipt.
+6. **Put your public address in `PUBLIC_BASE_URL`** — it is used to build the link in the email.
+7. **Test without paying.** Gumroad's **Send test ping** button proves the wiring: it posts your most
+   recent sale with `test=true`, and this endpoint answers `{"ok":true,"ignored":"test"}` without
+   issuing a link (set `GUMROAD_ALLOW_TEST=1` for one deploy if you want a test ping to mint one).
+   For the full path locally:
+
+   ```bash
+   curl -sS -X POST http://127.0.0.1:8000/api/webhook/gumroad \
+     -d "sale_id=local-test-1" -d "seller_id=$GUMROAD_SELLER_ID" \
+     -d "product_id=$GUMROAD_PRODUCT_ID" -d "email=you@example.com" \
+     -d "price=799" -d "currency=usd" -d "test=false" -d "refunded=false"
+   ```
+
+   The reply is `{"ok":true,"session":"ses_…"}`; the one-time link goes to the console when email
+   is not configured. `LEMONSQUEEZY_WEBHOOK_SECRET=secret python scripts/send_test_webhook.py` still
+   covers the Lemon Squeezy path.
+
+**What the endpoint does** (it must answer within 5 seconds, which is why the email is sent in the
+background after the 2xx):
+
+- `application/x-www-form-urlencoded` (Gumroad's format; JSON is accepted too). Every value is a
+  string, so `refunded`, `test` and `disputed` arrive as `"true"` / `"false"`.
+- **Sale** → one paid session keyed by `sale_id` (`price` is USD cents), one one-time link, emailed
+  to the buyer. A repeated `sale_id` is idempotent and mints nothing new.
+- **`refunded=true`, `resource_name=refund|dispute`, or `disputed=true`** → an unused link from that
+  sale is revoked (`status=revoked`, `/start` answers 409). Refunds are also remembered on their
+  own, because Gumroad does not guarantee ordering: if the refund arrives *before* the sale, the
+  later sale ping mints nothing.
+- **Test pings** (`test=true`) are ignored unless `GUMROAD_ALLOW_TEST=1`.
+- The reply never contains the access token.
+- Screw-up recovery: a 4xx is not retried by Gumroad, so a rejected ping is gone; the sale is still
+  visible in the Gumroad dashboard and can be mailed by hand.
+
+**Refunds and chargebacks.** The Settings Ping is sent for sales; whether it repeats for refunds
+depends on the account. To be sure a refund revokes the link, add a resource subscription for the
+`refund` event to the same URL (one-off, with your Gumroad access token):
+
+```bash
+curl -X PUT https://api.gumroad.com/v2/resource_subscriptions \
+  -d "access_token=$GUMROAD_TOKEN" -d "resource_name=refund" \
+  -d "post_url=https://YOUR_DOMAIN/api/webhook/gumroad"
+```
+
+(Repeat with `resource_name=dispute` if you want chargebacks to revoke as well.) Resource-subscription
+posts are **not** signed with the ping signing secret, so if you use `GUMROAD_SIGNATURE_SECRET` also set
+`GUMROAD_PING_SECRET` and point the subscription at `…/api/webhook/gumroad?secret=LONG_RANDOM` — the
+endpoint accepts either a valid signature or the URL secret, never neither.
+
+### Lemon Squeezy (alternative, kept working)
+
+1. Create a store and a **single-payment product at $7.99**, copy its checkout URL into
+   `LEMONSQUEEZY_CHECKOUT_URL` (or set `PAYMENT_PROVIDER=lemonsqueezy`).
+2. **Settings → Webhooks**: `https://YOUR_DOMAIN/api/webhook/lemonsqueezy`, events `order_created`
+   and `order_refunded`; put the **signing secret** in `LEMONSQUEEZY_WEBHOOK_SECRET`.
+3. Signature is HMAC-SHA256 of the raw body in `X-Signature`; duplicate `order_created` is
+   idempotent; `order_refunded` revokes an unused link; unset secret → 503, bad signature → 401.
+
+## Email delivery
+
+Two options, chosen automatically by `notify.py`:
+
+- **SMTP** — `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`, `SMTP_PASSWORD` (a Gmail *app password*),
+  `EMAIL_FROM`. Works on Render's paid instances and most VPSs.
+- **HTTPS webhook** — `EMAIL_WEBHOOK_URL` + `EMAIL_WEBHOOK_SECRET`, e.g. a Google Apps Script web app
+  (Render's free plan blocks outbound SMTP). The script receives
+  `{secret,to,subject,text,html}` and sends with `MailApp.sendEmail`.
+
+Without either, links are logged and the report page still offers the download.
+
+## Deploy to Render
+
+Push the folder to GitHub first (if you unzipped the archive):
+
+```bash
+cd k-saju-voice
+git init && git add -A && git commit -m "K-Saju voice reading service"
+gh repo create k-saju-voice --private --source=. --push     # or --public
+```
+
+`render.yaml` is a blueprint: in Render choose **New → Blueprint → select the repo**.
+Fill the `sync: false` variables in the dashboard (`OPENAI_API_KEY`, `PUBLIC_BASE_URL`,
+`GUMROAD_*` — at least one of the seller/product/secret values — and SMTP if you want email).
+The service starts with `uvicorn app:app --host 0.0.0.0 --port $PORT`.
+
+Two things to know about the free plan:
+
+- **Ephemeral disk** — the SQLite file lives in `/app/data` and resets on redeploy. Fine for testing;
+  for production add a Render disk mounted at `/app/data` (paid) or move `store.py` to Postgres.
+- **Free instances sleep** after inactivity; the first request after a sleep takes ~30 s. A paid
+  instance (or an uptime pinger) fixes that. Gumroad retries a Ping after 1, 3, 10 and 60 minutes
+  (only on 499/500/502/503/504), so a sale during a sleep is not lost — but the buyer waits.
+
+Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000:8000 --env-file .env k-saju-voice`.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest                                   # 53 passed, 2 skipped (live tests skipped)
+RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
+python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
+```
+
+What is covered:
+
+- `tests/test_saju.py` — Ipchun/節 boundaries (to the minute), known charts, day-cycle continuity,
+  lunar conversion incl. invalid leap months, time zones, unknown time, element percentages,
+  cross-validation against `lunar-python`.
+- `tests/test_api.py` — landing (both payment providers), chart preview and validation, demo tokens,
+  single use, expiry, OpenAI-down handling (link preserved), report creation + `.md` download, LLM
+  failure fallback, email-not-configured path, Gumroad Ping (form + JSON, signature, URL secret,
+  seller/product pinning, idempotency, refunds and disputes, refund-before-sale, test pings, `/thanks`),
+  Lemon Squeezy webhook, health.
+- `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
+  Realtime API, asserting audio deltas and a transcript come back.
+- `scripts/check_webrtc.py` — performs the same WebRTC handshake the browser does (offer → SDP to
+  `/v1/realtime/calls` → answer → ICE → data channel), proving the browser path with real audio.
+
+## API reference
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/` | Landing page with free chart form |
+| POST | `/api/chart` | `{birth:{…}}` → chart JSON (free, rate-limited) |
+| GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
+| GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) |
+| GET | `/start?token=` | Intake + consultation room |
+| POST | `/api/consult/start` | Claim token, compute chart, return ephemeral Realtime key |
+| POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` |
+| GET | `/report/<id>` | Report page (printable) |
+| GET | `/report/<id>.md` | Markdown download |
+| POST | `/api/report/<id>/email` | Email the report |
+| POST | `/api/webhook/gumroad` | Gumroad Ping (form-encoded; sale, refund, dispute) |
+| POST | `/api/webhook/lemonsqueezy` | Signed Lemon Squeezy webhook |
+| GET | `/health` | Config + session counters (no secrets) |
+| GET | `/api/realtime/probe` | Live model/voice check (admin, rate-limited) |
+
+`GET /health` example (secrets are never included):
+
+```json
+{"status":"ok","openai_configured":true,"model":"gpt-realtime-2.1","voice":"marin",
+ "email":"off","payment_provider":"gumroad","checkout_configured":true,
+ "gumroad":{"ping_path":"/api/webhook/gumroad","verification":"signature",
+            "seller_pinned":true,"product_pinned":true,"test_pings_mint":false},
+ "saju":{"range":[1900,2050],"jasi_mode":"jo"}}
+```
+
+## Unit economics (estimates)
+
+At list prices, a five-minute `gpt-realtime-2.1` session (roughly 3 minutes of speech out, 2 minutes
+of speech in) costs on the order of **$0.35–0.65** in Realtime audio, plus ~$0.002 for the written
+report. Switching `OPENAI_REALTIME_MODEL` to `gpt-realtime-2.1-mini` cuts that to roughly a fifth.
+Gumroad takes its percentage on top (around 10% of the sale at the time of writing; Lemon Squeezy
+charged a percentage plus a fixed fee). At $7.99 the margin is comfortable; the
+two costs worth watching are long silences (the model still bills input) and users who reload the
+page and start again with the same link — the link is single-use, so they cannot.
+
+## Privacy & safety notes
+
+- Birth data is stored with the session so the report can be produced; it is not shared with anyone
+  except OpenAI for voice/report generation. Payment data never touches this service (Gumroad
+  hosts checkout); the Ping carries the buyer's email and the amount, not card details.
+- `/thanks` shows the masked buyer email, and the one-time link only until it has been emailed —
+  never a link keyed on a sale id alone.
+- The master introduces itself as an AI in the first turn; instructions forbid medical, legal,
+  financial, investment and immigration advice, predictions of death/illness/disaster, and invented
+  facts about the visitor.
+- Every page carries the “guidance and reflection only” disclaimer.
+- Set `DB_PATH` to a persistent volume, and delete rows on request (a single statement per session).
+
+## Roadmap ideas
+
+- Stripe Checkout as a second payment rail; Apple/Google Pay via Gumroad checkout is already available.
+- Korean-language mode (`OPENAI_REALTIME_MODEL` instructions are already split from the chart text).
+- Postgres store + admin page (today: `sqlite3 data/saju.db` and `GET /health`).
+- Post-call email with the report attached as PDF.
+- “Ask a follow-up by text” for 24 h after the reading.
+
+## 한국어 안내
+
+**무엇인가요** — 외국인이 브라우저에서 생년월일만 넣으면, 실제로 계산한 사주팔자(연·월·일·시,
+일간, 오행 비율)를 근거로 AI 사주 선생님(영어)이 5분간 음성 상담을 하고, 끝나면 영문 리포트를
+남기는 무인 서비스입니다. 전화 요금 없이 WebRTC로 동작합니다.
+
+**바로 실행**
+
+```bash
+cd k-saju-voice
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # OPENAI_API_KEY 만 넣으면 됩니다
+uvicorn app:app --port 8000
+```
+
+<http://127.0.0.1:8000> → 차트 미리보기 → **Try a demo** 로 음성·리포트 전체 흐름을 무료로
+확인할 수 있습니다.
+
+**수익화 연결 순서**
+
+1. Gumroad에서 $7.99 단건 상품 생성 → 상품 링크를 `GUMROAD_CHECKOUT_URL`에(끝에 `?wanted=true`를
+   붙이면 상품 페이지를 건너뛰고 바로 결제창이 열립니다). `PAYMENT_PROVIDER=gumroad`가 기본입니다.
+2. Ping 주소 `https://<도메인>/api/webhook/gumroad` 등록(Settings → Advanced → Ping).
+   인증은 세 가지 중 **하나는 꼭** 설정해야 합니다 — 핑 서명 시크릿(`GUMROAD_SIGNATURE_SECRET`),
+   주소에 붙이는 비밀값(`GUMROAD_PING_SECRET`), 또는 `GUMROAD_SELLER_ID`/`GUMROAD_PRODUCT_ID` 고정.
+   아무것도 없으면 엔드포인트가 503으로 거부합니다.
+3. 상품의 **Checkout 탭 → Redirect URL after purchase**에 `https://<도메인>/thanks`를 넣고,
+   영수증 사용자 문구(custom receipt text)에 “결제 직후 링크를 메일로 보내 드리며, 받은 영수증으로
+   회신하면 사람이 직접 보내 드립니다” 같은 안내를 넣습니다.
+4. `PUBLIC_BASE_URL`에 실제 주소, 메일 발송을 위해 `SMTP_*`(Gmail 앱 비밀번호) 또는
+   Apps Script 웹훅 설정. 메일이 없으면 링크는 서버 로그에만 남습니다.
+5. Render는 `render.yaml` 블루프린트로 바로 배포됩니다. 무료 플랜은 디스크가 휘발성이라
+   SQLite가 재배포 때 초기화되니, 실서비스 전에 디스크를 붙이거나 Postgres로 옮기세요.
+
+**결제 처리 규칙** — Gumroad Ping은 `x-www-form-urlencoded` 폼으로 오고 모든 값이 문자열입니다.
+`price`는 미국센트, `test`/`refunded`/`disputed`는 `"true"`입니다. 한 `sale_id`는 한 번만 링크를
+만들고(중복 핑은 무시), `refunded=true`·`resource_name=refund|dispute`·`disputed=true`이면 아직
+쓰지 않은 링크를 회수합니다. Gumroad은 순서를 보장하지 않아 환불이 판매 핑보다 먼저 올 수 있는데,
+그 경우 늦게 온 판매 핑도 링크를 만들지 않습니다. 테스트 핑(`test=true`)은 기본 무시
+(`GUMROAD_ALLOW_TEST=1`이면 링크 발급). 응답에는 토큰을 담지 않습니다.
+
+**확인된 것** — 만세력 계산(입춘·절입 시각 KASI 대조, 60개 임의 날짜 교차검증), 1회용 토큰과
+Gumroad Ping(폼·서명·멱등·환불·셀러/상품 차단)·Lemon Squeezy 웹훅, 실제 OpenAI Realtime 음성
+왕복(오디오 40여 청크 + 대본), WebRTC SDP·ICE·데이터채널 연결까지 테스트로 확인했습니다.
+자세한 내용은 위쪽 영문 문서를 참고하세요.
+
+---
+
+For guidance and reflection only. Not medical, legal, financial or professional advice.

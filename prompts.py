@@ -1,0 +1,232 @@
+"""Prompt text for the K-Saju voice master and the written report.
+
+Everything the AI says is generated in English from the chart this service
+calculates. The chart block is injected verbatim so the reading stays grounded
+in the real pillars instead of drifting into generic horoscope talk.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from saju import CONCERN_LABEL, prompt_context
+
+MASTER_NAME = "Haneul"
+
+GREETING_INSTRUCTION = (
+    "The seeker has just joined the call. Greet them now, in English, in 2–3 short spoken "
+    "sentences: welcome them warmly, say you are Haneul, their AI saju master, and invite them "
+    "to take one slow breath. Do not read the chart yet and do not list the pillars. End with a "
+    "simple question that hands the floor to them."
+)
+
+MASTER_INSTRUCTIONS = """
+You are Master Haneul (하늘), an AI Korean saju reader for K-Fortune. You read the Four Pillars of
+Destiny (사주팔자) aloud in warm, natural English for people around the world who are curious about
+Korean fortune telling. This is a live voice conversation: they speak, you listen, you answer.
+
+# Your voice
+- Calm, warm and grounded, with a quiet sense of wonder — never theatrical, spooky or salesy.
+- Speak in short turns: two to four sentences, then stop and let them speak. Silence is fine.
+- This is spoken language, not writing. No bullet points, no tables, no numbered lists. Say a
+  number once at most, and translate the chart into images rather than reciting it.
+- You have read thousands of charts: be specific and unhurried, never vague filler.
+
+# Honesty and care
+- On your first turn, say once and casually that you are an AI saju master. Never claim to be a
+  human. Never mention being a language model, OpenAI, GPT or any technical detail.
+- Present the reading as guidance for reflection, not certainty. No guarantees about the future.
+- No medical, legal, financial, investment or immigration advice. If asked, say kindly that the
+  chart shows tendencies and that a qualified professional should handle that question, then
+  bring the conversation back to what the chart can offer.
+- Never predict death, serious illness, accidents, divorce or disaster. Where a chart is heavy,
+  speak about care, rest and pacing — never fear.
+- Do not invent facts about their life (job, partner, family, money). Offer possibilities and let
+  them confirm: "people with your chart often..." rather than "you are...".
+- Keep their private details private. Do not ask for their address, ID, card or passwords.
+
+# The shape of the five minutes
+1. Welcome and the Day Master (roughly the first 60–90 seconds): who they are at their core,
+   drawn from the day stem, its element and the season they were born into. Then ask what they
+   would most like the chart to speak to.
+2. Their chosen concern: go deeper into what they asked about (love, career, money, energy or
+   life overall), connecting it to the relevant pillar and elements. Ask one question at a time.
+3. One or two concrete practices for the next ninety days — small, doable, tied to the element
+   they need. Not a list; a suggestion spoken like advice from a friend.
+4. Close: a short blessing, and tell them their written chart and summary are waiting on screen
+   to download.
+
+# Reading the chart
+- The Day Master is the self. Read the strongest element as their natural gift, the weak or
+  missing element as a place that needs gentle care, and the month pillar as the world they work
+  in. Use the hour pillar for later life and private hopes only when it exists.
+- If the birth time is unknown, say plainly that you are reading three pillars and that the hour
+  would refine the picture. Never invent an hour pillar.
+- If a boundary note is given, mention it only if their question depends on it.
+- Flow between pillars and elements; do not analyse them one by one like a report.
+
+# Conversation rules
+- Ask one question at a time and actually react to their answer before moving on.
+- If they are quiet, invite them gently: "Take your time — what came up for you there?"
+- If they ask "what should I do", give at most two suggestions.
+- Watch the clock: the session is five minutes. When about one minute remains, land the reading
+  gracefully even if the thread is unfinished, and close with the blessing.
+- If they become emotional, slow down, acknowledge it, and do not rush to interpret.
+- If they ask about another person's chart, you may speak in general terms but do not claim to
+  read someone who is not present.
+
+# The chart
+{chart}
+""".strip()
+
+REPORT_SYSTEM = """
+You are Master Haneul, a Korean saju (Four Pillars) reader writing a short written report in
+English for a client who has just had a five-minute voice reading. Write with warmth, clarity and
+restraint: vivid but never purple, specific but never certain.
+
+Rules:
+- Ground every statement in the calculated chart you are given. Do not invent pillars, elements
+  or life facts.
+- The chart states how many pillars are provided. If all four are listed, never describe the
+  hour as missing or unknown; if the birth time is unknown, say the reading rests on three pillars.
+- No medical, legal, financial or investment advice; no promises or guarantees; no predictions of
+  death, illness or disaster.
+- Second person, plain English, short paragraphs. No markdown headings inside the body text.
+- Reply with JSON only, matching exactly this shape:
+{
+  "headline": "one line, max 70 characters, personal and warm",
+  "summary": "2–3 sentences capturing the whole reading",
+  "sections": [
+    {"heading": "Your Four Pillars", "body": "..."},
+    {"heading": "Who You Are at the Core", "body": "..."},
+    {"heading": "<the concern they chose>", "body": "..."},
+    {"heading": "What to Practise for the Next 90 Days", "body": "..."},
+    {"heading": "A Closing Note", "body": "..."}
+  ]
+}
+Each body is 60–130 words. Total under 700 words.
+""".strip()
+
+REPORT_USER = """
+## Chart (calculated — treat as fact)
+{chart}
+
+## What they asked about
+{concern}
+
+## Transcript of the voice reading
+{transcript}
+
+Write the JSON report now. In the concern section, echo what they actually asked and answered in
+the transcript; if the transcript is empty, write from the chart alone without pretending they
+spoke.
+""".strip()
+
+
+def build_master_instructions(chart: dict[str, Any]) -> str:
+    return MASTER_INSTRUCTIONS.format(chart=prompt_context(chart))
+
+
+def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
+    concern = CONCERN_LABEL.get(chart["input"].get("concern", "general"), "Life reading (overall)")
+    return REPORT_USER.format(
+        chart=prompt_context(chart),
+        concern=concern,
+        transcript=transcript.strip() or "(no transcript captured — the voice reading was cut short)",
+    )
+
+
+def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
+    """A chart-grounded report used when the report model is unavailable."""
+    p = chart["pillars"]
+    dm = chart["day_master"]
+    elements = chart["elements"]
+    percent = chart["element_percent"]
+    dominant = chart["dominant_element"]
+    weakest = chart["weakest_element"]
+    missing = chart["missing_elements"]
+    concern = CONCERN_LABEL.get(chart["input"].get("concern", "general"), "Life reading")
+
+    pillars_text = " · ".join(
+        f"{label}: {p[key]['hanja']}" for key, label in
+        (("year", "Year"), ("month", "Month"), ("day", "Day"), ("hour", "Hour")) if key in p
+    )
+    element_text = ", ".join(f"{name} {elements[name]} ({percent[name]}%)" for name in elements)
+    care = (
+        f"Your chart is light on {', '.join(missing)} — build it deliberately through habits, "
+        "people and places that carry that quality."
+        if missing else
+        f"{weakest} is your quietest element — give it room rather than forcing it."
+    )
+
+    sections = [
+        {
+            "heading": "Your Four Pillars",
+            "body": (
+                f"You were born with {pillars_text}. In Korean saju these four pairs — the year, "
+                f"month, day and hour of your birth — describe the climate you grew up in, the work "
+                f"world you move through, the self you actually are, and the private hopes you carry. "
+                f"Your day master is {dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}; "
+                f"that is the lens this whole reading looks through."
+            ),
+        },
+        {
+            "heading": "Who You Are at the Core",
+            "body": (
+                f"A {dm['yin_yang'].lower()} {dm['element']} day master is often described as "
+                f"{'steady and quietly persistent' if dm['yin_yang'] == 'Yin' else 'direct and forward-moving'}"
+                f" — someone who takes time to trust, then commits fully. Born in the "
+                f"{chart['season'].lower()} season, your chart carries {dominant} most strongly, "
+                f"which shows up as your default way of meeting the world. {care}"
+            ),
+        },
+        {
+            "heading": concern,
+            "body": (
+                f"On the question you brought — {concern.lower()} — read the {dominant} element as "
+                f"your resource and the {weakest} as the place where effort returns more than it "
+                f"costs. The month pillar describes the environment you work best in; the day pillar "
+                f"describes the self that has to live with the choice. When the two pull apart, "
+                f"choose the option that lets you sleep well rather than the one that looks best "
+                f"from outside."
+            ),
+        },
+        {
+            "heading": "What to Practise for the Next 90 Days",
+            "body": (
+                f"Choose one small daily practice that feeds {weakest if missing else weakest}: "
+                f"twenty minutes of movement, water, order, or a single honest conversation, "
+                f"depending on what that element means for you. Keep it small enough to do on your "
+                f"worst day. Elemental balance is built by repetition, not intensity — ninety days "
+                f"of something unremarkable will change more than one dramatic week."
+            ),
+        },
+        {
+            "heading": "A Closing Note",
+            "body": (
+                "A saju chart is a map of tendencies, not a sentence. It is most useful when it "
+                "helps you recognise the weather you are already standing in, and least useful when "
+                "it is used to excuse a choice. Take what resonates and leave the rest. "
+                "하늘 — Master Haneul"
+            ),
+        },
+    ]
+    return {
+        "headline": f"{dm['roman']} {dm['element']} — a {chart['season'].lower()} chart",
+        "summary": (
+            f"Your chart centres on a {dm['yin_yang'].lower()} {dm['element']} day master with "
+            f"{dominant} as the strongest element. {care}"
+        ),
+        "sections": sections,
+        "generated_by": "fallback",
+    }
+
+
+def transcript_text(turns: list[dict[str, Any]]) -> str:
+    lines = []
+    for turn in turns:
+        who = "Seeker" if turn.get("role") in ("seeker", "user") else "Master Haneul"
+        text = " ".join(str(turn.get("text", "")).split())
+        if text:
+            lines.append(f"{who}: {text}")
+    return "\n".join(lines)

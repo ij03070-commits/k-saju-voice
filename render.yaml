@@ -1,0 +1,66 @@
+# Render blueprint — https://render.com/docs/blueprint-spec
+# Push this repo, then "New → Blueprint" and point Render at it.
+services:
+  - type: web
+    name: k-saju-voice
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # ---- fill these in the Render dashboard (sync:false = not in git) ----
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_REALTIME_MODEL
+        value: gpt-realtime-2.1
+      - key: OPENAI_REALTIME_VOICE
+        value: marin
+      - key: REPORT_MODEL
+        value: gpt-4o-mini
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # ---- payments: Gumroad is the primary rail ----
+      - key: PAYMENT_PROVIDER
+        value: gumroad
+      - key: GUMROAD_CHECKOUT_URL
+        sync: false
+      # Set at least one verification value, or /api/webhook/gumroad refuses (503).
+      - key: GUMROAD_SIGNATURE_SECRET
+        sync: false
+      - key: GUMROAD_PING_SECRET
+        sync: false
+      - key: GUMROAD_SELLER_ID
+        sync: false
+      - key: GUMROAD_PRODUCT_ID
+        sync: false
+      - key: GUMROAD_ALLOW_TEST
+        value: "0"
+      # ---- payments: Lemon Squeezy, only if you use it instead ----
+      - key: LEMONSQUEEZY_CHECKOUT_URL
+        sync: false
+      - key: LEMONSQUEEZY_WEBHOOK_SECRET
+        sync: false
+      - key: PRICE_LABEL
+        value: $7.99
+      - key: SESSION_SECONDS
+        value: "300"
+      - key: DEMO_SECONDS
+        value: "180"
+      - key: DEMO_DAILY_LIMIT
+        value: "20"
+      # Email is optional. Without it the paid link is only written to the log,
+      # so set SMTP_* (Gmail app password) or the Apps Script webhook before selling.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
