@@ -547,3 +547,119 @@ body.room { overflow: hidden; height: 100vh; display: flex; flex-direction: colu
   .section-head { align-items: flex-start; flex-direction: column; }
   .sample-tag { align-self: flex-start; }
 }
+
+/* ---------- the ten AI readers ---------- */
+.reader-count {
+  font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-2);
+  text-align: right; line-height: 1.5; white-space: nowrap;
+}
+.reader-count b { color: var(--gold); letter-spacing: .16em; }
+
+.reader-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (max-width: 780px) { .reader-grid { grid-template-columns: 1fr; } }
+
+.reader-card {
+  display: grid; grid-template-columns: 104px 1fr; gap: 14px 16px; align-items: start;
+  text-align: left; font-family: var(--sans); color: var(--text);
+  background: linear-gradient(180deg, #fffdf8, #fbf6ec);
+  border: 1px solid var(--line-soft); border-radius: 18px; padding: 14px;
+  box-shadow: var(--shadow); cursor: pointer;
+  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.reader-card:hover { transform: translateY(-2px); border-color: rgba(154, 107, 47, 0.45); }
+.reader-card.selected {
+  border-color: rgba(154, 107, 47, 0.85);
+  box-shadow: 0 14px 34px -20px rgba(122, 80, 30, 0.75), inset 0 0 0 1px rgba(154, 107, 47, 0.35);
+  background: linear-gradient(180deg, #fffdf8, #f8f0e1);
+}
+.reader-card:focus-within { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.reader-actions {
+  grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin-top: 2px;
+}
+.reader-call {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+  background: linear-gradient(180deg, #9a6b2f, #7b4e1b); color: #fffdf8;
+  box-shadow: 0 8px 18px -12px rgba(122, 80, 30, 0.6); white-space: nowrap;
+}
+.reader-call:hover { text-decoration: none; box-shadow: 0 10px 22px -12px rgba(122, 80, 30, 0.75); }
+.reader-choose {
+  flex: 0 0 auto; border: 1px solid var(--line); background: #fffdf8; color: var(--muted);
+  border-radius: 999px; padding: 10px 14px; font-size: 12.5px; font-family: var(--sans);
+  cursor: pointer; white-space: nowrap;
+}
+.reader-choose:hover { border-color: var(--gold); color: var(--gold); }
+.reader-card.selected .reader-choose {
+  color: var(--gold); border-color: var(--gold); font-weight: 700;
+  background: rgba(154, 107, 47, 0.08);
+}
+@media (max-width: 420px) {
+  .reader-card { grid-template-columns: 84px 1fr; }
+  .reader-photo img { width: 84px; height: 84px; }
+  .reader-call { font-size: 12.5px; padding: 9px 10px; }
+  .reader-choose { padding: 9px 10px; }
+}
+
+.reader-photo { position: relative; display: block; }
+.reader-photo img {
+  width: 104px; height: 104px; border-radius: 14px; object-fit: cover; display: block;
+  background: #fbf7ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='19' cy='5' r='3' fill='%23e8c88a' opacity='.6'/%3E%3C/svg%3E") center/40px no-repeat;
+  border: 1px solid rgba(154, 107, 47, 0.22);
+}
+.reader-ai-badge {
+  position: absolute; left: 6px; bottom: 6px;
+  font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700;
+  background: rgba(31, 29, 26, 0.82); color: #fffdf8; padding: 3px 7px; border-radius: 999px;
+}
+.reader-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.reader-name { font-family: var(--serif); font-size: 19px; line-height: 1.2; }
+.reader-name em { font-style: normal; font-size: 12.5px; color: var(--muted-2); letter-spacing: .08em; margin-left: 4px; }
+.reader-title { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.reader-field { font-size: 13px; color: var(--text); margin-top: 2px; }
+.reader-tone { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.reader-voice {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+  font-size: 11.5px; color: var(--muted-2); letter-spacing: .02em;
+}
+.voice-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fdf3dd, var(--gold-2) 60%, rgba(138, 90, 34, 0.2));
+  box-shadow: 0 0 0 2px rgba(154, 107, 47, 0.16);
+}
+.reader-card.selected .reader-voice { color: var(--gold); }
+
+.reader-selected {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 16px; padding: 14px 18px; border-radius: 999px;
+  background: rgba(154, 107, 47, 0.08); border: 1px solid var(--line);
+  font-size: 13.5px; color: var(--muted);
+}
+.reader-selected b { font-family: var(--serif); font-size: 16px; color: var(--text); font-weight: 600; }
+.rs-label { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.reader-selected .btn { margin-left: auto; }
+.reader-fine { font-size: 11.5px; color: var(--muted-2); margin-top: 10px; line-height: 1.6; }
+
+/* compact picker inside the consultation room */
+.reader-pick {
+  display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; margin: 0 0 4px;
+  scrollbar-width: thin;
+}
+.reader-pick .pick {
+  flex: 0 0 auto; width: 92px; border: 1px solid var(--line-soft); border-radius: 14px;
+  background: #fffdf8; padding: 8px 6px 9px; cursor: pointer; text-align: center;
+  font-family: var(--sans);
+}
+.reader-pick .pick img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 6px; border: 1px solid rgba(154, 107, 47, 0.25); }
+.reader-pick .pick .pick-name { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.reader-pick .pick .pick-topic { display: block; font-size: 9.5px; letter-spacing: .06em; color: var(--muted-2); margin-top: 2px; }
+.reader-pick .pick[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(154, 107, 47, 0.45); }
+.reader-pick .pick[aria-pressed="true"] .pick-name { color: var(--gold); }
+
+.reader-line {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px;
+  font-size: 12.5px; color: var(--muted);
+}
+.reader-line img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(154, 107, 47, 0.3); }
+.reader-line b { color: var(--text); font-family: var(--serif); font-size: 14.5px; }
+.reader-line .ai-tag { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px; padding: 2px 6px; color: var(--gold); }

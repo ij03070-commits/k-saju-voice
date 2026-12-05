@@ -31,8 +31,55 @@
     finished: false,
     connected: false,
     greeted: false,
-    opening: ""
+    opening: "",
+    readerId: (window.KSAJU && window.KSAJU.reader) || "haneul",
+    readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul"
   };
+
+  const READER_KEY = "ksaju.reader";
+
+  function masterName() {
+    return "Master " + (state.readerName || "Haneul");
+  }
+
+  function savedReader() {
+    try { return localStorage.getItem(READER_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  function setupReaderPick() {
+    const picks = Array.from(document.querySelectorAll("#readerPick .pick"));
+    if (!picks.length) return;
+
+    const apply = (pick, save) => {
+      if (!pick) return;
+      picks.forEach((other) => other.setAttribute("aria-pressed", String(other === pick)));
+      state.readerId = pick.dataset.reader;
+      state.readerName = pick.dataset.name;
+      window.KSAJU.reader = state.readerId;
+      window.KSAJU.readerName = state.readerName;
+      if (save) { try { localStorage.setItem(READER_KEY, state.readerId); } catch (e) { } }
+      const hint = $("#readerHint");
+      if (hint) hint.textContent = `${state.readerName} — K-Saju · ${pick.dataset.title || ""} · ` +
+        `voice ${pick.dataset.voice || ""}. Every reader is a K-Saju AI reader, not a human.`;
+      const line = $("#readerLine");
+      if (line) {
+        const img = line.querySelector("img");
+        if (img) img.src = `/static/readers/${state.readerId}.png`;
+        const label = line.querySelector("b");
+        if (label) label.textContent = state.readerName;
+        const detail = line.querySelector(".reader-line-title");
+        if (detail) detail.textContent = "K-Saju · " + (pick.dataset.title || "");
+      }
+      const sub = $("#intake .sub");
+      if (sub) sub.textContent = sub.textContent.replace(/^[A-Z][a-z]+ reads/, `${state.readerName} reads`);
+    };
+
+    picks.forEach((pick) => pick.addEventListener("click", () => apply(pick, true)));
+    const remembered = savedReader();
+    const match = remembered ? picks.find((pick) => pick.dataset.reader === remembered) : null;
+    const chosen = window.KSAJU.readerPinned ? null : match;
+    if (chosen) apply(chosen, false);
+  }
 
   /* ---------- intake ---------- */
 
@@ -103,6 +150,7 @@
     return {
       name: $("#name").value.trim(),
       email: $("#email").value.trim(),
+      reader_id: state.readerId,
       birth: {
         calendar: $("#calendar").value,
         year, month, day,
@@ -121,16 +169,17 @@
 
   const STATUS = {
     connecting: ["Connecting…", "Opening a secure voice channel."],
-    ready: ["Ready", "Speak whenever you like — the master will greet you."],
-    listening: ["I'm listening", "Speak naturally. Pause when you're done and the master will answer."],
-    speaking: ["Master Haneul is speaking", "You can interrupt at any time — just start talking."],
+    ready: ["Ready", "Speak whenever you like — the reader will greet you."],
+    listening: ["I'm listening", "Speak naturally. Pause when you're done and the reader will answer."],
+    speaking: [() => `${masterName()} is speaking`, "You can interrupt at any time — just start talking."],
     ended: ["Reading complete", "Your written report is being prepared."]
   };
 
   function setStatus(kind, sub) {
-    const [title, text] = STATUS[kind] || [kind, ""];
+    const entry = STATUS[kind] || [kind, ""];
+    const title = typeof entry[0] === "function" ? entry[0]() : entry[0];
     $("#stageTitle").textContent = title;
-    $("#stageSub").textContent = sub || text;
+    $("#stageSub").textContent = sub || entry[1];
     const orb = $("#orb");
     orb.classList.remove("listening", "speaking");
     if (kind === "speaking") orb.classList.add("speaking");
@@ -161,8 +210,9 @@
     state.turns.push({ role, text: clean, at: new Date().toISOString().slice(11, 16) });
     const wrap = document.createElement("div");
     wrap.className = "turn " + role;
-    const who = role === "seeker" ? "You" : "Master Haneul";
-    wrap.innerHTML = `<div class="who">${who}</div><div class="txt"></div>`;
+    const who = role === "seeker" ? "You" : masterName();
+    wrap.innerHTML = `<div class="who"></div><div class="txt"></div>`;
+    wrap.querySelector(".who").textContent = who;
     wrap.querySelector(".txt").textContent = clean;
     $("#transcript").appendChild(wrap);
     $("#transcript").scrollTop = $("#transcript").scrollHeight;
@@ -172,7 +222,8 @@
     if (state.liveEl) return;
     const wrap = document.createElement("div");
     wrap.className = "turn master live";
-    wrap.innerHTML = `<div class="who">Master Haneul</div><div class="txt"></div>`;
+    wrap.innerHTML = `<div class="who"></div><div class="txt"></div>`;
+    wrap.querySelector(".who").textContent = masterName();
     $("#transcript").appendChild(wrap);
     $("#transcript").scrollTop = $("#transcript").scrollHeight;
     state.liveEl = wrap.querySelector(".txt");
@@ -403,6 +454,7 @@
             token: window.KSAJU.token,
             name: birthPayload.name,
             email: birthPayload.email,
+            reader_id: birthPayload.reader_id,
             birth: birthPayload.birth
           })
         });
@@ -410,6 +462,11 @@
         if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
         state.startData = data;
         state.opening = data.opening || "";
+        if (data.reader && data.reader.name) {
+          state.readerId = data.reader.id;
+          state.readerName = data.reader.name;
+          window.KSAJU.readerName = state.readerName;
+        }
         try { localStorage.setItem("ksaju.birth", JSON.stringify({
           date: `${birthPayload.birth.year}-${String(birthPayload.birth.month).padStart(2, "0")}-${String(birthPayload.birth.day).padStart(2, "0")}`,
           time: birthPayload.birth.time_known ? `${String(birthPayload.birth.hour).padStart(2, "0")}:${String(birthPayload.birth.minute).padStart(2, "0")}` : null,
@@ -553,6 +610,7 @@
   buildTimezones();
   setupChips();
   setupCalendar();
+  setupReaderPick();
   restore();
 
   $("#intakeForm").addEventListener("submit", (event) => {

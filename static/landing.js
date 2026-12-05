@@ -30,6 +30,65 @@
     if (!select.value) select.value = "9";
   }
 
+  /* ---------- the ten AI readers ---------- */
+
+  const READER_KEY = "ksaju.reader";
+
+  function savedReader() {
+    try { return localStorage.getItem(READER_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  function demoHref(concern) {
+    const reader = savedReader();
+    const params = new URLSearchParams();
+    if (concern) params.set("concern", concern);
+    if (reader) params.set("reader", reader);
+    const query = params.toString();
+    return query ? `/demo?${query}` : "/demo";
+  }
+
+  function selectReader(card, save) {
+    if (!card) return;
+    document.querySelectorAll(".reader-card").forEach((other) => {
+      const mine = other === card;
+      other.classList.toggle("selected", mine);
+      const choose = other.querySelector(".reader-choose");
+      if (choose) {
+        choose.setAttribute("aria-pressed", String(mine));
+        choose.textContent = mine ? "Selected ✓" : "Select";
+      }
+    });
+    const id = card.dataset.reader;
+    if (save) { try { localStorage.setItem(READER_KEY, id); } catch (e) { /* private mode */ } }
+    const name = $("#rsName");
+    const detail = $("#rsDetail");
+    const demo = $("#rsDemo");
+    const heroDemo = $("#heroDemo");
+    if (name) name.textContent = card.dataset.name || id;
+    if (detail) detail.textContent = `K-Saju · ${card.dataset.title || ""} · voice ${card.dataset.voice || ""}`;
+    if (demo) demo.href = `/demo?reader=${encodeURIComponent(id)}`;
+    if (heroDemo) heroDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
+    const chartDemo = $("#demoLink");
+    if (chartDemo) chartDemo.href = demoHref(selectedConcern());
+  }
+
+  function setupReaders() {
+    const cards = Array.from(document.querySelectorAll(".reader-card"));
+    if (!cards.length) return;
+    cards.forEach((card) => {
+      // The whole card selects the reader, except the call button and the choose button.
+      card.addEventListener("click", (event) => {
+        if (event.target.closest(".reader-actions")) return;
+        selectReader(card, true);
+      });
+      const choose = card.querySelector(".reader-choose");
+      if (choose) choose.addEventListener("click", () => selectReader(card, true));
+    });
+    const remembered = savedReader();
+    const match = remembered ? cards.find((card) => card.dataset.reader === remembered) : null;
+    selectReader(match || cards.find((card) => card.classList.contains("selected")) || cards[0], false);
+  }
+
   function setupChips() {
     // Each chip group (data-gender, data-concern) is single-choice.
     document.querySelectorAll(".chip-row[role='group']").forEach((row) => {
@@ -171,7 +230,7 @@
     $("#chartFocus").innerHTML =
       `Reading focus: <b>${focusLabel}</b> — the voice reading and the written report will speak to this.`;
     const demoLink = $("#demoLink");
-    if (demoLink) demoLink.href = `/demo?concern=${encodeURIComponent(concern)}`;
+    if (demoLink) demoLink.href = demoHref(concern);
 
     const elements = $("#chartElements");
     elements.innerHTML = "";
@@ -237,6 +296,7 @@
   buildTimezones();
   setupChips();
   setupCalendar();
+  setupReaders();
   restore();
   $("#chartForm").addEventListener("submit", submit);
 })();
