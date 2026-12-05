@@ -97,6 +97,62 @@
     if (chosen) apply(chosen, false);
   }
 
+  /* ---------- date of birth: typed digits or a calendar ---------- */
+
+  function isoFromDateText(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    const digits = text.replace(/\D/g, "");
+    if (digits.length === 8) {
+      return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+    }
+    const parts = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(text);
+    if (parts) {
+      return `${parts[1]}-${parts[2].padStart(2, "0")}-${parts[3].padStart(2, "0")}`;
+    }
+    return "";
+  }
+
+  function dateParts(iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const probe = new Date(Date.UTC(year, month - 1, day));
+    if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1
+        || probe.getUTCDate() !== day) return null;
+    return { year, month, day };
+  }
+
+  function setupDateField() {
+    const text = $("#birthDate");
+    const native = $("#birthDateNative");
+    if (!text) return;
+    const syncNative = () => {
+      const iso = isoFromDateText(text.value);
+      if (native && iso && dateParts(iso)) native.value = iso;
+    };
+    text.addEventListener("input", () => {
+      const cleaned = text.value.replace(/[^\d./ -]/g, "").slice(0, 10);
+      if (cleaned !== text.value) text.value = cleaned;
+      syncNative();
+    });
+    text.addEventListener("blur", () => {
+      const iso = isoFromDateText(text.value);
+      if (iso && dateParts(iso)) {
+        text.value = iso;
+        if (native) native.value = iso;
+      }
+    });
+    if (native) {
+      native.addEventListener("change", () => {
+        if (native.value) text.value = native.value;
+      });
+    }
+  }
+
   /* ---------- intake ---------- */
 
   function buildTimezones() {
@@ -140,7 +196,11 @@
     let saved;
     try { saved = JSON.parse(localStorage.getItem("ksaju.birth") || "null"); } catch (e) { return; }
     if (!saved) return;
-    if (saved.date) $("#birthDate").value = saved.date;
+    if (saved.date) {
+      $("#birthDate").value = saved.date;
+      const nativePicker = $("#birthDateNative");
+      if (nativePicker && dateParts(saved.date)) nativePicker.value = saved.date;
+    }
     if (saved.time) $("#birthTime").value = saved.time;
     if (saved.calendar) $("#calendar").value = saved.calendar;
     if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
@@ -157,9 +217,9 @@
   }
 
   function readForm() {
-    const dateValue = $("#birthDate").value;
-    if (!dateValue) return null;
-    const [year, month, day] = dateValue.split("-").map(Number);
+    const parts = dateParts(isoFromDateText($("#birthDate").value));
+    if (!parts) return null;
+    const { year, month, day } = parts;
     const timeKnown = !$("#timeKnown").checked;
     const timeValue = $("#birthTime").value || "12:00";
     const [hour, minute] = timeValue.split(":").map(Number);
@@ -346,6 +406,7 @@
   }
 
   function showStage() {
+    document.body.classList.remove("room-extended");
     const stage = document.querySelector(".stage");
     if (stage) stage.hidden = false;
     const panel = $("#extendPanel");
@@ -358,6 +419,7 @@
     const panel = $("#extendPanel");
     if (!panel) return;
     panel.hidden = false;
+    document.body.classList.add("room-extended");
     const stage = document.querySelector(".stage");
     if (stage) stage.hidden = true;
     refreshExtensionButtons();
@@ -867,12 +929,17 @@
   setupChips();
   setupCalendar();
   setupReaderPick();
+  setupDateField();
   restore();
   $("#intakeForm").addEventListener("submit", (event) => {
     event.preventDefault();
     const msg = $("#intakeMsg");
     const payload = readForm();
-    if (!payload) { msg.className = "form-msg bad"; msg.textContent = "Please enter your date of birth."; return; }
+    if (!payload) {
+      msg.className = "form-msg bad";
+      msg.textContent = "Please enter your date of birth as YYYY-MM-DD — e.g. 1988-05-14.";
+      return;
+    }
     if (payload.birth.year < 1900 || payload.birth.year > 2050) {
       msg.className = "form-msg bad";
       msg.textContent = "Please use a birth year between 1900 and 2050.";
@@ -883,7 +950,10 @@
 
   $("#textOnlyBtn").addEventListener("click", () => {
     const payload = readForm();
-    if (!payload) { $("#intakeMsg").textContent = "Please enter your date of birth first."; return; }
+    if (!payload) {
+      $("#intakeMsg").textContent = "Please enter your date of birth as YYYY-MM-DD first.";
+      return;
+    }
     startReading(payload, false);
   });
 
