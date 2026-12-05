@@ -327,6 +327,8 @@
     state.dc = null;
     state.connected = false;
     state.greeted = false;
+    try { if (state.audioCtx) state.audioCtx.close(); } catch (e) { }
+    state.audioCtx = null;
   }
 
   /* ---------- paid continuation ---------- */
@@ -582,6 +584,26 @@
     }
   }
 
+  function silentStream() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try {
+      const ctx = new Ctx();
+      const destination = ctx.createMediaStreamDestination();
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      oscillator.connect(gain);
+      gain.connect(destination);
+      oscillator.start();
+      state.audioCtx = ctx;
+      return destination.stream;
+    } catch (error) {
+      console.warn("Silent audio track unavailable", error);
+      return null;
+    }
+  }
+
   async function connect(stream) {
     setStatus("connecting");
     const pc = new RTCPeerConnection({
@@ -589,6 +611,10 @@
     });
     state.pc = pc;
 
+    // Typing mode has no microphone, but the Realtime API refuses an offer with
+    // no audio section. A silent local track keeps the channel usable without
+    // asking for a device.
+    if (!stream) stream = silentStream();
     if (stream) {
       state.stream = stream;
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
