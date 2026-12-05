@@ -22,6 +22,8 @@ file, one OpenAI key.
  POST /api/consult/finish  →  written report  /report/<id>
 
  lost the link?  /retrieve  ← enter the paying email → the link (or the report) again
+
+ footer of every page:  /privacy  ·  /terms  ·  kfortune.voice@gmail.com
 ```
 
 ## What's inside
@@ -326,6 +328,8 @@ What is covered:
 | POST | `/api/chart` | `{birth:{…}}` → chart JSON (free, rate-limited) |
 | GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
+| GET | `/privacy` | Privacy policy — what is collected (birth details, voice, email, demo IP), who processes it, how to delete |
+| GET | `/terms` | Terms of service — reflection-not-advice, 18+, $7.99 via Gumroad, delivery, refunds, acceptable use |
 | GET | `/retrieve` | Lost-link form (email address) |
 | POST | `/retrieve` | Look the purchase up and return/email the link or report |
 | GET | `/start?token=` | Intake + consultation room |

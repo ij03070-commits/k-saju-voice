@@ -58,6 +58,8 @@ log = logging.getLogger("ksaju")
 
 BRAND = os.getenv("BRAND_NAME", "K-Fortune")
 PRICE_LABEL = os.getenv("PRICE_LABEL", "$7.99")
+# The only address the service publishes; never a personal one.
+CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "kfortune.voice@gmail.com").strip() or "kfortune.voice@gmail.com"
 SESSION_SECONDS = int(os.getenv("SESSION_SECONDS", "300"))
 DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
 CHECKOUT_URL = os.getenv("LEMONSQUEEZY_CHECKOUT_URL", "").strip()
@@ -120,6 +122,8 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 # GitHub copy carries thanks.html and retrieve.html at the root for that reason).
 templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates")),
                                      FileSystemLoader(str(BASE_DIR))])
+# The footer's Contact link is in every page, so the address is a global.
+templates.env.globals["contact_email"] = CONTACT_EMAIL
 
 
 def resolve_checkout() -> dict[str, str]:
@@ -230,6 +234,23 @@ async def landing(request: Request):
         "webhook_ready": bool(WEBHOOK_SECRET or GUMROAD_SIGNATURE_SECRET or GUMROAD_PING_SECRET
                               or GUMROAD_SELLER_ID or GUMROAD_PRODUCT_ID),
         "commit": COMMIT,
+    })
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+async def privacy(request: Request):
+    """Public privacy policy — read before handing over a birth date and a voice."""
+    return templates.TemplateResponse(request, "privacy.html", {
+        "brand": BRAND, "commit": COMMIT, "contact_email": CONTACT_EMAIL,
+    })
+
+
+@app.get("/terms", response_class=HTMLResponse)
+async def terms(request: Request):
+    """Public terms: what a reading is (and is not), price, delivery, refunds."""
+    return templates.TemplateResponse(request, "terms.html", {
+        "brand": BRAND, "price": PRICE_LABEL, "commit": COMMIT,
+        "contact_email": CONTACT_EMAIL,
     })
 
 
