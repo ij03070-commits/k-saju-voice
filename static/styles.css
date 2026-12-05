@@ -643,13 +643,17 @@ body.room { overflow: hidden; height: 100vh; display: flex; flex-direction: colu
 
 /* compact picker inside the consultation room */
 .reader-pick {
-  display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; margin: 0 0 4px;
-  scrollbar-width: thin;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+  padding: 4px 2px 8px; margin: 0 0 4px;
 }
 .reader-pick .pick {
-  flex: 0 0 auto; width: 92px; border: 1px solid var(--line-soft); border-radius: 14px;
+  width: auto; border: 1px solid var(--line-soft); border-radius: 14px;
   background: #fffdf8; padding: 8px 6px 9px; cursor: pointer; text-align: center;
   font-family: var(--sans);
+}
+@media (max-width: 640px) {
+  .reader-pick { display: flex; overflow-x: auto; scrollbar-width: thin; }
+  .reader-pick .pick { flex: 0 0 auto; width: 92px; }
 }
 .reader-pick .pick img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 6px; border: 1px solid rgba(154, 107, 47, 0.25); }
 .reader-pick .pick .pick-name { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); }
