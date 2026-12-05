@@ -52,9 +52,99 @@ def start_session(client, token, birth_payload):
 def test_landing_page(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "Your four pillars" in response.text
+    assert "Your <em>K-Saju</em>" in response.text
     assert "$7.99" in response.text
     assert "Master Haneul" in response.text
+
+
+def test_landing_leads_with_the_k_saju_difference(client):
+    """The hero must say, up top, what no static-PDF competitor offers."""
+    body = client.get("/").text
+    assert "Authentic K-Saju" in body
+    assert "Not a static PDF" in body
+    assert "five-minute English voice conversation" in body
+    assert "interrupt" in body and "follow-up questions" in body
+    assert "No subscription" in body
+    assert "$7.99 once" in body
+
+
+def test_landing_grounds_k_saju_in_the_korean_calendar(client):
+    """Authenticity is the calculation basis, stated plainly — no invented history."""
+    body = client.get("/").text
+    assert "KASI" in body
+    assert "minute-level" in body
+    assert "Korean lunar calendar" in body
+    assert "Chinese BaZi" in body
+    assert "manse-ryeok" in body
+    # No historical overclaiming.
+    assert "invented" not in body.lower()
+
+
+def test_landing_has_the_first_screen_free_chart_calculator(client):
+    body = client.get("/").text
+    assert 'id="chartForm"' in body                      # the calculator lives on the first screen
+    assert 'id="chart"' in body and 'class="hero"' in body
+    assert "Free K-Saju chart" in body
+    assert "Calculate My Free Chart" in body
+    assert 'id="chartResult"' in body
+    assert 'id="timeKnown"' in body                      # birth time may be unknown
+    assert 'value="lunar"' in body                       # Korean lunar input
+    assert 'id="email"' not in body                     # no email wall before the chart
+    assert "Try 1-Minute Free Voice Demo" in body
+    assert "Unlock Full 5-Min Live Voice Reading ($7.99)" in body
+    for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
+        assert f'>{topic}</button>' in body, topic        # Focus / Topic chips
+    assert 'id="chartFocus"' in body
+
+
+def test_free_chart_carries_the_chosen_focus(client, birth_payload):
+    """The topic picked on the landing page reaches the chart response as its label."""
+    payload = dict(birth_payload, concern="love")
+    data = client.post("/api/chart-preview", json={"birth": payload}).json()
+    assert data["concern_label"] == "Love & relationships"
+    assert data["chart"]["input"]["concern"] == "love"
+
+
+def test_chart_preview_endpoint_calculates_without_openai(client, birth_payload):
+    response = client.post("/api/chart-preview", json={"birth": birth_payload})
+    assert response.status_code == 200
+    data = response.json()
+    chart = data["chart"]
+    assert chart["four_pillars"] == "庚午 庚辰 庚午 癸未"
+    assert chart["day_master"]["element"] == "Metal"
+    assert chart["day_master"]["yin_yang"] == "Yang"
+    assert chart["month_jeol"]["english"] and chart["month_jeol"]["name"]
+    assert sum(chart["element_percent"].values()) == pytest.approx(100, abs=0.2)
+    assert data["summary"]
+
+
+def test_chart_preview_endpoint_rejects_bad_input(client):
+    bad = {"calendar": "solar", "year": 1990, "month": 2, "day": 31, "time_known": False}
+    assert client.post("/api/chart-preview", json={"birth": bad}).status_code == 400
+    future = {"calendar": "solar", "year": 2099, "month": 1, "day": 1, "time_known": False}
+    assert client.post("/api/chart-preview", json={"birth": future}).status_code == 400
+
+
+def test_landing_shows_the_sample_written_report(client):
+    body = client.get("/").text
+    assert "Sample Written Report" in body
+    assert "What you keep forever" in body
+    assert "Four Pillars" in body
+    assert "Element balance" in body
+    assert "庚午" in body and "癸未" in body
+    assert "Master Haneul" in body
+    assert "Core reflection" in body
+
+
+def test_chart_actions_appear_below_the_result(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    assert 'class="chart-cta"' in body
+    assert "Try 1-Minute Free Voice Demo" in body
+    assert "Unlock Full 5-Min Live Voice Reading" in body
+    assert "https://kfortune.gumroad.com/l/ksaju" in body
 
 
 def test_chart_preview(client, birth_payload):
