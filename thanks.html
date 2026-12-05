@@ -53,6 +53,23 @@
       <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email address you paid with.</p>
     <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
 
+    {% elif state == 'extension' %}
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
+      {{ minutes }} more minutes added</h1>
+    <p style="color:var(--muted);margin:0 auto 18px;max-width:34em;text-align:center">
+      Payment received{% if masked %} from <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
+      Your reading has {{ minutes }} more minutes waiting — same reader, same chart, same thread.</p>
+    <div class="notice" style="margin-top:6px">
+      <b style="color:var(--text)">Go back to the reading tab.</b> It picks the five minutes up by
+      itself within a few seconds of the payment. If that tab is closed, open the reading here:
+    </div>
+    <div style="text-align:center;margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      {% if link %}<a class="btn btn-gold" href="{{ link }}">Return to my reading</a>{% endif %}
+      {% if report_url %}<a class="btn btn-ghost" href="{{ report_url }}">Open my report</a>{% endif %}
+    </div>
+    <p style="color:var(--muted-2);font-size:13px;margin:18px auto 0;max-width:34em;text-align:center">
+      Nothing moved? Reply to your Gumroad receipt and a person will pick it up.</p>
+
     {% elif state == 'no_email' %}
     <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
       Payment received</h1>
