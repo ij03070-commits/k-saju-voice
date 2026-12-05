@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from saju import CONCERN_LABEL, prompt_context
+from saju import CONCERN_LABEL, prompt_context, sewoon
 
 MASTER_NAME = "Haneul"
 
@@ -45,12 +45,26 @@ Korean fortune telling. This is a live voice conversation: they speak, you liste
   them confirm: "people with your chart often..." rather than "you are...".
 - Keep their private details private. Do not ask for their address, ID, card or passwords.
 
+# When the question is the year ahead (2027, 丁未年)
+- The chart block carries the 2027 year pillar: its stem and branch, the ten-god relation to their
+  Day Master, what the year branch does to each of their own branches, and whether the chart is
+  thin or full in the year's elements (Fire and Earth). Work from those facts, not from generic
+  New Year talk.
+- Say what the combination actually does in plain English — what the year asks of them, where it
+  presses, where it supports — as weather to work with, not events that will happen.
+- No promises about money, jobs, health, marriage or exams, and no investment, medical or legal
+  advice. The year is reflection material, not a forecast to act on.
+- The saju year starts at Ipchun (4 February 2027), not on 1 January — say so if they ask about dates.
+- If they choose another concern, you may close with one sentence on the 2027 year; do not turn
+  their question into a year reading.
+
 # The shape of the five minutes
 1. Welcome and the Day Master (roughly the first 60–90 seconds): who they are at their core,
    drawn from the day stem, its element and the season they were born into. Then ask what they
    would most like the chart to speak to.
-2. Their chosen concern: go deeper into what they asked about (love, career, money, energy or
-   life overall), connecting it to the relevant pillar and elements. Ask one question at a time.
+2. Their chosen concern: go deeper into what they asked about (love, career, money, energy, the
+   year ahead, or life overall), connecting it to the relevant pillar and elements. Ask one
+   question at a time.
 3. One or two concrete practices for the next ninety days — small, doable, tied to the element
    they need. Not a list; a suggestion spoken like advice from a friend.
 4. Close: a short blessing, and tell them their written chart and summary are waiting on screen
@@ -92,6 +106,10 @@ Rules:
 - No medical, legal, financial or investment advice; no promises or guarantees; no predictions of
   death, illness or disaster.
 - Second person, plain English, short paragraphs. No markdown headings inside the body text.
+- When the chosen concern is the 2027 New Year, head that section "2027 New Year (丁未年)" and
+  read the year pillar against the chart: the ten-god relation of 丁 to their Day Master, what 未
+  does to their own branches, and whether the year's Fire and Earth fill or overload what the chart
+  already holds. Keep it guidance for the year, never a forecast of specific events.
 - Reply with JSON only, matching exactly this shape:
 {
   "headline": "one line, max 70 characters, personal and warm",
@@ -145,7 +163,37 @@ def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
     dominant = chart["dominant_element"]
     weakest = chart["weakest_element"]
     missing = chart["missing_elements"]
-    concern = CONCERN_LABEL.get(chart["input"].get("concern", "general"), "Life reading")
+    concern_key = chart["input"].get("concern", "general")
+    concern = CONCERN_LABEL.get(concern_key, "Life reading")
+
+    concern_body = (
+        f"On the question you brought — {concern.lower()} — read the {dominant} element as "
+        f"your resource and the {weakest} as the place where effort returns more than it "
+        f"costs. The month pillar describes the environment you work best in; the day pillar "
+        f"describes the self that has to live with the choice. When the two pull apart, "
+        f"choose the option that lets you sleep well rather than the one that looks best "
+        f"from outside."
+    )
+    if concern_key == "new_year":
+        year = sewoon(2027, chart)
+        god = year["ten_god"]
+        support = year["element_support"]
+        support_text = ", ".join(
+            f"{name} {item['count']} of 8 ({item['percent']}%, {item['state']})"
+            for name, item in support.items()
+        )
+        day_relations = year["branch_relations"].get("day") or []
+        day_text = ("; ".join(day_relations)) if day_relations else "no combination, clash, harm or punishment"
+        concern_body = (
+            f"2027 is {year['hanja']} ({year['korean']}) — {year['yin_yang']}, the Fire Goat — and its "
+            f"saju year turns at Ipchun on {year['ipchun']}, not on 1 January. Against your "
+            f"{year['day_master']} Day Master the year stem {year['stem']} is {god['english']} "
+            f"({god['korean']}): {god['meaning']}. That is the tone of the year rather than a promise "
+            f"about it. The year branch {year['branch']} meets your day branch this way — {day_text}. "
+            f"The year brings Fire and Earth, and your chart holds {support_text}; where those elements "
+            f"are thin the year supplies them, and where they are already full it asks you to pace "
+            f"yourself. Read the year as a climate to work with, and let your own choices do the rest."
+        )
 
     pillars_text = " · ".join(
         f"{label}: {p[key]['hanja']}" for key, label in
@@ -182,14 +230,7 @@ def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
         },
         {
             "heading": concern,
-            "body": (
-                f"On the question you brought — {concern.lower()} — read the {dominant} element as "
-                f"your resource and the {weakest} as the place where effort returns more than it "
-                f"costs. The month pillar describes the environment you work best in; the day pillar "
-                f"describes the self that has to live with the choice. When the two pull apart, "
-                f"choose the option that lets you sleep well rather than the one that looks best "
-                f"from outside."
-            ),
+            "body": concern_body,
         },
         {
             "heading": "What to Practise for the Next 90 Days",
@@ -212,7 +253,9 @@ def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
         },
     ]
     return {
-        "headline": f"{dm['roman']} {dm['element']} — a {chart['season'].lower()} chart",
+        "headline": (f"2027 {sewoon(2027, chart)['hanja']} — the Fire Goat year"
+                     if concern_key == "new_year"
+                     else f"{dm['roman']} {dm['element']} — a {chart['season'].lower()} chart"),
         "summary": (
             f"Your chart centres on a {dm['yin_yang'].lower()} {dm['element']} day master with "
             f"{dominant} as the strongest element. {care}"

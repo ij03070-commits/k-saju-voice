@@ -40,7 +40,8 @@
       <div class="hero-badges">
         <span class="badge">KASI-aligned jeolgi</span>
         <span class="badge">Korean lunar calendar</span>
-        <span class="badge badge-gold">No subscription · {{ price }} once</span>
+        <span class="badge badge-gold">Includes 2027 (丁未年) New Year outlook</span>
+        <span class="badge">No subscription · {{ price }} once</span>
       </div>
       <div class="hero-actions">
         <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
@@ -99,12 +100,15 @@
         <div class="field">
           <label class="lbl">Focus / Topic</label>
           <div class="chip-row" role="group" aria-label="Reading focus">
-            <button type="button" class="chip" data-concern="general" aria-pressed="true">Overall</button>
+            <button type="button" class="chip" data-concern="new_year" aria-pressed="true">2027 New Year</button>
+            <button type="button" class="chip" data-concern="general" aria-pressed="false">Overall</button>
             <button type="button" class="chip" data-concern="love" aria-pressed="false">Love</button>
             <button type="button" class="chip" data-concern="career" aria-pressed="false">Career</button>
             <button type="button" class="chip" data-concern="wealth" aria-pressed="false">Wealth</button>
             <button type="button" class="chip" data-concern="health" aria-pressed="false">Health</button>
           </div>
+          <div class="hint">December pick: <b>2027 New Year (丁未年)</b> — the Fire Goat year, read
+            against your own chart. The saju year turns at Ipchun, 4 February 2027.</div>
         </div>
 
         <button class="btn btn-gold calc-btn" type="submit" id="chartBtn">Calculate My Free Chart</button>

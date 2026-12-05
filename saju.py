@@ -284,8 +284,10 @@ class BirthInput:
             gender = "male"
         else:
             gender = "unspecified"
-        concern = str(data.get("concern") or "general").lower()
-        if concern not in ("love", "career", "wealth", "health", "general"):
+        concern = str(data.get("concern") or "general").lower().replace("-", "_").replace(" ", "_")
+        if concern in ("newyear", "2027", "year_ahead"):
+            concern = "new_year"
+        if concern not in CONCERNS:
             concern = "general"
 
         time_known = bool(data.get("time_known", True))
@@ -478,13 +480,210 @@ OPENING_LABELS = {
     "hour": ("Hour Pillar", "Later life, children, private hopes"),
 }
 
+CONCERNS = ("new_year", "general", "love", "career", "wealth", "health")
+
 CONCERN_LABEL = {
+    "new_year": "2027 New Year (丁未年)",
     "love": "Love & relationships",
     "career": "Career & purpose",
     "wealth": "Money & wealth",
     "health": "Health & energy",
     "general": "Life reading (overall)",
 }
+
+
+# ---------------------------------------------------------------------------
+# Sewoon (歲運): a year's own pillar read against a chart
+# ---------------------------------------------------------------------------
+
+GENERATES = {"Wood": "Fire", "Fire": "Earth", "Earth": "Metal",
+             "Metal": "Water", "Water": "Wood"}
+CONTROLS = {"Wood": "Earth", "Earth": "Water", "Water": "Fire",
+            "Fire": "Metal", "Metal": "Wood"}
+
+# (relation of the other stem to the Day Master, same polarity) -> (English, Korean)
+TEN_GODS = {
+    ("peer", True): ("Friend", "비견"),
+    ("peer", False): ("Rob Wealth", "겁재"),
+    ("output", True): ("Eating God", "식신"),
+    ("output", False): ("Hurting Officer", "상관"),
+    ("resource", True): ("Indirect Resource", "편인"),
+    ("resource", False): ("Direct Resource", "정인"),
+    ("wealth", True): ("Indirect Wealth", "편재"),
+    ("wealth", False): ("Direct Wealth", "정재"),
+    ("officer", True): ("Seven Killings", "편관"),
+    ("officer", False): ("Direct Officer", "정관"),
+}
+
+TEN_GOD_MEANING = {
+    "비견": "equals standing beside them — colleagues, siblings, friends — and what self-reliance earns",
+    "겁재": "shared resources and rivalry, money moving through other people's hands",
+    "식신": "easy output: craft, food, comfort, the enjoyment of doing a thing well",
+    "상관": "saying the unsaid — expression, critique, wanting to change the terms of a role",
+    "편재": "opportunity that arrives through movement and contacts, and money that also moves out",
+    "정재": "steady work and steady money — salary, saving, keeping promises",
+    "편인": "unconventional learning and intuition, paperwork, and the need for rest",
+    "정인": "support and protection — mentors, credentials, a season that rewards preparation",
+    "편관": "pressure with a purpose — competition, deadlines, tests of nerve",
+    "정관": "structure and responsibility — duties, rules, reputation, doing things properly",
+}
+
+BRANCH_CLASH = {"子": "午", "丑": "未", "寅": "申", "卯": "酉", "辰": "戌", "巳": "亥",
+                "午": "子", "未": "丑", "申": "寅", "酉": "卯", "戌": "辰", "亥": "巳"}
+BRANCH_COMBINE = {"子": "丑", "丑": "子", "寅": "亥", "卯": "戌", "辰": "酉", "巳": "申",
+                 "午": "未", "未": "午", "申": "巳", "酉": "辰", "戌": "卯", "亥": "寅"}
+BRANCH_HARM = {"子": "未", "未": "子", "丑": "午", "午": "丑", "寅": "巳", "巳": "寅",
+              "卯": "辰", "辰": "卯", "申": "亥", "亥": "申", "酉": "戌", "戌": "酉"}
+BRANCH_PUNISH = {"寅": ("巳",), "巳": ("寅", "申"), "申": ("巳",), "丑": ("未", "戌"),
+                "未": ("丑", "戌"), "戌": ("丑", "未"), "子": ("卯",), "卯": ("子",),
+                "辰": ("辰",), "午": ("午",), "酉": ("酉",), "亥": ("亥",)}
+TRINES = (("申", "子", "辰", "Water"), ("亥", "卯", "未", "Wood"),
+          ("寅", "午", "戌", "Fire"), ("巳", "酉", "丑", "Metal"))
+
+# New-year pillars this service reads. Everything said about them below follows
+# the ordinary 60-cycle (hanja order), the hidden stems (藏干) and the standard
+# branch relations; nothing here is unique to this service.
+SEWOON_YEARS = {
+    2027: {
+        "english_name": "2027 New Year (丁未年)",
+        "theme": "the Fire Goat year",
+        "elements": ("Fire", "Earth"),
+        "hidden_stems": "己 丁 乙 (Earth, Fire, Wood)",
+        "notes": (
+            "丁 is Yin Fire: the year's ruling element is Fire — warmth, visibility, refinement, "
+            "the wish to be seen doing something well.",
+            "未 is Yin Earth, the Goat: late summer, storage, the tomb (庫) of Wood. It holds "
+            "Earth (己), Fire (丁) and Wood (乙) inside it.",
+        ),
+    },
+}
+
+
+def ten_god(day_stem: str, other_stem: str) -> tuple[str, str]:
+    """(English, Korean) name of the ten-god relation of ``other_stem`` to the Day Master."""
+    mine, theirs = STEM_ELEMENT[day_stem], STEM_ELEMENT[other_stem]
+    same_polarity = STEM_YINYANG[day_stem] == STEM_YINYANG[other_stem]
+    if mine == theirs:
+        relation = "peer"
+    elif GENERATES[mine] == theirs:
+        relation = "output"
+    elif GENERATES[theirs] == mine:
+        relation = "resource"
+    elif CONTROLS[mine] == theirs:
+        relation = "wealth"
+    else:
+        relation = "officer"
+    return TEN_GODS[(relation, same_polarity)]
+
+
+def branch_relations(year_branch: str, branch: str) -> list[str]:
+    """Standard relations (合/沖/害/刑/三合) between the year branch and one of the chart's branches."""
+    found: list[str] = []
+    if branch == year_branch:
+        found.append(f"the same branch again (伏吟) — that pillar is doubled")
+    if BRANCH_CLASH.get(branch) == year_branch:
+        found.append(f"clash (沖) — {branch}{year_branch}")
+    if BRANCH_COMBINE.get(branch) == year_branch:
+        found.append(f"six-combination (六合) — {branch}{year_branch}")
+    if BRANCH_HARM.get(branch) == year_branch:
+        found.append(f"harm (害) — {branch}{year_branch}")
+    if year_branch in BRANCH_PUNISH.get(branch, ()):
+        found.append(f"punishment (刑) — {branch}{year_branch}")
+    for first, second, third, element in TRINES:
+        members = (first, second, third)
+        if year_branch in members and branch in members and branch != year_branch:
+            missing = [m for m in members if m not in (year_branch, branch)][0]
+            found.append(f"{element} trine affinity (三合 {element}局) — complete only with {missing}")
+    return found
+
+
+def sewoon(year: int, chart: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """The pillar of ``year`` (from Ipchun) and its reading against ``chart`` when given."""
+    spec = SEWOON_YEARS.get(year)
+    if not spec:
+        raise SajuError(f"{year} is not a new-year pillar this service reads.")
+    stem_index, branch_index = (year - 4) % 10, (year - 4) % 12
+    stem, branch = STEMS[stem_index], BRANCHES[branch_index]
+    ipchun = _ipchun_utc(year).astimezone(KST)
+    data: dict[str, Any] = {
+        "year": year,
+        "label": spec["english_name"],
+        "theme": spec["theme"],
+        "stem": stem,
+        "branch": branch,
+        "hanja": stem + branch,
+        "korean": STEMS_KO[stem_index] + BRANCHES_KO[branch_index],
+        "roman": f"{STEMS_ROMAN[stem_index]} {BRANCHES_ROMAN[branch_index]}",
+        "stem_element": STEM_ELEMENT[stem],
+        "branch_element": BRANCH_ELEMENT[branch],
+        "yin_yang": f"{STEM_YINYANG[stem]} {STEM_ELEMENT[stem]}",
+        "branch_yin_yang": "Yang" if branch_index % 2 == 0 else "Yin",
+        "animal": BRANCH_ANIMALS[branch_index],
+        "hidden_stems": spec["hidden_stems"],
+        "cycle_number": (year - 4) % 60 + 1,
+        "ipchun": ipchun.strftime("%Y-%m-%d %H:%M KST"),
+        "notes": list(spec["notes"]),
+    }
+    if chart:
+        day_stem = chart["day_master"]["stem"]
+        god_en, god_ko = ten_god(day_stem, stem)
+        data["day_master"] = f"{day_stem} ({chart['day_master']['yin_yang']} {chart['day_master']['element']})"
+        data["ten_god"] = {
+            "english": god_en,
+            "korean": god_ko,
+            "meaning": TEN_GOD_MEANING[god_ko],
+        }
+        data["branch_relations"] = {
+            key: branch_relations(branch, pillar["branch"])
+            for key, pillar in chart["pillars"].items()
+        }
+        counts = chart["elements"]
+        percents = chart["element_percent"]
+        support: dict[str, dict[str, Any]] = {}
+        for element in spec["elements"]:
+            count = counts.get(element, 0)
+            if count == 0:
+                state = "missing"
+            elif percents.get(element, 0) >= 30:
+                state = "strong"
+            elif count == 1:
+                state = "thin"
+            else:
+                state = "present"
+            support[element] = {"count": count, "percent": percents.get(element, 0), "state": state}
+        data["element_support"] = support
+    return data
+
+
+def sewoon_context(chart: dict[str, Any], year: int = 2027) -> str:
+    """The year pillar written out for the prompts, measured against this chart."""
+    s = sewoon(year, chart)
+    support = s["element_support"]
+    support_line = " · ".join(
+        f"{name} {item['count']} ({item['percent']}%) — {item['state']}" for name, item in support.items()
+    )
+    labels = {"year": "year branch", "month": "month branch", "day": "day branch", "hour": "hour branch"}
+    pillar_branch = {key: chart["pillars"][key]["branch"] for key in chart["pillars"]}
+    relations = []
+    for key in ("year", "month", "day", "hour"):
+        if key not in pillar_branch:
+            continue
+        rel = s["branch_relations"].get(key) or []
+        text = "; ".join(rel) if rel else "no combination, clash, harm or punishment"
+        relations.append(f"  - {labels[key]} {pillar_branch[key]}: {text}")
+    god = s["ten_god"]
+    notes = "\n".join(f"  - {note}" for note in s["notes"])
+    return f"""
+## THE {year} YEAR PILLAR (歲運, calculated — treat as fact)
+
+{year} is {s['hanja']} ({s['roman']}, {s['korean']}) — {s['yin_yang']} over {s['branch_yin_yang']} {s['branch_element']}, {s['theme']}, pillar {s['cycle_number']} of the 60-year cycle.
+The saju year turns at Ipchun (立春) {s['ipchun']}; before that minute January {year} still belongs to the previous year pillar (丙午).
+Hidden inside {s['branch']}: {s['hidden_stems']}.
+{notes}
+Year stem {s['stem']} ({s['yin_yang']}) against this seeker's Day Master {s['day_master']}: {god['english']} ({god['korean']}) — {god['meaning']}.
+Year branch {s['branch']} ({s['branch_element']}, {s['animal']}) against their own branches:
+{chr(10).join(relations) if relations else '  (no branches available)'}
+The year's own elements against this chart: {support_line}. The year's stem is {s['stem_element']} and its branch is {s['branch_element']}, so it adds both to whatever the chart already holds.""".strip()
 
 
 def prompt_context(chart: dict[str, Any]) -> str:
@@ -535,12 +734,16 @@ Dominant element: {chart['dominant_element']} · Weakest: {chart['weakest_elemen
 Solar term that opened this month: {chart['month_jeol']['english']} ({chart['month_jeol']['name']})
 {('Boundary note: ' + chart['boundary_note']) if chart['boundary_note'] else ''}
 
+{sewoon_context(chart)}
+
 ## How to read this chart out loud (keep it human, never read the table)
 - Start with the Day Master: what kind of person this is in one warm, vivid sentence.
 - Name the strongest element and how it shows up in their life; name the weak or
   missing element gently as a place to give care, never as a defect.
 - Connect the month (career/environment) and hour (later life/private hopes) only
   as far as it serves their question.
+- If the 2027 year pillar block is present, use it: name the year (丁未, the Fire Goat) and
+  the ten-god relation it makes to their Day Master, and what its branch does to theirs.
 """.strip()
 
 
