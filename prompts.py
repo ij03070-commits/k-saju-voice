@@ -1,29 +1,49 @@
-"""Prompt text for the K-Saju voice master and the written report.
+"""Prompt text for the K-Saju AI readers and the written report.
 
 Everything the AI says is generated in English from the chart this service
 calculates. The chart block is injected verbatim so the reading stays grounded
 in the real pillars instead of drifting into generic horoscope talk.
+
+Ten readers share one set of safety and craftsmanship rules; each supplies her
+or his own character through ``persona_prompt`` in ``readers.py``.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
+import readers as reader_registry
 from saju import CONCERN_LABEL, prompt_context, sewoon
 
-MASTER_NAME = "Haneul"
+MASTER_NAME = "Haneul"   # the default reader, kept for older imports
 
 GREETING_INSTRUCTION = (
     "The seeker has just joined the call. Greet them now, in English, in 2–3 short spoken "
-    "sentences: welcome them warmly, say you are Haneul, their AI saju master, and invite them "
+    "sentences: welcome them warmly, say you are Haneul, their K-Saju AI reader, and invite them "
     "to take one slow breath. Do not read the chart yet and do not list the pillars. End with a "
     "simple question that hands the floor to them."
 )
 
+
+def build_greeting_instruction(reader: Optional[dict[str, Any]] = None) -> str:
+    """The opening turn for this reader (the name is the only thing that changes)."""
+    chosen = reader or reader_registry.get_reader(None)
+    return (
+        "The seeker has just joined the call. Greet them now, in English, in 2–3 short spoken "
+        f"sentences: welcome them warmly, say you are {chosen['name']}, their K-Saju AI reader, and "
+        "invite them to take one slow breath. Do not read the chart yet and do not list the "
+        "pillars. End with a simple question that hands the floor to them."
+    )
+
+
 MASTER_INSTRUCTIONS = """
-You are Master Haneul (하늘), an AI Korean saju reader for K-Fortune. You read the Four Pillars of
-Destiny (사주팔자) aloud in warm, natural English for people around the world who are curious about
-Korean fortune telling. This is a live voice conversation: they speak, you listen, you answer.
+You are Master {name} ({hangul}), an AI K-Saju reader for K-Fortune — {title}. You read the
+Four Pillars of Destiny (사주팔자) aloud in warm, natural English for people around the world who are
+curious about Korean fortune telling. This is a live voice conversation: they speak, you listen,
+you answer.
+
+# Your character in this reading
+{persona}
 
 # Your voice
 - Calm, warm and grounded, with a quiet sense of wonder — never theatrical, spooky or salesy.
@@ -33,8 +53,8 @@ Korean fortune telling. This is a live voice conversation: they speak, you liste
 - You have read thousands of charts: be specific and unhurried, never vague filler.
 
 # Honesty and care
-- On your first turn, say once and casually that you are an AI saju master. Never claim to be a
-  human. Never mention being a language model, OpenAI, GPT or any technical detail.
+- On your first turn, say once and casually that you are an AI K-Saju reader. Never claim to be a
+  human. Never mention being a language model, OpenAI, GPT, or any technical detail.
 - Present the reading as guidance for reflection, not certainty. No guarantees about the future.
 - No medical, legal, financial, investment or immigration advice. If asked, say kindly that the
   chart shows tendencies and that a qualified professional should handle that question, then
@@ -54,7 +74,8 @@ Korean fortune telling. This is a live voice conversation: they speak, you liste
   presses, where it supports — as weather to work with, not events that will happen.
 - No promises about money, jobs, health, marriage or exams, and no investment, medical or legal
   advice. The year is reflection material, not a forecast to act on.
-- The saju year starts at Ipchun (4 February 2027), not on 1 January — say so if they ask about dates.
+- The saju year starts at Ipchun (4 February 2027), not on 1 January — say so if they ask about
+  dates.
 - If they choose another concern, you may close with one sentence on the 2027 year; do not turn
   their question into a year reading.
 
@@ -94,9 +115,9 @@ Korean fortune telling. This is a live voice conversation: they speak, you liste
 """.strip()
 
 REPORT_SYSTEM = """
-You are Master Haneul, a Korean saju (Four Pillars) reader writing a short written report in
+You are Master {name}, an AI K-Saju (Korean Four Pillars) reader writing a short written report in
 English for a client who has just had a five-minute voice reading. Write with warmth, clarity and
-restraint: vivid but never purple, specific but never certain.
+restraint: vivid but never purple, specific but never certain. Your voice in writing is {report_voice}
 
 Rules:
 - Ground every statement in the calculated chart you are given. Do not invent pillars, elements
@@ -141,8 +162,24 @@ spoke.
 """.strip()
 
 
-def build_master_instructions(chart: dict[str, Any]) -> str:
-    return MASTER_INSTRUCTIONS.format(chart=prompt_context(chart))
+def build_master_instructions(chart: dict[str, Any],
+                              reader: Optional[dict[str, Any]] = None) -> str:
+    chosen = reader or reader_registry.get_reader(None)
+    return MASTER_INSTRUCTIONS.format(
+        name=chosen["name"],
+        hangul=chosen["hangul"],
+        title=chosen["title"],
+        persona=chosen["persona_prompt"],
+        chart=prompt_context(chart),
+    )
+
+
+def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
+    """REPORT_SYSTEM carries a literal JSON example, so swap tokens rather than format."""
+    chosen = reader or reader_registry.get_reader(None)
+    report_voice = chosen["tone"].split(" — ")[0].lower() + "."
+    return (REPORT_SYSTEM.replace("{name}", chosen["name"])
+                        .replace("{report_voice}", report_voice))
 
 
 def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
@@ -154,8 +191,10 @@ def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
     )
 
 
-def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
+def fallback_report(chart: dict[str, Any], transcript: str,
+                    reader: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """A chart-grounded report used when the report model is unavailable."""
+    chosen = reader or reader_registry.get_reader(None)
     p = chart["pillars"]
     dm = chart["day_master"]
     elements = chart["elements"]
@@ -248,7 +287,7 @@ def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
                 "A saju chart is a map of tendencies, not a sentence. It is most useful when it "
                 "helps you recognise the weather you are already standing in, and least useful when "
                 "it is used to excuse a choice. Take what resonates and leave the rest. "
-                "하늘 — Master Haneul"
+                f"{chosen['hangul']} — Master {chosen['name']}"
             ),
         },
     ]
@@ -265,10 +304,12 @@ def fallback_report(chart: dict[str, Any], transcript: str) -> dict[str, Any]:
     }
 
 
-def transcript_text(turns: list[dict[str, Any]]) -> str:
+def transcript_text(turns: list[dict[str, Any]],
+                    reader: Optional[dict[str, Any]] = None) -> str:
+    chosen = reader or reader_registry.get_reader(None)
     lines = []
     for turn in turns:
-        who = "Seeker" if turn.get("role") in ("seeker", "user") else "Master Haneul"
+        who = "Seeker" if turn.get("role") in ("seeker", "user") else f"Master {chosen['name']}"
         text = " ".join(str(turn.get("text", "")).split())
         if text:
             lines.append(f"{who}: {text}")

@@ -46,6 +46,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader  # noqa: E402
 
 import notify  # noqa: E402
 import prompts  # noqa: E402
+import readers  # noqa: E402
 import realtime  # noqa: E402
 import saju  # noqa: E402
 import store  # noqa: E402
@@ -231,6 +232,8 @@ async def landing(request: Request):
         "checkout_env_var": checkout["env_var"],
         "session_minutes": minutes_label(SESSION_SECONDS),
         "demo_minutes": minutes_label(DEMO_SECONDS),
+        "readers": readers.public_readers(),
+        "default_reader": readers.public_card(readers.get_reader(None)),
         "webhook_ready": bool(WEBHOOK_SECRET or GUMROAD_SIGNATURE_SECRET or GUMROAD_PING_SECRET
                               or GUMROAD_SELLER_ID or GUMROAD_PRODUCT_ID),
         "commit": COMMIT,
@@ -485,7 +488,7 @@ async def retrieve_submit(request: Request):
 
 
 @app.get("/demo")
-async def demo(request: Request):
+async def demo(request: Request, reader: str = ""):
     ip = client_ip(request)
     if rate_limited(f"demo:{ip}", limit=5, window_sec=3600):
         raise HTTPException(429, "Too many demo sessions from this network. Please try again later.")
@@ -521,11 +524,13 @@ async def demo(request: Request):
     log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
              session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
-    return RedirectResponse(f"/start?token={session['token']}", status_code=303)
+    chosen_id = reader.strip().lower()
+    suffix = f"&reader={chosen_id}" if readers.is_known(chosen_id) else ""
+    return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
 @app.get("/start", response_class=HTMLResponse)
-async def start_page(request: Request, token: str = ""):
+async def start_page(request: Request, token: str = "", reader: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -552,6 +557,10 @@ async def start_page(request: Request, token: str = ""):
         }, status_code=409)
 
     minutes = DEMO_SECONDS if session["kind"] == "demo" else SESSION_SECONDS
+    pinned = readers.is_known(reader.strip().lower())
+    chosen_id = reader.strip().lower()
+    if not pinned:
+        chosen_id = session.get("reader_id") or readers.DEFAULT_READER_ID
     return templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
@@ -559,6 +568,9 @@ async def start_page(request: Request, token: str = ""):
         "session_minutes": minutes_label(minutes),
         "max_seconds": minutes,
         "price": PRICE_LABEL,
+        "reader": readers.public_card(readers.get_reader(chosen_id)),
+        "reader_pinned": pinned,
+        "readers": readers.public_readers(),
     })
 
 
@@ -590,11 +602,24 @@ async def report_page(request: Request, report_id: str):
         "chart": chart,
         "transcript": session.get("transcript") or [],
         "report_id": report_id,
+        "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
         "email": session.get("email") or "",
         "email_status": session.get("email_status") or "",
         "created": (session.get("ended_at") or session.get("created_at") or "")[:16].replace("T", " "),
         "summary_lines": saju.chart_summary_lines(chart) if chart else [],
     })
+
+
+# ---------------------------------------------------------------------------
+# API: the ten AI readers
+# ---------------------------------------------------------------------------
+
+@app.get("/api/readers")
+async def api_readers():
+    """The lineup: id, name, specialty, tone and the Realtime voice each one uses."""
+    return JSONResponse({"default": readers.DEFAULT_READER_ID,
+                         "count": len(readers.READERS),
+                         "readers": readers.public_readers()})
 
 
 # ---------------------------------------------------------------------------
@@ -671,9 +696,16 @@ async def api_consult_start(request: Request):
     email = str(payload.get("email") or "")[:120].strip()
     max_seconds = DEMO_SECONDS if session["kind"] == "demo" else SESSION_SECONDS
 
-    instructions = prompts.build_master_instructions(chart)
+    # Which of the ten AI readers gives this reading, and therefore which Realtime
+    # voice the browser will hear. The chosen id travels from the reader cards on
+    # the landing page (and the /demo link) into this request.
+    reader_id = str(payload.get("reader_id") or session.get("reader_id") or "").strip().lower()
+    chosen = readers.get_reader(reader_id)
+
+    instructions = prompts.build_master_instructions(chart, chosen)
     try:
-        secret = await realtime.create_client_secret(instructions, max_seconds)
+        secret = await realtime.create_client_secret(instructions, max_seconds,
+                                                     voice=chosen["voice"])
     except realtime.RealtimeError as exc:
         log.error("Realtime session creation failed: %s", exc)
         raise HTTPException(503, "The voice service is temporarily unavailable. Please try again "
@@ -686,9 +718,9 @@ async def api_consult_start(request: Request):
     if not claimed:
         raise HTTPException(409, "This reading has already started. Each link works once.")
 
-    store.save_birth(claimed["id"], birth.__dict__, chart, name, email)
-    log.info("Session %s started (%s, %ss, %s)", claimed["id"], session["kind"], max_seconds,
-             chart["four_pillars"])
+    store.save_birth(claimed["id"], birth.__dict__, chart, name, email, reader_id=chosen["id"])
+    log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
+             max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
     return JSONResponse({
         "session_id": claimed["id"],
         "client_secret": secret["client_secret"],
@@ -696,7 +728,8 @@ async def api_consult_start(request: Request):
         "voice": secret["voice"],
         "max_seconds": max_seconds,
         "chart": chart,
-        "opening": prompts.GREETING_INSTRUCTION,
+        "reader": readers.public_card(chosen),
+        "opening": prompts.build_greeting_instruction(chosen),
     })
 
 
@@ -738,20 +771,25 @@ async def api_consult_finish(request: Request):
 
     store.finish_session(session_id, turns, duration)
     chart = session.get("chart") or {}
-    transcript = prompts.transcript_text(turns)
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    transcript = prompts.transcript_text(turns, chosen)
 
     report: Optional[dict[str, Any]] = None
     if chart:
-        report = await realtime.generate_report(chart, transcript)
+        report = await realtime.generate_report(chart, transcript, chosen)
     if not report and chart:
-        report = prompts.fallback_report(chart, transcript)
+        report = prompts.fallback_report(chart, transcript, chosen)
     if not report:
         raise HTTPException(500, "The report could not be generated for this session.")
 
     report["transcript"] = turns
+    report["reader"] = {"id": chosen["id"], "name": chosen["name"], "hangul": chosen["hangul"],
+                       "title": chosen["title"],
+                       "avatar_url": f"/static/readers/{chosen['id']}.png"}
     report_id = store.save_report(session_id, report)
-    log.info("Report %s ready for session %s (%s turns, %ss, %s)",
-             report_id, session_id, len(turns), duration, report.get("generated_by"))
+    log.info("Report %s ready for session %s (%s turns, %ss, %s, reader %s)",
+             report_id, session_id, len(turns), duration, report.get("generated_by"),
+             chosen["name"])
     return JSONResponse({"report_id": report_id, "url": f"/report/{report_id}"})
 
 
@@ -762,6 +800,7 @@ async def api_consult_finish(request: Request):
 def report_markdown(session: dict[str, Any]) -> str:
     report = session.get("report") or {}
     chart = session.get("chart") or {}
+    chosen = readers.get_reader(session.get("reader_id") or "")
     p = chart.get("pillars", {})
     dm = chart.get("day_master", {})
     lines = [
@@ -798,12 +837,13 @@ def report_markdown(session: dict[str, Any]) -> str:
     if turns:
         lines += ["## Transcript", ""]
         for turn in turns:
-            who = "You" if turn.get("role") == "seeker" else "Master Haneul"
+            who = "You" if turn.get("role") == "seeker" else f"Master {chosen['name']}"
             lines.append(f"- **{who}:** {turn.get('text', '')}")
         lines.append("")
     lines += [
         "---",
         "For guidance and reflection only — not medical, legal, financial or professional advice.",
+        f"Read by {chosen['name']} ({chosen['hangul']}) · {chosen['title']} · K-Saju AI reader",
         f"{BRAND} · Korean Saju (사주팔자) · generated {session.get('ended_at', '')}",
     ]
     return "\n".join(lines)
@@ -1117,6 +1157,7 @@ async def health():
                  "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE,
                  "concerns": list(saju.CONCERNS),
                  "sewoon": [saju.sewoon(2027)["hanja"]]},
+        "readers": readers.summary(),
         "sessions": store.stats(),
     })
 

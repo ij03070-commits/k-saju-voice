@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     currency      TEXT,
     email         TEXT,
     name          TEXT,
+    reader_id     TEXT,
     birth_json    TEXT,
     chart_json    TEXT,
     started_at    TEXT,
@@ -88,6 +89,10 @@ def _connect() -> sqlite3.Connection:
 def init_db() -> None:
     with _connect() as conn:
         conn.executescript(SCHEMA)
+        # Older databases predate the ten-reader lineup: add the column in place.
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
+        if "reader_id" not in columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN reader_id TEXT")
 
 
 def _row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
@@ -214,19 +219,21 @@ def release_token(session_id: str) -> None:
 
 
 def save_birth(session_id: str, birth: dict[str, Any], chart: dict[str, Any],
-               name: str = "", email: str = "") -> None:
+               name: str = "", email: str = "", reader_id: str = "") -> None:
     """Store the intake details.
 
     The address a paid session was bought with is the key `/retrieve` finds the
     purchase by, so an address typed at intake only fills an empty one — it never
-    replaces the payer's address.
+    replaces the payer's address. `reader_id` remembers which of the ten AI
+    readers gave the reading, so the report can name her.
     """
     with _connect() as conn:
         conn.execute(
             "UPDATE sessions SET birth_json=?, chart_json=?, name=COALESCE(NULLIF(?,''), name), "
-            "email=CASE WHEN email IS NULL OR trim(email)='' THEN ? ELSE email END WHERE id=?",
+            "email=CASE WHEN email IS NULL OR trim(email)='' THEN ? ELSE email END, "
+            "reader_id=COALESCE(NULLIF(?,''), reader_id) WHERE id=?",
             (json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False),
-             name, email, session_id),
+             name, email, reader_id, session_id),
         )
 
 

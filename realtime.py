@@ -44,8 +44,12 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
 
-def session_config(instructions: str) -> dict[str, Any]:
-    """The Realtime session object used for the browser (WebRTC) and the probe."""
+def session_config(instructions: str, voice: Optional[str] = None) -> dict[str, Any]:
+    """The Realtime session object used for the browser (WebRTC) and the probe.
+
+    ``voice`` is the reader's own Realtime voice; the deployment default is used
+    only when no reader was chosen.
+    """
     return {
         "type": "realtime",
         "model": REALTIME_MODEL,
@@ -62,21 +66,23 @@ def session_config(instructions: str) -> dict[str, Any]:
                     "interrupt_response": True,
                 },
             },
-            "output": {"voice": REALTIME_VOICE},
+            "output": {"voice": (voice or REALTIME_VOICE)},
         },
     }
 
 
-async def create_client_secret(instructions: str, max_seconds: int = 300) -> dict[str, Any]:
+async def create_client_secret(instructions: str, max_seconds: int = 300,
+                               voice: Optional[str] = None) -> dict[str, Any]:
     """Create a short-lived browser key for a direct WebRTC connection.
 
     Uses the GA endpoint ``/v1/realtime/client_secrets`` and falls back to the
     older ``/v1/realtime/sessions`` shape for accounts that still return it.
     """
+    chosen_voice = voice or REALTIME_VOICE
     ttl = max(120, int(max_seconds) + 180)
     body = {
         "expires_after": {"anchor": "created_at", "seconds": ttl},
-        "session": session_config(instructions),
+        "session": session_config(instructions, chosen_voice),
     }
     timeout = httpx.Timeout(30.0, connect=10.0)
     async with httpx.AsyncClient(timeout=timeout) as client:
@@ -92,7 +98,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300) -> dic
                 "client_secret": value,
                 "expires_at": data.get("expires_at"),
                 "model": REALTIME_MODEL,
-                "voice": REALTIME_VOICE,
+                "voice": chosen_voice,
                 "ttl_seconds": ttl,
                 "endpoint": "client_secrets",
             }
@@ -100,7 +106,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300) -> dic
 
         legacy = {
             "model": REALTIME_MODEL,
-            "voice": REALTIME_VOICE,
+            "voice": chosen_voice,
             "instructions": instructions,
             "modalities": ["audio"],
             "input_audio_transcription": {"model": TRANSCRIBE_MODEL},
@@ -116,7 +122,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300) -> dic
                 "client_secret": value,
                 "expires_at": data.get("expires_at"),
                 "model": REALTIME_MODEL,
-                "voice": REALTIME_VOICE,
+                "voice": chosen_voice,
                 "ttl_seconds": ttl,
                 "endpoint": "sessions",
             }
@@ -191,18 +197,19 @@ async def probe_realtime(prompt: str = "In one short sentence, welcome me to my 
     }
 
 
-async def generate_report(chart: dict[str, Any], transcript: str) -> Optional[dict[str, Any]]:
-    """Ask the report model for the written English report (JSON)."""
+async def generate_report(chart: dict[str, Any], transcript: str,
+                          reader: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    """Ask the report model for the written English report (JSON), in the reader's voice."""
     if not configured():
         return None
-    from prompts import REPORT_SYSTEM, build_report_prompt
+    from prompts import build_report_prompt, build_report_system
 
     body = {
         "model": REPORT_MODEL,
         "temperature": 0.8,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": REPORT_SYSTEM},
+            {"role": "system", "content": build_report_system(reader)},
             {"role": "user", "content": build_report_prompt(chart, transcript)},
         ],
     }
