@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 74 engine/API tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 141 engine/API/analytics tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -300,7 +300,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 126 passed (live tests skipped)
+pytest                                   # 141 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -315,6 +315,9 @@ What is covered:
   failure fallback, email-not-configured path, Gumroad Ping (form + JSON, signature, URL secret,
   seller/product pinning, idempotency, refunds and disputes, refund-before-sale, test pings, `/thanks`),
   Lemon Squeezy webhook, health.
+- `tests/test_analytics.py` — the visit funnel (landing, room, chart, demo, paid start, checkout
+  click, payment ping, extension click/ping), crawler filtering, the beacon whitelist, that only a
+  counter is stored, that a broken counter leaves the page working, and the token-guarded `/stats`.
 - `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
   Realtime API, asserting audio deltas and a transcript come back.
 - `scripts/check_webrtc.py` — performs the same WebRTC handshake the browser does (offer → SDP to
@@ -327,6 +330,7 @@ What is covered:
 | GET | `/` | Landing page: K-Saju hero, first-screen free chart calculator, comparison, sample report, pricing, FAQ |
 | POST | `/api/chart-preview` | `{birth:{…}}` → chart JSON for the landing page's free calculator (no sign-up, no OpenAI call, rate-limited) |
 | POST | `/api/chart` | The same calculation under its original path, kept for older pages and clients |
+| POST | `/api/track` | One anonymous visit counter: `{event:"checkout_click"}` from the buy button → 204, always |
 | GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
 | GET | `/privacy` | Privacy policy — what is collected (birth details, voice, email, demo IP), who processes it, how to delete |
@@ -345,7 +349,8 @@ What is covered:
 | POST | `/api/report/<id>/email` | Email the report |
 | POST | `/api/webhook/gumroad` | Gumroad Ping (form-encoded; sale, refund, dispute) |
 | POST | `/api/webhook/lemonsqueezy` | Signed Lemon Squeezy webhook |
-| GET | `/health` | Config + session counters (no secrets) |
+| GET | `/health` | Config + session counters + today's anonymous visit funnel (no secrets) |
+| GET | `/stats?token=` | Day-by-day visit counters (needs `ADMIN_TOKEN`; 503 when unset) |
 | GET | `/api/realtime/probe` | Live model/voice check (admin, rate-limited) |
 
 `GET /health` example (secrets are never included):
@@ -397,6 +402,43 @@ The room shows the remaining time (“3:12 left”), resets it to 5:00 after eac
 the report automatically if the customer neither continues nor finishes within three minutes. If they
 pay from the report page instead, the report is rewritten under the same link with the longer
 transcript. The free one-minute demo has no extension.
+
+## Visit metering (anonymous)
+
+The service answers two questions and nothing more: is anybody arriving, and does the money leak at
+the checkout? Each step is one integer on a day, in the `events` table: `(day, event, route, count)`.
+
+| Step | Event | Where it is counted |
+| --- | --- | --- |
+| Landing page opened | `view` `/` | `GET /` |
+| Consultation room opened | `view` `/start` | `GET /start?token=` (the room; `/extend` is `/extend`) |
+| Free chart calculated | `chart_preview` | `POST /api/chart-preview` |
+| Free demo issued / actually played | `demo_start` / `demo_play` | `GET /demo`, `POST /api/consult/start` |
+| Paid room opened | `paid_start` | `POST /api/consult/start` on a paid session |
+| Buy button pressed | `checkout_click` | beacon from `static/track.js` → `POST /api/track` |
+| Payment confirmed | `pay_ping` | new reading sale in `/api/webhook/gumroad` (or Lemon Squeezy) |
+| Continuation button / payment | `extend_checkout_click` / `extend_ping` | `/api/consult/extend/checkout`, extension sale in the ping |
+
+The buy button goes straight to Gumroad, so no redirect of ours sits in the payment path. Instead the
+page fires one fire-and-forget `sendBeacon` on the click; the endpoint accepts a single whitelisted
+event name, is rate-limited per connection, and answers 204 whatever happens. Counters are written
+after the response (`BackgroundTasks`) inside a `try/except`, so a broken counter cannot delay or fail
+a request.
+
+**What is never stored:** IP address (not even hashed), email, name, user agent, cookie, session or
+visitor id, query strings, birth details, transcript. A row is only “this step happened N times on
+this day on this route”. Known crawlers, link previews (WhatsApp, Slack, Discord, Facebook), uptime
+monitors and scripted clients (empty user agent, `curl`, `python-requests`, …) are dropped before the
+count. Counters are pruned after 400 days.
+
+Read them at `GET /health` → `analytics.today` and `analytics.last_days` (both public, totals only),
+or day by day at `GET /stats?token=$ADMIN_TOKEN` (503 when `ADMIN_TOKEN` is unset — set it in the
+Render dashboard to use that page).
+
+Limits, honestly: no JavaScript (or an ad blocker) on the landing page means the buy click is not
+counted, so `checkout_clicks` can under-report while `pay_pings` stays exact. Prerendered caches and
+RSS/LLM crawlers that do run scripts are not perfect; a human with a stripped user agent is counted
+as a bot. None of it tracks a person, so there is no per-visitor count — only how many steps happened.
 
 ## Unit economics (estimates)
 

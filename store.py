@@ -84,6 +84,20 @@ CREATE TABLE IF NOT EXISTS extension_sales (
 );
 CREATE INDEX IF NOT EXISTS idx_extension_sales_session ON extension_sales(session_id, status);
 CREATE INDEX IF NOT EXISTS idx_extension_sales_email ON extension_sales(email, status);
+
+-- Visit metering: one counter per (day, event, path). Deliberately anonymous —
+-- no address, no user agent, no visitor id, no email, nothing typed by anyone;
+-- only how many times a step happened on a day. A new table, so every existing
+-- table and flow is untouched.
+CREATE TABLE IF NOT EXISTS events (
+    day           TEXT NOT NULL,                 -- YYYY-MM-DD, KST
+    name          TEXT NOT NULL,                 -- view | demo_start | paid_start | …
+    path          TEXT NOT NULL DEFAULT '',      -- the route it happened on, or ''
+    count         INTEGER NOT NULL DEFAULT 0,
+    updated_at    TEXT NOT NULL,
+    PRIMARY KEY (day, name, path)
+);
+CREATE INDEX IF NOT EXISTS idx_events_day ON events(day);
 """
 
 # Columns added after the first release; init_db() adds whichever the deployed
@@ -441,6 +455,56 @@ def record_demo_hit(ip: str, keep_days: int = 3) -> None:
         if keep_days > 0:
             cutoff = (stamp - timedelta(days=keep_days)).strftime("%Y-%m-%d")
             conn.execute("DELETE FROM demo_hits WHERE day < ?", (cutoff,))
+
+
+def record_event(name: str, path: str = "", day: Optional[str] = None) -> None:
+    """Count one anonymous step for the day.
+
+    Only the event name, the route and a per-day counter are written. Nothing
+    that identifies a visitor reaches this table, and the caller treats a failure
+    here as a lost count, never as a failed request.
+    """
+    key = " ".join((name or "").split())[:40]
+    if not key:
+        return
+    stamp = now()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO events (day, name, path, count, updated_at) VALUES (?,?,?,1,?) "
+            "ON CONFLICT(day, name, path) DO UPDATE SET count=count+1, "
+            "updated_at=excluded.updated_at",
+            (day or stamp.strftime("%Y-%m-%d"), key, (path or "")[:60], iso(stamp)),
+        )
+
+
+def event_counts(day: Optional[str] = None) -> dict[str, int]:
+    """Today's totals by event name (all routes summed)."""
+    day = day or now().strftime("%Y-%m-%d")
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT name, SUM(count) AS n FROM events WHERE day=? GROUP BY name", (day,)
+        ).fetchall()
+    return {str(r["name"]): int(r["n"]) for r in rows}
+
+
+def event_rows(since: str) -> list[dict[str, Any]]:
+    """Every counter from `since` (a YYYY-MM-DD day) on, oldest first."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT day, name, path, count FROM events WHERE day>=? ORDER BY day, name, path",
+            (since,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def prune_events(keep_days: int = 400) -> int:
+    """Drop counters older than the retention window; returns rows deleted."""
+    if keep_days <= 0:
+        return 0
+    cutoff = (now() - timedelta(days=keep_days)).strftime("%Y-%m-%d")
+    with _connect() as conn:
+        cur = conn.execute("DELETE FROM events WHERE day < ?", (cutoff,))
+        return cur.rowcount
 
 
 def stats() -> dict[str, int]:

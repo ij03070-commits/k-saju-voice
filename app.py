@@ -39,11 +39,12 @@ load_dotenv(BASE_DIR / ".env")
 import httpx  # noqa: E402
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import (HTMLResponse, JSONResponse, PlainTextResponse,  # noqa: E402
-                               RedirectResponse)
+                               RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 from jinja2 import ChoiceLoader, FileSystemLoader  # noqa: E402
 
+import analytics  # noqa: E402
 import notify  # noqa: E402
 import prompts  # noqa: E402
 import readers  # noqa: E402
@@ -323,8 +324,10 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 # ---------------------------------------------------------------------------
 
 @app.get("/", response_class=HTMLResponse)
-async def landing(request: Request):
+async def landing(request: Request, background: BackgroundTasks):
     checkout = resolve_checkout()
+    # Counted after the response is served, so metering never delays a page.
+    background.add_task(analytics.note, request.headers.get("user-agent", ""), analytics.VIEW, "/")
     return templates.TemplateResponse(request, "landing.html", {
         "brand": BRAND,
         "price": PRICE_LABEL,
@@ -609,7 +612,7 @@ async def retrieve_submit(request: Request):
 
 
 @app.get("/demo")
-async def demo(request: Request, reader: str = ""):
+async def demo(request: Request, background: BackgroundTasks, reader: str = ""):
     ip = client_ip(request)
     if rate_limited(f"demo:{ip}", limit=5, window_sec=3600):
         raise HTTPException(429, "Too many demo sessions from this network. Please try again later.")
@@ -642,6 +645,8 @@ async def demo(request: Request, reader: str = ""):
 
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
     store.record_demo_hit(ip)
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.DEMO_START, "/demo")
     log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
              session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
@@ -651,7 +656,8 @@ async def demo(request: Request, reader: str = ""):
 
 
 @app.get("/start", response_class=HTMLResponse)
-async def start_page(request: Request, token: str = "", reader: str = ""):
+async def start_page(request: Request, background: BackgroundTasks,
+                     token: str = "", reader: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -698,6 +704,9 @@ async def start_page(request: Request, token: str = "", reader: str = ""):
     chosen_id = reader.strip().lower()
     if not pinned:
         chosen_id = session.get("reader_id") or readers.DEFAULT_READER_ID
+    # The consultation room itself was opened (the /consult screen of this app).
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.VIEW, "/start")
     return templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
@@ -719,7 +728,8 @@ async def start_page(request: Request, token: str = "", reader: str = ""):
 
 
 @app.get("/extend", response_class=HTMLResponse)
-async def extend_page(request: Request, token: str = "", report: str = ""):
+async def extend_page(request: Request, background: BackgroundTasks,
+                      token: str = "", report: str = ""):
     """Come back into a paid reading for another five minutes.
 
     Three roads lead here: a link from the report page, a buyer whose link was
@@ -760,6 +770,8 @@ async def extend_page(request: Request, token: str = "", report: str = ""):
 
     pending, used = store.extension_counts(session["id"])
     chosen = readers.get_reader(session.get("reader_id") or "")
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.VIEW, "/extend")
     return templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
@@ -842,7 +854,7 @@ async def api_readers():
 # API: chart preview
 # ---------------------------------------------------------------------------
 
-async def _chart_preview(request: Request) -> JSONResponse:
+async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONResponse:
     """Calculate a K-Saju chart from birth details — pure saju.py maths, no OpenAI call."""
     if rate_limited(f"chart:{client_ip(request)}", limit=60, window_sec=3600):
         raise HTTPException(429, "Too many chart requests. Please try again in a little while.")
@@ -855,6 +867,8 @@ async def _chart_preview(request: Request) -> JSONResponse:
         chart = saju.build_chart(birth)
     except saju.SajuError as exc:
         raise HTTPException(400, str(exc))
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.CHART_PREVIEW, "/")
     return JSONResponse({
         "chart": chart,
         "summary": saju.chart_summary_lines(chart),
@@ -863,16 +877,16 @@ async def _chart_preview(request: Request) -> JSONResponse:
 
 
 @app.post("/api/chart-preview")
-async def api_chart_preview(request: Request):
+async def api_chart_preview(request: Request, background: BackgroundTasks):
     """The landing page's free chart: visitors get four pillars, day master and element
     balance with no sign-up, no email and no payment. Costs nothing to serve."""
-    return await _chart_preview(request)
+    return await _chart_preview(request, background)
 
 
 @app.post("/api/chart")
-async def api_chart(request: Request):
+async def api_chart(request: Request, background: BackgroundTasks):
     """Same calculation under its original name, kept for older pages and clients."""
-    return await _chart_preview(request)
+    return await _chart_preview(request, background)
 
 
 # ---------------------------------------------------------------------------
@@ -880,7 +894,7 @@ async def api_chart(request: Request):
 # ---------------------------------------------------------------------------
 
 @app.post("/api/consult/start")
-async def api_consult_start(request: Request):
+async def api_consult_start(request: Request, background: BackgroundTasks):
     try:
         payload = await request.json()
     except Exception:
@@ -935,6 +949,9 @@ async def api_consult_start(request: Request):
         raise HTTPException(409, "This reading has already started. Each link works once.")
 
     store.save_birth(claimed["id"], birth.__dict__, chart, name, email, reader_id=chosen["id"])
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.PAID_START if claimed["kind"] == "paid" else analytics.DEMO_PLAY,
+                        "/start")
     log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
              max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
     return JSONResponse({
@@ -985,7 +1002,7 @@ def _extension_ready(session: Optional[dict[str, Any]], request: Request) -> Opt
 
 
 @app.post("/api/consult/extend/checkout")
-async def api_consult_extend_checkout(request: Request):
+async def api_consult_extend_checkout(request: Request, background: BackgroundTasks):
     """The Gumroad link for one more five minutes of this reading.
 
     Nothing is granted here: the five minutes start only when Gumroad confirms the
@@ -1002,6 +1019,8 @@ async def api_consult_extend_checkout(request: Request):
         raise HTTPException(503, "The extension checkout is not configured yet.")
     log.info("Extension checkout opened for session %s (%s extensions so far)",
              session["id"], session.get("extensions") or 0)
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.EXTEND_CHECKOUT_CLICK, "/start")
     return JSONResponse({"url": url, "price": EXTEND_PRICE_LABEL,
                          "seconds": EXTEND_SECONDS,
                          "minutes": minutes_label(EXTEND_SECONDS)})
@@ -1405,6 +1424,9 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
                 log.info("Extension sale %s attached to session %s by email", sale_id, session["id"])
         status = store.grant_extension(sale_id, session["id"] if session else None, email,
                                        EXTEND_SECONDS, amount, currency)
+        if status != "duplicate":
+            background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                                analytics.EXTEND_PING, "/start")
         if not session:
             log.warning("Extension sale %s (%s) matched no reading — kept for a person to link",
                         sale_id, _mask_email(email) or "no address")
@@ -1421,6 +1443,8 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     # 5. A reading sale: one paid session, one one-time link.
     session = store.create_session(kind="paid", email=email, order_id=sale_id,
                                    amount_cents=amount, currency=currency)
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.PAY_PING, "/checkout")
     link = f"{base_url(request)}/start?token={session['token']}"
     background.add_task(deliver_gumroad_access, session["id"], email, link)
     log.info("Paid session %s created from Gumroad sale %s (%s %s, test=%s)",
@@ -1440,7 +1464,7 @@ def verify_lemon_signature(raw: bytes, signature: str) -> bool:
 
 
 @app.post("/api/webhook/lemonsqueezy")
-async def lemon_webhook(request: Request):
+async def lemon_webhook(request: Request, background: BackgroundTasks):
     raw = await request.body()
     signature = request.headers.get("X-Signature", "")
     if not WEBHOOK_SECRET:
@@ -1481,6 +1505,8 @@ async def lemon_webhook(request: Request):
         kind="paid", email=email, order_id=order_id or None,
         amount_cents=amount, currency=str(attrs.get("currency") or ""),
     )
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.PAY_PING, "/checkout")
     link = f"{base_url(request)}/start?token={session['token']}"
     status = "no recipient email"
     if email:
@@ -1490,6 +1516,34 @@ async def lemon_webhook(request: Request):
         store.set_email_status(session["id"], status)
     log.info("Paid session %s created for %s (email: %s)", session["id"], email or "?", status)
     return JSONResponse({"ok": True, "session": session["id"], "email": status})
+
+
+# ---------------------------------------------------------------------------
+# Visit metering (anonymous)
+# ---------------------------------------------------------------------------
+# Two funnel steps happen in the browser and never touch this server: pressing
+# the Gumroad buy button on the landing page. Instead of routing the buyer through
+# a redirect of ours (which would put this service in the payment path), the page
+# fires one fire-and-forget beacon on the click. The endpoint accepts a single
+# event name from a whitelist — nothing else — and answers 204 whatever happens,
+# so a blocked beacon costs one count and nothing else.
+
+@app.post("/api/track")
+async def api_track(request: Request, background: BackgroundTasks):
+    """One anonymous counter for a click the server cannot see."""
+    if rate_limited(f"track:{client_ip(request)}", limit=analytics.TRACK_LIMIT_PER_HOUR,
+                    window_sec=3600):
+        return Response(status_code=204)
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+    name = str(payload.get("event") or "").strip() if isinstance(payload, dict) else ""
+    route = analytics.TRACKABLE.get(name)
+    if route is None:
+        return Response(status_code=204)
+    background.add_task(analytics.note, request.headers.get("user-agent", ""), name, route)
+    return Response(status_code=204)
 
 
 # ---------------------------------------------------------------------------
@@ -1550,7 +1604,42 @@ async def health():
                  "sewoon": [saju.sewoon(2027)["hanja"]]},
         "readers": readers.summary(),
         "sessions": store.stats(),
+        # Anonymous visit counters for today and the last week; a read failure
+        # here must never fail the health check Render restarts on.
+        "analytics": _analytics_or_empty(),
     })
+
+
+def _analytics_or_empty() -> dict[str, Any]:
+    try:
+        return analytics.summary(7)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Analytics summary unavailable: %s", exc)
+        return {"anonymous": True, "error": "unavailable"}
+
+
+@app.get("/stats")
+async def stats(request: Request, token: str = "", days: int = 14):
+    """Day-by-day visit counters for the operator alone.
+
+    There is deliberately no public dashboard: these are the store's numbers.
+    ADMIN_TOKEN has to be set on the deployment, and the same value is required
+    here (as ?token= or an X-Admin-Token header).
+    """
+    if not ADMIN_TOKEN:
+        raise HTTPException(503, "Stats are off — set ADMIN_TOKEN to read them.")
+    supplied = token or request.headers.get("x-admin-token", "")
+    if not hmac.compare_digest(supplied, ADMIN_TOKEN):
+        raise HTTPException(403, "Admin token required.")
+    if rate_limited(f"stats:{client_ip(request)}", limit=60, window_sec=3600):
+        raise HTTPException(429, "Too many requests.")
+    try:
+        payload = analytics.details(days)
+    except Exception as exc:  # noqa: BLE001
+        log.error("Stats read failed: %s", exc)
+        raise HTTPException(500, "Could not read the counters.")
+    payload.update({"commit": COMMIT, "today": store.now().strftime("%Y-%m-%d")})
+    return JSONResponse(payload)
 
 
 @app.get("/api/realtime/probe")
