@@ -29,7 +29,7 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Optional
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 
@@ -125,6 +125,26 @@ templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates"
                                      FileSystemLoader(str(BASE_DIR))])
 # The footer's Contact link is in every page, so the address is a global.
 templates.env.globals["contact_email"] = CONTACT_EMAIL
+
+
+def direct_checkout(url: str) -> str:
+    """The Gumroad link that opens the card form in one step.
+
+    Gumroad shows a product page before the checkout; ``?wanted=true`` skips it
+    and puts the buyer straight into the payment step. Other providers (and an
+    empty link) are returned unchanged, and an existing wanted=true is kept.
+    """
+    target = (url or "").strip()
+    if not target or "gumroad.com" not in target:
+        return target
+    parts = urlsplit(target)
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    wanted = {key.lower(): value for key, value in pairs}.get("wanted", "")
+    if wanted.lower() != "true":
+        pairs = [(key, value) for key, value in pairs if key.lower() != "wanted"]
+        pairs.append(("wanted", "true"))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path,
+                       urlencode(pairs), parts.fragment))
 
 
 def resolve_checkout() -> dict[str, str]:
@@ -225,7 +245,7 @@ async def landing(request: Request):
     return templates.TemplateResponse(request, "landing.html", {
         "brand": BRAND,
         "price": PRICE_LABEL,
-        "checkout_url": checkout["url"],
+        "checkout_url": direct_checkout(checkout["url"]),
         "checkout_provider": checkout["label"],
         "checkout_processor": checkout["processor"],
         "checkout_note": checkout["note"],
@@ -506,7 +526,7 @@ async def demo(request: Request, reader: str = ""):
                      f"chart for free on the home page or book a {minutes_label(SESSION_SECONDS)}-minute "
                      f"reading for {PRICE_LABEL}."),
             "cta_href": "/#chart", "cta_label": "Preview my chart for free",
-            "cta2_href": resolve_checkout()["url"] or "/#pricing", "cta2_label": book_label,
+            "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing", "cta2_label": book_label,
         }, status_code=429)
     if DEMO_IP_DAILY_CAP and used_from_ip >= DEMO_IP_DAILY_CAP:
         log.info("Demo blocked for %s: %s per-network demos already used", ip, used_from_ip)
@@ -516,7 +536,7 @@ async def demo(request: Request, reader: str = ""):
                      f"full Four Pillars chart for free on the home page, or book a "
                      f"{minutes_label(SESSION_SECONDS)}-minute reading for {PRICE_LABEL}."),
             "cta_href": "/#chart", "cta_label": "Preview my chart for free",
-            "cta2_href": resolve_checkout()["url"] or "/#pricing", "cta2_label": book_label,
+            "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing", "cta2_label": book_label,
         }, status_code=429)
 
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
