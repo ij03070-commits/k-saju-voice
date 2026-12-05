@@ -15,16 +15,16 @@ import pytest
 def mock_secret(monkeypatch, app_module):
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
 
-    async def fake_create(instructions, max_seconds=300):
+    async def fake_create(instructions, max_seconds=300, voice=None):
         assert "THE SEEKER'S CHART" in instructions
         return {"client_secret": "ek_test_123", "expires_at": 0,
-                "model": "gpt-realtime-2.1", "voice": "marin",
+                "model": "gpt-realtime-2.1", "voice": voice or "marin",
                 "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
     monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
 
 
 def mock_report(monkeypatch, app_module, payload=None):
-    async def fake_report(chart, transcript):
+    async def fake_report(chart, transcript, reader=None):
         return payload or {
             "headline": "A chart of quiet metal",
             "summary": "Your day master is Yang Metal, clear and steady.",
@@ -389,7 +389,7 @@ def test_finish_creates_report_and_download(client, app_module, birth_payload, m
 def test_finish_falls_back_when_model_fails(client, app_module, birth_payload, monkeypatch):
     mock_secret(monkeypatch, app_module)
 
-    async def broken(chart, transcript):
+    async def broken(chart, transcript, reader=None):
         return None
     monkeypatch.setattr(app_module.realtime, "generate_report", broken)
 
@@ -1091,3 +1091,243 @@ def test_the_reading_room_and_the_report_carry_the_legal_links(client, app_modul
     assert report.status_code == 200
     for link in LEGAL_LINKS:
         assert link in report.text, link
+
+
+# ---------------------------------------------------------------------------
+# The ten AI readers: lineup, voices, selection and prompt wiring
+# ---------------------------------------------------------------------------
+
+def test_the_lineup_has_ten_readers_with_ten_distinct_voices(client):
+    data = client.get("/api/readers").json()
+    assert data["count"] == 10
+    assert data["default"] == "haneul"
+    readers = data["readers"]
+    assert len(readers) == 10
+    assert len({reader["id"] for reader in readers}) == 10
+    voices = [reader["voice"] for reader in readers]
+    assert len(set(voices)) == 10                        # no two readers share a voice
+    assert set(voices) <= {"alloy", "ash", "ballad", "coral", "echo",
+                           "sage", "shimmer", "verse", "marin", "cedar"}
+    for reader in readers:
+        assert reader["name"] and reader["title"] and reader["specialty"]
+        assert reader["tone"] and reader["voice_tone"]
+        assert reader["avatar_url"] == f"/static/readers/{reader['id']}.png"
+        assert "persona_prompt" not in reader            # the system prompt never leaves the server
+
+
+def test_the_lineup_covers_the_five_topics_two_by_two(client):
+    readers = client.get("/api/readers").json()["readers"]
+    topics = [reader["topic"] for reader in readers]
+    for topic in ("Overall", "Love", "Career", "Wealth", "2027 New Year"):
+        assert topics.count(topic) == 2, topic
+
+
+def test_landing_shows_all_ten_readers_with_an_ai_badge(client):
+    body = client.get("/").text
+    assert "Meet Your 10 K-Saju AI Readers — 10 Distinct Voices" in body
+    for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
+                      "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
+        assert f'data-reader="{reader_id}"' in body, reader_id
+        assert f"/static/readers/{reader_id}.png" in body, reader_id
+    assert body.count("K-Saju · AI Reader") >= 10       # every card carries the badge
+    assert "K-Saju AI readers, not human fortune tellers" in body
+
+
+def test_landing_portraits_are_served(client):
+    for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
+                      "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
+        response = client.get(f"/static/readers/{reader_id}.png")
+        assert response.status_code == 200, reader_id
+        assert response.headers["content-type"].startswith("image/")
+
+
+def test_demo_link_carries_the_chosen_reader(client):
+    response = client.get("/demo?reader=yuna", follow_redirects=False)
+    assert response.status_code == 303
+    location = response.headers["location"]
+    assert "token=" in location and "reader=yuna" in location
+    page = client.get(location)
+    assert page.status_code == 200
+    assert 'class="pick" data-reader="yuna"' in page.text
+    assert 'aria-pressed="true"' in page.text
+    assert "Yuna — K-Saju · The Seoul Romance Reader" in page.text
+
+
+def test_unknown_reader_on_demo_is_ignored(client):
+    response = client.get("/demo?reader=not-a-reader", follow_redirects=False)
+    assert response.status_code == 303
+    assert "reader=" not in response.headers["location"]
+
+
+def test_reader_choice_sets_the_realtime_voice_and_prompt(client, app_module,
+                                                          birth_payload, monkeypatch):
+    captured = {}
+
+    async def fake_create(instructions, max_seconds=300, voice=None):
+        captured["instructions"] = instructions
+        captured["voice"] = voice
+        return {"client_secret": "ek_test_123", "expires_at": 0,
+                "model": "gpt-realtime-2.1", "voice": voice,
+                "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
+
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
+
+    token = demo_token(client)
+    response = client.post("/api/consult/start",
+                           json={"token": token, "name": "Mina", "email": "mina@example.com",
+                                 "reader_id": "yuna", "birth": birth_payload})
+    assert response.status_code == 200
+    body = response.json()
+    assert captured["voice"] == "coral"                          # Yuna's own voice
+    assert body["voice"] == "coral"
+    assert body["reader"]["id"] == "yuna" and body["reader"]["name"] == "Yuna"
+    instructions = captured["instructions"]
+    assert "Yuna" in instructions and "The Seoul Romance Reader" in instructions
+    assert "AI K-Saju reader" in instructions
+    assert "THE SEEKER'S CHART" in instructions                  # the chart is still injected
+    assert body["opening"].startswith("The seeker has just joined")
+    assert "Yuna" in body["opening"]
+
+    # The session remembers the reader, so the report can name her.
+    session = app_module.store.get(body["session_id"])
+    assert session["reader_id"] == "yuna"
+
+
+def test_every_reader_gets_its_own_voice_and_persona(client, app_module,
+                                                     birth_payload, monkeypatch):
+    import readers as reader_registry
+
+    captured = []
+
+    async def fake_create(instructions, max_seconds=300, voice=None):
+        captured.append((voice, instructions))
+        return {"client_secret": "ek_test_123", "expires_at": 0,
+                "model": "gpt-realtime-2.1", "voice": voice,
+                "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
+
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
+
+    for reader in reader_registry.READERS:
+        # Tokens straight from the store: the free-demo caps are not what this test probes.
+        token = app_module.store.create_session(kind="demo")["token"]
+        response = client.post("/api/consult/start",
+                               json={"token": token, "reader_id": reader["id"],
+                                     "birth": birth_payload})
+        assert response.status_code == 200, reader["id"]
+        voice, instructions = captured[-1]
+        assert voice == reader["voice"], reader["id"]
+        assert reader["name"] in instructions
+        assert reader["persona_prompt"][:40] in instructions
+
+
+def test_unknown_reader_falls_back_to_haneul_and_marin(client, app_module,
+                                                       birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    body = start_session(client, demo_token(client), birth_payload).json()
+    assert body["voice"] == "marin"
+    assert body["reader"]["id"] == "haneul"
+    assert "Haneul" in body["opening"]
+
+    token = demo_token(client)
+    response = client.post("/api/consult/start",
+                           json={"token": token, "reader_id": "nobody",
+                                 "birth": birth_payload})
+    assert response.status_code == 200
+    assert response.json()["voice"] == "marin"
+    assert response.json()["reader"]["id"] == "haneul"
+
+
+def test_consult_page_offers_all_ten_readers_to_pick(client):
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 200
+    assert "Your K-Saju AI reader · 10 voices" in page.text
+    for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
+                      "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
+        assert f'data-reader="{reader_id}"' in page.text, reader_id
+    assert "Every reader is a K-Saju AI reader, not a human" in page.text
+
+
+def test_report_names_the_reader_who_gave_the_reading(client, app_module,
+                                                      birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    mock_report(monkeypatch, app_module)
+    started = client.post("/api/consult/start",
+                          json={"token": demo_token(client), "reader_id": "seoyeon",
+                                "birth": birth_payload}).json()
+    finished = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"],
+        "turns": [{"role": "master", "text": "Money has three doors."},
+                  {"role": "seeker", "text": "Which one is mine?"}],
+        "duration_sec": 120})
+    report_id = finished.json()["report_id"]
+
+    page = client.get(f"/report/{report_id}")
+    assert page.status_code == 200
+    assert "Seoyeon" in page.text and "The Quiet Alchemist" in page.text
+    assert "K-Saju · AI Reader" in page.text
+    assert "Master Seoyeon" in page.text
+    assert "Master Haneul" not in page.text
+
+    download = client.get(f"/report/{report_id}.md")
+    assert "Master Seoyeon" in download.text
+    assert "K-Saju AI reader" in download.text
+
+
+def test_fallback_report_signs_with_the_chosen_reader(birth_payload):
+    import prompts
+    import readers as reader_registry
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(birth_payload))
+    reader = reader_registry.get_reader("jiwoo")
+    report = prompts.fallback_report(chart, "", reader)
+    closing = report["sections"][-1]["body"]
+    assert "지우 — Master Jiwoo" in closing
+    assert prompts.transcript_text([{"role": "master", "text": "Hello."}], reader) \
+        == "Master Jiwoo: Hello."
+
+
+def test_master_instructions_are_reader_specific(birth_payload):
+    import prompts
+    import readers as reader_registry
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(birth_payload))
+    prompts_seen = {}
+    for reader in reader_registry.READERS:
+        text = prompts.build_master_instructions(chart, reader)
+        assert f"Master {reader['name']}" in text
+        assert reader["persona_prompt"].split(".")[0] in text
+        assert "AI K-Saju reader" in text
+        assert "THE SEEKER'S CHART" in text
+        prompts_seen[reader["id"]] = text
+    assert len(set(prompts_seen.values())) == 10         # ten different characters
+
+
+def test_every_reader_card_has_its_own_one_minute_call_button(client):
+    """AstroTalk-style: a free call button sits on each card, no extra click."""
+    import readers as reader_registry
+
+    body = client.get("/").text
+    for reader in reader_registry.READERS:
+        href = f'/demo?reader={reader["id"]}'
+        assert href in body, reader["id"]
+        assert f'aria-label="Call {reader["name"]} free for one minute"' in body, reader["id"]
+    assert body.count("📞 1-Min Free Call</a>") == 10
+    # The card itself still selects the reader.
+    assert 'class="reader-choose"' in body
+    assert "Selected ✓" in body
+
+
+def test_a_card_call_button_reaches_that_readers_demo(client):
+    response = client.get("/demo?reader=jiwoo", follow_redirects=False)
+    assert response.status_code == 303
+    location = response.headers["location"]
+    assert "reader=jiwoo" in location
+    page = client.get(location)
+    assert page.status_code == 200
+    assert 'class="pick" data-reader="jiwoo"' in page.text
+    assert 'aria-pressed="true"' in page.text
