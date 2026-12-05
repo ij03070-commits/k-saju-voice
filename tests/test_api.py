@@ -1355,3 +1355,26 @@ def test_reader_card_photo_cannot_overflow_its_column(client):
     badge = badge[:badge.index("}")]
     assert "position: absolute" not in badge
     assert "display: inline-block" in badge
+
+
+def test_paid_cta_sits_between_the_lineup_and_the_free_chart(client):
+    body = client.get("/").text
+    assert 'id="reader-offer"' in body
+    assert body.index('id="readers"') < body.index('id="reader-offer"')
+    assert body.index('id="reader-offer"') < body.index('id="chartForm"')
+    assert "Ready for a full 5-minute K-Saju reading?" in body
+    assert 'id="offerReader"' in body and 'id="offerDemo"' in body
+    # The existing pricing section is untouched.
+    assert 'id="pricing"' in body and "One reading, one price" in body
+
+
+def test_paid_cta_uses_the_configured_checkout(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    offer = body[body.index('id="reader-offer"'):body.index('id="chart-section"')]
+    assert 'href="https://kfortune.gumroad.com/l/ksaju"' in offer
+    assert "$7.99" in offer
+    assert "no subscription" in offer.lower()
+    assert "/demo?reader=" in offer          # the free demo stays one tap away
