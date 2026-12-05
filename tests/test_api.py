@@ -1422,3 +1422,43 @@ def test_demo_cap_cta_also_goes_straight_to_checkout(client, app_module, monkeyp
     response = client.get("/demo", follow_redirects=False)
     assert response.status_code == 429
     assert "ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in response.text
+
+
+# ---------------------------------------------------------------------------
+# A short intake: four things, the rest folded away
+# ---------------------------------------------------------------------------
+
+def test_consult_intake_keeps_only_the_essentials_visible(client, app_module):
+    token = app_module.store.create_session(kind="demo")["token"]
+    page = client.get(f"/start?token={token}").text
+    assert 'id="birthDate"' in page and 'id="birthTime"' in page and 'id="timeKnown"' in page
+    assert 'data-gender="female"' in page and 'id="concern"' in page
+
+    # Everything else lives inside one closed <details> block, ids unchanged.
+    head = page.index('<details class="optional-fields">')
+    body = page.index('</details>', head)
+    folded = page[head:body]
+    for field_id in ('id="name"', 'id="email"', 'id="calendar"', 'id="tz"', 'id="leap"'):
+        assert field_id in folded, field_id
+    assert page.index('<details class="optional-fields">') > page.index('id="concern"')
+    assert "<details class=\"optional-fields\" open" not in page      # closed by default
+    assert "Optional details" in page
+    # The essential fields stay outside the folded block.
+    for field_id in ('id="birthDate"', 'id="birthTime"', 'id="concern"'):
+        assert page.index(field_id) < head, field_id
+
+
+def test_consult_intake_still_starts_a_reading_with_defaults(client, app_module,
+                                                             birth_payload, monkeypatch):
+    """Folding the fields must not change what the session receives."""
+    mock_secret(monkeypatch, app_module)
+    populated = app_module.store.create_session(kind="demo")["token"]
+    page = client.get(f"/start?token={populated}").text
+    assert "Solar (Gregorian)" in page
+    assert "<select id=\"tz\">" in page
+
+    token = app_module.store.create_session(kind="demo")["token"]
+    response = client.post("/api/consult/start",
+                           json={"token": token, "reader_id": "yuna", "birth": birth_payload})
+    assert response.status_code == 200
+    assert response.json()["reader"]["id"] == "yuna"
