@@ -103,6 +103,22 @@
       <a class="btn btn-ghost" href="/">New reading</a>
     </div>
 
+    {% if can_extend %}
+    <div class="report-card extend-card" style="text-align:center">
+      <h2>Not finished with the question?</h2>
+      <p>You can keep talking to {{ reader.name }} for {{ extend_minutes }} more minutes —
+        {{ extend_price }} each time, as many times as you like. Same chart, and everything you have
+        already said is carried over.</p>
+      <div style="margin-top:16px">
+        <a class="btn btn-gold" href="{{ extend_url }}">Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
+      </div>
+      {% if extensions_used %}
+      <div class="chart-note" style="margin-top:10px">This reading has been continued
+        {{ extensions_used }} time{{ '' if extensions_used == 1 else 's' }}.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
     <form class="email-form" id="emailForm">
       <input type="email" id="emailInput" placeholder="Email me a copy" value="{{ email }}" maxlength="120">
       <button class="btn btn-ghost btn-sm" type="submit" id="emailBtn">Send</button>

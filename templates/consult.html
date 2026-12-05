@@ -22,7 +22,7 @@
   <main class="room-main" id="main">
 
     <!-- intake -->
-    <section class="intake" id="intake">
+    <section class="intake" id="intake"{% if mode == 'extend' %} hidden{% endif %}>
       <div class="eyebrow">{% if kind == 'demo' %}Free demo · {{ session_minutes }} min{% else %}Private session · {{ session_minutes }} min{% endif %}</div>
       <h1>Before we begin</h1>
       <p class="sub">{{ reader.name }} reads from your calculated chart, so these details need to be
@@ -124,7 +124,7 @@
     </section>
 
     <!-- room -->
-    <section id="room" hidden style="display:flex;flex-direction:column;min-height:0;flex:1">
+    <section id="room"{% if mode != 'extend' %} hidden{% endif %} style="display:flex;flex-direction:column;min-height:0;flex:1">
       <div class="chart-strip" id="chartStrip"></div>
       <div class="reader-line" id="readerLine">
         <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
@@ -136,6 +136,25 @@
         <div class="stage-title" id="stageTitle">Connecting…</div>
         <div class="stage-sub" id="stageSub">Opening a secure voice channel.</div>
       </div>
+
+      {% if can_extend %}
+      <!-- paid continuation: shown when the five minutes run out -->
+      <div class="extend-panel" id="extendPanel" hidden>
+        <div class="eyebrow" id="extendEyebrow">Your {{ session_minutes }} minutes are up</div>
+        <h2 id="extendTitle">Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</h2>
+        <p id="extendText">Same reader, same chart, same thread. The payment is taken by Gumroad in a
+          new tab, and this page picks the reading up by itself once it is confirmed.</p>
+        <div class="extend-actions">
+          <a class="btn btn-gold" id="extendBuy" href="#" target="_blank" rel="noopener" hidden>
+            Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
+          <button class="btn btn-gold" id="extendStart" hidden>Start my {{ extend_minutes }} minutes</button>
+          <button class="btn btn-ghost" id="extendFinish">Finish — write my report</button>
+        </div>
+        <div class="extend-status" id="extendStatus" role="status"></div>
+        <div class="extend-note" id="extendNote">Each extension buys one more {{ extend_minutes }}-minute
+          session of this reading. No subscription, no card kept on file.</div>
+      </div>
+      {% endif %}
       <div class="transcript" id="transcript"></div>
       <div class="typebox" id="typeBox" hidden>
         <input type="text" id="typeInput" maxlength="500" placeholder="Type to Master Haneul…">
@@ -161,8 +180,17 @@
 <script>
   window.KSAJU = {
     token: {{ token|tojson }},
+    mode: {{ mode|tojson }},
     maxSeconds: {{ max_seconds|tojson }},
     kind: {{ kind|tojson }},
+    price: {{ price|tojson }},
+    extendPrice: {{ extend_price|tojson }},
+    extendSeconds: {{ extend_seconds|tojson }},
+    extendMinutes: {{ extend_minutes|tojson }},
+    canExtend: {{ can_extend|tojson }},
+    pendingExtensions: {{ pending_extensions|tojson }},
+    priorTurns: {{ turns|tojson }},
+    chart: {{ (chart if chart is defined else none)|tojson }},
     reader: {{ reader.id|tojson }},
     readerName: {{ reader.name|tojson }},
     readerTitle: {{ reader.title|tojson }},
