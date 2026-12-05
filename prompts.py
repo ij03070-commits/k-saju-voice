@@ -174,6 +174,52 @@ def build_master_instructions(chart: dict[str, Any],
     )
 
 
+CONTINUATION_NOTE = """
+# This is a continuation, not a new reading
+You are already in the middle of this reading with this person. They paid for another {minutes} minutes
+to keep going, so do not start over.
+- Do not greet them again, do not introduce yourself again, and do not repeat the pillar reading or the
+  summary you already gave. If you need to acknowledge the pause, do it in half a sentence.
+- Continue from what was already said, below. Go deeper into the thread you were on, or take the next
+  thing they said they wanted to look at. Ask one question at a time, as before.
+- This segment is {minutes} minutes. Keep the same shape as before: the thread, one or two concrete
+  practices if they are still useful, and a short blessing at the end if the time is closing.
+
+# What has been said so far in this reading
+{transcript}
+""".strip()
+
+
+def build_continuation_instructions(chart: dict[str, Any],
+                                    reader: Optional[dict[str, Any]] = None,
+                                    turns: Optional[list[dict[str, Any]]] = None,
+                                    minutes: int = 5) -> str:
+    """The same reader and chart, with the conversation so far carried over.
+
+    A Realtime session lives as long as one connection, so continuing means a new
+    session. The chart block and the transcript are handed over so the reading
+    picks up the thread instead of starting the five minutes again.
+    """
+    chosen = reader or reader_registry.get_reader(None)
+    base = build_master_instructions(chart, chosen)
+    said = transcript_text(turns or [], chosen)[-6000:]
+    if not said:
+        said = "(The first five minutes were mostly listening; there is no transcript to hand over.)"
+    note = CONTINUATION_NOTE.format(minutes=minutes, transcript=said)
+    return base + "\n\n" + note
+
+
+def build_continuation_opening(reader: Optional[dict[str, Any]] = None) -> str:
+    """The first turn of a paid continuation: no second hello."""
+    chosen = reader or reader_registry.get_reader(None)
+    return (
+        "The seeker has paid for five more minutes of this same reading and has just rejoined. "
+        "Do not greet them again and do not repeat the chart summary. In one short sentence, pick up "
+        f"exactly where you left off, then continue the thread as {chosen['name']}. English, spoken, "
+        "two to four sentences."
+    )
+
+
 def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
     """REPORT_SYSTEM carries a literal JSON example, so swap tokens rather than format."""
     chosen = reader or reader_registry.get_reader(None)

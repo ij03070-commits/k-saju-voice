@@ -35,6 +35,10 @@ services:
         sync: false
       - key: GUMROAD_SELLER_ID
         sync: false
+      - key: GUMROAD_EXTENSION_URL
+        sync: false
+      - key: GUMROAD_EXTENSION_PRODUCT_ID
+        sync: false
       - key: GUMROAD_PRODUCT_ID
         sync: false
       - key: GUMROAD_ALLOW_TEST
@@ -54,6 +58,10 @@ services:
         value: $7.99
       - key: SESSION_SECONDS
         value: "300"
+      - key: EXTEND_SECONDS
+        value: "300"
+      - key: EXTEND_PRICE_LABEL
+        value: "$7.99"
       - key: DEMO_SECONDS
         value: "60"
       - key: DEMO_DAILY_CAP

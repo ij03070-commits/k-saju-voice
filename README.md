@@ -300,7 +300,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 79 passed, 2 skipped (live tests skipped)
+pytest                                   # 123 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -335,6 +335,10 @@ What is covered:
 | POST | `/retrieve` | Look the purchase up and return/email the link or report |
 | GET | `/start?token=` | Intake + consultation room |
 | POST | `/api/consult/start` | Claim token, compute chart, return ephemeral Realtime key |
+| GET | `/extend?token=` / `/extend?report=<id>` | Back into a paid reading for another five minutes (chart, reader and transcript restored) |
+| POST | `/api/consult/extend/checkout` | `{token\|session_id}` → the Gumroad extension link for this reading (nothing granted) |
+| GET | `/api/consult/extend/status` | `?token=` → `{pending, used}` — polled while the buyer pays |
+| POST | `/api/consult/extend/claim` | Spend one paid extension: new Realtime key with the transcript so far |
 | POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` |
 | GET | `/report/<id>` | Report page (printable) |
 | GET | `/report/<id>.md` | Markdown download |
@@ -354,6 +358,29 @@ What is covered:
  "saju":{"range":[1900,2050],"jasi_mode":"jo"}}
 ```
 
+## Paid continuation (five more minutes, bought each time)
+
+A paid reading ends after `SESSION_SECONDS` (300). Instead of dropping the customer, the room shows
+**“Continue for 5 more minutes — $7.99”** with the report as the alternative. Time is never given
+before payment:
+
+1. `POST /api/consult/extend/checkout` returns the **extension product's** Gumroad link with
+   `?ksession=<session id>` added (and `?wanted=true`). The room opens it in a new tab and polls
+   `/api/consult/extend/status` every three seconds.
+2. Gumroad confirms the payment to the ping webhook. `url_params[ksession]` names the reading, so
+   the sale is attached even if the buyer pays with another address; without the parameter the
+   newest open reading of that email is used. The sale id is the primary key of `extension_sales`,
+   so a repeated ping can never add a second block. A refund revokes an unspent block.
+3. `POST /api/consult/extend/claim` issues a fresh Realtime client secret for `EXTEND_SECONDS` (300)
+   with the chart and the transcript so far in the instructions, so the reader continues the thread
+   instead of starting the five minutes again. The grant is spent only after the secret exists.
+   There is no limit on how many blocks a customer buys.
+
+The room shows the remaining time (“3:12 left”), resets it to 5:00 after each extension, and writes
+the report automatically if the customer neither continues nor finishes within three minutes. If they
+pay from the report page instead, the report is rewritten under the same link with the longer
+transcript. The free one-minute demo has no extension.
+
 ## Unit economics (estimates)
 
 At list prices, a five-minute `gpt-realtime-2.1` session (roughly 3 minutes of speech out, 2 minutes
@@ -362,7 +389,10 @@ report. Switching `OPENAI_REALTIME_MODEL` to `gpt-realtime-2.1-mini` cuts that t
 Gumroad takes its percentage on top (around 10% of the sale at the time of writing; Lemon Squeezy
 charged a percentage plus a fixed fee). At $7.99 the margin is comfortable; the
 two costs worth watching are long silences (the model still bills input) and users who reload the
-page and start again with the same link — the link is single-use, so they cannot.
+page and start again with the same link — the link is single-use, so they cannot. A paid extension
+is priced the same as the first five minutes ($7.99) and costs the same to serve, so each block sold
+carries the same margin; an hour of continuous reading is twelve blocks, about $96 of revenue for
+roughly $5–8 of Realtime audio.
 
 ## Privacy & safety notes
 

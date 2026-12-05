@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     transcript_json TEXT,
     report_json   TEXT,
     report_id     TEXT UNIQUE,
-    email_status  TEXT
+    email_status  TEXT,
+    extensions    INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
 CREATE INDEX IF NOT EXISTS idx_sessions_order ON sessions(order_id);
@@ -66,7 +67,31 @@ CREATE TABLE IF NOT EXISTS demo_hits (
 );
 CREATE INDEX IF NOT EXISTS idx_demo_hits_day ON demo_hits(day);
 CREATE INDEX IF NOT EXISTS idx_demo_hits_day_ip ON demo_hits(day, ip);
+
+-- Paid five-minute continuations. One row per Gumroad sale, keyed on the sale id
+-- so the same payment can never add two blocks of time: a granted row is spent by
+-- exactly one claim (status granted -> used) and a refund revokes an unspent one.
+CREATE TABLE IF NOT EXISTS extension_sales (
+    sale_id       TEXT PRIMARY KEY,
+    session_id    TEXT,
+    email         TEXT,
+    seconds       INTEGER NOT NULL,
+    amount_cents  INTEGER,
+    currency      TEXT,
+    status        TEXT NOT NULL DEFAULT 'granted',   -- granted | used | revoked | unmatched
+    granted_at    TEXT NOT NULL,
+    used_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_extension_sales_session ON extension_sales(session_id, status);
+CREATE INDEX IF NOT EXISTS idx_extension_sales_email ON extension_sales(email, status);
 """
+
+# Columns added after the first release; init_db() adds whichever the deployed
+# database is still missing, so a redeploy never needs the file to be dropped.
+MIGRATIONS = {
+    "reader_id": "ALTER TABLE sessions ADD COLUMN reader_id TEXT",
+    "extensions": "ALTER TABLE sessions ADD COLUMN extensions INTEGER NOT NULL DEFAULT 0",
+}
 
 
 def now() -> datetime:
@@ -89,10 +114,11 @@ def _connect() -> sqlite3.Connection:
 def init_db() -> None:
     with _connect() as conn:
         conn.executescript(SCHEMA)
-        # Older databases predate the ten-reader lineup: add the column in place.
+        # Older databases predate some columns: add them in place.
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
-        if "reader_id" not in columns:
-            conn.execute("ALTER TABLE sessions ADD COLUMN reader_id TEXT")
+        for name, statement in MIGRATIONS.items():
+            if name not in columns:
+                conn.execute(statement)
 
 
 def _row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
@@ -247,8 +273,11 @@ def finish_session(session_id: str, turns: list[dict[str, Any]], duration_sec: i
         )
 
 
-def save_report(session_id: str, report: dict[str, Any]) -> str:
-    report_id = new_id("rep")
+def save_report(session_id: str, report: dict[str, Any],
+                report_id: Optional[str] = None) -> str:
+    """Store the written report; an existing report_id is kept so its link survives
+    a rewrite after a paid extension adds more of the reading."""
+    report_id = report_id or new_id("rep")
     with _connect() as conn:
         conn.execute(
             "UPDATE sessions SET report_json=?, report_id=?, status='completed' WHERE id=?",
@@ -289,6 +318,98 @@ def is_revoked(order_id: str) -> bool:
 def set_email_status(session_id: str, status: str) -> None:
     with _connect() as conn:
         conn.execute("UPDATE sessions SET email_status=? WHERE id=?", (status, session_id))
+
+
+def grant_extension(sale_id: str, session_id: Optional[str], email: str, seconds: int,
+                    amount_cents: Optional[int] = None, currency: str = "") -> str:
+    """Record one paid extension. Returns 'granted', 'duplicate' or 'unmatched'.
+
+    The sale id is the primary key: a repeated ping (Gumroad delivers at least
+    once) inserts nothing and reports 'duplicate'.
+    """
+    if not sale_id:
+        return "unmatched"
+    status = "granted" if session_id else "unmatched"
+    with _connect() as conn:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO extension_sales (sale_id, session_id, email, seconds, "
+            "amount_cents, currency, status, granted_at) VALUES (?,?,?,?,?,?,?,?)",
+            (sale_id, session_id, normalize_email(email)[:120], int(seconds), amount_cents,
+             (currency or "")[:8], status, iso(now())),
+        )
+        if cur.rowcount == 1:
+            return status
+        # A sale whose session could not be found when the ping arrived may be
+        # attached later (the buyer asks for help and a person links it).
+        if session_id:
+            conn.execute(
+                "UPDATE extension_sales SET session_id=?, status='granted' "
+                "WHERE sale_id=? AND session_id IS NULL AND status='unmatched'",
+                (session_id, sale_id),
+            )
+        return "duplicate"
+
+
+def get_extension_sale(sale_id: str) -> Optional[dict[str, Any]]:
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM extension_sales WHERE sale_id=?", (sale_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def extension_counts(session_id: str) -> tuple[int, int]:
+    """(extensions granted and not yet used, extensions already used)."""
+    with _connect() as conn:
+        pending = conn.execute(
+            "SELECT COUNT(*) AS n FROM extension_sales WHERE session_id=? AND status='granted'",
+            (session_id,)).fetchone()
+        used = conn.execute(
+            "SELECT COUNT(*) AS n FROM extension_sales WHERE session_id=? AND status='used'",
+            (session_id,)).fetchone()
+    return int(pending["n"]) if pending else 0, int(used["n"]) if used else 0
+
+
+def claim_extension(session_id: str) -> Optional[dict[str, Any]]:
+    """Spend one granted extension atomically. None when nothing is waiting."""
+    stamp = iso(now())
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM extension_sales WHERE session_id=? AND status='granted' "
+            "ORDER BY granted_at LIMIT 1", (session_id,)).fetchone()
+        if not row:
+            return None
+        cur = conn.execute(
+            "UPDATE extension_sales SET status='used', used_at=? WHERE sale_id=? AND status='granted'",
+            (stamp, row["sale_id"]),
+        )
+        if cur.rowcount != 1:
+            return None
+        conn.execute("UPDATE sessions SET extensions=COALESCE(extensions,0)+1 WHERE id=?",
+                     (session_id,))
+    return dict(row)
+
+
+def revoke_extension(sale_id: str) -> bool:
+    """A refunded extension: an unspent one is withdrawn; a spent one cannot be."""
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE extension_sales SET status='revoked' WHERE sale_id=? AND status='granted'",
+            (sale_id,),
+        )
+        return cur.rowcount > 0
+
+
+def latest_session_for_email(email: str) -> Optional[dict[str, Any]]:
+    """The buyer's most recently started paid reading, used when a ping carries no
+    session handle. Only a payment actually made with this address can find one."""
+    key = normalize_email(email)
+    if not key:
+        return None
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM sessions WHERE kind='paid' AND lower(trim(email))=? "
+            "AND status IN ('started','completed') ORDER BY COALESCE(started_at, created_at) DESC "
+            "LIMIT 1", (key,)).fetchone()
+    return _row(row)
 
 
 def count_today(kind: str) -> int:

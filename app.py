@@ -63,6 +63,10 @@ PRICE_LABEL = os.getenv("PRICE_LABEL", "$7.99")
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "kfortune.voice@gmail.com").strip() or "kfortune.voice@gmail.com"
 SESSION_SECONDS = int(os.getenv("SESSION_SECONDS", "300"))
 DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
+# A paid continuation: five more minutes of the same reading, bought on its own.
+# The timer is one block of EXTEND_SECONDS; a customer may buy as many as they like.
+EXTEND_SECONDS = int(os.getenv("EXTEND_SECONDS", "300"))
+EXTEND_PRICE_LABEL = os.getenv("EXTEND_PRICE_LABEL", PRICE_LABEL)
 CHECKOUT_URL = os.getenv("LEMONSQUEEZY_CHECKOUT_URL", "").strip()
 WEBHOOK_SECRET = os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET", "").strip()
 
@@ -73,6 +77,15 @@ WEBHOOK_SECRET = os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET", "").strip()
 PAYMENT_PROVIDER = os.getenv("PAYMENT_PROVIDER", "").strip().lower()
 GENERIC_CHECKOUT_URL = os.getenv("CHECKOUT_URL", "").strip()
 GUMROAD_CHECKOUT_URL = os.getenv("GUMROAD_CHECKOUT_URL", "").strip()
+# The extension is a separate Gumroad product at the same price: its sales add
+# five minutes to the reading the buyer is already in, so they must not mint a
+# new reading link. The checkout link carries the session id as a URL parameter,
+# which Gumroad hands back to the ping in url_params — that is what ties a
+# payment to the room it was made from.
+GUMROAD_EXTENSION_URL = os.getenv("GUMROAD_EXTENSION_URL", "").strip()
+GUMROAD_EXTENSION_PRODUCT_ID = os.getenv("GUMROAD_EXTENSION_PRODUCT_ID", "").strip()
+GUMROAD_EXTENSION_SLUG = os.getenv("GUMROAD_EXTENSION_SLUG", "k-saju-extension").strip().lower()
+EXTENSION_URL_PARAM = "ksession"
 GUMROAD_SELLER_ID = os.getenv("GUMROAD_SELLER_ID", "").strip()
 GUMROAD_PRODUCT_ID = os.getenv("GUMROAD_PRODUCT_ID", "").strip()
 # Ping signing (X-Gumroad-Signature: t=…,v1=…) — off by default on Gumroad.
@@ -172,6 +185,64 @@ def resolve_checkout() -> dict[str, str]:
     return {"url": url, "provider": provider, "label": label or "secure checkout",
             "processor": label or "the payment provider",
             "note": note, "env_var": CHECKOUT_ENV_VARS.get(provider, "GUMROAD_CHECKOUT_URL")}
+
+
+def extension_checkout(session_id: str) -> str:
+    """The Gumroad link that sells one more five minutes for this session.
+
+    The session id rides along as a URL parameter; Gumroad returns URL parameters
+    to the ping in ``url_params``, so the payment can be attached to the room it
+    was made from even when the buyer pays with another address. ``?wanted=true``
+    is added by direct_checkout so the card form opens in one step.
+    """
+    target = GUMROAD_EXTENSION_URL.strip()
+    if not target or not session_id:
+        return ""
+    parts = urlsplit(target)
+    pairs = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+             if key.lower() not in ("wanted", EXTENSION_URL_PARAM)]
+    pairs.append((EXTENSION_URL_PARAM, session_id))
+    return direct_checkout(urlunsplit((parts.scheme, parts.netloc, parts.path,
+                                       urlencode(pairs), parts.fragment)))
+
+
+def is_extension_ping(product_id: str, permalink: str, url_params: dict[str, str]) -> bool:
+    """Tell an extension sale from a reading sale.
+
+    A configured extension product id wins. Without one, the product permalink
+    names the extension product, and — as a last resort on an account where
+    neither product is pinned — the session parameter only ever appears on the
+    extension link.
+    """
+    if GUMROAD_EXTENSION_PRODUCT_ID:
+        return bool(product_id) and hmac.compare_digest(product_id,
+                                                       GUMROAD_EXTENSION_PRODUCT_ID)
+    slug = (permalink or "").strip().lower()
+    if slug and GUMROAD_EXTENSION_SLUG and slug.split("/")[-1] == GUMROAD_EXTENSION_SLUG:
+        return True
+    if GUMROAD_PRODUCT_ID and product_id:
+        return False
+    return bool(url_params.get(EXTENSION_URL_PARAM))
+
+
+def url_parameters(data: dict[str, Any]) -> dict[str, str]:
+    """Gumroad's url_params, form-encoded as url_params[key]=value or as JSON."""
+    out: dict[str, str] = {}
+    raw = data.get("url_params")
+    if isinstance(raw, dict):
+        out.update({str(k): str(v) for k, v in raw.items()})
+    elif isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                out.update({str(k): str(v) for k, v in parsed.items()})
+        except ValueError:
+            pass
+    prefix = "url_params["
+    for key, value in data.items():
+        if isinstance(key, str) and key.startswith(prefix) and key.endswith("]"):
+            out[key[len(prefix):-1]] = str(value)
+    return out
 
 
 # --- naive in-process rate limits (per IP) ----------------------------------
@@ -291,6 +362,19 @@ async def thanks(request: Request, sale_id: str = ""):
     sale_id = sale_id.strip()
     session = store.get_by_order(sale_id) if sale_id else None
     base = base_url(request)
+    extension = store.get_extension_sale(sale_id) if sale_id else None
+    if extension:
+        # An extension payment: the five minutes belong to the reading the buyer
+        # was in. No new link is minted — the old tab picks it up, and this page
+        # is how they get back to it if that tab is gone.
+        owner = store.get(extension["session_id"]) if extension.get("session_id") else None
+        return templates.TemplateResponse(request, "thanks.html", {
+            "brand": BRAND, "state": "extension", "masked": _mask_email(extension.get("email") or ""),
+            "link": (f"{base}/extend?token={owner['token']}" if owner and not store.is_expired(owner) else ""),
+            "report_url": (f"{base}/report/{owner['report_id']}" if owner and owner.get("report_id") else ""),
+            "minutes": minutes_label(extension.get("seconds") or EXTEND_SECONDS),
+            "retrieve_url": f"{base}/retrieve",
+        })
     if session and session.get("report_id"):
         return RedirectResponse(f"/report/{session['report_id']}", status_code=303)
 
@@ -371,6 +455,11 @@ async def gumroad_find_sale(email: str) -> tuple[str, Optional[dict[str, Any]]]:
         if store.normalize_email(str(sale.get("email") or "")) != wanted:
             continue
         if GUMROAD_PRODUCT_ID and str(sale.get("product_id") or "") not in ("", GUMROAD_PRODUCT_ID):
+            continue
+        # An extension purchase is not a reading; it must never mint a new link.
+        if is_extension_ping(str(sale.get("product_id") or ""),
+                             str(sale.get("product_permalink") or sale.get("permalink") or ""),
+                             sale.get("url_params") if isinstance(sale.get("url_params"), dict) else {}):
             continue
         if str(sale.get("refunded") or "").strip().lower() in TRUTHY:
             continue
@@ -569,6 +658,22 @@ async def start_page(request: Request, token: str = "", reader: str = ""):
             "cta_href": "/retrieve", "cta_label": "Find my link",
         }, status_code=410)
     if session["status"] != "issued":
+        # A paid reading that has already been opened: the five minutes may have
+        # run out, so instead of a dead end the buyer is offered the paid
+        # continuation and the record of where they were.
+        if session["status"] == "started" and session["kind"] == "paid" and session.get("chart"):
+            pending, used = store.extension_counts(session["id"])
+            return templates.TemplateResponse(request, "message.html", {
+                "brand": BRAND, "title": "This reading is already open",
+                "body": ("Each link opens one reading. If the voice room is still open in another tab, "
+                         "keep talking there. When the five minutes are up you can continue this same "
+                         "reading for five more." if not pending else
+                         "Five more minutes are already waiting for this reading."),
+                "cta_href": f"/extend?token={session['token']}",
+                "cta_label": (f"Start my 5 minutes" if pending
+                              else f"Continue for 5 more minutes — {EXTEND_PRICE_LABEL}"),
+                "cta2_href": "/", "cta2_label": "Return home",
+            }, status_code=409)
         return templates.TemplateResponse(request, "message.html", {
             "brand": BRAND, "title": "This reading has already started",
             "body": "Each private link can be used once. If the call ended early, check your "
@@ -585,11 +690,82 @@ async def start_page(request: Request, token: str = "", reader: str = ""):
         "brand": BRAND,
         "token": session["token"],
         "kind": session["kind"],
+        "mode": "start",
         "session_minutes": minutes_label(minutes),
         "max_seconds": minutes,
         "price": PRICE_LABEL,
+        "extend_seconds": EXTEND_SECONDS,
+        "extend_price": EXTEND_PRICE_LABEL,
+        "extend_minutes": minutes_label(EXTEND_SECONDS),
+        "can_extend": session["kind"] == "paid",
+        "pending_extensions": 0,
+        "turns": [],
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,
+        "readers": readers.public_readers(),
+    })
+
+
+@app.get("/extend", response_class=HTMLResponse)
+async def extend_page(request: Request, token: str = "", report: str = ""):
+    """Come back into a paid reading for another five minutes.
+
+    Three roads lead here: a link from the report page, a buyer whose link was
+    already opened, and the Gumroad thank-you page after an extension payment.
+    The chart, the reader and the transcript so far are loaded from the session,
+    so the reading resumes instead of starting over.
+    """
+    session = None
+    if token.strip():
+        session = store.get_by_token(token.strip())
+    elif report.strip():
+        session = store.get_by_report(report.strip())
+    if not session:
+        return templates.TemplateResponse(request, "message.html", {
+            "brand": BRAND, "title": "This link isn't valid",
+            "body": "The link may have been copied incompletely. If you bought a reading, enter the "
+                    "email address you paid with at /retrieve and we will give you the link again.",
+            "cta_href": "/retrieve", "cta_label": "Find my link",
+        }, status_code=404)
+    if session["kind"] != "paid":
+        return templates.TemplateResponse(request, "message.html", {
+            "brand": BRAND, "title": "A free demo can't be extended",
+            "body": (f"The free demo is one minute. A paid reading is {minutes_label(SESSION_SECONDS)} "
+                     f"minutes for {PRICE_LABEL}, and it can be continued for {EXTEND_PRICE_LABEL} at a "
+                     "time for as long as you like."),
+            "cta_href": "/#pricing", "cta_label": f"Book a reading · {PRICE_LABEL}",
+            "cta2_href": "/", "cta2_label": "Return home",
+        }, status_code=403)
+    if store.is_expired(session):
+        return templates.TemplateResponse(request, "message.html", {
+            "brand": BRAND, "title": "This link has expired",
+            "body": "Private links stay valid for a limited time. If you bought a reading and never "
+                    "used it, enter the email address you paid with at /retrieve.",
+            "cta_href": "/retrieve", "cta_label": "Find my link",
+        }, status_code=410)
+    if not session.get("chart"):
+        return RedirectResponse(f"/start?token={session['token']}", status_code=303)
+
+    pending, used = store.extension_counts(session["id"])
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    return templates.TemplateResponse(request, "consult.html", {
+        "brand": BRAND,
+        "token": session["token"],
+        "kind": session["kind"],
+        "mode": "extend",
+        "session_minutes": minutes_label(EXTEND_SECONDS),
+        "max_seconds": EXTEND_SECONDS,
+        "price": PRICE_LABEL,
+        "extend_seconds": EXTEND_SECONDS,
+        "extend_price": EXTEND_PRICE_LABEL,
+        "extend_minutes": minutes_label(EXTEND_SECONDS),
+        "can_extend": True,
+        "pending_extensions": pending,
+        "extensions_used": used,
+        "turns": session.get("transcript") or [],
+        "chart": session.get("chart") or {},
+        "reader": readers.public_card(chosen),
+        "reader_pinned": True,
         "readers": readers.public_readers(),
     })
 
@@ -616,6 +792,7 @@ async def report_page(request: Request, report_id: str):
             "cta_href": "/", "cta_label": "Return home",
         }, status_code=404)
     chart = session.get("chart") or {}
+    pending, used = store.extension_counts(session["id"])
     return templates.TemplateResponse(request, "report.html", {
         "brand": BRAND,
         "report": session["report"],
@@ -627,6 +804,13 @@ async def report_page(request: Request, report_id: str):
         "email_status": session.get("email_status") or "",
         "created": (session.get("ended_at") or session.get("created_at") or "")[:16].replace("T", " "),
         "summary_lines": saju.chart_summary_lines(chart) if chart else [],
+        # The reading can always be taken further, five paid minutes at a time.
+        "can_extend": session["kind"] == "paid" and bool(chart) and not store.is_expired(session),
+        "extensions_used": used,
+        "pending_extensions": pending,
+        "extend_minutes": minutes_label(EXTEND_SECONDS),
+        "extend_price": EXTEND_PRICE_LABEL,
+        "extend_url": f"/extend?report={report_id}",
     })
 
 
@@ -753,6 +937,132 @@ async def api_consult_start(request: Request):
     })
 
 
+def _session_for(payload: dict[str, Any], request: Request) -> Optional[dict[str, Any]]:
+    """Find the reading an extension request is about.
+
+    Three handles are accepted, all of them unguessable: the private token (the
+    room), the report id (after the reading) and the session id (the room's own
+    record). No handle, no session.
+    """
+    token = str(payload.get("token") or "").strip()
+    report = str(payload.get("report_id") or "").strip()
+    session_id = str(payload.get("session_id") or "").strip()
+    if token:
+        return store.get_by_token(token)
+    if report:
+        return store.get_by_report(report)
+    if session_id:
+        return store.get(session_id)
+    return None
+
+
+def _extension_ready(session: Optional[dict[str, Any]], request: Request) -> Optional[JSONResponse]:
+    """The checks every extension call shares; None means the reading may go on."""
+    if not session:
+        raise HTTPException(404, "This reading could not be found.")
+    if session["kind"] != "paid":
+        raise HTTPException(403, "The free demo is one minute and cannot be extended. A paid reading "
+                                 f"can be continued for five more minutes at a time.")
+    if store.is_expired(session):
+        raise HTTPException(410, "This reading link has expired.")
+    if not session.get("chart"):
+        raise HTTPException(409, "Start the reading first.")
+    if rate_limited(f"extend:{client_ip(request)}", limit=180, window_sec=3600):
+        raise HTTPException(429, "Too many requests. Please wait a moment.")
+    return None
+
+
+@app.post("/api/consult/extend/checkout")
+async def api_consult_extend_checkout(request: Request):
+    """The Gumroad link for one more five minutes of this reading.
+
+    Nothing is granted here: the five minutes start only when Gumroad confirms the
+    payment to the webhook, and the room picks them up by polling.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+    session = _session_for(payload, request)
+    _extension_ready(session, request)
+    url = extension_checkout(session["id"])
+    if not url:
+        raise HTTPException(503, "The extension checkout is not configured yet.")
+    log.info("Extension checkout opened for session %s (%s extensions so far)",
+             session["id"], session.get("extensions") or 0)
+    return JSONResponse({"url": url, "price": EXTEND_PRICE_LABEL,
+                         "seconds": EXTEND_SECONDS,
+                         "minutes": minutes_label(EXTEND_SECONDS)})
+
+
+@app.get("/api/consult/extend/status")
+async def api_consult_extend_status(request: Request, token: str = "", report: str = "",
+                                    session_id: str = ""):
+    """Has a payment landed for this reading yet? Polled by the room while the
+    buyer is on Gumroad."""
+    session = _session_for({"token": token, "report_id": report, "session_id": session_id}, request)
+    _extension_ready(session, request)
+    pending, used = store.extension_counts(session["id"])
+    return JSONResponse({"pending": pending, "used": used,
+                         "extensions": session.get("extensions") or 0,
+                         "price": EXTEND_PRICE_LABEL, "seconds": EXTEND_SECONDS})
+
+
+@app.post("/api/consult/extend/claim")
+async def api_consult_extend_claim(request: Request):
+    """Turn one paid extension into five more minutes of live voice.
+
+    A fresh Realtime client secret is issued with the chart and the transcript so
+    far, so the reader carries on the same thread. The paid block is spent only
+    after the secret exists — a failure up to that point costs the buyer nothing.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+    session = _session_for(payload, request)
+    _extension_ready(session, request)
+
+    pending, used = store.extension_counts(session["id"])
+    if pending <= 0:
+        return JSONResponse({"status": "pending", "pending": 0, "used": used})
+    if not realtime.configured():
+        raise HTTPException(503, "The voice service is not configured yet (missing API key).")
+
+    chart = session.get("chart") or {}
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    turns = _clean_turns(payload.get("turns")) or (session.get("transcript") or [])
+    instructions = prompts.build_continuation_instructions(chart, chosen, turns)
+    try:
+        secret = await realtime.create_client_secret(instructions, EXTEND_SECONDS,
+                                                     voice=chosen["voice"])
+    except realtime.RealtimeError as exc:
+        log.error("Extension session creation failed: %s", exc)
+        raise HTTPException(503, "The voice service is temporarily unavailable. Your extension was "
+                                 "not used — try again in a minute.")
+    except Exception as exc:
+        log.error("Unexpected realtime error on extension: %s", exc)
+        raise HTTPException(503, "The voice service is temporarily unavailable.")
+
+    claimed = store.claim_extension(session["id"])
+    if not claimed:
+        return JSONResponse({"status": "pending", "pending": 0, "used": used})
+    log.info("Session %s extended (sale %s): %ss, %d char transcript",
+             session["id"], claimed["sale_id"], EXTEND_SECONDS, len(json.dumps(turns)))
+    return JSONResponse({
+        "status": "active",
+        "session_id": session["id"],
+        "client_secret": secret["client_secret"],
+        "model": secret["model"],
+        "voice": secret["voice"],
+        "max_seconds": EXTEND_SECONDS,
+        "extension_no": used + 1,
+        "chart": chart,
+        "reader": readers.public_card(chosen),
+        "opening": prompts.build_continuation_opening(chosen),
+    })
+
+
 def _clean_turns(raw: Any) -> list[dict[str, Any]]:
     turns: list[dict[str, Any]] = []
     if not isinstance(raw, list):
@@ -778,9 +1088,13 @@ async def api_consult_finish(request: Request):
     session = store.get(session_id)
     if not session:
         raise HTTPException(404, "Unknown session.")
-    if session.get("report_id"):
-        return JSONResponse({"report_id": session["report_id"],
-                             "url": f"/report/{session['report_id']}"})
+    existing_report = session.get("report_id")
+    # A reading that was continued for one or more paid blocks is written up
+    # again with everything that was said, under the same report link, so the
+    # buyer's report and any link they shared keep working.
+    if existing_report and not (session.get("extensions") or 0):
+        return JSONResponse({"report_id": existing_report,
+                             "url": f"/report/{existing_report}"})
 
     turns = _clean_turns(payload.get("turns"))
     try:
@@ -788,6 +1102,8 @@ async def api_consult_finish(request: Request):
     except (TypeError, ValueError):
         duration = 0
     duration = max(0, min(duration, 3600))
+    if existing_report:
+        duration = min((session.get("duration_sec") or 0) + duration, 7200)
 
     store.finish_session(session_id, turns, duration)
     chart = session.get("chart") or {}
@@ -806,7 +1122,7 @@ async def api_consult_finish(request: Request):
     report["reader"] = {"id": chosen["id"], "name": chosen["name"], "hangul": chosen["hangul"],
                        "title": chosen["title"],
                        "avatar_url": f"/static/readers/{chosen['id']}.png"}
-    report_id = store.save_report(session_id, report)
+    report_id = store.save_report(session_id, report, report_id=existing_report)
     log.info("Report %s ready for session %s (%s turns, %ss, %s, reader %s)",
              report_id, session_id, len(turns), duration, report.get("generated_by"),
              chosen["name"])
@@ -1011,12 +1327,15 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     # 2. Pin the seller and product when they are configured.
     seller_id = str(data.get("seller_id") or "").strip()
     product_id = str(data.get("product_id") or "").strip()
+    permalink = str(data.get("product_permalink") or data.get("permalink") or "").strip()
+    params = url_parameters(data)
+    extension_sale = is_extension_ping(product_id, permalink, params)
     if GUMROAD_SELLER_ID and seller_id and not hmac.compare_digest(seller_id.encode("utf-8"),
                                                                   GUMROAD_SELLER_ID.encode("utf-8")):
         log.warning("Rejected Gumroad ping %s: seller %s is not ours", sale_id, seller_id[:12])
         return JSONResponse({"ok": False, "error": "unknown seller"}, status_code=403)
-    if GUMROAD_PRODUCT_ID and product_id and not hmac.compare_digest(product_id.encode("utf-8"),
-                                                                    GUMROAD_PRODUCT_ID.encode("utf-8")):
+    if GUMROAD_PRODUCT_ID and product_id and not extension_sale and not hmac.compare_digest(
+            product_id.encode("utf-8"), GUMROAD_PRODUCT_ID.encode("utf-8")):
         log.warning("Rejected Gumroad ping %s: product %s is not the reading", sale_id, product_id[:12])
         return JSONResponse({"ok": False, "error": "unknown product"}, status_code=403)
 
@@ -1032,8 +1351,11 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         reason = "disputed" if disputed else resource
         store.remember_revocation(sale_id, reason)
         revoked = store.revoke_order(sale_id)
-        log.info("Gumroad %s for %s — unused link revoked: %s", reason, sale_id, revoked)
-        return JSONResponse({"ok": True, "revoked": revoked})
+        extension_revoked = store.revoke_extension(sale_id)
+        log.info("Gumroad %s for %s — unused link revoked: %s, unused extension revoked: %s",
+                 reason, sale_id, revoked, extension_revoked)
+        return JSONResponse({"ok": True, "revoked": revoked,
+                             "extension_revoked": extension_revoked})
 
     if test and not GUMROAD_ALLOW_TEST:
         return JSONResponse({"ok": True, "ignored": "test"})
@@ -1042,10 +1364,6 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         log.info("Gumroad sale %s skipped — a refund arrived first", sale_id)
         return JSONResponse({"ok": True, "skipped": "refunded"})
 
-    if store.get_by_order(sale_id):
-        return JSONResponse({"ok": True, "duplicate": True})
-
-    # 4. A real sale: one paid session, one one-time link.
     email = str(data.get("email") or "").strip()[:120]
     currency = str(data.get("currency") or "").strip().upper()[:8]
     amount: Optional[int] = None
@@ -1055,6 +1373,38 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
             break
         except (TypeError, ValueError):
             continue
+
+    # 4. A paid extension: five more minutes for the reading it was bought from.
+    #    The sale id is the key, so a repeated ping can never add a second block.
+    if extension_sale:
+        existing = store.get_extension_sale(sale_id)
+        if existing:
+            return JSONResponse({"ok": True, "duplicate": True, "extension": True,
+                                 "session": existing.get("session_id")})
+        wanted = (params.get(EXTENSION_URL_PARAM) or "").strip()
+        session = store.get(wanted) if wanted else None
+        if session and (session["kind"] != "paid" or store.is_expired(session)):
+            session = None
+        if not session and email:
+            session = store.latest_session_for_email(email)
+            if session:
+                log.info("Extension sale %s attached to session %s by email", sale_id, session["id"])
+        status = store.grant_extension(sale_id, session["id"] if session else None, email,
+                                       EXTEND_SECONDS, amount, currency)
+        if not session:
+            log.warning("Extension sale %s (%s) matched no reading — kept for a person to link",
+                        sale_id, _mask_email(email) or "no address")
+            return JSONResponse({"ok": True, "extension": True, "matched": False})
+        log.info("Extension %s for session %s: %ss granted from sale %s (%s)",
+                 status, session["id"], EXTEND_SECONDS, sale_id,
+                 amount if amount is not None else "?")
+        return JSONResponse({"ok": True, "extension": True, "matched": True,
+                             "session": session["id"], "status": status})
+
+    if store.get_by_order(sale_id):
+        return JSONResponse({"ok": True, "duplicate": True})
+
+    # 5. A reading sale: one paid session, one one-time link.
     session = store.create_session(kind="paid", email=email, order_id=sale_id,
                                    amount_cents=amount, currency=currency)
     link = f"{base_url(request)}/start?token={session['token']}"
@@ -1166,13 +1516,20 @@ async def health():
         "webhook_configured": bool(WEBHOOK_SECRET),
         "price": PRICE_LABEL,
         "session_seconds": SESSION_SECONDS,
-        "demo_seconds": DEMO_SECONDS,
-        "demo_daily_cap": DEMO_DAILY_CAP,
+        "demo_seconds": DEMO_SECONDS,        "demo_daily_cap": DEMO_DAILY_CAP,
         "demo_per_ip_daily_cap": DEMO_IP_DAILY_CAP,
         "demo": {"seconds": DEMO_SECONDS,
                  "daily_cap": DEMO_DAILY_CAP,
                  "per_ip_daily_cap": DEMO_IP_DAILY_CAP,
                  "used_today": store.demo_hits_today("0.0.0.0")[0]},
+        "extension": {
+            "price": EXTEND_PRICE_LABEL,
+            "seconds": EXTEND_SECONDS,
+            "checkout_configured": bool(GUMROAD_EXTENSION_URL),
+            "checkout_url": GUMROAD_EXTENSION_URL or "",
+            "product_id_pinned": bool(GUMROAD_EXTENSION_PRODUCT_ID),
+            "link_param": EXTENSION_URL_PARAM,
+        },
         "saju": {"engine": "lunar-python solar terms (KASI-verified), korean-lunar-calendar",
                  "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE,
                  "concerns": list(saju.CONCERNS),
