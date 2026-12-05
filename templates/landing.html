@@ -106,6 +106,34 @@
       on this device for the demo and the paid session · no extra cost to switch.</div>
   </section>
 
+  <section class="block reader-offer" id="reader-offer">
+    <div class="offer-card">
+      <div class="offer-copy">
+        <div class="eyebrow">The full reading · {{ price }} once · no subscription</div>
+        <h2>Ready for a full 5-minute K-Saju reading?</h2>
+        <p>Your private five-minute live English voice reading with
+          <b id="offerReader">{{ default_reader.name }}</b> — the K-Saju AI reader you picked above —
+          plus a written report you keep. You can interrupt, push back and ask again.</p>
+        <ul class="offer-list">
+          <li>5-minute live voice reading, built on your calculated K-Saju chart</li>
+          <li>Written report with your chart, five elements, guidance and full transcript</li>
+          <li>Download it or have it emailed — yours permanently</li>
+          <li>Private one-time link · nothing to install · no phone call</li>
+        </ul>
+      </div>
+      <div class="offer-actions">
+        {% if checkout_url %}
+        <a class="btn btn-gold offer-buy" href="{{ checkout_url }}" id="offerBuy">Book my 5-minute reading · {{ price }}</a>
+        {% else %}
+        <button class="btn btn-gold offer-buy" disabled title="Checkout link not configured">Checkout not connected yet</button>
+        {% endif %}
+        <a class="btn btn-ghost" href="/demo?reader={{ default_reader.id }}" id="offerDemo">Hear {{ default_reader.name }} free for 1 minute first</a>
+        <div class="offer-note">{{ checkout_note }} One payment, no subscription. Every reader is a
+          K-Saju AI reader, not a human.</div>
+      </div>
+    </div>
+  </section>
+
   <section class="block chart-block" id="chart-section">
     <div class="section-head">
       <div>
