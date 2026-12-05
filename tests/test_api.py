@@ -1374,7 +1374,51 @@ def test_paid_cta_uses_the_configured_checkout(client, app_module, monkeypatch):
     monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
     body = client.get("/").text
     offer = body[body.index('id="reader-offer"'):body.index('id="chart-section"')]
-    assert 'href="https://kfortune.gumroad.com/l/ksaju"' in offer
+    assert 'href="https://kfortune.gumroad.com/l/ksaju?wanted=true"' in offer
     assert "$7.99" in offer
     assert "no subscription" in offer.lower()
     assert "/demo?reader=" in offer          # the free demo stays one tap away
+
+
+# ---------------------------------------------------------------------------
+# One-step checkout: Gumroad's ?wanted=true skips the product page
+# ---------------------------------------------------------------------------
+
+def test_gumroad_links_open_the_card_form_in_one_step(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    links = [chunk.split('"')[0] for chunk in body.split('href="')
+             if "gumroad.com/l/k-saju-voice" in chunk]
+    assert links, "no Gumroad link on the landing page"
+    for link in links:
+        assert link.endswith("?wanted=true"), link
+    # The offer box under the lineup uses the same direct link.
+    offer = body[body.index('id="reader-offer"'):body.index('id="chart-section"')]
+    assert 'href="https://ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true"' in offer
+
+
+def test_direct_checkout_keeps_an_existing_wanted_flag(app_module):
+    direct = app_module.direct_checkout
+    assert direct("https://x.gumroad.com/l/abc?wanted=true") == "https://x.gumroad.com/l/abc?wanted=true"
+    assert direct("https://x.gumroad.com/l/abc?wanted=false") == "https://x.gumroad.com/l/abc?wanted=true"
+    assert direct("https://x.gumroad.com/l/abc?wanted=true&src=promo") == \
+        "https://x.gumroad.com/l/abc?wanted=true&src=promo"
+    assert direct("https://x.gumroad.com/l/abc") == "https://x.gumroad.com/l/abc?wanted=true"
+
+
+def test_direct_checkout_leaves_other_providers_alone(app_module):
+    lemonsqueezy = "https://store.lemonsqueezy.com/checkout/buy/abc"
+    assert app_module.direct_checkout(lemonsqueezy) == lemonsqueezy
+    assert app_module.direct_checkout("") == ""
+
+
+def test_demo_cap_cta_also_goes_straight_to_checkout(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
+    app_module.store.record_demo_hit("9.9.9.9")
+    response = client.get("/demo", follow_redirects=False)
+    assert response.status_code == 429
+    assert "ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in response.text
