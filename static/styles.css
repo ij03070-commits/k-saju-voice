@@ -692,3 +692,13 @@ body.room { overflow: hidden; height: 100vh; display: flex; flex-direction: colu
 .reader-line img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(154, 107, 47, 0.3); }
 .reader-line b { color: var(--text); font-family: var(--serif); font-size: 14.5px; }
 .reader-line .ai-tag { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px; padding: 2px 6px; color: var(--gold); }
+
+/* ---------- lineup first: hero copy alone, then the readers, then the free chart ---------- */
+.hero-solo { display: block; padding: 46px 0 8px; }
+.hero-solo .hero-copy { max-width: 48em; }
+@media (max-width: 900px) { .hero-solo { padding-top: 22px; } }
+.chart-block .calc-card { max-width: 640px; }
+@media (max-width: 640px) {
+  .hero-solo { padding: 18px 0 4px; }
+  .hero-solo .hero-note { font-size: 12px; }
+}
