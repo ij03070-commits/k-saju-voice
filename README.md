@@ -300,7 +300,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 124 passed (live tests skipped)
+pytest                                   # 125 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -357,6 +357,14 @@ What is covered:
             "seller_pinned":true,"product_pinned":true,"test_pings_mint":false},
  "saju":{"range":[1900,2050],"jasi_mode":"jo"}}
 ```
+
+## What the intake asks for
+
+The landing calculator and the reading room both show, without opening anything: date of birth
+(typed or from the calendar), time of birth, **first name (optional)** and **gender**. Only email,
+lunar calendar and the birthplace time zone sit behind “Optional details”. A name typed on the
+landing page is kept in `localStorage` and prefilled in the room, so the reader already knows how to
+address the seeker.
 
 ## Birth date: typed or picked
 
