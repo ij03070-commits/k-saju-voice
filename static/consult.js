@@ -15,6 +15,7 @@
     [11, "UTC+11:00"], [12, "UTC+12:00"], [13, "UTC+13:00"], [14, "UTC+14:00 (Kiritimati)"]
   ];
 
+  const KS = window.KSAJU || {};
   const state = {
     startData: null,
     pc: null,
@@ -33,7 +34,22 @@
     greeted: false,
     opening: "",
     readerId: (window.KSAJU && window.KSAJU.reader) || "haneul",
-    readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul"
+    readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul",
+    /* paid continuation */
+    mode: KS.mode || "start",
+    maxSeconds: KS.maxSeconds || 300,
+    extendSeconds: KS.extendSeconds || 300,
+    extendMinutes: KS.extendMinutes || 5,
+    extendPrice: KS.extendPrice || KS.price || "$7.99",
+    canExtend: !!KS.canExtend,
+    pendingExtensions: KS.pendingExtensions || 0,
+    nextSeconds: 0,
+    elapsedTotal: 0,
+    pollTimer: null,
+    pollDeadline: 0,
+    countdownTimer: null,
+    autoFinishAt: 0,
+    extensionNo: 0
   };
 
   const READER_KEY = "ksaju.reader";
@@ -207,14 +223,26 @@
     if (!clean) return;
     const last = state.turns[state.turns.length - 1];
     if (last && last.role === role && last.text === clean) return;
-    state.turns.push({ role, text: clean, at: new Date().toISOString().slice(11, 16) });
+    const turn = { role, text: clean, at: new Date().toISOString().slice(11, 16) };
+    state.turns.push(turn);
+    renderTurn(turn);
+  }
+
+  function renderTurn(turn) {
     const wrap = document.createElement("div");
-    wrap.className = "turn " + role;
-    const who = role === "seeker" ? "You" : masterName();
+    wrap.className = "turn " + turn.role;
     wrap.innerHTML = `<div class="who"></div><div class="txt"></div>`;
-    wrap.querySelector(".who").textContent = who;
-    wrap.querySelector(".txt").textContent = clean;
+    wrap.querySelector(".who").textContent = turn.role === "seeker" ? "You" : masterName();
+    wrap.querySelector(".txt").textContent = turn.text;
     $("#transcript").appendChild(wrap);
+    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+  }
+
+  function addDivider(text) {
+    const el = document.createElement("div");
+    el.className = "extend-divider";
+    el.textContent = text;
+    $("#transcript").appendChild(el);
     $("#transcript").scrollTop = $("#transcript").scrollHeight;
   }
 
@@ -251,30 +279,31 @@
     state.liveText = "";
   }
 
-  function startTimer() {
-    if (state.timerId) return;
+  function startTimer(seconds) {
+    stopTimer();
+    state.maxSeconds = seconds || state.maxSeconds || 300;
     state.startedAt = Date.now();
-    state.remaining = window.KSAJU.maxSeconds;
+    state.nudgeSent = false;
     $("#timer").hidden = false;
     $("#endBtn").hidden = false;
     const tick = () => {
       const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
-      const left = Math.max(0, window.KSAJU.maxSeconds - elapsed);
+      const left = Math.max(0, state.maxSeconds - elapsed);
       state.remaining = left;
       const mm = String(Math.floor(left / 60)).padStart(2, "0");
       const ss = String(left % 60).padStart(2, "0");
       const timer = $("#timer");
-      timer.textContent = `${mm}:${ss}`;
+      timer.textContent = `${mm}:${ss} left`;
       timer.classList.toggle("warn", left <= 60 && left > 20);
       timer.classList.toggle("urgent", left <= 20);
       if (left <= 60 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
         state.nudgeSent = true;
         send({ type: "response.create", response: {
-          instructions: "About one minute remains in this reading. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
+          instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
         }});
       }
       if (left === 0) {
-        finish("time");
+        timeUp();
       }
     };
     state.timerId = setInterval(tick, 1000);
@@ -284,6 +313,205 @@
   function stopTimer() {
     if (state.timerId) clearInterval(state.timerId);
     state.timerId = null;
+  }
+
+  function segmentElapsed() {
+    return state.startedAt ? Math.max(0, Math.round((Date.now() - state.startedAt) / 1000)) : 0;
+  }
+
+  function closeVoice() {
+    try { if (state.stream) state.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
+    state.stream = null;
+    try { if (state.pc) state.pc.close(); } catch (e) { }
+    state.pc = null;
+    state.dc = null;
+    state.connected = false;
+    state.greeted = false;
+  }
+
+  /* ---------- paid continuation ---------- */
+
+  function timeUp() {
+    if (state.finished) return;
+    stopTimer();
+    state.elapsedTotal += segmentElapsed();
+    state.startedAt = 0;
+    endLiveMaster();
+    closeVoice();
+    setStatus("ended", "The five minutes are up. Everything you have said is kept.");
+    if (!state.canExtend || !$("#extendPanel")) { finish("time"); return; }
+    openExtensionPanel();
+  }
+
+  function showStage() {
+    const stage = document.querySelector(".stage");
+    if (stage) stage.hidden = false;
+    const panel = $("#extendPanel");
+    if (panel) panel.hidden = true;
+    const orb = $("#orb");
+    if (orb) orb.hidden = false;
+  }
+
+  function openExtensionPanel(withCountdown) {
+    const panel = $("#extendPanel");
+    if (!panel) return;
+    panel.hidden = false;
+    const stage = document.querySelector(".stage");
+    if (stage) stage.hidden = true;
+    refreshExtensionButtons();
+    if (withCountdown !== false) startAutoFinish(180);
+    prepareCheckoutLink();
+    panel.scrollIntoView({ block: "nearest" });
+  }
+
+  function refreshExtensionButtons() {
+    const buy = $("#extendBuy");
+    const start = $("#extendStart");
+    if (!buy || !start) return;
+    if (state.pendingExtensions > 0) {
+      buy.hidden = true;
+      start.hidden = false;
+      start.disabled = false;
+      $("#extendEyebrow").textContent = "Five more minutes are waiting";
+    } else {
+      start.hidden = true;
+      buy.hidden = false;
+    }
+  }
+
+  function startAutoFinish(seconds) {
+    stopAutoFinish();
+    state.autoFinishAt = Date.now() + seconds * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.round((state.autoFinishAt - Date.now()) / 1000));
+      const mm = String(Math.floor(left / 60)).padStart(1, "0");
+      const ss = String(left % 60).padStart(2, "0");
+      const status = $("#extendStatus");
+      if (status) status.textContent = `Your report is written automatically in ${mm}:${ss} unless you continue.`;
+      if (left === 0) { stopAutoFinish(); finish("time"); }
+    };
+    state.countdownTimer = setInterval(tick, 1000);
+    tick();
+  }
+
+  function stopAutoFinish() {
+    if (state.countdownTimer) clearInterval(state.countdownTimer);
+    state.countdownTimer = null;
+  }
+
+  async function prepareCheckoutLink() {
+    const buy = $("#extendBuy");
+    if (!buy || buy.dataset.ready === "1") return;
+    const status = $("#extendStatus");
+    try {
+      const response = await fetch("/api/consult/extend/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: KS.token, session_id: (state.startData || {}).session_id || "" })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "The checkout is not available.");
+      buy.href = data.url;
+      buy.dataset.ready = "1";
+      if (!state.pendingExtensions && status && !state.countdownTimer) {
+        status.textContent = "Payment is taken on Gumroad, in a new tab.";
+      }
+    } catch (error) {
+      buy.dataset.ready = "";
+      if (status) status.textContent = error.message;
+    }
+  }
+
+  function stopPoll() {
+    if (state.pollTimer) clearTimeout(state.pollTimer);
+    state.pollTimer = null;
+  }
+
+  function pollForExtension() {
+    if (state.pollTimer) return;
+    state.pollDeadline = Date.now() + 20 * 60 * 1000;
+    const status = $("#extendStatus");
+    const step = async () => {
+      if (state.finished) return;
+      try {
+        const url = "/api/consult/extend/status?token=" + encodeURIComponent(KS.token || "");
+        const response = await fetch(url);
+        if (response.ok) {
+          const data = await response.json();
+          state.pendingExtensions = data.pending || 0;
+          if (state.pendingExtensions > 0) {
+            stopPoll();
+            if (status) status.textContent = "Payment confirmed — opening your five more minutes…";
+            await beginExtensionVoice();
+            return;
+          }
+        }
+      } catch (e) { /* a dropped poll is not a failure */ }
+      if (Date.now() > state.pollDeadline) {
+        stopPoll();
+        if (status) status.textContent = "Still no confirmation. If Gumroad charged you, reply to the receipt and a person will add the time.";
+        return;
+      }
+      state.pollTimer = setTimeout(step, 3000);
+    };
+    state.pollTimer = setTimeout(step, 2000);
+  }
+
+  async function beginExtensionVoice() {
+    const start = $("#extendStart");
+    const status = $("#extendStatus");
+    if (start) start.disabled = true;
+    let stream = null;
+    try {
+      stream = await requestMic();
+    } catch (error) {
+      if (status) status.textContent = "Your browser needs a tap for the microphone — press “Start my " + state.extendMinutes + " minutes”.";
+      if (start) { start.hidden = false; start.disabled = false; }
+      return;
+    }
+    let data;
+    try {
+      const response = await fetch("/api/consult/extend/claim", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: KS.token, session_id: (state.startData || {}).session_id || "",
+                               turns: state.turns })
+      });
+      data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "The extension could not be opened.");
+    } catch (error) {
+      try { stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
+      if (status) status.textContent = error.message;
+      if (start) start.disabled = false;
+      pollForExtension();
+      return;
+    }
+    if (data.status !== "active") {
+      try { stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
+      state.pendingExtensions = data.pending || 0;
+      if (status) status.textContent = "The payment is not confirmed yet — this page keeps checking.";
+      if (start) start.disabled = false;
+      pollForExtension();
+      return;
+    }
+    state.startData = Object.assign({}, state.startData || {}, {
+      session_id: data.session_id, client_secret: data.client_secret,
+      model: data.model, voice: data.voice
+    });
+    state.opening = data.opening || "";
+    state.greeted = false;
+    state.pendingExtensions = 0;
+    state.extensionNo = data.extension_no || state.extensionNo + 1;
+    state.nextSeconds = data.max_seconds || state.extendSeconds;
+    stopAutoFinish();
+    showStage();
+    addDivider(`— ${state.extendMinutes} more minutes —`);
+    $("#stageTitle").textContent = "Continuing…";
+    $("#stageSub").textContent = "Reopening the voice channel where you left off.";
+    try {
+      await connect(stream);
+    } catch (error) {
+      setStatus("connecting", "Could not reopen the voice channel: " + error.message);
+      showReconnect();
+    }
   }
 
   /* ---------- WebRTC ---------- */
@@ -307,7 +535,8 @@
   function markConnected() {
     if (state.connected) return;
     state.connected = true;
-    startTimer();
+    startTimer(state.nextSeconds || state.maxSeconds);
+    state.nextSeconds = 0;
     setStatus("ready");
   }
 
@@ -554,12 +783,12 @@
   }
 
   async function postReport() {
-    const duration = state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
+    const duration = state.elapsedTotal + segmentElapsed();
     const response = await fetch("/api/consult/finish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        session_id: state.startData.session_id,
+        session_id: (state.startData || {}).session_id || "",
         turns: state.turns,
         duration_sec: duration
       })
@@ -573,9 +802,10 @@
     if (state.finished) return;
     state.finished = true;
     stopTimer();
+    stopAutoFinish();
+    stopPoll();
     setStatus("ended");
-    try { if (state.stream) state.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
-    try { if (state.pc) state.pc.close(); } catch (e) { }
+    closeVoice();
     endLiveMaster();
 
     overlay("Writing your report…", "Your chart, the reading and the transcript are being put " +
@@ -612,7 +842,6 @@
   setupCalendar();
   setupReaderPick();
   restore();
-
   $("#intakeForm").addEventListener("submit", (event) => {
     event.preventDefault();
     const msg = $("#intakeMsg");
@@ -637,6 +866,46 @@
   $("#typeInput").addEventListener("keydown", (event) => {
     if (event.key === "Enter") { event.preventDefault(); sendTyped(); }
   });
+
+  /* paid continuation wiring */
+  const extendFinishBtn = $("#extendFinish");
+  if (extendFinishBtn) extendFinishBtn.addEventListener("click", () => finish("user"));
+  const extendStartBtn = $("#extendStart");
+  if (extendStartBtn) extendStartBtn.addEventListener("click", () => beginExtensionVoice());
+  const extendBuyLink = $("#extendBuy");
+  if (extendBuyLink) {
+    extendBuyLink.addEventListener("click", (event) => {
+      if (extendBuyLink.dataset.ready !== "1") { event.preventDefault(); prepareCheckoutLink(); return; }
+      stopAutoFinish();
+      const status = $("#extendStatus");
+      if (status) status.textContent = "Gumroad is open in another tab — this page continues by itself when the payment is confirmed.";
+      pollForExtension();
+    });
+  }
+
+  if (state.mode === "extend") {
+    // Back into a reading that already exists: no intake, the chart and the
+    // transcript so far are loaded from the session, and the five minutes are
+    // either already paid for or one click away.
+    $("#intake").hidden = true;
+    $("#room").hidden = false;
+    if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
+    (KS.priorTurns || []).forEach((turn) => {
+      if (!turn || !turn.text) return;
+      state.turns.push(turn);
+      renderTurn(turn);
+    });
+    if ($("#extendFinish")) $("#extendFinish").hidden = true;
+    $("#timer").hidden = true;
+    $("#endBtn").hidden = true;
+    setStatus("ended", "This reading is paused. The chart and everything said so far are below.");
+    openExtensionPanel(false);
+    if (state.pendingExtensions > 0) {
+      $("#extendStatus").textContent = "Five more minutes are already paid for this reading.";
+    } else if (!KS.token) {
+      $("#extendStatus").textContent = "This page needs the link from your reading or its report.";
+    }
+  }
 
   window.addEventListener("beforeunload", (event) => {
     if (state.connected && !state.finished && state.turns.length > 0) {
