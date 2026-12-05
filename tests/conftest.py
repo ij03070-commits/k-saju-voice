@@ -39,9 +39,11 @@ def app_module():
     # Demo usage is recorded per day in the database; each test starts empty.
     with sqlite3.connect(module.store.DB_PATH) as conn:
         conn.execute("DELETE FROM demo_hits")
+        conn.execute("DELETE FROM events")
     yield module
     with sqlite3.connect(module.store.DB_PATH) as conn:
         conn.execute("DELETE FROM demo_hits")
+        conn.execute("DELETE FROM events")
 
 
 @pytest.fixture()
