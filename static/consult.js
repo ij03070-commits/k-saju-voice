@@ -326,17 +326,25 @@
   }
 
   function endLiveMaster(finalText) {
-    if (!state.liveEl) {
-      if (finalText) addTurn("master", finalText);
-      return;
-    }
     const text = (finalText !== undefined && finalText !== null && finalText !== "")
       ? finalText : state.liveText;
-    state.liveEl.parentElement.classList.remove("live");
-    state.liveEl.textContent = text;
-    if (text.trim()) addTurn("master", text);
+    const clean = (text || "").trim();
+    if (!state.liveEl) {
+      if (clean) addTurn("master", clean);
+      return;
+    }
+    // The streaming bubble becomes the finished turn — appending another one
+    // would print every answer twice.
+    const node = state.liveEl;
+    node.parentElement.classList.remove("live");
     state.liveEl = null;
     state.liveText = "";
+    if (!clean) { node.parentElement.remove(); return; }
+    node.textContent = clean;
+    const last = state.turns[state.turns.length - 1];
+    if (!(last && last.role === "master" && last.text === clean)) {
+      state.turns.push({ role: "master", text: clean, at: new Date().toISOString().slice(11, 16) });
+    }
   }
 
   function startTimer(seconds) {
