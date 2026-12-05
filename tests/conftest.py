@@ -1,0 +1,68 @@
+"""Test bootstrap: a throwaway database, no real network calls by default."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+
+# Must be set before importing the app (store reads DB_PATH at import time).
+_TMP = tempfile.mkdtemp(prefix="ksaju-test-")
+os.environ.setdefault("DB_PATH", os.path.join(_TMP, "saju.db"))
+os.environ.setdefault("OPENAI_API_KEY", "")
+os.environ["LEMONSQUEEZY_WEBHOOK_SECRET"] = "test-secret"
+os.environ["GUMROAD_SELLER_ID"] = "seller_test"
+os.environ["GUMROAD_PRODUCT_ID"] = "prod_test"
+os.environ["GUMROAD_SIGNATURE_SECRET"] = ""
+os.environ["GUMROAD_PING_SECRET"] = ""
+os.environ["GUMROAD_CHECKOUT_URL"] = ""
+os.environ["GUMROAD_ALLOW_TEST"] = "0"
+os.environ["PAYMENT_PROVIDER"] = ""
+os.environ["PUBLIC_BASE_URL"] = "https://example.test"
+os.environ["EMAIL_BACKEND"] = "off"
+os.environ["SMTP_HOST"] = ""
+os.environ["EMAIL_WEBHOOK_URL"] = ""
+os.environ["DEMO_SECONDS"] = "60"
+os.environ["SESSION_SECONDS"] = "300"
+os.environ["DEMO_DAILY_CAP"] = "20"
+os.environ["DEMO_IP_DAILY_CAP"] = "2"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+
+@pytest.fixture()
+def app_module():
+    import app as module
+    import sqlite3
+    module._LIMITS.clear()
+    module.store.init_db()
+    # Demo usage is recorded per day in the database; each test starts empty.
+    with sqlite3.connect(module.store.DB_PATH) as conn:
+        conn.execute("DELETE FROM demo_hits")
+    yield module
+    with sqlite3.connect(module.store.DB_PATH) as conn:
+        conn.execute("DELETE FROM demo_hits")
+
+
+@pytest.fixture()
+def client(app_module):
+    with TestClient(app_module.app) as test_client:
+        yield test_client
+
+
+@pytest.fixture()
+def birth_payload():
+    return {
+        "calendar": "solar",
+        "year": 1990,
+        "month": 5,
+        "day": 5,
+        "leap": False,
+        "time_known": True,
+        "hour": 14,
+        "minute": 30,
+        "gender": "female",
+        "tz_offset": 9,
+        "concern": "love",
+        "name": "Mina",
+    }

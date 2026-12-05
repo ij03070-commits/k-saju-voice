@@ -1,0 +1,831 @@
+"""API tests: chart preview, one-time tokens, webhook, report, health."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import time
+from datetime import timedelta
+from urllib.parse import urlencode
+
+import pytest
+
+
+def mock_secret(monkeypatch, app_module):
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+
+    async def fake_create(instructions, max_seconds=300):
+        assert "THE SEEKER'S CHART" in instructions
+        return {"client_secret": "ek_test_123", "expires_at": 0,
+                "model": "gpt-realtime-2.1", "voice": "marin",
+                "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
+
+
+def mock_report(monkeypatch, app_module, payload=None):
+    async def fake_report(chart, transcript):
+        return payload or {
+            "headline": "A chart of quiet metal",
+            "summary": "Your day master is Yang Metal, clear and steady.",
+            "sections": [
+                {"heading": "Your Four Pillars", "body": "庚午 庚辰 庚午 癸未."},
+                {"heading": "Who You Are at the Core", "body": "Steady, exacting, warm underneath."},
+            ],
+            "generated_by": "model",
+        }
+    monkeypatch.setattr(app_module.realtime, "generate_report", fake_report)
+
+
+def demo_token(client) -> str:
+    response = client.get("/demo", follow_redirects=False)
+    assert response.status_code == 303
+    return response.headers["location"].split("token=")[1]
+
+
+def start_session(client, token, birth_payload):
+    return client.post("/api/consult/start",
+                       json={"token": token, "name": "Mina", "email": "mina@example.com",
+                             "birth": birth_payload})
+
+
+def test_landing_page(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Your four pillars" in response.text
+    assert "$7.99" in response.text
+    assert "Master Haneul" in response.text
+
+
+def test_chart_preview(client, birth_payload):
+    response = client.post("/api/chart", json={"birth": birth_payload})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["chart"]["four_pillars"] == "庚午 庚辰 庚午 癸未"
+    assert data["chart"]["day_master"]["element"] == "Metal"
+    assert data["concern_label"] == "Love & relationships"
+
+
+def test_chart_preview_rejects_bad_input(client):
+    bad = {"calendar": "solar", "year": 1990, "month": 2, "day": 31, "time_known": False}
+    response = client.post("/api/chart", json={"birth": bad})
+    assert response.status_code == 400
+    assert "date" in response.json()["detail"].lower()
+
+    future = {"calendar": "solar", "year": 2099, "month": 1, "day": 1, "time_known": False}
+    assert client.post("/api/chart", json={"birth": future}).status_code == 400
+
+
+def test_demo_token_is_single_use(client, app_module, birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 200
+    assert "Before we begin" in page.text
+    assert "1 min" in page.text                    # the demo is a one-minute taste
+
+    first = start_session(client, token, birth_payload)
+    assert first.status_code == 200
+    body = first.json()
+    assert body["client_secret"] == "ek_test_123"
+    assert body["max_seconds"] == 60           # 1-minute demo
+    assert body["chart"]["four_pillars"] == "庚午 庚辰 庚午 癸未"
+    assert body["opening"].startswith("The seeker has just joined")
+
+    second = start_session(client, token, birth_payload)
+    assert second.status_code == 409
+    assert client.get(f"/start?token={token}").status_code == 409
+
+
+def test_demo_daily_cap(client, app_module, monkeypatch):
+    app_module.store.record_demo_hit("9.9.9.9")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
+    response = client.get("/demo", follow_redirects=False)
+    assert response.status_code == 429
+    text = response.text.lower()
+    assert "free demo quota is full" in text
+    assert "$7.99" in text and "5-minute" in text
+    assert "preview your full four pillars chart" in text
+
+
+def test_demo_daily_cap_opens_no_session(client, app_module, monkeypatch):
+    app_module.store.record_demo_hit("9.9.9.9")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
+    before = app_module.store.count_today("demo")
+    response = client.get("/demo", follow_redirects=False)
+    assert response.status_code == 429
+    assert app_module.store.count_today("demo") == before     # no token minted
+    assert app_module.store.demo_hits_today("1.2.3.4")[0] == 1  # the attempt is not counted
+
+
+def test_demo_per_network_cap(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
+    first = client.get("/demo", follow_redirects=False)
+    assert first.status_code == 303
+    second = client.get("/demo", follow_redirects=False)
+    assert second.status_code == 429
+    assert "connection has already had today" in second.text
+    assert "$7.99" in second.text
+    # A different network still gets its demo.
+    other = client.get("/demo", follow_redirects=False,
+                       headers={"X-Forwarded-For": "203.0.113.9"})
+    assert other.status_code == 303
+    assert app_module.store.demo_hits_today("203.0.113.9")[1] == 1
+
+
+def test_demo_limits_can_be_disabled(client, app_module, monkeypatch):
+    app_module.store.record_demo_hit("1.2.3.4")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
+    monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
+    assert client.get("/demo", follow_redirects=False).status_code == 303
+
+
+def test_unknown_token(client):
+    assert client.get("/start?token=nope").status_code == 404
+    assert client.post("/api/consult/start",
+                       json={"token": "nope", "birth": {"year": 1990, "month": 5, "day": 5}}).status_code == 404
+
+
+def test_expired_token(client, app_module, birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    session = app_module.store.create_session(kind="paid", ttl=timedelta(seconds=-5))
+    assert client.get(f"/start?token={session['token']}").status_code == 410
+    assert start_session(client, session["token"], birth_payload).status_code == 410
+
+
+def test_start_reports_unconfigured_voice(client, app_module, birth_payload, monkeypatch):
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: False)
+    token = demo_token(client)
+    response = start_session(client, token, birth_payload)
+    assert response.status_code == 503
+    # The token was not burned: once configured, it still works.
+    mock_secret(monkeypatch, app_module)
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    assert start_session(client, token, birth_payload).status_code == 200
+
+
+def test_start_rejects_invalid_birth_and_keeps_token(client, app_module, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    token = demo_token(client)
+    bad = {"calendar": "solar", "year": 1990, "month": 2, "day": 30}
+    assert start_session(client, token, bad).status_code == 400
+    good = {"calendar": "solar", "year": 1990, "month": 5, "day": 5, "time_known": True,
+            "hour": 9, "minute": 0, "tz_offset": 9}
+    assert start_session(client, token, good).status_code == 200
+
+
+def test_finish_creates_report_and_download(client, app_module, birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    mock_report(monkeypatch, app_module)
+    token = demo_token(client)
+    started = start_session(client, token, birth_payload).json()
+    turns = [
+        {"role": "master", "text": "Welcome, Mina. I'm Haneul, your AI saju master."},
+        {"role": "seeker", "text": "Will I find a partner this year?"},
+        {"role": "master", "text": "Your Metal is strong; softness is the work."},
+    ]
+    response = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"], "turns": turns, "duration_sec": 152})
+    assert response.status_code == 200
+    report_id = response.json()["report_id"]
+    assert report_id.startswith("rep_")
+
+    page = client.get(f"/report/{report_id}")
+    assert page.status_code == 200
+    assert "A chart of quiet metal" in page.text
+    assert "庚午" in page.text
+    assert "Will I find a partner this year?" in page.text
+
+    download = client.get(f"/report/{report_id}.md")
+    assert download.status_code == 200
+    assert download.headers["content-type"].startswith("text/markdown")
+    assert "attachment" in download.headers["content-disposition"]
+    assert "## Your Four Pillars" in download.text
+    assert "Master Haneul" in download.text
+
+    # Finishing twice returns the same report instead of regenerating.
+    again = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"], "turns": turns, "duration_sec": 152})
+    assert again.json()["report_id"] == report_id
+    assert client.get(f"/start?token={token}", follow_redirects=False).status_code == 303
+
+
+def test_finish_falls_back_when_model_fails(client, app_module, birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+
+    async def broken(chart, transcript):
+        return None
+    monkeypatch.setattr(app_module.realtime, "generate_report", broken)
+
+    token = demo_token(client)
+    started = start_session(client, token, birth_payload).json()
+    response = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"], "turns": [], "duration_sec": 30})
+    assert response.status_code == 200
+    session = app_module.store.get(started["session_id"])
+    assert session["report"]["generated_by"] == "fallback"
+    assert session["report"]["sections"]
+    assert client.get(f"/report/{response.json()['report_id']}").status_code == 200
+
+
+def test_report_email_reports_unconfigured(client, app_module, birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    mock_report(monkeypatch, app_module)
+    token = demo_token(client)
+    started = start_session(client, token, birth_payload).json()
+    report_id = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"], "turns": [], "duration_sec": 10}).json()["report_id"]
+    response = client.post(f"/api/report/{report_id}/email", json={"email": "a@example.com"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is False and body["status"] == "not_configured"
+
+
+def signed(payload: dict, secret: str = "test-secret") -> tuple[bytes, str]:
+    raw = json.dumps(payload).encode()
+    return raw, hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+
+
+def order_event(event: str = "order_created", order_id: str = "order_42",
+                email: str = "buyer@example.com") -> dict:
+    return {
+        "meta": {"event_name": event},
+        "data": {"id": order_id,
+                 "attributes": {"user_email": email, "total": 799, "currency": "USD"}},
+    }
+
+
+def test_webhook_rejects_bad_signature(client):
+    raw, _ = signed(order_event())
+    response = client.post("/api/webhook/lemonsqueezy", content=raw,
+                           headers={"X-Signature": "deadbeef"})
+    assert response.status_code == 401
+
+
+def test_webhook_requires_configured_secret(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "WEBHOOK_SECRET", "")
+    raw, signature = signed(order_event())
+    response = client.post("/api/webhook/lemonsqueezy", content=raw,
+                           headers={"X-Signature": signature})
+    assert response.status_code == 503
+
+
+def test_webhook_creates_session_once(client, app_module):
+    raw, signature = signed(order_event(order_id="order_777"))
+    headers = {"X-Signature": signature, "Content-Type": "application/json"}
+    first = client.post("/api/webhook/lemonsqueezy", content=raw, headers=headers)
+    assert first.status_code == 200
+    assert first.json()["ok"] is True
+    assert "token" not in first.json()          # never leak the link in the webhook reply
+
+    session = app_module.store.get_by_order("order_777")
+    assert session and session["kind"] == "paid"
+    assert session["amount_cents"] == 799 and session["currency"] == "USD"
+    assert client.get(f"/start?token={session['token']}").status_code == 200
+
+    second = client.post("/api/webhook/lemonsqueezy", content=raw, headers=headers)
+    assert second.status_code == 200 and second.json().get("duplicate") is True
+
+
+def test_refund_revokes_unused_link(client, app_module):
+    raw, signature = signed(order_event(order_id="order_888"))
+    headers = {"X-Signature": signature, "Content-Type": "application/json"}
+    assert client.post("/api/webhook/lemonsqueezy", content=raw, headers=headers).status_code == 200
+    token = app_module.store.get_by_order("order_888")["token"]
+
+    raw, signature = signed(order_event("order_refunded", order_id="order_888"))
+    response = client.post("/api/webhook/lemonsqueezy", content=raw,
+                           headers={"X-Signature": signature})
+    assert response.status_code == 200 and response.json()["revoked"] is True
+    assert client.get(f"/start?token={token}").status_code == 409
+
+
+def test_webhook_ignores_other_events(client):
+    raw, signature = signed(order_event("subscription_created", order_id="sub_1"))
+    response = client.post("/api/webhook/lemonsqueezy", content=raw,
+                           headers={"X-Signature": signature})
+    assert response.status_code == 200
+    assert response.json()["ignored"] == "subscription_created"
+
+
+def test_health(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "ok"
+    assert data["saju"]["range"] == [1900, 2050]
+    assert data["model"] == "gpt-realtime-2.1"
+    assert data["gumroad"]["verification"] == "seller_product"
+    assert data["gumroad"]["seller_pinned"] is True
+
+
+def test_health_reports_the_one_minute_demo_and_its_caps(client):
+    data = client.get("/health").json()
+    assert data["demo_seconds"] == 60
+    assert data["demo_daily_cap"] == 20
+    assert data["demo_per_ip_daily_cap"] == 2
+    assert data["demo"]["seconds"] == 60 and data["demo"]["daily_cap"] == 20
+    assert data["session_seconds"] == 300          # the paid session is untouched
+
+
+def test_landing_offers_a_one_minute_demo(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "1-minute demo" in page.text
+    assert "3-minute" not in page.text and "3.0-minute" not in page.text
+    assert "5-minute reading" in page.text         # the paid session still reads five minutes
+
+
+# ---------------------------------------------------------------------------
+# Gumroad Ping webhook
+# ---------------------------------------------------------------------------
+
+GUMROAD_PING = "/api/webhook/gumroad"
+
+
+def gumroad_ping(**overrides) -> dict:
+    """A form-encoded Gumroad Ping, the way Gumroad sends a real sale."""
+    body = {
+        "sale_id": "sale_1",
+        "sale_timestamp": "2026-12-05T04:00:00Z",
+        "order_number": "12345",
+        "seller_id": "seller_test",
+        "product_id": "prod_test",
+        "product_permalink": "ksaju",
+        "product_name": "K-Saju · 5-minute voice reading",
+        "email": "buyer@example.com",
+        "full_name": "Jane Buyer",
+        "price": "799",
+        "currency": "usd",
+        "quantity": "1",
+        "test": "false",
+        "refunded": "false",
+        "resource_name": "sale",
+    }
+    body.update(overrides)
+    return body
+
+
+def post_ping(client, **overrides):
+    return client.post(GUMROAD_PING, data=gumroad_ping(**overrides))
+
+
+def test_gumroad_ping_creates_one_time_link(client, app_module):
+    response = post_ping(client, sale_id="sale_A1")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True and body["session"].startswith("ses_")
+    assert "token" not in response.text          # never leak the link in the ping reply
+
+    session = app_module.store.get_by_order("sale_A1")
+    assert session and session["kind"] == "paid"
+    assert session["email"] == "buyer@example.com"
+    assert session["amount_cents"] == 799 and session["currency"] == "USD"
+    assert client.get(f"/start?token={session['token']}").status_code == 200
+    # The link was not emailed (no backend in tests) but the attempt is recorded.
+    assert session["email_status"] and not session["email_status"].startswith("sent")
+
+
+def test_gumroad_ping_is_idempotent_on_sale_id(client, app_module):
+    first = post_ping(client, sale_id="sale_A2")
+    assert first.json()["session"]
+    session_id = first.json()["session"]
+
+    again = post_ping(client, sale_id="sale_A2")
+    assert again.status_code == 200 and again.json().get("duplicate") is True
+    assert app_module.store.get_by_order("sale_A2")["id"] == session_id
+
+
+def test_gumroad_refund_revokes_the_link(client, app_module):
+    post_ping(client, sale_id="sale_A3")
+    token = app_module.store.get_by_order("sale_A3")["token"]
+    assert client.get(f"/start?token={token}").status_code == 200
+
+    refund = post_ping(client, sale_id="sale_A3", refunded="true", resource_name="refund")
+    assert refund.status_code == 200 and refund.json()["revoked"] is True
+    assert client.get(f"/start?token={token}").status_code == 409
+
+
+def test_gumroad_dispute_also_revokes(client, app_module):
+    post_ping(client, sale_id="sale_A4")
+    assert post_ping(client, sale_id="sale_A4", disputed="true",
+                     resource_name="dispute").json()["revoked"] is True
+    assert app_module.store.get_by_order("sale_A4")["status"] == "revoked"
+
+
+def test_gumroad_refund_arriving_before_the_sale_mints_nothing(client, app_module):
+    refund = post_ping(client, sale_id="sale_A5", refunded="true", resource_name="refund")
+    assert refund.status_code == 200 and refund.json()["revoked"] is False
+
+    late_sale = post_ping(client, sale_id="sale_A5")
+    assert late_sale.status_code == 200 and late_sale.json().get("skipped") == "refunded"
+    assert app_module.store.get_by_order("sale_A5") is None
+
+
+def test_gumroad_ping_rejects_other_seller_and_product(client, app_module):
+    other_seller = post_ping(client, sale_id="sale_A6", seller_id="someone_else")
+    assert other_seller.status_code == 403 and other_seller.json()["ok"] is False
+
+    other_product = post_ping(client, sale_id="sale_A7", product_id="another_product")
+    assert other_product.status_code == 403
+
+    assert app_module.store.get_by_order("sale_A6") is None
+    assert app_module.store.get_by_order("sale_A7") is None
+
+
+def test_gumroad_ping_requires_some_verification(client, app_module, monkeypatch):
+    for name in ("GUMROAD_SELLER_ID", "GUMROAD_PRODUCT_ID", "GUMROAD_SIGNATURE_SECRET",
+                 "GUMROAD_PING_SECRET"):
+        monkeypatch.setattr(app_module, name, "")
+    response = post_ping(client, sale_id="sale_A8")
+    assert response.status_code == 503
+    assert app_module.store.get_by_order("sale_A8") is None
+
+
+def test_gumroad_ping_rejects_missing_sale_id(client):
+    response = post_ping(client, sale_id="")
+    assert response.status_code == 400
+
+
+def test_gumroad_test_ping_mints_nothing_by_default(client, app_module):
+    response = post_ping(client, sale_id="sale_A9", test="true")
+    assert response.status_code == 200 and response.json()["ignored"] == "test"
+    assert app_module.store.get_by_order("sale_A9") is None
+
+
+def test_gumroad_test_ping_can_be_allowed(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_ALLOW_TEST", True)
+    response = post_ping(client, sale_id="sale_A10", test="true")
+    assert response.status_code == 200 and response.json()["session"]
+    assert app_module.store.get_by_order("sale_A10")["kind"] == "paid"
+
+
+def test_gumroad_json_body_is_accepted(client, app_module):
+    payload = gumroad_ping(sale_id="sale_A11")
+    response = client.post(GUMROAD_PING, json=payload)
+    assert response.status_code == 200 and response.json()["session"]
+    assert app_module.store.get_by_order("sale_A11") is not None
+
+
+def test_gumroad_signature_is_enforced_when_configured(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_SIGNATURE_SECRET", "sig-secret")
+    body = urlencode(gumroad_ping(sale_id="sale_B1")).encode()
+
+    missing = client.post(GUMROAD_PING, content=body,
+                          headers={"content-type": "application/x-www-form-urlencoded"})
+    assert missing.status_code == 401
+
+    stamp = str(int(time.time()))
+    digest = hmac.new(b"sig-secret", f"{stamp}.".encode() + body, hashlib.sha256).hexdigest()
+    stale = str(int(time.time()) - 4000)
+    old_digest = hmac.new(b"sig-secret", f"{stale}.".encode() + body, hashlib.sha256).hexdigest()
+    for header, expected in ((f"t={stamp},v1={digest}", 200),
+                             (f"t={stamp},v1=deadbeef", 401),
+                             (f"t={stale},v1={old_digest}", 401)):
+        response = client.post(GUMROAD_PING, content=body,
+                               headers={"content-type": "application/x-www-form-urlencoded",
+                                        "X-Gumroad-Signature": header})
+        assert response.status_code == expected, header
+    assert app_module.store.get_by_order("sale_B1") is not None
+
+
+def test_gumroad_url_secret_is_enforced_when_configured(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_SIGNATURE_SECRET", "")
+    monkeypatch.setattr(app_module, "GUMROAD_PING_SECRET", "url-secret")
+
+    assert client.post(GUMROAD_PING, data=gumroad_ping(sale_id="sale_B2")).status_code == 401
+    wrong = client.post(f"{GUMROAD_PING}?secret=nope", data=gumroad_ping(sale_id="sale_B2"))
+    assert wrong.status_code == 401
+    right = client.post(f"{GUMROAD_PING}?secret=url-secret", data=gumroad_ping(sale_id="sale_B2"))
+    assert right.status_code == 200 and right.json()["session"]
+
+
+def test_gumroad_unsigned_subscription_post_can_use_the_url_secret(client, app_module, monkeypatch):
+    """Gumroad does not sign resource-subscription posts (refunds), so a URL secret
+    must keep working even when ping signing is on."""
+    monkeypatch.setattr(app_module, "GUMROAD_SIGNATURE_SECRET", "sig-secret")
+    monkeypatch.setattr(app_module, "GUMROAD_PING_SECRET", "url-secret")
+
+    unsigned = client.post(GUMROAD_PING, data=gumroad_ping(sale_id="sale_B3", refunded="true",
+                                                           resource_name="refund"))
+    assert unsigned.status_code == 401
+    with_secret = client.post(f"{GUMROAD_PING}?secret=url-secret",
+                              data=gumroad_ping(sale_id="sale_B3", refunded="true",
+                                                resource_name="refund"))
+    assert with_secret.status_code == 200
+    assert app_module.store.is_revoked("sale_B3") is True
+
+
+def test_landing_points_at_the_gumroad_checkout(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "https://kfortune.gumroad.com/l/ksaju" in page.text
+    assert "Secure checkout by Gumroad" in page.text
+    assert "GUMROAD_CHECKOUT_URL" not in page.text
+
+
+def test_landing_without_checkout_explains_which_variable(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", "")
+    monkeypatch.setattr(app_module, "CHECKOUT_URL", "")
+    monkeypatch.setattr(app_module, "GENERIC_CHECKOUT_URL", "")
+    page = client.get("/")
+    assert "Checkout not connected yet" in page.text
+    assert "GUMROAD_CHECKOUT_URL" in page.text
+
+
+def test_thanks_page_hands_over_the_link(client, app_module):
+    post_ping(client, sale_id="sale_C1")
+    session = app_module.store.get_by_order("sale_C1")
+    page = client.get("/thanks?sale_id=sale_C1")
+    assert page.status_code == 200
+    assert "bu***@example.com" in page.text           # masked, not the full address
+    assert f"/start?token={session['token']}" in page.text
+
+    unknown = client.get("/thanks?sale_id=not-a-sale")
+    assert unknown.status_code == 200
+    assert "/start?token=" not in unknown.text
+
+    assert client.get("/thanks").status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Lost-link recovery: /retrieve
+# ---------------------------------------------------------------------------
+
+RETRIEVE = "/retrieve"
+
+
+def test_thanks_page_tells_the_buyer_to_save_the_link(client, app_module):
+    """The link exists nowhere else while email is off, so the page has to say so."""
+    post_ping(client, sale_id="sale_D1")
+    page = client.get("/thanks?sale_id=sale_D1")
+    text = page.text.lower()
+    assert "save" in text
+    assert "not emailed" in text
+    assert "/retrieve" in text                       # where to come back to
+
+    # Even the “nothing here yet” page points at the recovery page.
+    unknown = client.get("/thanks?sale_id=nope")
+    assert unknown.status_code == 200 and "/retrieve" in unknown.text
+
+
+def test_start_invalid_and_expired_links_point_at_retrieve(client, app_module):
+    gone = client.get("/start?token=nope")
+    assert gone.status_code == 404 and "/retrieve" in gone.text
+
+    expired = app_module.store.create_session(kind="paid", ttl=timedelta(seconds=-5))
+    page = client.get(f"/start?token={expired['token']}")
+    assert page.status_code == 410 and "/retrieve" in page.text
+
+
+def test_retrieve_page_is_public_and_asks_for_the_email(client):
+    page = client.get(RETRIEVE)
+    assert page.status_code == 200
+    assert "Find my reading link" in page.text
+    assert 'action="/retrieve"' in page.text and 'name="email"' in page.text
+
+
+def test_retrieve_hands_the_link_back_to_the_paying_address(client, app_module):
+    post_ping(client, sale_id="sale_D2", email="Buyer.D2@Example.com")
+    session = app_module.store.get_by_order("sale_D2")
+
+    page = client.post(RETRIEVE, data={"email": "  buyer.d2@example.COM "})
+    assert page.status_code == 200
+    assert f"/start?token={session['token']}" in page.text
+    assert "bu***@example.com" in page.text            # masked, never the full address
+    assert "Buyer.D2@Example.com" not in page.text
+
+
+def test_retrieve_finds_nothing_for_a_stranger(client, app_module):
+    post_ping(client, sale_id="sale_D3", email="one@example.com")
+    page = client.post(RETRIEVE, data={"email": "two@example.com"})
+    assert page.status_code == 200
+    assert "No purchase found" in page.text
+    assert "/start?token=" not in page.text
+    assert app_module.store.get_by_order("sale_D3")["status"] == "issued"   # untouched
+
+
+def test_retrieve_rejects_a_malformed_address(client):
+    for bad in ("", "not-an-email", "@example.com", "buyer@"):
+        page = client.post(RETRIEVE, data={"email": bad})
+        assert page.status_code == 400, bad
+        assert "/start?token=" not in page.text
+
+
+def test_retrieve_does_not_revive_a_refunded_purchase(client, app_module):
+    post_ping(client, sale_id="sale_D4", email="refunded@example.com")
+    token = app_module.store.get_by_order("sale_D4")["token"]
+    post_ping(client, sale_id="sale_D4", refunded="true", resource_name="refund")
+
+    page = client.post(RETRIEVE, data={"email": "refunded@example.com"})
+    assert page.status_code == 200
+    assert token not in page.text
+    assert "Refunded" in page.text
+
+
+def test_retrieve_does_not_show_an_expired_link(client, app_module):
+    expired = app_module.store.create_session(kind="paid", email="late@example.com",
+                                             order_id="sale_D5", ttl=timedelta(seconds=-5))
+    page = client.post(RETRIEVE, data={"email": "late@example.com"})
+    assert expired["token"] not in page.text
+    assert "expired" in page.text.lower()
+
+
+def test_retrieve_offers_the_report_once_the_reading_is_done(client, app_module,
+                                                             birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    mock_report(monkeypatch, app_module)
+    post_ping(client, sale_id="sale_D6", email="done@example.com")
+    token = app_module.store.get_by_order("sale_D6")["token"]
+    started = start_session(client, token, birth_payload).json()
+    report_id = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"], "turns": [], "duration_sec": 90}).json()["report_id"]
+
+    page = client.post(RETRIEVE, data={"email": "done@example.com"})
+    assert page.status_code == 200 and f"/report/{report_id}" in page.text
+    assert "/start?token=" not in page.text            # the used link is not offered again
+
+
+def test_retrieve_is_rate_limited(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "RETRIEVE_LIMIT_PER_HOUR", 2)
+    assert client.post(RETRIEVE, data={"email": "a@example.com"}).status_code == 200
+    assert client.post(RETRIEVE, data={"email": "a@example.com"}).status_code == 200
+    blocked = client.post(RETRIEVE, data={"email": "a@example.com"})
+    assert blocked.status_code == 429
+    assert "/start?token=" not in blocked.text
+
+
+def test_retrieve_asks_gumroad_when_the_local_record_is_gone(client, app_module, monkeypatch):
+    """A redeploy wipes SQLite; with an access token the sale is found at Gumroad."""
+    asked = {}
+
+    async def fake_find(email):
+        asked["email"] = email
+        return "found", {"id": "sale_api_1", "email": email, "price": 799, "currency": "usd"}
+
+    monkeypatch.setattr(app_module, "GUMROAD_ACCESS_TOKEN", "test-token")
+    monkeypatch.setattr(app_module, "gumroad_find_sale", fake_find)
+
+    page = client.post(RETRIEVE, data={"email": "Recovered@Example.com"})
+    assert asked["email"] == "recovered@example.com"
+    assert page.status_code == 200
+
+    session = app_module.store.get_by_order("sale_api_1")
+    assert session and session["kind"] == "paid"
+    assert session["email"] == "recovered@example.com"
+    assert session["amount_cents"] == 799 and session["currency"] == "USD"
+    assert f"/start?token={session['token']}" in page.text
+
+    # Asking twice reuses the session instead of minting a second link.
+    again = client.post(RETRIEVE, data={"email": "recovered@example.com"})
+    assert app_module.store.get_by_order("sale_api_1")["id"] == session["id"]
+    assert f"/start?token={session['token']}" in again.text
+
+
+def test_retrieve_does_not_ask_gumroad_without_a_token(client, app_module, monkeypatch):
+    called = {"n": 0}
+
+    async def fake_find(email):              # pragma: no cover - must not run
+        called["n"] += 1
+        return "found", {"id": "sale_api_2", "email": email}
+
+    monkeypatch.setattr(app_module, "GUMROAD_ACCESS_TOKEN", "")
+    monkeypatch.setattr(app_module, "gumroad_find_sale", fake_find)
+    page = client.post(RETRIEVE, data={"email": "nobody@example.com"})
+    assert called["n"] == 0
+    assert page.status_code == 200 and "/start?token=" not in page.text
+
+
+def test_retrieve_says_so_when_gumroad_cannot_be_checked(client, app_module, monkeypatch):
+    async def broken(email):
+        return "error", None
+
+    monkeypatch.setattr(app_module, "GUMROAD_ACCESS_TOKEN", "test-token")
+    monkeypatch.setattr(app_module, "gumroad_find_sale", broken)
+    page = client.post(RETRIEVE, data={"email": "never-seen@example.org"})
+    assert page.status_code == 200
+    assert "could not be checked" in page.text
+
+
+def test_retrieve_emails_the_link_instead_of_printing_it(client, app_module, monkeypatch):
+    post_ping(client, sale_id="sale_D7", email="mailed@example.com")
+    session = app_module.store.get_by_order("sale_D7")
+    sent = []
+
+    async def fake_send(to, subject, text, html):
+        sent.append((to, subject, text))
+        return "sent (webhook)"
+
+    monkeypatch.setattr(app_module.notify, "mode", lambda: "webhook")
+    monkeypatch.setattr(app_module.notify, "send", fake_send)
+    page = client.post(RETRIEVE, data={"email": "mailed@example.com"})
+
+    assert sent and sent[0][0] == "mailed@example.com"
+    assert f"/start?token={session['token']}" in sent[0][2]   # the link went into the mail
+    assert "Sent to ma***@example.com" in page.text
+    assert session["token"] not in page.text                   # and not onto the screen
+
+
+def test_retrieve_falls_back_to_the_screen_when_email_fails(client, app_module, monkeypatch):
+    post_ping(client, sale_id="sale_D8", email="bounce@example.com")
+    session = app_module.store.get_by_order("sale_D8")
+
+    async def failing_send(to, subject, text, html):
+        return "failed: connection refused"
+
+    monkeypatch.setattr(app_module.notify, "mode", lambda: "smtp")
+    monkeypatch.setattr(app_module.notify, "send", failing_send)
+    page = client.post(RETRIEVE, data={"email": "bounce@example.com"})
+    assert f"/start?token={session['token']}" in page.text
+    assert "could not email" in page.text
+
+
+def test_retrieve_force_show_keeps_the_link_on_screen(client, app_module, monkeypatch):
+    post_ping(client, sale_id="sale_D9", email="both@example.com")
+    session = app_module.store.get_by_order("sale_D9")
+    monkeypatch.setattr(app_module.notify, "mode", lambda: "webhook")
+    monkeypatch.setattr(app_module, "RETRIEVE_SHOW_ON_SCREEN", True)
+
+    async def fake_send(to, subject, text, html):      # pragma: no cover - not reached
+        return "sent (webhook)"
+
+    monkeypatch.setattr(app_module.notify, "send", fake_send)
+    page = client.post(RETRIEVE, data={"email": "both@example.com"})
+    assert f"/start?token={session['token']}" in page.text
+
+
+def test_health_reports_the_recovery_path(client):
+    data = client.get("/health").json()
+    assert data["retrieve"]["path"] == "/retrieve"
+    assert data["retrieve"]["gumroad_api"] is False
+    assert data["email_delivery"]["mode"] == "off"
+
+
+# ---------------------------------------------------------------------------
+# Email backend selection (what the buyer's link is sent through)
+# ---------------------------------------------------------------------------
+
+def test_email_backend_env_selects_the_road(monkeypatch):
+    import notify
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_USER", "shop@example.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "app-password")
+    monkeypatch.setenv("EMAIL_WEBHOOK_URL", "")
+    monkeypatch.setenv("EMAIL_WEBHOOK_SECRET", "")
+    monkeypatch.setenv("EMAIL_BACKEND", "auto")
+    assert notify.mode() == "smtp"                 # SMTP alone
+
+    monkeypatch.setenv("EMAIL_WEBHOOK_URL", "https://script.example/exec")
+    monkeypatch.setenv("EMAIL_WEBHOOK_SECRET", "hook-secret")
+    assert notify.mode() == "webhook"              # auto prefers the webhook
+    monkeypatch.setenv("EMAIL_BACKEND", "smtp")
+    assert notify.mode() == "smtp"                 # forced SMTP
+    monkeypatch.setenv("EMAIL_BACKEND", "off")
+    assert notify.mode() == "off"                  # forced off
+
+    monkeypatch.setenv("EMAIL_BACKEND", "webhook")
+    monkeypatch.setenv("EMAIL_WEBHOOK_SECRET", "")
+    assert notify.mode() == "off"                  # webhook asked for but not configured
+
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    monkeypatch.setenv("EMAIL_BACKEND", "auto")
+    assert notify.mode() == "off"
+
+
+def test_off_backend_keeps_the_link_out_of_a_disabled_mailer(monkeypatch):
+    import notify
+
+    monkeypatch.setenv("EMAIL_BACKEND", "off")
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_USER", "shop@example.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "app-password")
+    assert notify.mode() == "off"
+    assert "EMAIL_WEBHOOK_URL" in notify.status()["hint"]
+
+
+def test_access_email_carries_the_retrieve_url():
+    import notify
+
+    subject, text, html = notify.access_email("https://example.test/start?token=abc", "K-Fortune",
+                                              "https://example.test/retrieve")
+    assert "Your K-Fortune saju reading is ready" in subject
+    assert "https://example.test/start?token=abc" in text
+    assert "https://example.test/retrieve" in text and "https://example.test/retrieve" in html
+
+
+def test_retrieve_email_lists_every_link():
+    import notify
+
+    subject, text, html = notify.retrieve_email(
+        [("Open your reading", "https://example.test/start?token=abc"),
+         ("Your written report", "https://example.test/report/rep_1")],
+        "K-Fortune", "bu***@example.com")
+    assert "K-Fortune" in subject
+    for url in ("https://example.test/start?token=abc", "https://example.test/report/rep_1"):
+        assert url in text and url in html
+    assert "bu***@example.com" in text
+
