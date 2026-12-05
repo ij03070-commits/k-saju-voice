@@ -1730,3 +1730,15 @@ def test_first_name_and_gender_are_visible_before_folding(client, app_module):
         assert fold == -1 or page.index('data-gender="female"') < fold, name
     # The landing page keeps the name so the reading room can prefill it.
     assert 'saved.name' in client.get("/static/landing.js").text
+
+
+def test_an_extension_sale_is_recognised_without_the_url_parameter(app_module):
+    """A ping that names the extension product must never mint a reading link."""
+    identify = app_module.is_extension_ping
+    assert identify("", "", {}, short_id="xjdsrh") is True
+    assert identify("", "https://ijaydreamer66.gumroad.com/l/k-saju-extension", {}) is True
+    assert identify("", "", {}, product_name="K-Saju Extension — 5 more minutes") is True
+    assert identify("", "", {"ksession": "ses_x"}) is True
+    # The reading product is still a reading.
+    assert identify("", "k-saju-voice", {}, product_name="K-Saju Live Voice Reading") is False
+    assert identify("", "", {}) is False
