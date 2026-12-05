@@ -10,7 +10,7 @@ file, one OpenAI key.
 
 ```
  landing (/)
-   │  free chart preview  →  POST /api/chart
+   │  free K-Saju chart  →  POST /api/chart-preview
    ▼
  Gumroad checkout  ($7.99)          ← Lemon Squeezy still supported
    │  Ping webhook (POST /api/webhook/gumroad, form-encoded)
@@ -324,8 +324,9 @@ What is covered:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/` | Landing page with free chart form |
-| POST | `/api/chart` | `{birth:{…}}` → chart JSON (free, rate-limited) |
+| GET | `/` | Landing page: K-Saju hero, first-screen free chart calculator, comparison, sample report, pricing, FAQ |
+| POST | `/api/chart-preview` | `{birth:{…}}` → chart JSON for the landing page's free calculator (no sign-up, no OpenAI call, rate-limited) |
+| POST | `/api/chart` | The same calculation under its original path, kept for older pages and clients |
 | GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
 | GET | `/privacy` | Privacy policy — what is collected (birth details, voice, email, demo IP), who processes it, how to delete |

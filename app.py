@@ -601,8 +601,8 @@ async def report_page(request: Request, report_id: str):
 # API: chart preview
 # ---------------------------------------------------------------------------
 
-@app.post("/api/chart")
-async def api_chart(request: Request):
+async def _chart_preview(request: Request) -> JSONResponse:
+    """Calculate a K-Saju chart from birth details — pure saju.py maths, no OpenAI call."""
     if rate_limited(f"chart:{client_ip(request)}", limit=60, window_sec=3600):
         raise HTTPException(429, "Too many chart requests. Please try again in a little while.")
     try:
@@ -619,6 +619,19 @@ async def api_chart(request: Request):
         "summary": saju.chart_summary_lines(chart),
         "concern_label": saju.CONCERN_LABEL.get(chart["input"]["concern"], ""),
     })
+
+
+@app.post("/api/chart-preview")
+async def api_chart_preview(request: Request):
+    """The landing page's free chart: visitors get four pillars, day master and element
+    balance with no sign-up, no email and no payment. Costs nothing to serve."""
+    return await _chart_preview(request)
+
+
+@app.post("/api/chart")
+async def api_chart(request: Request):
+    """Same calculation under its original name, kept for older pages and clients."""
+    return await _chart_preview(request)
 
 
 # ---------------------------------------------------------------------------
