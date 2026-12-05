@@ -829,3 +829,69 @@ def test_retrieve_email_lists_every_link():
         assert url in text and url in html
     assert "bu***@example.com" in text
 
+
+
+# ---------------------------------------------------------------------------
+# Legal pages: /privacy, /terms, and the links to them on every page
+# ---------------------------------------------------------------------------
+
+LEGAL_LINKS = ('href="/privacy"', 'href="/terms"', 'mailto:kfortune.voice@gmail.com')
+
+
+def test_privacy_page_is_public_and_spells_out_the_data(client):
+    response = client.get("/privacy")
+    assert response.status_code == 200
+    body = response.text
+    assert "Privacy Policy" in body
+    for phrase in ("birth date", "birth time", "gender",
+                   "OpenAI Realtime API", "Gumroad", "up to 3 days",
+                   "never receives or stores your card number",
+                   "kfortune.voice@gmail.com"):
+        assert phrase in body, phrase
+    # The page is a public document: nothing of the operator's private life in it.
+    assert "ij0307" not in body
+    assert "010-" not in body
+
+
+def test_terms_page_is_public_and_disclaims_professional_advice(client):
+    response = client.get("/terms")
+    assert response.status_code == 200
+    body = response.text
+    assert "Terms of Service" in body
+    for phrase in ("for personal reflection and cultural\n        entertainment only",
+                   "not</b> medical", "$7.99", "18 years old", "Gumroad",
+                   "kfortune.voice@gmail.com"):
+        assert phrase in body, phrase
+
+
+def test_legal_pages_link_to_each_other(client):
+    privacy = client.get("/privacy").text
+    terms = client.get("/terms").text
+    assert 'href="/terms"' in privacy and 'href="/privacy"' in terms
+
+
+def test_every_public_page_links_to_privacy_terms_and_contact(client):
+    for path in ("/", "/thanks", "/retrieve", "/privacy", "/terms", "/start?token=nope"):
+        body = client.get(path).text
+        for link in LEGAL_LINKS:
+            assert link in body, (path, link)
+
+
+def test_the_reading_room_and_the_report_carry_the_legal_links(client, app_module,
+                                                               birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    mock_report(monkeypatch, app_module)
+    token = demo_token(client)
+    room = client.get(f"/start?token={token}")
+    assert room.status_code == 200
+    for link in LEGAL_LINKS:
+        assert link in room.text, link
+
+    started = start_session(client, token, birth_payload).json()
+    finished = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"],
+        "turns": [{"role": "master", "text": "Welcome."}], "duration_sec": 40})
+    report = client.get(f"/report/{finished.json()['report_id']}")
+    assert report.status_code == 200
+    for link in LEGAL_LINKS:
+        assert link in report.text, link
