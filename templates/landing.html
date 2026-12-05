@@ -45,7 +45,7 @@
       </div>
       <div class="hero-actions">
         <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
-        <a class="btn btn-ghost" href="/demo">Try a 1-minute demo</a>
+        <a class="btn btn-ghost" href="/demo" id="heroDemo">Try a 1-minute demo</a>
       </div>
       <div class="hero-note">Free chart in seconds — no sign-up, no email, no payment. The full
         5-minute reading is {{ price }} once, and there is no subscription.</div>
@@ -152,6 +152,58 @@
       <span>Same date, different calendar basis, sometimes a different year or month pillar.
         That is the point of K-Saju.</span>
     </div>
+  </section>
+
+  <section class="block" id="readers">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Meet your reader</div>
+        <h2>Meet Your 10 K-Saju AI Readers — 10 Distinct Voices</h2>
+        <p>Ten Korean AI readers, ten different real voices. Pick the one whose tone fits what you
+          came to ask — then press <b>📞 1-Min Free Call</b> on that card to hear her or him
+          straight away, or pick a reader and go on to your full K-Saju reading. Every reader is a
+          K-Saju AI reader, and says so in the first few seconds of the call.</p>
+      </div>
+      <div class="reader-count">10 K-Saju AI readers<br><b>10 voices</b></div>
+    </div>
+
+    <div class="reader-grid" id="readerGrid" role="group" aria-label="Choose your K-Saju AI reader">
+      {% for r in readers %}
+      <div class="reader-card{{ ' selected' if r.id == default_reader.id else '' }}"
+           data-reader="{{ r.id }}" data-name="{{ r.name }}" data-voice="{{ r.voice }}"
+           data-title="{{ r.title }}">
+        <span class="reader-photo">
+          <img src="{{ r.avatar_url }}" alt="{{ r.name }}, K-Saju AI reader — {{ r.title }}"
+               width="512" height="512" loading="lazy" decoding="async">
+          <span class="reader-ai-badge">K-Saju · AI Reader</span>
+        </span>
+        <span class="reader-body">
+          <span class="reader-name">{{ r.name }} <em>{{ r.hangul }}</em></span>
+          <span class="reader-title">K-Saju · {{ r.title }}</span>
+          <span class="reader-field">{{ r.specialty }}</span>
+          <span class="reader-tone">{{ r.tone }}</span>
+          <span class="reader-voice"><span class="voice-dot"></span>{{ r.voice_tone }}</span>
+        </span>
+        <span class="reader-actions">
+          <a class="reader-call" href="/demo?reader={{ r.id }}"
+             aria-label="Call {{ r.name }} free for one minute">📞 1-Min Free Call</a>
+          <button type="button" class="reader-choose" data-choose="{{ r.id }}"
+                  aria-pressed="{{ 'true' if r.id == default_reader.id else 'false' }}">
+            {{ 'Selected ✓' if r.id == default_reader.id else 'Select' }}
+          </button>
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="reader-selected" id="readerSelected" aria-live="polite">
+      <span class="rs-label">Your K-Saju reader</span>
+      <b id="rsName">{{ default_reader.name }}</b>
+      <span id="rsDetail">K-Saju · {{ default_reader.title }} · {{ default_reader.voice_tone }}</span>
+      <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}" id="rsDemo">Hear this reader — 1-minute demo</a>
+    </div>
+    <div class="reader-fine">K-Saju AI readers, not human fortune tellers · your choice is remembered
+      on this device for the demo and the paid session · no extra cost to switch.</div>
   </section>
 
   <section class="block" id="why">
@@ -395,9 +447,10 @@
       <p>Yes. Choose “Lunar (Korean)” and tick the leap-month box if it applies. We convert with the
         Korean lunar calendar, which differs from the Chinese one in a few years.</p></details>
     <details class="faq"><summary>Is this a real person?</summary>
-      <p>No. Master Haneul is an AI reader that speaks with a real-time voice model. It says so at
-        the start of every reading. It reads only the chart calculated from your details, and it
-        won't pretend to know facts about your life.</p></details>
+      <p>No. Every K-Saju AI reader in the lineup — Haneul, Jiwoo, Yuna and the rest — is an AI
+        reader speaking with a real-time voice model, and each one says so in the first few
+        seconds. They read only the chart calculated from your details, and they won't pretend to
+        know facts about your life.</p></details>
     <details class="faq"><summary>What happens to my birth details?</summary>
       <p>They are stored with your session so the report can be generated, and they appear in your
         report. Payment is handled entirely by {{ checkout_processor }} — this service never sees your

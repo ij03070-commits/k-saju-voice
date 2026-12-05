@@ -20,7 +20,12 @@
     <div class="eyebrow">Your saju report</div>
     <h1>{{ report.headline or 'Your Four Pillars' }}</h1>
     <p class="summary">{{ report.summary }}</p>
-    <div class="report-meta">{{ created }} · Korean Saju (사주팔자) · Master Haneul</div>
+    <div class="reader-line" style="margin:14px 0 0">
+      <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
+      <span><b>{{ reader.name }}</b> · <span class="reader-line-title">K-Saju · {{ reader.title }}</span>
+        <span class="ai-tag">K-Saju · AI Reader</span></span>
+    </div>
+    <div class="report-meta">{{ created }} · Korean Saju (사주팔자) · {{ reader.name }}, K-Saju AI reader</div>
   </section>
 
   <div class="report-body">
@@ -112,7 +117,7 @@
       <div class="transcript-box" style="margin-top:14px">
         {% for turn in transcript %}
         <div class="turn {{ 'seeker' if turn.role == 'seeker' else 'master' }}">
-          <div class="who">{{ 'You' if turn.role == 'seeker' else 'Master Haneul' }}</div>
+          <div class="who">{{ 'You' if turn.role == 'seeker' else 'Master ' ~ reader.name }}</div>
           <div class="txt">{{ turn.text }}</div>
         </div>
         {% endfor %}

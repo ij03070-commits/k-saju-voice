@@ -25,10 +25,26 @@
     <section class="intake" id="intake">
       <div class="eyebrow">{% if kind == 'demo' %}Free demo · {{ session_minutes }} min{% else %}Private session · {{ session_minutes }} min{% endif %}</div>
       <h1>Before we begin</h1>
-      <p class="sub">Master Haneul reads from your calculated chart, so these details need to be
+      <p class="sub">{{ reader.name }} reads from your calculated chart, so these details need to be
         right. You'll be speaking with an AI reader in English — it will tell you so when it starts.</p>
 
       <form id="intakeForm" class="form-card">
+        <div class="field">
+          <label class="lbl">Your K-Saju AI reader · 10 voices</label>
+          <div class="reader-pick" id="readerPick" role="group" aria-label="Choose your AI reader">
+            {% for r in readers %}
+            <button type="button" class="pick" data-reader="{{ r.id }}" data-name="{{ r.name }}"
+                    data-voice="{{ r.voice }}" data-title="{{ r.title }}" aria-pressed="{{ 'true' if r.id == reader.id else 'false' }}">
+              <img src="{{ r.avatar_url }}" alt="" width="58" height="58" loading="lazy">
+              <span class="pick-name">{{ r.name }}</span>
+              <span class="pick-topic">{{ r.topic_label }}</span>
+            </button>
+            {% endfor %}
+          </div>
+          <div class="hint" id="readerHint">{{ reader.name }} — K-Saju · {{ reader.title }} ·
+            {{ reader.voice_tone }}. Every reader is a K-Saju AI reader, not a human.</div>
+        </div>
+
         <div class="row">
           <div class="field">
             <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
@@ -104,6 +120,11 @@
     <!-- room -->
     <section id="room" hidden style="display:flex;flex-direction:column;min-height:0;flex:1">
       <div class="chart-strip" id="chartStrip"></div>
+      <div class="reader-line" id="readerLine">
+        <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
+        <span><b>{{ reader.name }}</b> · <span class="reader-line-title">K-Saju · {{ reader.title }}</span>
+          <span class="ai-tag">K-Saju · AI Reader</span></span>
+      </div>
       <div class="stage">
         <div class="orb" id="orb"></div>
         <div class="stage-title" id="stageTitle">Connecting…</div>
@@ -135,7 +156,12 @@
   window.KSAJU = {
     token: {{ token|tojson }},
     maxSeconds: {{ max_seconds|tojson }},
-    kind: {{ kind|tojson }}
+    kind: {{ kind|tojson }},
+    reader: {{ reader.id|tojson }},
+    readerName: {{ reader.name|tojson }},
+    readerTitle: {{ reader.title|tojson }},
+    readerAvatar: {{ reader.avatar_url|tojson }},
+    readerPinned: {{ reader_pinned|tojson }}
   };
 </script>
 <script src="/static/consult.js"></script>
