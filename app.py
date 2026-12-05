@@ -42,6 +42,7 @@ from fastapi.responses import (HTMLResponse, JSONResponse, PlainTextResponse,  #
                                RedirectResponse)
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
+from jinja2 import ChoiceLoader, FileSystemLoader  # noqa: E402
 
 import notify  # noqa: E402
 import prompts  # noqa: E402
@@ -104,6 +105,11 @@ DEMO_DAILY_LIMIT = int(os.getenv("DEMO_DAILY_LIMIT", "20"))
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+# Pages are looked up in templates/ first and next to app.py second, so a copy of
+# the service assembled without the templates/ folder still renders (the deployed
+# GitHub copy carries thanks.html and retrieve.html at the root for that reason).
+templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates")),
+                                     FileSystemLoader(str(BASE_DIR))])
 
 
 def resolve_checkout() -> dict[str, str]:
