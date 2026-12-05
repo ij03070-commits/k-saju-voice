@@ -221,6 +221,7 @@
       const nativePicker = $("#birthDateNative");
       if (nativePicker && dateParts(saved.date)) nativePicker.value = saved.date;
     }
+    if (saved.name) $("#name").value = saved.name;
     if (saved.time) $("#birthTime").value = saved.time;
     if (saved.calendar) $("#calendar").value = saved.calendar;
     if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
@@ -244,7 +245,8 @@
       ? `${String(birth.hour).padStart(2, "0")}:${String(birth.minute).padStart(2, "0")}` : null;
     const payload = {
       date, time, calendar: birth.calendar, leap: birth.leap, tz: birth.tz_offset,
-      timeKnown: birth.time_known, gender: birth.gender, concern: birth.concern
+      timeKnown: birth.time_known, gender: birth.gender, concern: birth.concern,
+      name: ($("#name") && $("#name").value.trim()) || ""
     };
     try { localStorage.setItem("ksaju.birth", JSON.stringify(payload)); } catch (e) { /* private mode */ }
   }
