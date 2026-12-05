@@ -31,10 +31,13 @@
   }
 
   function setupChips() {
-    const chips = Array.from(document.querySelectorAll(".chip[data-gender]"));
-    chips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+    // Each chip group (data-gender, data-concern) is single-choice.
+    document.querySelectorAll(".chip-row[role='group']").forEach((row) => {
+      const chips = Array.from(row.querySelectorAll(".chip"));
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+        });
       });
     });
   }
@@ -42,6 +45,11 @@
   function selectedGender() {
     const active = document.querySelector(".chip[data-gender][aria-pressed='true']");
     return active ? active.dataset.gender : "unspecified";
+  }
+
+  function selectedConcern() {
+    const active = document.querySelector(".chip[data-concern][aria-pressed='true']");
+    return active ? active.dataset.concern : "general";
   }
 
   function setupCalendar() {
@@ -78,7 +86,7 @@
       minute: timeKnown ? minute : 0,
       gender: selectedGender(),
       tz_offset: Number($("#tz").value || 9),
-      concern: "general"
+      concern: selectedConcern()
     };
   }
 
@@ -96,6 +104,10 @@
       document.querySelectorAll(".chip[data-gender]").forEach((c) =>
         c.setAttribute("aria-pressed", String(c.dataset.gender === saved.gender)));
     }
+    if (saved.concern) {
+      document.querySelectorAll(".chip[data-concern]").forEach((c) =>
+        c.setAttribute("aria-pressed", String(c.dataset.concern === saved.concern)));
+    }
     $("#calendar").dispatchEvent(new Event("change"));
   }
 
@@ -106,7 +118,7 @@
       ? `${String(birth.hour).padStart(2, "0")}:${String(birth.minute).padStart(2, "0")}` : null;
     const payload = {
       date, time, calendar: birth.calendar, leap: birth.leap, tz: birth.tz_offset,
-      timeKnown: birth.time_known, gender: birth.gender
+      timeKnown: birth.time_known, gender: birth.gender, concern: birth.concern
     };
     try { localStorage.setItem("ksaju.birth", JSON.stringify(payload)); } catch (e) { /* private mode */ }
   }
@@ -152,6 +164,13 @@
     $("#chartJeol").innerHTML =
       `<span class="jeol-chip">Month opened by ${jeol.english || "the solar term"} ${jeol.name || ""}</span>` +
       `<span class="jeol-chip">Korean manse-ryeok · KASI-aligned jeolgi, to the minute</span>`;
+
+    const concern = chart.input.concern || "general";
+    const focusLabel = data.concern_label || "Life reading (overall)";
+    $("#chartFocus").innerHTML =
+      `Reading focus: <b>${focusLabel}</b> — the voice reading and the written report will speak to this.`;
+    const demoLink = $("#demoLink");
+    if (demoLink) demoLink.href = `/demo?concern=${encodeURIComponent(concern)}`;
 
     const elements = $("#chartElements");
     elements.innerHTML = "";
