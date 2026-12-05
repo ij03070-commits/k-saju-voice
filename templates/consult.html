@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>{{ brand }} — Your reading</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
+</head>
+<body class="room">
+<div class="wrap" style="display:flex;flex-direction:column;height:100vh">
+
+  <header class="room-top">
+    <a class="brand" href="/"><span class="dot"></span><b>K·FORTUNE</b></a>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="timer" id="timer" hidden>--:--</div>
+      <button class="btn btn-ghost btn-sm" id="endBtn" hidden>End reading</button>
+    </div>
+  </header>
+
+  <main class="room-main" id="main">
+
+    <!-- intake -->
+    <section class="intake" id="intake">
+      <div class="eyebrow">{% if kind == 'demo' %}Free demo · {{ session_minutes }} min{% else %}Private session · {{ session_minutes }} min{% endif %}</div>
+      <h1>Before we begin</h1>
+      <p class="sub">Master Haneul reads from your calculated chart, so these details need to be
+        right. You'll be speaking with an AI reader in English — it will tell you so when it starts.</p>
+
+      <form id="intakeForm" class="form-card">
+        <div class="row">
+          <div class="field">
+            <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
+            <input type="text" id="name" maxlength="60" placeholder="What should the master call you?">
+          </div>
+          <div class="field">
+            <label class="lbl" for="email">Email <span style="opacity:.5">(optional)</span></label>
+            <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label class="lbl" for="calendar">Calendar</label>
+            <select id="calendar">
+              <option value="solar">Solar (Gregorian)</option>
+              <option value="lunar">Lunar (Korean)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="birthDate" id="dateLabel">Date of birth</label>
+            <input type="date" id="birthDate" min="1900-01-01" required>
+            <div class="hint" id="leapHint" hidden>
+              <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label class="lbl" for="birthTime">Time of birth</label>
+            <input type="time" id="birthTime" value="12:00">
+            <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
+          </div>
+          <div class="field">
+            <label class="lbl" for="tz">Time zone at your birthplace</label>
+            <select id="tz"></select>
+            <div class="hint">The clock time where you were born — not your current time zone.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Gender</label>
+          <div class="chip-row" role="group" aria-label="Gender">
+            <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
+            <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
+            <button type="button" class="chip" data-gender="unspecified" aria-pressed="true">Prefer not to say</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="concern">What is on your mind?</label>
+          <select id="concern">
+            <option value="general">Overall life reading</option>
+            <option value="love">Love &amp; relationships</option>
+            <option value="career">Career &amp; purpose</option>
+            <option value="wealth">Money &amp; wealth</option>
+            <option value="health">Energy &amp; wellbeing</option>
+          </select>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px">
+          <button type="submit" class="btn btn-gold" id="beginBtn">Begin the reading</button>
+          <button type="button" class="linkish" id="textOnlyBtn">No microphone? Read by typing instead</button>
+        </div>
+        <div class="form-msg" id="intakeMsg"></div>
+        <div class="notice">Headphones make the reading clearer. Your microphone audio streams only
+          to the voice model; the transcript and report stay in this session.</div>
+      </form>
+    </section>
+
+    <!-- room -->
+    <section id="room" hidden style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="chart-strip" id="chartStrip"></div>
+      <div class="stage">
+        <div class="orb" id="orb"></div>
+        <div class="stage-title" id="stageTitle">Connecting…</div>
+        <div class="stage-sub" id="stageSub">Opening a secure voice channel.</div>
+      </div>
+      <div class="transcript" id="transcript"></div>
+      <div class="typebox" id="typeBox" hidden>
+        <input type="text" id="typeInput" maxlength="500" placeholder="Type to Master Haneul…">
+        <button class="btn btn-ghost btn-sm" id="typeSend">Send</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<audio id="remoteAudio" autoplay playsinline></audio>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="box">
+    <div class="spinner" id="spinner"></div>
+    <h2 id="overlayTitle">Writing your report…</h2>
+    <p id="overlayText">Your chart, the reading and the transcript are being put together. It takes a few seconds.</p>
+    <div id="overlayActions" style="margin-top:18px"></div>
+  </div>
+</div>
+
+<script>
+  window.KSAJU = {
+    token: {{ token|tojson }},
+    maxSeconds: {{ max_seconds|tojson }},
+    kind: {{ kind|tojson }}
+  };
+</script>
+<script src="/static/consult.js"></script>
+</body>
+</html>

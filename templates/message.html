@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }} — {{ title }}</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="wrap wrap-narrow" style="min-height:100vh;display:flex;flex-direction:column;justify-content:center">
+  <div class="topbar"><a class="brand" href="/"><span class="dot"></span><b>K·FORTUNE</b></a></div>
+  <div class="report-card" style="text-align:center;padding:44px 28px">
+    <div class="eyebrow">K·FORTUNE</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px">{{ title }}</h1>
+    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em">{{ body }}</p>
+    <a class="btn btn-gold" href="{{ cta_href }}">{{ cta_label }}</a>
+  </div>
+</div>
+</body>
+</html>
