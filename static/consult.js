@@ -1,0 +1,589 @@
+/* Consultation room: intake → WebRTC voice with the Realtime API → report. */
+(function () {
+  "use strict";
+
+  const $ = (sel) => document.querySelector(sel);
+  const OFFSETS = [
+    [-12, "UTC−12:00"], [-11, "UTC−11:00"], [-10, "UTC−10:00 (Hawaii)"], [-9, "UTC−09:00 (Alaska)"],
+    [-8, "UTC−08:00 (Los Angeles)"], [-7, "UTC−07:00 (Denver)"], [-6, "UTC−06:00 (Chicago)"],
+    [-5, "UTC−05:00 (New York)"], [-4, "UTC−04:00 (New York, summer)"], [-3.5, "UTC−03:30"],
+    [-3, "UTC−03:00 (São Paulo)"], [-2, "UTC−02:00"], [-1, "UTC−01:00"], [0, "UTC±00:00 (London)"],
+    [1, "UTC+01:00 (Paris, Berlin)"], [2, "UTC+02:00"], [3, "UTC+03:00"], [3.5, "UTC+03:30"],
+    [4, "UTC+04:00 (Dubai)"], [4.5, "UTC+04:30"], [5, "UTC+05:00"], [5.5, "UTC+05:30 (India)"],
+    [6, "UTC+06:00"], [6.5, "UTC+06:30"], [7, "UTC+07:00 (Bangkok)"], [8, "UTC+08:00 (Beijing)"],
+    [9, "UTC+09:00 (Seoul, Tokyo)"], [9.5, "UTC+09:30"], [10, "UTC+10:00 (Sydney)"],
+    [11, "UTC+11:00"], [12, "UTC+12:00"], [13, "UTC+13:00"], [14, "UTC+14:00 (Kiritimati)"]
+  ];
+
+  const state = {
+    startData: null,
+    pc: null,
+    dc: null,
+    stream: null,
+    audioCtx: null,
+    turns: [],
+    liveEl: null,
+    liveText: "",
+    startedAt: 0,
+    timerId: null,
+    remaining: 0,
+    nudgeSent: false,
+    finished: false,
+    connected: false,
+    greeted: false,
+    opening: ""
+  };
+
+  /* ---------- intake ---------- */
+
+  function buildTimezones() {
+    const select = $("#tz");
+    const browserOffset = -new Date().getTimezoneOffset() / 60;
+    OFFSETS.forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = String(value);
+      option.textContent = label;
+      if (Math.abs(value - browserOffset) < 0.01) option.selected = true;
+      select.appendChild(option);
+    });
+    if (!select.value) select.value = "9";
+  }
+
+  function setupChips() {
+    const chips = Array.from(document.querySelectorAll(".chip[data-gender]"));
+    chips.forEach((chip) => chip.addEventListener("click", () => {
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+    }));
+  }
+
+  function selectedGender() {
+    const active = document.querySelector(".chip[data-gender][aria-pressed='true']");
+    return active ? active.dataset.gender : "unspecified";
+  }
+
+  function setupCalendar() {
+    const calendar = $("#calendar");
+    const sync = () => {
+      const lunar = calendar.value === "lunar";
+      $("#leapHint").hidden = !lunar;
+      $("#dateLabel").textContent = lunar ? "Lunar date of birth" : "Date of birth";
+    };
+    calendar.addEventListener("change", sync);
+    sync();
+    $("#timeKnown").addEventListener("change", (e) => { $("#birthTime").disabled = e.target.checked; });
+  }
+
+  function restore() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem("ksaju.birth") || "null"); } catch (e) { return; }
+    if (!saved) return;
+    if (saved.date) $("#birthDate").value = saved.date;
+    if (saved.time) $("#birthTime").value = saved.time;
+    if (saved.calendar) $("#calendar").value = saved.calendar;
+    if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
+    if (saved.concern) $("#concern").value = saved.concern;
+    if (saved.name) $("#name").value = saved.name;
+    if (saved.email) $("#email").value = saved.email;
+    if (saved.leap) $("#leap").checked = true;
+    if (saved.timeKnown === false) { $("#timeKnown").checked = true; $("#birthTime").disabled = true; }
+    if (saved.gender) {
+      document.querySelectorAll(".chip[data-gender]").forEach((c) =>
+        c.setAttribute("aria-pressed", String(c.dataset.gender === saved.gender)));
+    }
+    $("#calendar").dispatchEvent(new Event("change"));
+  }
+
+  function readForm() {
+    const dateValue = $("#birthDate").value;
+    if (!dateValue) return null;
+    const [year, month, day] = dateValue.split("-").map(Number);
+    const timeKnown = !$("#timeKnown").checked;
+    const timeValue = $("#birthTime").value || "12:00";
+    const [hour, minute] = timeValue.split(":").map(Number);
+    return {
+      name: $("#name").value.trim(),
+      email: $("#email").value.trim(),
+      birth: {
+        calendar: $("#calendar").value,
+        year, month, day,
+        leap: $("#leap").checked && $("#calendar").value === "lunar",
+        time_known: timeKnown,
+        hour: timeKnown ? hour : null,
+        minute: timeKnown ? minute : 0,
+        gender: selectedGender(),
+        tz_offset: Number($("#tz").value || 9),
+        concern: $("#concern").value
+      }
+    };
+  }
+
+  /* ---------- room UI ---------- */
+
+  const STATUS = {
+    connecting: ["Connecting…", "Opening a secure voice channel."],
+    ready: ["Ready", "Speak whenever you like — the master will greet you."],
+    listening: ["I'm listening", "Speak naturally. Pause when you're done and the master will answer."],
+    speaking: ["Master Haneul is speaking", "You can interrupt at any time — just start talking."],
+    ended: ["Reading complete", "Your written report is being prepared."]
+  };
+
+  function setStatus(kind, sub) {
+    const [title, text] = STATUS[kind] || [kind, ""];
+    $("#stageTitle").textContent = title;
+    $("#stageSub").textContent = sub || text;
+    const orb = $("#orb");
+    orb.classList.remove("listening", "speaking");
+    if (kind === "speaking") orb.classList.add("speaking");
+    if (kind === "listening" || kind === "ready") orb.classList.add("listening");
+  }
+
+  function renderChartStrip(chart) {
+    const strip = $("#chartStrip");
+    strip.innerHTML = "";
+    const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
+    ["year", "month", "day", "hour"].forEach((key) => {
+      const pillar = chart.pillars[key];
+      const chip = document.createElement("div");
+      chip.className = "chart-chip" + (key === "day" ? " dm" : "");
+      chip.innerHTML = pillar
+        ? `<span>${labels[key]}</span><b>${pillar.hanja}</b><span>${pillar.element}</span>`
+        : `<span>${labels[key]}</span><b style="opacity:.35">?</b><span>unknown</span>`;
+      strip.appendChild(chip);
+    });
+    if (!$("#timer").hidden) return;
+  }
+
+  function addTurn(role, text) {
+    const clean = (text || "").trim();
+    if (!clean) return;
+    const last = state.turns[state.turns.length - 1];
+    if (last && last.role === role && last.text === clean) return;
+    state.turns.push({ role, text: clean, at: new Date().toISOString().slice(11, 16) });
+    const wrap = document.createElement("div");
+    wrap.className = "turn " + role;
+    const who = role === "seeker" ? "You" : "Master Haneul";
+    wrap.innerHTML = `<div class="who">${who}</div><div class="txt"></div>`;
+    wrap.querySelector(".txt").textContent = clean;
+    $("#transcript").appendChild(wrap);
+    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+  }
+
+  function beginLiveMaster() {
+    if (state.liveEl) return;
+    const wrap = document.createElement("div");
+    wrap.className = "turn master live";
+    wrap.innerHTML = `<div class="who">Master Haneul</div><div class="txt"></div>`;
+    $("#transcript").appendChild(wrap);
+    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+    state.liveEl = wrap.querySelector(".txt");
+    state.liveText = "";
+  }
+
+  function pushLiveMaster(delta) {
+    beginLiveMaster();
+    state.liveText += delta;
+    state.liveEl.textContent = state.liveText;
+    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+  }
+
+  function endLiveMaster(finalText) {
+    if (!state.liveEl) {
+      if (finalText) addTurn("master", finalText);
+      return;
+    }
+    const text = (finalText !== undefined && finalText !== null && finalText !== "")
+      ? finalText : state.liveText;
+    state.liveEl.parentElement.classList.remove("live");
+    state.liveEl.textContent = text;
+    if (text.trim()) addTurn("master", text);
+    state.liveEl = null;
+    state.liveText = "";
+  }
+
+  function startTimer() {
+    if (state.timerId) return;
+    state.startedAt = Date.now();
+    state.remaining = window.KSAJU.maxSeconds;
+    $("#timer").hidden = false;
+    $("#endBtn").hidden = false;
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+      const left = Math.max(0, window.KSAJU.maxSeconds - elapsed);
+      state.remaining = left;
+      const mm = String(Math.floor(left / 60)).padStart(2, "0");
+      const ss = String(left % 60).padStart(2, "0");
+      const timer = $("#timer");
+      timer.textContent = `${mm}:${ss}`;
+      timer.classList.toggle("warn", left <= 60 && left > 20);
+      timer.classList.toggle("urgent", left <= 20);
+      if (left <= 60 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
+        state.nudgeSent = true;
+        send({ type: "response.create", response: {
+          instructions: "About one minute remains in this reading. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
+        }});
+      }
+      if (left === 0) {
+        finish("time");
+      }
+    };
+    state.timerId = setInterval(tick, 1000);
+    tick();
+  }
+
+  function stopTimer() {
+    if (state.timerId) clearInterval(state.timerId);
+    state.timerId = null;
+  }
+
+  /* ---------- WebRTC ---------- */
+
+  function send(message) {
+    if (state.dc && state.dc.readyState === "open") {
+      state.dc.send(JSON.stringify(message));
+      return true;
+    }
+    return false;
+  }
+
+  function greet() {
+    if (state.greeted) return;
+    state.greeted = true;
+    send({ type: "response.create", response: {
+      instructions: state.opening || "Greet the seeker warmly in two short sentences and invite them to begin."
+    }});
+  }
+
+  function markConnected() {
+    if (state.connected) return;
+    state.connected = true;
+    startTimer();
+    setStatus("ready");
+  }
+
+  function handleEvent(event) {
+    switch (event.type) {
+      case "session.created":
+        markConnected();
+        greet();
+        break;
+      case "response.output_audio_transcript.delta":
+      case "response.audio_transcript.delta":
+        pushLiveMaster(event.delta || "");
+        break;
+      case "response.output_audio_transcript.done":
+      case "response.audio_transcript.done":
+        endLiveMaster(event.transcript || "");
+        break;
+      case "conversation.item.input_audio_transcription.completed":
+        addTurn("seeker", event.transcript || "");
+        break;
+      case "input_audio_buffer.speech_started":
+        if (state.liveEl) { endLiveMaster(state.liveText); }
+        setStatus("listening", "I'm listening…");
+        break;
+      case "output_audio_buffer.started":
+      case "response.created":
+        setStatus("speaking");
+        break;
+      case "output_audio_buffer.stopped":
+        setStatus("listening");
+        break;
+      case "response.done":
+        endLiveMaster();
+        break;
+      case "error": {
+        const message = (event.error && (event.error.message || event.error.code)) || "Unknown error";
+        console.warn("Realtime error", event);
+        $("#stageSub").textContent = "Voice error: " + String(message).slice(0, 160);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  async function connect(stream) {
+    setStatus("connecting");
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    });
+    state.pc = pc;
+
+    if (stream) {
+      state.stream = stream;
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+    }
+
+    const audio = $("#remoteAudio");
+    pc.ontrack = (event) => {
+      audio.srcObject = event.streams[0];
+      audio.play().catch(() => { /* user gesture already happened */ });
+    };
+
+    const dc = pc.createDataChannel("oai-events");
+    state.dc = dc;
+    dc.onmessage = (event) => {
+      let parsed;
+      try { parsed = JSON.parse(event.data); } catch (e) { return; }
+      handleEvent(parsed);
+    };
+    dc.onopen = () => {
+      markConnected();
+      $("#stageSub").textContent = "Channel open — the master is about to speak.";
+      // session.created normally arrives here; greet if it never does.
+      setTimeout(greet, 1500);
+    };
+    dc.onclose = () => {
+      if (!state.finished) $("#stageSub").textContent = "The voice channel closed.";
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (state.finished) return;
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+        setStatus("connecting", "Connection lost. Check your network and tap Reconnect.");
+        showReconnect();
+      }
+    };
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    const sdpResponse = await fetch(
+      "https://api.openai.com/v1/realtime/calls?model=" + encodeURIComponent(state.startData.model),
+      {
+        method: "POST",
+        body: offer.sdp,
+        headers: {
+          Authorization: "Bearer " + state.startData.client_secret,
+          "Content-Type": "application/sdp"
+        }
+      }
+    );
+    if (!sdpResponse.ok) {
+      const detail = await sdpResponse.text();
+      throw new Error("Voice connection refused (" + sdpResponse.status + "): " + detail.slice(0, 180));
+    }
+    const answer = await sdpResponse.text();
+    await pc.setRemoteDescription({ type: "answer", sdp: answer });
+  }
+
+  function showReconnect() {
+    const button = document.createElement("button");
+    button.className = "btn btn-ghost btn-sm";
+    button.textContent = "Reconnect";
+    button.style.marginTop = "12px";
+    button.onclick = async () => {
+      button.remove();
+      try {
+        await connect(state.stream || null);
+      } catch (error) {
+        $("#stageSub").textContent = "Could not reconnect: " + error.message;
+      }
+    };
+    $("#stageSub").appendChild(button);
+  }
+
+  async function requestMic() {
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  }
+
+  async function startReading(birthPayload, useMic) {
+    const msg = $("#intakeMsg");
+    msg.className = "form-msg";
+    msg.textContent = "Calculating your chart…";
+    $("#beginBtn").disabled = true;
+    try {
+      if (!state.startData) {
+        const response = await fetch("/api/consult/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: window.KSAJU.token,
+            name: birthPayload.name,
+            email: birthPayload.email,
+            birth: birthPayload.birth
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
+        state.startData = data;
+        state.opening = data.opening || "";
+        try { localStorage.setItem("ksaju.birth", JSON.stringify({
+          date: `${birthPayload.birth.year}-${String(birthPayload.birth.month).padStart(2, "0")}-${String(birthPayload.birth.day).padStart(2, "0")}`,
+          time: birthPayload.birth.time_known ? `${String(birthPayload.birth.hour).padStart(2, "0")}:${String(birthPayload.birth.minute).padStart(2, "0")}` : null,
+          calendar: birthPayload.birth.calendar, leap: birthPayload.birth.leap,
+          tz: birthPayload.birth.tz_offset, concern: birthPayload.birth.concern,
+          name: birthPayload.name, email: birthPayload.email,
+          timeKnown: birthPayload.birth.time_known, gender: birthPayload.birth.gender
+        })); } catch (e) { /* ignore */ }
+      }
+
+      $("#intake").hidden = true;
+      $("#room").hidden = false;
+      renderChartStrip(state.startData.chart);
+      msg.textContent = "";
+
+      let stream = null;
+      if (useMic) {
+        try {
+          stream = await requestMic();
+        } catch (error) {
+          $("#stageTitle").textContent = "Microphone unavailable";
+          $("#stageSub").textContent = "Your browser blocked the microphone (" + error.name + "). " +
+            "Allow it in the address bar and reload, or continue by typing.";
+          offerTypingOption();
+          return;
+        }
+      }
+      await connect(stream);
+      if (!stream) {
+        $("#typeBox").hidden = false;
+        $("#typeInput").focus();
+        setStatus("ready", "Type your message below and press Enter.");
+      }
+    } catch (error) {
+      $("#intake").hidden = false;
+      $("#room").hidden = true;
+      msg.className = "form-msg bad";
+      msg.textContent = error.message;
+      $("#beginBtn").disabled = false;
+    }
+  }
+
+  function offerTypingOption() {
+    const button = document.createElement("button");
+    button.className = "btn btn-ghost btn-sm";
+    button.textContent = "Continue by typing";
+    button.style.marginTop = "12px";
+    button.onclick = async () => {
+      button.remove();
+      try {
+        await connect(null);
+        $("#typeBox").hidden = false;
+        $("#typeInput").focus();
+        setStatus("ready", "Type your message below and press Enter.");
+      } catch (error) {
+        $("#stageSub").textContent = "Could not connect: " + error.message;
+      }
+    };
+    $("#stageSub").appendChild(button);
+  }
+
+  function sendTyped() {
+    const input = $("#typeInput");
+    const text = input.value.trim();
+    if (!text) return;
+    if (!send({ type: "conversation.item.create", item: {
+      type: "message", role: "user", content: [{ type: "input_text", text }]
+    }})) {
+      $("#stageSub").textContent = "The voice channel isn't open yet.";
+      return;
+    }
+    send({ type: "response.create", response: { output_modalities: ["audio"] } });
+    addTurn("seeker", text);
+    input.value = "";
+  }
+
+  /* ---------- finishing ---------- */
+
+  function overlay(title, text, spinner) {
+    $("#overlay").hidden = false;
+    $("#overlayTitle").textContent = title;
+    $("#overlayText").textContent = text;
+    $("#spinner").style.display = spinner ? "block" : "none";
+    $("#overlayActions").innerHTML = "";
+  }
+
+  async function postReport() {
+    const duration = state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
+    const response = await fetch("/api/consult/finish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: state.startData.session_id,
+        turns: state.turns,
+        duration_sec: duration
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Report generation failed.");
+    return data;
+  }
+
+  async function finish(reason) {
+    if (state.finished) return;
+    state.finished = true;
+    stopTimer();
+    setStatus("ended");
+    try { if (state.stream) state.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
+    try { if (state.pc) state.pc.close(); } catch (e) { }
+    endLiveMaster();
+
+    overlay("Writing your report…", "Your chart, the reading and the transcript are being put " +
+      "together. It takes a few seconds.", true);
+
+    try {
+      const data = await postReport();
+      window.location.href = data.url;
+    } catch (error) {
+      overlay("The report didn't come through",
+        error.message + " Your transcript is kept in this tab — you can try again.",
+        false);
+      const retry = document.createElement("button");
+      retry.className = "btn btn-gold btn-sm";
+      retry.textContent = "Try again";
+      retry.onclick = async () => {
+        state.finished = false;
+        await finish(reason);
+      };
+      $("#overlayActions").appendChild(retry);
+      const link = document.createElement("a");
+      link.href = "/";
+      link.className = "btn btn-ghost btn-sm";
+      link.style.marginLeft = "8px";
+      link.textContent = "Home";
+      $("#overlayActions").appendChild(link);
+    }
+  }
+
+  /* ---------- boot ---------- */
+
+  buildTimezones();
+  setupChips();
+  setupCalendar();
+  restore();
+
+  $("#intakeForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const msg = $("#intakeMsg");
+    const payload = readForm();
+    if (!payload) { msg.className = "form-msg bad"; msg.textContent = "Please enter your date of birth."; return; }
+    if (payload.birth.year < 1900 || payload.birth.year > 2050) {
+      msg.className = "form-msg bad";
+      msg.textContent = "Please use a birth year between 1900 and 2050.";
+      return;
+    }
+    startReading(payload, true);
+  });
+
+  $("#textOnlyBtn").addEventListener("click", () => {
+    const payload = readForm();
+    if (!payload) { $("#intakeMsg").textContent = "Please enter your date of birth first."; return; }
+    startReading(payload, false);
+  });
+
+  $("#endBtn").addEventListener("click", () => finish("user"));
+  $("#typeSend").addEventListener("click", sendTyped);
+  $("#typeInput").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); sendTyped(); }
+  });
+
+  window.addEventListener("beforeunload", (event) => {
+    if (state.connected && !state.finished && state.turns.length > 0) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+})();
