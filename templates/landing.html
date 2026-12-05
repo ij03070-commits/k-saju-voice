@@ -158,7 +158,18 @@
         <div class="row">
           <div class="field">
             <label class="lbl" for="birthDate" id="dateLabel">Date of birth</label>
-            <input type="date" id="birthDate" name="birthDate" min="1900-01-01" max="2050-12-31" required>
+            <div class="date-input">
+              <input type="text" id="birthDate" name="birthDate" inputmode="numeric" autocomplete="bday"
+                     placeholder="YYYY-MM-DD (e.g. 1988-05-14)" maxlength="10" required>
+              <span class="date-pick" title="Pick from a calendar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+                </svg>
+                <input type="date" id="birthDateNative" min="1900-01-01" max="2050-12-31"
+                       aria-label="Pick your date of birth from a calendar" tabindex="-1">
+              </span>
+            </div>
           </div>
           <div class="field">
             <label class="lbl" for="calendar">Calendar</label>
