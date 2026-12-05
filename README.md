@@ -300,7 +300,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 123 passed (live tests skipped)
+pytest                                   # 124 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -357,6 +357,15 @@ What is covered:
             "seller_pinned":true,"product_pinned":true,"test_pings_mint":false},
  "saju":{"range":[1900,2050],"jasi_mode":"jo"}}
 ```
+
+## Birth date: typed or picked
+
+The free chart calculator on the landing page and the reading room both take a date of birth as
+**typed digits** (`19730315`, `1973-03-15`, `1973.3.15`) or from the **calendar** next to the field
+(an invisible native `<input type="date">` sits on the calendar button, so a tap opens the phone's own
+picker). Either way the value is normalised to `YYYY-MM-DD` before it reaches `/api/chart` or
+`/api/consult/start`, dates that do not exist are refused with a plain message, and the year range
+stays 1900–2050. Nobody has to scroll a calendar back thirty years to enter an old birthday.
 
 ## Paid continuation (five more minutes, bought each time)
 
