@@ -14,7 +14,10 @@
     <div class="eyebrow">K·FORTUNE</div>
     <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px">{{ title }}</h1>
     <p style="color:var(--muted);margin:0 auto 24px;max-width:34em">{{ body }}</p>
-    <a class="btn btn-gold" href="{{ cta_href }}">{{ cta_label }}</a>
+    <div class="message-actions">
+      <a class="btn btn-gold" href="{{ cta_href }}">{{ cta_label }}</a>
+      {% if cta2_href %}<a class="btn btn-ghost" href="{{ cta2_href }}">{{ cta2_label }}</a>{% endif %}
+    </div>
   </div>
 </div>
 </body>
