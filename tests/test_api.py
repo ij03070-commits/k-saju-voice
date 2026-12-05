@@ -105,6 +105,92 @@ def test_free_chart_carries_the_chosen_focus(client, birth_payload):
     assert data["chart"]["input"]["concern"] == "love"
 
 
+# ---------------------------------------------------------------------------
+# 2027 New Year (丁未年)
+# ---------------------------------------------------------------------------
+
+def test_landing_offers_the_2027_new_year_topic(client):
+    body = client.get("/").text
+    assert 'data-concern="new_year"' in body
+    assert ">2027 New Year</button>" in body
+    assert "2027 New Year (丁未年)" in body
+    assert "Includes 2027 (丁未年) New Year outlook" in body
+    # The seasonal topic sits in front of the other chips.
+    assert body.index('data-concern="new_year"') < body.index('data-concern="general"')
+
+
+def test_free_chart_carries_the_2027_new_year_focus(client, birth_payload):
+    for concern in ("new_year", "new-year", "newyear"):
+        data = client.post("/api/chart-preview",
+                           json={"birth": dict(birth_payload, concern=concern)}).json()
+        assert data["concern_label"] == "2027 New Year (丁未年)"
+        assert data["chart"]["input"]["concern"] == "new_year"
+
+
+def test_2027_year_pillar_is_read_against_the_chart(birth_payload):
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="new_year")))
+    year = saju.sewoon(2027, chart)
+    assert year["hanja"] == "丁未" and year["korean"] == "정미"
+    assert year["stem_element"] == "Fire" and year["branch_element"] == "Earth"
+    assert year["animal"] == "Goat" and year["cycle_number"] == 44
+    # The saju year turns at Ipchun, not on 1 January.
+    assert year["ipchun"].startswith("2027-02-04")
+    # 丁 (Yin Fire) against a 庚 (Yang Metal) day master is 정관 / Direct Officer.
+    assert year["ten_god"]["korean"] == "정관"
+    assert year["ten_god"]["english"] == "Direct Officer"
+    # 未 meets this chart's branches: 午六合, 辰 nothing, 午六合, 未伏吟.
+    assert any("六合" in item for item in year["branch_relations"]["day"])
+    assert any("伏吟" in item for item in year["branch_relations"]["hour"])
+    assert year["branch_relations"]["month"] == []
+    # Fire and Earth are both present here, so the year tops up rather than fills a gap.
+    assert year["element_support"]["Fire"]["count"] == 2
+    assert year["element_support"]["Earth"]["state"] == "present"
+
+
+def test_master_instructions_carry_the_2027_year_pillar(birth_payload):
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="new_year")))
+    instructions = prompts.build_master_instructions(chart)
+    assert "THE 2027 YEAR PILLAR" in instructions
+    assert "丁未" in instructions and "정미" in instructions
+    assert "Direct Officer" in instructions
+    assert "Ipchun" in instructions and "2027-02-04" in instructions
+    assert "2027 New Year (丁未年)" in instructions
+
+
+def test_report_prompt_and_fallback_read_the_new_year(birth_payload):
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="new_year")))
+    assert "2027 New Year (丁未年)" in prompts.build_report_prompt(chart, "")
+
+    report = prompts.fallback_report(chart, "")
+    headings = [section["heading"] for section in report["sections"]]
+    assert "2027 New Year (丁未年)" in headings
+    body = next(s["body"] for s in report["sections"] if s["heading"] == "2027 New Year (丁未年)")
+    assert "丁未" in body and "Ipchun" in body
+    assert "Direct Officer" in body
+    assert report["headline"].startswith("2027 丁未")
+
+
+def test_consult_page_offers_the_2027_new_year(client):
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 200
+    assert '<option value="new_year">2027 New Year (丁未年) — the year ahead</option>' in page.text
+
+
+def test_health_lists_the_new_year_topic(client):
+    data = client.get("/health").json()
+    assert "new_year" in data["saju"]["concerns"]
+    assert data["saju"]["sewoon"] == ["丁未"]
+
+
 def test_chart_preview_endpoint_calculates_without_openai(client, birth_payload):
     response = client.post("/api/chart-preview", json={"birth": birth_payload})
     assert response.status_code == 200
