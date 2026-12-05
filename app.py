@@ -1114,7 +1114,9 @@ async def health():
                  "per_ip_daily_cap": DEMO_IP_DAILY_CAP,
                  "used_today": store.demo_hits_today("0.0.0.0")[0]},
         "saju": {"engine": "lunar-python solar terms (KASI-verified), korean-lunar-calendar",
-                 "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE},
+                 "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE,
+                 "concerns": list(saju.CONCERNS),
+                 "sewoon": [saju.sewoon(2027)["hanja"]]},
         "sessions": store.stats(),
     })
 
