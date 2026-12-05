@@ -55,6 +55,16 @@ CREATE TABLE IF NOT EXISTS revocations (
     reason        TEXT,
     created_at    TEXT NOT NULL
 );
+
+-- Every free demo handed out, so the daily cap and the per-network cap hold even
+-- when the process restarts (an in-memory counter would forget on every deploy).
+CREATE TABLE IF NOT EXISTS demo_hits (
+    ip            TEXT NOT NULL,
+    day           TEXT NOT NULL,
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_demo_hits_day ON demo_hits(day);
+CREATE INDEX IF NOT EXISTS idx_demo_hits_day_ip ON demo_hits(day, ip);
 """
 
 
@@ -282,6 +292,27 @@ def count_today(kind: str) -> int:
             (kind, prefix + "%"),
         ).fetchone()
     return int(row["n"]) if row else 0
+
+
+def demo_hits_today(ip: str) -> tuple[int, int]:
+    """(demos handed out today in total, demos handed out today to this IP)."""
+    day = now().strftime("%Y-%m-%d")
+    with _connect() as conn:
+        total = conn.execute("SELECT COUNT(*) AS n FROM demo_hits WHERE day=?", (day,)).fetchone()
+        mine = conn.execute("SELECT COUNT(*) AS n FROM demo_hits WHERE day=? AND ip=?",
+                            (day, ip)).fetchone()
+    return int(total["n"]) if total else 0, int(mine["n"]) if mine else 0
+
+
+def record_demo_hit(ip: str, keep_days: int = 3) -> None:
+    """Remember one free demo for the caps; older days are pruned as we go."""
+    stamp = now()
+    with _connect() as conn:
+        conn.execute("INSERT INTO demo_hits (ip, day, created_at) VALUES (?,?,?)",
+                     (ip[:80], stamp.strftime("%Y-%m-%d"), iso(stamp)))
+        if keep_days > 0:
+            cutoff = (stamp - timedelta(days=keep_days)).strftime("%Y-%m-%d")
+            conn.execute("DELETE FROM demo_hits WHERE day < ?", (cutoff,))
 
 
 def stats() -> dict[str, int]:

@@ -59,7 +59,7 @@ log = logging.getLogger("ksaju")
 BRAND = os.getenv("BRAND_NAME", "K-Fortune")
 PRICE_LABEL = os.getenv("PRICE_LABEL", "$7.99")
 SESSION_SECONDS = int(os.getenv("SESSION_SECONDS", "300"))
-DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "180"))
+DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
 CHECKOUT_URL = os.getenv("LEMONSQUEEZY_CHECKOUT_URL", "").strip()
 WEBHOOK_SECRET = os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET", "").strip()
 
@@ -101,8 +101,18 @@ TRUTHY = {"1", "true", "yes", "on"}
 
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
-DEMO_DAILY_LIMIT = int(os.getenv("DEMO_DAILY_LIMIT", "20"))
+# Free demo: a 60-second taste, capped for the whole day and per network so a
+# stranger cannot spend the OpenAI budget by circling back to /demo. 0 = no cap.
+# DEMO_DAILY_LIMIT is the older name and is still read for existing deployments.
+DEMO_DAILY_CAP = int(os.getenv("DEMO_DAILY_CAP") or os.getenv("DEMO_DAILY_LIMIT") or "20")
+DEMO_IP_DAILY_CAP = int(os.getenv("DEMO_IP_DAILY_CAP") or "2")
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()
+
+
+def minutes_label(seconds: int) -> float:
+    """1 for 60s, 5 for 300s — so copy reads “1-minute”, never “1.0-minute”."""
+    minutes = seconds / 60
+    return int(minutes) if minutes == int(minutes) else round(minutes, 1)
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 # Pages are looked up in templates/ first and next to app.py second, so a copy of
@@ -185,8 +195,9 @@ async def lifespan(_: FastAPI):
              gumroad_verification() if gumroad_verification() != "none" else
              "UNVERIFIED (set GUMROAD_SIGNATURE_SECRET, GUMROAD_PING_SECRET or GUMROAD_SELLER_ID)",
              GUMROAD_SELLER_ID or "-", GUMROAD_PRODUCT_ID or "-")
-    log.info("  price %s · paid session %ss · demo %ss · db %s",
-             PRICE_LABEL, SESSION_SECONDS, DEMO_SECONDS, store.DB_PATH)
+    log.info("  price %s · paid session %ss · demo %ss (daily cap %s, %s per network) · db %s",
+             PRICE_LABEL, SESSION_SECONDS, DEMO_SECONDS,
+             DEMO_DAILY_CAP or "none", DEMO_IP_DAILY_CAP or "none", store.DB_PATH)
     log.info("  lost-link recovery: /retrieve · gumroad sales API %s · %s lookups/hour/IP · %s",
              "token set" if GUMROAD_ACCESS_TOKEN else "NO TOKEN (local sale records only)",
              RETRIEVE_LIMIT_PER_HOUR,
@@ -214,8 +225,8 @@ async def landing(request: Request):
         "checkout_processor": checkout["processor"],
         "checkout_note": checkout["note"],
         "checkout_env_var": checkout["env_var"],
-        "session_minutes": round(SESSION_SECONDS / 60),
-        "demo_minutes": round(DEMO_SECONDS / 60, 1),
+        "session_minutes": minutes_label(SESSION_SECONDS),
+        "demo_minutes": minutes_label(DEMO_SECONDS),
         "webhook_ready": bool(WEBHOOK_SECRET or GUMROAD_SIGNATURE_SECRET or GUMROAD_PING_SECRET
                               or GUMROAD_SELLER_ID or GUMROAD_PRODUCT_ID),
         "commit": COMMIT,
@@ -457,15 +468,38 @@ async def demo(request: Request):
     ip = client_ip(request)
     if rate_limited(f"demo:{ip}", limit=5, window_sec=3600):
         raise HTTPException(429, "Too many demo sessions from this network. Please try again later.")
-    if DEMO_DAILY_LIMIT and store.count_today("demo") >= DEMO_DAILY_LIMIT:
+
+    # Two caps keep /demo from becoming a free faucet for the OpenAI voice API:
+    # a whole-service daily ceiling, and a small per-network one so a single
+    # visitor cannot walk off with the day's supply. Neither opens a session.
+    used_today, used_from_ip = store.demo_hits_today(ip)
+    book_label = f"Book a {minutes_label(SESSION_SECONDS)}-minute reading · {PRICE_LABEL}"
+    if DEMO_DAILY_CAP and used_today >= DEMO_DAILY_CAP:
+        log.info("Demo blocked for %s: daily cap of %s reached", ip, DEMO_DAILY_CAP)
         return templates.TemplateResponse(request, "message.html", {
-            "brand": BRAND, "title": "The demo is resting",
-            "body": "Today's free demo slots are used up. Please come back tomorrow — or book a "
-                    "full reading and a private link arrives by email.",
-            "cta_href": "/", "cta_label": "Back to the home page",
+            "brand": BRAND, "title": "Today's free demo quota is full",
+            "body": ("Today's free demo quota is full — you can still preview your full Four Pillars "
+                     f"chart for free on the home page or book a {minutes_label(SESSION_SECONDS)}-minute "
+                     f"reading for {PRICE_LABEL}."),
+            "cta_href": "/#chart", "cta_label": "Preview my chart for free",
+            "cta2_href": resolve_checkout()["url"] or "/#pricing", "cta2_label": book_label,
         }, status_code=429)
+    if DEMO_IP_DAILY_CAP and used_from_ip >= DEMO_IP_DAILY_CAP:
+        log.info("Demo blocked for %s: %s per-network demos already used", ip, used_from_ip)
+        return templates.TemplateResponse(request, "message.html", {
+            "brand": BRAND, "title": "You've used today's free demo",
+            "body": ("This connection has already had today's free demo. You can still preview your "
+                     f"full Four Pillars chart for free on the home page, or book a "
+                     f"{minutes_label(SESSION_SECONDS)}-minute reading for {PRICE_LABEL}."),
+            "cta_href": "/#chart", "cta_label": "Preview my chart for free",
+            "cta2_href": resolve_checkout()["url"] or "/#pricing", "cta2_label": book_label,
+        }, status_code=429)
+
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
-    log.info("Demo session %s issued to %s", session["id"], ip)
+    store.record_demo_hit(ip)
+    log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
+             session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
+             used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
     return RedirectResponse(f"/start?token={session['token']}", status_code=303)
 
 
@@ -501,7 +535,7 @@ async def start_page(request: Request, token: str = ""):
         "brand": BRAND,
         "token": session["token"],
         "kind": session["kind"],
-        "session_minutes": round(minutes / 60, 1),
+        "session_minutes": minutes_label(minutes),
         "max_seconds": minutes,
         "price": PRICE_LABEL,
     })
@@ -1039,6 +1073,12 @@ async def health():
         "price": PRICE_LABEL,
         "session_seconds": SESSION_SECONDS,
         "demo_seconds": DEMO_SECONDS,
+        "demo_daily_cap": DEMO_DAILY_CAP,
+        "demo_per_ip_daily_cap": DEMO_IP_DAILY_CAP,
+        "demo": {"seconds": DEMO_SECONDS,
+                 "daily_cap": DEMO_DAILY_CAP,
+                 "per_ip_daily_cap": DEMO_IP_DAILY_CAP,
+                 "used_today": store.demo_hits_today("0.0.0.0")[0]},
         "saju": {"engine": "lunar-python solar terms (KASI-verified), korean-lunar-calendar",
                  "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE},
         "sessions": store.stats(),

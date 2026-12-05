@@ -55,9 +55,11 @@ services:
       - key: SESSION_SECONDS
         value: "300"
       - key: DEMO_SECONDS
-        value: "180"
-      - key: DEMO_DAILY_LIMIT
+        value: "60"
+      - key: DEMO_DAILY_CAP
         value: "20"
+      - key: DEMO_IP_DAILY_CAP
+        value: "2"
       # Email is optional. Without it the paid link is shown on /thanks and can
       # be fetched again at /retrieve; with it, the link is emailed.
       # Render Free blocks outbound SMTP (25/465/587): use the webhook below.

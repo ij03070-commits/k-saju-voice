@@ -34,7 +34,7 @@ file, one OpenAI key.
 | Web app | `app.py` | Landing, intake/consult room, report, one-time tokens, Gumroad Ping + Lemon Squeezy webhooks, `/thanks`, health |
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
-| Front end | `templates/`, `static/` | Dark/gold landing page, live consultation room, printable report |
+| Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
 | Tests | `tests/` | 74 engine/API tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
@@ -45,8 +45,9 @@ Features that matter for running it as a business:
   back (from the sale record, or from Gumroad's sales API when the database no longer has it).
   `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
-- **Demo path** (`/demo`) — a free 3-minute session so the owner (or a curious visitor) can test the
-  full voice + report loop without buying anything.
+- **Demo path** (`/demo`) — a free 1-minute session so a curious visitor can hear the voice, capped
+  at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget. When
+  the cap is reached the page offers the free chart preview and the paid reading instead.
 - **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
   printable as PDF, emailable.
 - **Graceful degradation** — if the report model is down the report is assembled from the chart
@@ -297,7 +298,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 74 passed, 2 skipped (live tests skipped)
+pytest                                   # 79 passed, 2 skipped (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
