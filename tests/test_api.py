@@ -1438,8 +1438,11 @@ def test_consult_intake_keeps_only_the_essentials_visible(client, app_module):
     head = page.index('<details class="optional-fields">')
     body = page.index('</details>', head)
     folded = page[head:body]
-    for field_id in ('id="name"', 'id="email"', 'id="calendar"', 'id="tz"', 'id="leap"'):
+    for field_id in ('id="email"', 'id="calendar"', 'id="tz"', 'id="leap"'):
         assert field_id in folded, field_id
+    # The first name is an essential now: it sits with the birth date and gender.
+    assert 'id="name"' in page and page.index('id="name"') < head
+    assert "Optional details — email, lunar calendar, time zone" in page
     assert page.index('<details class="optional-fields">') > page.index('id="concern"')
     assert "<details class=\"optional-fields\" open" not in page      # closed by default
     assert "Optional details" in page
@@ -1710,3 +1713,20 @@ def test_birth_date_can_be_typed_or_picked_from_a_calendar(client, app_module):
         # The visible field is a text box now; the calendar lives beside it.
         assert '<input type="date" id="birthDate"' not in page, name
         assert page.index('id="birthDate"') < page.index('id="birthDateNative"'), name
+
+
+def test_first_name_and_gender_are_visible_before_folding(client, app_module):
+    """The name and the gender chips are on the first screen, not behind optional details."""
+    token = app_module.store.create_session(kind="demo")["token"]
+    pages = {"landing": client.get("/").text, "consult": client.get(f"/start?token={token}").text}
+    for name, page in pages.items():
+        assert 'id="name"' in page, name
+        assert "First name" in page, name
+        assert 'data-gender="female"' in page, name
+        assert 'data-gender="male"' in page, name
+        # Both come before the folded optional block.
+        fold = page.find('<details class="optional-fields">')
+        assert fold == -1 or page.index('id="name"') < fold, name
+        assert fold == -1 or page.index('data-gender="female"') < fold, name
+    # The landing page keeps the name so the reading room can prefill it.
+    assert 'saved.name' in client.get("/static/landing.js").text
