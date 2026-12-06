@@ -306,12 +306,18 @@
             <div class="upsell-role">K-Saju · {{ reader.title }} · {{ reader.specialty }}</div>
           </div>
         </div>
-        <h2 id="upsellTitle">Your 2027 reading is ready — continue for 5 full minutes.</h2>
-        <p id="upsellText"><b>{{ reader.name }}</b> still has your chart and the thread of your question.
-          The full five minutes — your Day Master read aloud, the reading many Koreans check before a
-          big move, the 2027 Fire Goat (丁未) at the Ipchun minute of 4 February 2027, 10:46 KST —
-          and your question answered in English. {{ price }} once{% if launch_offer %} — our launch special, down from {{ list_price }}{% endif %}, written report included.</p>
+        <h2 id="upsellTitle">Your turning-point month in 2027 — and the window to avoid — are both already in your chart.</h2>
+        <p id="upsellText"><b>{{ reader.name }}</b> stopped one answer short on purpose.
+          <span id="upsellHook">{{ reader.name }} can see where your 2027 flow turns, and the window to
+          leave alone.</span>
+          The five minutes that open right here are where that month is named — with its dates — inside
+          the full reading: your Day Master read aloud, the reading many Koreans check before a big
+          move, the 2027 Fire Goat (丁未) at the Ipchun minute of 4 February 2027, 10:46 KST, and your
+          question answered in English. <b>{{ reader.name }}</b> still has your chart and the thread of
+          your question. {{ price }} once{% if launch_offer %} — our launch special, down from
+          {{ list_price }}{% endif %}, written report included.</p>
         <ul class="upsell-list">
+          <li>The exact month your 2027 flow turns — and the one window to step around</li>
           <li>5 minutes instead of 1 — the reading, not the trailer</li>
           <li>Same reader, same chart, same question — nothing to re-enter</li>
           <li>Written report with your chart and transcript, yours to keep</li>
@@ -323,14 +329,16 @@
           {% endif %}
           {% if checkout_url %}
           <a class="btn btn-gold upsell-buy" id="upsellBuy" href="{{ checkout_url }}"
-             target="_blank" rel="noopener" data-track="checkout">Continue for 5 full minutes — {{ price }}</a>
+             target="_blank" rel="noopener" data-track="checkout">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}{% if launch_offer %} <span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% else %}
-          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing">Continue for 5 full minutes — {{ price }}</a>
+          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}{% if launch_offer %} <span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% endif %}
+          <div class="upsell-sub">5 full minutes with {{ reader.name }} · the month, the window to step
+            around, and your written report — no sign-up, no card kept on file</div>
           <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
         </div>
-        <div class="upsell-note">The payment opens right here on top of this page, through Gumroad —
-          this reading stays behind it. On this device your chart returns with you.
+        <div class="upsell-note"><span id="upsellNoteLead">The payment opens right here on top of this page,
+          through Gumroad — this reading stays behind it. On this device your chart returns with you.</span>
           Every reader is a K-Saju AI reader, not a human.<br>
           <b>Instant digital AI session · Final sale (no refunds; the session link is re-issued on any
           technical error).</b> AI Cultural &amp; Self-Reflection Guide: entertainment and traditional
