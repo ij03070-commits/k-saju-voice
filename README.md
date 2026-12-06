@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 166 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 183 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -48,7 +48,10 @@ Features that matter for running it as a business:
   `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
 - **Demo path** (`/demo`) — a free 1-minute session so a curious visitor can hear the voice, capped
-  at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget. When
+  at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget. The
+  demo's intake asks for one thing — the date of birth — and starts from a single button
+  (`Start 1-Min Free Chat` / `Start 1-Min Free Voice`, whichever door the visitor arrived through,
+  with the other one a tap below); name, email, birth time and gender stay folded away. When
   the cap is reached the page offers the free chart preview and the paid reading instead.
 - **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
   printable as PDF, emailable.
@@ -300,7 +303,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 159 passed (live tests skipped)
+pytest                                   # 183 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -381,8 +384,11 @@ Each of the ten AI readers carries two entry buttons in the reel and in the grid
 - **☎ Voice** → `/demo?reader=<id>&mode=voice` — the microphone is requested on entry (a blocked
   mic still joins: the reading continues in typing mode, as before).
 
-`/start` accepts `mode=chat|voice` and the intake repeats the choice, so a visitor can change their
-mind before the reading starts. Inside the room a **Chat / Voice** switch sits in the compact bar and
+`/start` accepts `mode=chat|voice`. In the **free demo** that answer *is* the start button: the
+intake shows the birth date and `Start 1-Min Free Chat` (or `… Free Voice`), and the other mode is
+one link away — no second choice screen between the visitor and the first minute. A **paid** room
+keeps the two-card choice, because the visitor has already paid and may change their mind there.
+Inside the room a **Chat / Voice** switch sits in the compact bar and
 works at any moment of a live session: switching to Chat swaps the microphone track for a silent one
 and opens the type box; switching back to Voice asks for the mic again (`replaceTrack`, same session,
 same timer, nothing re-entered).
