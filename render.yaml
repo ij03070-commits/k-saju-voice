@@ -55,13 +55,13 @@ services:
       - key: LEMONSQUEEZY_WEBHOOK_SECRET
         sync: false
       - key: PRICE_LABEL
-        value: $7.99
+        value: $4.99
       - key: SESSION_SECONDS
         value: "300"
       - key: EXTEND_SECONDS
         value: "300"
       - key: EXTEND_PRICE_LABEL
-        value: "$7.99"
+        value: "$4.99"
       - key: DEMO_SECONDS
         value: "60"
       - key: DEMO_DAILY_CAP

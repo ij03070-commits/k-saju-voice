@@ -59,7 +59,11 @@ logging.basicConfig(
 log = logging.getLogger("ksaju")
 
 BRAND = os.getenv("BRAND_NAME", "K-Fortune")
-PRICE_LABEL = os.getenv("PRICE_LABEL", "$7.99")
+PRICE_LABEL = os.getenv("PRICE_LABEL", "$4.99")
+# The regular price this launch price is measured against. When it differs from
+# PRICE_LABEL the page shows the struck-through regular price and a "Launch
+# Special" badge — only ever both real numbers, never an invented discount.
+LIST_PRICE_LABEL = os.getenv("LIST_PRICE_LABEL", "$7.99").strip()
 # The only address the service publishes; never a personal one.
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "kfortune.voice@gmail.com").strip() or "kfortune.voice@gmail.com"
 SESSION_SECONDS = int(os.getenv("SESSION_SECONDS", "300"))
@@ -68,6 +72,13 @@ DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
 # The timer is one block of EXTEND_SECONDS; a customer may buy as many as they like.
 EXTEND_SECONDS = int(os.getenv("EXTEND_SECONDS", "300"))
 EXTEND_PRICE_LABEL = os.getenv("EXTEND_PRICE_LABEL", PRICE_LABEL)
+
+
+def price_context() -> dict[str, Any]:
+    """The price, and the launch framing only when the two numbers really differ."""
+    return {"price": PRICE_LABEL, "list_price": LIST_PRICE_LABEL,
+            "launch_offer": bool(LIST_PRICE_LABEL) and LIST_PRICE_LABEL != PRICE_LABEL}
+
 CHECKOUT_URL = os.getenv("LEMONSQUEEZY_CHECKOUT_URL", "").strip()
 WEBHOOK_SECRET = os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET", "").strip()
 
@@ -120,6 +131,17 @@ RETRIEVE_LIMIT_PER_HOUR = int(os.getenv("RETRIEVE_LIMIT_PER_HOUR", "10"))
 # Show the link on screen even when email delivery works (handy while testing).
 RETRIEVE_SHOW_ON_SCREEN = os.getenv("RETRIEVE_SHOW_ON_SCREEN", "0").strip().lower() in ("1", "true", "yes", "on")
 TRUTHY = {"1", "true", "yes", "on"}
+
+# How the visitor wants to start: typing in the chat, or speaking. It is a
+# starting point only — the room switches between the two while it is open.
+ENTRY_MODES = ("chat", "voice")
+
+
+def entry_mode(raw: str) -> str:
+    """'chat' or 'voice'; anything else starts as a voice reading."""
+    value = (raw or "").strip().lower()
+    return value if value in ENTRY_MODES else "voice"
+
 
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
@@ -338,7 +360,7 @@ async def landing(request: Request, background: BackgroundTasks):
                         request.headers.get("host", ""), PUBLIC_BASE_URL)
     return templates.TemplateResponse(request, "landing.html", {
         "brand": BRAND,
-        "price": PRICE_LABEL,
+        **price_context(),
         "checkout_url": direct_checkout(checkout["url"]),
         "checkout_provider": checkout["label"],
         "checkout_processor": checkout["processor"],
@@ -366,7 +388,7 @@ async def privacy(request: Request):
 async def terms(request: Request):
     """Public terms: what a reading is (and is not), price, delivery, refunds."""
     return templates.TemplateResponse(request, "terms.html", {
-        "brand": BRAND, "price": PRICE_LABEL, "commit": COMMIT,
+        "brand": BRAND, **price_context(), "commit": COMMIT,
         "contact_email": CONTACT_EMAIL,
     })
 
@@ -620,7 +642,7 @@ async def retrieve_submit(request: Request):
 
 
 @app.get("/demo")
-async def demo(request: Request, background: BackgroundTasks, reader: str = ""):
+async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = ""):
     ip = client_ip(request)
     if rate_limited(f"demo:{ip}", limit=5, window_sec=3600):
         raise HTTPException(429, "Too many demo sessions from this network. Please try again later.")
@@ -660,12 +682,14 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = ""):
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
     chosen_id = reader.strip().lower()
     suffix = f"&reader={chosen_id}" if readers.is_known(chosen_id) else ""
+    if mode.strip().lower() in ENTRY_MODES:
+        suffix += f"&mode={mode.strip().lower()}"
     return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
 @app.get("/start", response_class=HTMLResponse)
 async def start_page(request: Request, background: BackgroundTasks,
-                     token: str = "", reader: str = ""):
+                     token: str = "", reader: str = "", mode: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -722,7 +746,8 @@ async def start_page(request: Request, background: BackgroundTasks,
         "mode": "start",
         "session_minutes": minutes_label(minutes),
         "max_seconds": minutes,
-        "price": PRICE_LABEL,
+        "entry_mode": entry_mode(mode),
+        **price_context(),
         "extend_seconds": EXTEND_SECONDS,
         "extend_price": EXTEND_PRICE_LABEL,
         "extend_minutes": minutes_label(EXTEND_SECONDS),
@@ -789,7 +814,8 @@ async def extend_page(request: Request, background: BackgroundTasks,
         "mode": "extend",
         "session_minutes": minutes_label(EXTEND_SECONDS),
         "max_seconds": EXTEND_SECONDS,
-        "price": PRICE_LABEL,
+        "entry_mode": "voice",
+        **price_context(),
         "extend_seconds": EXTEND_SECONDS,
         "extend_price": EXTEND_PRICE_LABEL,
         "extend_minutes": minutes_label(EXTEND_SECONDS),

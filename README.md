@@ -12,7 +12,7 @@ file, one OpenAI key.
  landing (/)
    │  free K-Saju chart  →  POST /api/chart-preview
    ▼
- Gumroad checkout  ($7.99)          ← Lemon Squeezy still supported
+ Gumroad checkout  ($4.99)          ← Lemon Squeezy still supported
    │  Ping webhook (POST /api/webhook/gumroad, form-encoded)
    │  buyer is also redirected to /thanks?sale_id=…
    ▼
@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 159 engine/API/analytics tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 166 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -108,7 +108,7 @@ buy buttons there instead.
 
 ### Gumroad (primary)
 
-1. **Create the product.** In Gumroad, add a product priced at **$7.99** — a single payment, not a
+1. **Create the product.** In Gumroad, add a product priced at **$4.99** — a single payment, not a
    membership. Name it e.g. “K-Saju · 5-minute voice reading + written report”. The deliverable is
    not a file: the reading happens on this service, so the product content can be one line saying
    so. Copy the product's public link (Share → `https://yourstore.gumroad.com/l/xxxx`).
@@ -227,7 +227,7 @@ endpoint accepts either a valid signature or the URL secret, never neither.
 
 ### Lemon Squeezy (alternative, kept working)
 
-1. Create a store and a **single-payment product at $7.99**, copy its checkout URL into
+1. Create a store and a **single-payment product at $4.99**, copy its checkout URL into
    `LEMONSQUEEZY_CHECKOUT_URL` (or set `PAYMENT_PROVIDER=lemonsqueezy`).
 2. **Settings → Webhooks**: `https://YOUR_DOMAIN/api/webhook/lemonsqueezy`, events `order_created`
    and `order_refunded`; put the **signing secret** in `LEMONSQUEEZY_WEBHOOK_SECRET`.
@@ -335,7 +335,7 @@ What is covered:
 | GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
 | GET | `/privacy` | Privacy policy — what is collected (birth details, voice, email, demo IP), who processes it, how to delete |
-| GET | `/terms` | Terms of service — reflection-not-advice, 18+, $7.99 via Gumroad, delivery, refunds, acceptable use |
+| GET | `/terms` | Terms of service — reflection-not-advice, 18+, $4.99 via Gumroad, delivery, refunds, acceptable use |
 | GET | `/retrieve` | Lost-link form (email address) |
 | POST | `/retrieve` | Look the purchase up and return/email the link or report |
 | GET | `/start?token=` | Intake + consultation room |
@@ -372,6 +372,34 @@ lunar calendar and the birthplace time zone sit behind “Optional details”. A
 landing page is kept in `localStorage` and prefilled in the room, so the reader already knows how to
 address the seeker.
 
+## Chat or voice: two doors on every card
+
+Each of the ten AI readers carries two entry buttons in the reel and in the grid:
+
+- **💬 Chat** → `/demo?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
+  the microphone**. The reader still answers aloud, and the transcript builds as bubbles.
+- **☎ Voice** → `/demo?reader=<id>&mode=voice` — the microphone is requested on entry (a blocked
+  mic still joins: the reading continues in typing mode, as before).
+
+`/start` accepts `mode=chat|voice` and the intake repeats the choice, so a visitor can change their
+mind before the reading starts. Inside the room a **Chat / Voice** switch sits in the compact bar and
+works at any moment of a live session: switching to Chat swaps the microphone track for a silent one
+and opens the type box; switching back to Voice asks for the mic again (`replaceTrack`, same session,
+same timer, nothing re-entered).
+
+The room itself is a conversation: the reader's profile photo, name, `AI reader` tag and time sit
+above each left-hand bubble, the visitor's words are the right-hand gold bubbles, the state waveform
+and remaining time live in a slim bar at the top, the four chart pillars ride under it, and the type
+box is fixed to the bottom in both modes. The minute/paid transition cards and every legal line are
+unchanged.
+
+## Launch price
+
+`PRICE_LABEL` is the price shown everywhere ($4.99 by default). `LIST_PRICE_LABEL` is the regular
+price it is measured against ($7.99 by default); when the two differ the pages show the struck-through
+regular price and a **Launch Special** badge — and nothing at all when they are equal. No rating,
+order count or review is ever invented for a reader.
+
 ## Birth date: typed or picked
 
 The free chart calculator on the landing page and the reading room both take a date of birth as
@@ -384,7 +412,7 @@ stays 1900–2050. Nobody has to scroll a calendar back thirty years to enter an
 ## Paid continuation (five more minutes, bought each time)
 
 A paid reading ends after `SESSION_SECONDS` (300). Instead of dropping the customer, the room shows
-**“Continue for 5 more minutes — $7.99”** with the report as the alternative. Time is never given
+**“Continue for 5 more minutes — $4.99”** with the report as the alternative. Time is never given
 before payment:
 
 1. `POST /api/consult/extend/checkout` returns the **extension product's** Gumroad link with
@@ -457,10 +485,10 @@ At list prices, a five-minute `gpt-realtime-2.1` session (roughly 3 minutes of s
 of speech in) costs on the order of **$0.35–0.65** in Realtime audio, plus ~$0.002 for the written
 report. Switching `OPENAI_REALTIME_MODEL` to `gpt-realtime-2.1-mini` cuts that to roughly a fifth.
 Gumroad takes its percentage on top (around 10% of the sale at the time of writing; Lemon Squeezy
-charged a percentage plus a fixed fee). At $7.99 the margin is comfortable; the
+charged a percentage plus a fixed fee). At $4.99 the margin is comfortable; the
 two costs worth watching are long silences (the model still bills input) and users who reload the
 page and start again with the same link — the link is single-use, so they cannot. A paid extension
-is priced the same as the first five minutes ($7.99) and costs the same to serve, so each block sold
+is priced the same as the first five minutes ($4.99) and costs the same to serve, so each block sold
 carries the same margin; an hour of continuous reading is twelve blocks, about $96 of revenue for
 roughly $5–8 of Realtime audio.
 
@@ -509,7 +537,7 @@ uvicorn app:app --port 8000
 
 **수익화 연결 순서**
 
-1. Gumroad에서 $7.99 단건 상품 생성 → 상품 링크를 `GUMROAD_CHECKOUT_URL`에(끝에 `?wanted=true`를
+1. Gumroad에서 $4.99 단건 상품 생성 → 상품 링크를 `GUMROAD_CHECKOUT_URL`에(끝에 `?wanted=true`를
    붙이면 상품 페이지를 건너뛰고 바로 결제창이 열립니다). `PAYMENT_PROVIDER=gumroad`가 기본입니다.
 2. Ping 주소 `https://<도메인>/api/webhook/gumroad` 등록(Settings → Advanced → Ping).
    인증은 세 가지 중 **하나는 꼭** 설정해야 합니다 — 핑 서명 시크릿(`GUMROAD_SIGNATURE_SECRET`),
