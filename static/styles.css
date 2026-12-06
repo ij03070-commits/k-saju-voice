@@ -826,3 +826,137 @@ body.room .room-main,
 body.room .intake,
 body.room .form-card { width: 100%; max-width: 100%; }
 body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- first screen: three-second facts + a price line ---------- */
+.hero-facts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  margin: 4px 0 22px;
+}
+.hero-fact {
+  border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 14px;
+  background: rgba(255, 253, 248, 0.72); min-width: 0;
+}
+.hero-fact b {
+  display: block; font-family: var(--serif); font-weight: 600; font-size: 14.5px;
+  color: var(--text); margin-bottom: 3px;
+}
+.hero-fact span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.hero-buyline {
+  display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap;
+  margin: 14px 0 4px; font-size: 13.5px;
+}
+.hero-buyline a { color: var(--gold); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.hero-buyline span { font-size: 12px; color: var(--muted-2); }
+@media (max-width: 720px) {
+  .hero-facts { grid-template-columns: 1fr; gap: 8px; margin-bottom: 16px; }
+  .hero-fact { padding: 10px 12px; }
+  .hero-buyline { font-size: 13px; }
+}
+
+/* ---------- free chart result: the personalised hook and the two doors ---------- */
+.chart-hook {
+  margin: 18px 0 4px; padding: 16px 18px; border-radius: 16px;
+  border: 1px solid rgba(154, 107, 47, 0.45);
+  background: radial-gradient(420px 160px at 0% 0%, rgba(184, 134, 59, 0.16), transparent 70%),
+              linear-gradient(180deg, #fffdf8, #f9f2e5);
+  box-shadow: 0 16px 34px -28px rgba(122, 80, 30, 0.55);
+}
+.hook-eyebrow {
+  font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold);
+  margin-bottom: 7px;
+}
+.hook-head {
+  font-family: var(--serif); font-size: 18.5px; line-height: 1.35; color: var(--text);
+  margin: 0 0 6px; letter-spacing: -.005em;
+}
+.hook-detail { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0; }
+.chart-offer {
+  margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line);
+}
+.chart-offer-reader {
+  display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted);
+  margin-bottom: 12px;
+}
+.chart-offer-reader img {
+  width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: 0 0 auto;
+  border: 1px solid rgba(154, 107, 47, 0.35);
+}
+.chart-offer-reader b { color: var(--text); font-family: var(--serif); font-size: 15px; }
+.chart-cta .btn-gold { flex: 1 1 260px; justify-content: center; text-align: center; }
+.chart-cta-note { font-size: 11.5px; color: var(--muted-2); margin-top: 10px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .chart-hook { padding: 14px 14px; border-radius: 14px; }
+  .hook-head { font-size: 16.5px; }
+  .chart-cta { flex-direction: column; align-items: stretch; }
+  .chart-cta .btn { width: 100%; text-align: center; }
+}
+
+/* ---------- phone: the offer never leaves the screen ---------- */
+.mobile-buybar { display: none; }
+@media (max-width: 760px) {
+  .mobile-buybar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+    background: rgba(255, 253, 248, 0.97); border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 30px -18px rgba(60, 42, 20, 0.45);
+    backdrop-filter: blur(6px);
+  }
+  .mobile-buybar .mb-copy { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; }
+  .mobile-buybar .mb-copy b { font-family: var(--serif); font-size: 17px; color: var(--gold); }
+  .mobile-buybar .mb-copy span { font-size: 10.5px; color: var(--muted-2); }
+  .mobile-buybar .btn { padding: 9px 12px; font-size: 13px; white-space: nowrap; }
+  body:not(.room) .wrap { padding-bottom: 74px; }
+}
+
+/* ---------- the minute runs out: keep the reader, offer the reading ---------- */
+.stage-tease {
+  margin: 12px auto 0; max-width: 32em; font-size: 13px; line-height: 1.5;
+  color: var(--gold); border: 1px dashed rgba(154, 107, 47, 0.5); border-radius: 12px;
+  padding: 8px 12px; background: rgba(184, 134, 59, 0.08);
+}
+.upsell-panel {
+  border: 1px solid rgba(154, 107, 47, 0.5); border-radius: 18px;
+  padding: 20px 22px 18px; margin: 4px auto 12px; max-width: 620px; width: 100%;
+  background: radial-gradient(520px 200px at 10% 0%, rgba(184, 134, 59, 0.16), transparent 65%),
+              linear-gradient(180deg, #fffdf8, #f8f1e3);
+  box-shadow: 0 22px 48px -32px rgba(122, 80, 30, 0.6);
+}
+.upsell-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.upsell-head img {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: 0 0 auto;
+  border: 1px solid rgba(154, 107, 47, 0.4);
+}
+.upsell-who { min-width: 0; }
+.upsell-eyebrow { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); line-height: 1.4; }
+.upsell-name { font-family: var(--serif); font-size: 21px; color: var(--text); line-height: 1.2; margin-top: 2px; }
+.upsell-role { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.upsell-panel h2 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(20px, 3.6vw, 26px);
+  line-height: 1.25; margin: 0 0 10px; color: var(--text);
+}
+.upsell-panel p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 12px; }
+.upsell-panel p b { color: var(--text); }
+.upsell-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 5px; }
+.upsell-list li { position: relative; padding-left: 17px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.upsell-list li::before { content: "✦"; position: absolute; left: 0; top: 0; color: var(--gold); font-size: 9.5px; }
+.upsell-actions { display: flex; flex-direction: column; gap: 9px; }
+.upsell-actions .btn { width: 100%; justify-content: center; text-align: center; }
+.upsell-buy { font-size: 15.5px; padding: 14px 18px; }
+.upsell-note { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--muted-2); }
+@media (max-width: 430px) {
+  .upsell-panel { padding: 16px 15px 14px; border-radius: 14px; }
+  .upsell-panel p { font-size: 13.5px; }
+  .upsell-head img { width: 56px; height: 56px; }
+  .upsell-buy { font-size: 14.5px; padding: 12px 12px; }
+}
+
+/* ---------- legal lines that sit beside the offer, not only in the footer ---------- */
+.legal-inline {
+  font-size: 11.5px; line-height: 1.55; color: var(--muted-2);
+  margin: 12px 0 0; max-width: 52em;
+}
+.price-card-legal {
+  margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line-soft); background: rgba(154, 107, 47, 0.05);
+  font-size: 11.5px; line-height: 1.55; color: var(--muted-2);
+}
