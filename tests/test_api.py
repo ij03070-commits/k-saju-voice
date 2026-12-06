@@ -365,8 +365,11 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     page = client.get(f"/start?token={token}")
     body = page.text
     assert 'id="demoPanel"' in body
-    # The card sells the one thing the free minute held back, at the launch price.
-    assert "Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — $4.99" in body
+    # The card sells what the free minute held back — the plan inside the two
+    # months it named — at the launch price, on a sample of the report.
+    assert "Unlock Your 2027 Month Plan &amp; Written Report — $4.99" in body
+    assert 'class="upsell-sample"' in body
+    assert "未 month · 丁未" in body and "子 month · 壬子" in body
     assert "(Launch Special, was $7.99)" in body
     assert "the window to step" in body
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
@@ -385,26 +388,27 @@ def test_demo_room_copy_switches_the_cta_for_each_concern(client):
         assert phrase in script
     # The held-back answer is nudged into the last seconds of the free minute.
     assert "demoCueSent" in script
-    assert "Do not name the month" in script
+    assert "hold back what they mean" in script
     assert "response.create" in script
 
 
 def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
-    """The free minute earns trust on the chart, then stops one answer short."""
+    """The minute opens on the two 2027 months and holds back what they mean."""
     import prompts
     import saju
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = prompts.build_demo_instructions(chart)
     assert "FREE ONE-MINUTE PREVIEW" in instructions
-    assert "about forty seconds" in instructions
+    assert "the first fifteen seconds" in instructions.lower()
     assert "the last fifteen seconds" in instructions.lower()
-    assert "cliffhanger" in instructions.lower()
+    assert "what those months mean" in instructions
     # Trust is built on calculated facts, not generic New Year talk.
     assert "庚 (Geng), Yang Metal" in instructions
     assert "Direct Officer" in instructions and "六合" in instructions
-    assert "2027 MONTH WINDOWS" in instructions          # the windows it must hold back
-    assert "Do not name the month" in instructions
+    assert "2027 MONTH WINDOWS" in instructions          # the windows it must name
+    assert "Name a month only from the 2027 month windows" in instructions
+    assert "Do not give the practices" in instructions
     assert "2027 Fire Goat" not in instructions or "丁未" in instructions
     # The legal guard the paid reading keeps applies to the free minute too.
     assert "not a licensed" in instructions
@@ -415,13 +419,20 @@ def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
     assert "disaster, accident, loss, illness" in instructions
 
 
-def test_demo_opening_reads_the_day_pillar_first(birth_payload):
+def test_demo_opening_speaks_first_and_says_the_hook(birth_payload):
+    """The reader talks before the visitor does, and the hook is already written."""
     import prompts
+    import saju
 
     opening = prompts.build_demo_opening()
     assert opening.startswith("The seeker has just joined")
-    assert "day pillar" in opening
-    assert "without asking a question" in opening
+    assert "Speak first and immediately" in opening
+    assert "day pillar and the two 2027 month windows" in opening
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(birth_payload))
+    hook = prompts.demo_hook(chart)
+    opening = prompts.build_demo_opening(None, hook)
+    assert hook["text"] in opening                      # the screen and the voice agree
 
 
 def test_demo_start_hands_the_realtime_model_the_cliffhanger_prompt(client, app_module,
@@ -444,6 +455,8 @@ def test_demo_start_hands_the_realtime_model_the_cliffhanger_prompt(client, app_
     assert "FREE ONE-MINUTE PREVIEW" in seen["instructions"]
     assert response.json()["opening"].startswith("The seeker has just joined")
     assert "day pillar" in response.json()["opening"]
+    hook = response.json()["hook"]
+    assert hook and hook["text"] and hook["text"] in response.json()["opening"]
 
 
 def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
@@ -2333,3 +2346,72 @@ def test_the_landing_hands_every_demo_door_the_typed_date(client):
     assert "carriedBirth" in script
     assert 'url.searchParams.set("dob", date)' in script
     assert 'id="hookForm"' in client.get("/").text or "hookForm" in script
+
+
+# ---------------------------------------------------------------------------
+# The 2027 stage: a strong first screen, an instant hook, a report you can see
+# ---------------------------------------------------------------------------
+
+def test_the_first_screen_is_a_dark_stage_with_the_five_elements(client):
+    """Obsidian and champagne gold, not a folk fortune-teller's parlour."""
+    body = client.get("/").text
+    assert 'class="hero-band"' in body
+    assert 'class="hook-elements"' in body
+    for element in ("木", "火", "土", "金", "水"):
+        assert f"</i>{element}" in body, element
+    css = client.get("/static/styles.css").text
+    assert ".hero-band" in css
+    assert "#0d1526" in css                      # the obsidian/navy ground
+    assert "#f6e4bb" in css or "#f3e0b6" in css  # the champagne gold
+    assert "#ff6a3d" in css or "#ff7a45" in css  # the Fire Goat's ember
+    assert "linear-gradient" in css
+
+
+def test_the_free_minute_opens_on_the_two_2027_months(birth_payload):
+    """The hook the room shows at once: day pillar, one month to pace, one that opens."""
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
+    hook = prompts.demo_hook(chart)
+    day = chart["pillars"]["day"]
+    assert day["hanja"] in hook["text"] and "day pillar" in hook["text"]
+    assert "2027 丁未" in hook["text"]
+    pace, opens = hook["caution"], hook["opening"]
+    assert pace and opens and pace["hanja"] != opens["hanja"]
+    # One month paces (clash/harm/punishment), one opens (combination or trine).
+    assert any(word in rel for rel in pace["day_relations"]
+               for word in ("clash", "harm", "punishment", "same branch"))
+    assert any(word in rel for rel in opens["day_relations"]
+               for word in ("six-combination", "trine"))
+    assert pace["starts"] in hook["text"] and opens["starts"] in hook["text"]
+    # Months come from the calculated windows, never invented.
+    windows = {m["hanja"]: m["starts"] for m in saju.sewoon_months(2027, chart)}
+    assert windows[pace["hanja"]] == pace["starts"] and windows[opens["hanja"]] == opens["starts"]
+
+
+def test_the_room_shows_the_hook_before_the_voice_can_speak(client):
+    """No empty stage: the card is on screen in the first moment of the room."""
+    token = demo_token(client)
+    body = client.get(f"/start?token={token}").text
+    assert 'id="roomHook"' in body
+    assert "is opening your 2027" in body
+    assert 'id="rhPace"' in body and 'id="rhOpen"' in body
+    assert "Asks the most" in body and "Opens a door" in body
+    script = client.get("/static/consult.js").text
+    assert "showHookLoading()" in script
+    assert "renderHook(state.startData.hook)" in script
+    assert "is opening your four pillars" in script
+
+
+def test_the_report_sample_shows_what_the_reading_leaves_behind(client):
+    """The $4.99 is justified with a page from the report, not with a review."""
+    body = client.get("/").text
+    assert 'id="report-sample"' in body
+    assert "The 2027 丁未 report, written for your chart" in body
+    assert "未 month · 丁未" in body and "子 month · 壬子" in body
+    assert "Sample · Mina's chart" in body
+    assert body.index('id="report-sample"') < body.index('id="readers"')
+    # A sample chart, never a made-up rating or testimonial.
+    for word in ("★", "5/5", "testimonial", "reviews"):
+        assert word not in body
