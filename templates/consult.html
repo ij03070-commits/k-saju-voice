@@ -21,8 +21,112 @@
   <main class="room-main" id="main">
 
     <!-- intake -->
+    {% if kind == 'demo' %}
+    <section class="intake intake-fast" id="intake"{% if mode == 'extend' %} hidden{% endif %}>
+      <div class="eyebrow">Free demo · {{ session_minutes }} min</div>
+      <h1 class="fast-h1">Your free minute with {{ reader.name }}</h1>
+      <p class="sub fast-sub" id="intakeSub">Your chart is drawn from your date of birth — that is all it takes to start.</p>
+
+      <form id="intakeForm" class="form-card form-card-fast" data-kind="demo">
+        <div class="field fast-reader">
+          <label class="lbl">Your K-Saju AI reader · 10 voices</label>
+          <div class="reader-pick reader-rail" id="readerPick" role="group" aria-label="Choose your AI reader">
+            {% for r in readers %}
+            <button type="button" class="pick" data-reader="{{ r.id }}" data-name="{{ r.name }}"
+                    data-voice="{{ r.voice }}" data-title="{{ r.title }}" aria-pressed="{{ 'true' if r.id == reader.id else 'false' }}">
+              <img src="{{ r.avatar_url }}" alt="" width="42" height="42" loading="lazy">
+              <span class="pick-name">{{ r.name }}</span>
+            </button>
+            {% endfor %}
+          </div>
+          <div class="hint fast-hint" id="readerHint">{{ reader.name }} — K-Saju · {{ reader.title }} · every reader here is an AI, not a human.</div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="birthDate" id="dateLabel">Your date of birth</label>
+          <div class="date-input">
+            <input type="text" id="birthDate" inputmode="numeric" autocomplete="bday"
+                   placeholder="YYYY-MM-DD (e.g. 1988-05-14)" maxlength="10" required>
+            <span class="date-pick" title="Pick from a calendar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+              <input type="date" id="birthDateNative" min="1900-01-01" max="2050-12-31"
+                     aria-label="Pick your date of birth from a calendar" tabindex="-1">
+            </span>
+          </div>
+        </div>
+
+        <div class="start-row">
+          <button type="submit" class="btn btn-gold btn-start" id="beginBtn">
+            <span id="beginLabel">{{ 'Start 1-Min Free Chat' if entry_mode == 'chat' else 'Start 1-Min Free Voice' }}</span></button>
+          <button type="button" class="start-alt" id="startAlt"
+                  data-entry-mode="{{ 'voice' if entry_mode == 'chat' else 'chat' }}">{{ '☎ Start 1-Min Free Voice instead' if entry_mode == 'chat' else '💬 Start 1-Min Free Chat instead' }}</button>
+        </div>
+        <div class="form-msg" id="intakeMsg"></div>
+
+        <details class="optional-fields">
+          <summary>Optional: birth time, gender, first name</summary>
+          <div class="optional-body">
+            <div class="row">
+              <div class="field">
+                <label class="lbl" for="birthTime">Time of birth</label>
+                <input type="time" id="birthTime" value="12:00">
+                <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
+              </div>
+              <div class="field">
+                <label class="lbl">Gender</label>
+                <div class="chip-row" role="group" aria-label="Gender">
+                  <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
+                  <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
+                  <button type="button" class="chip" data-gender="unspecified" aria-pressed="true">Prefer not to say</button>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
+              <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
+            </div>
+            <div class="field">
+              <label class="lbl" for="concern">What is on your mind?</label>
+              <select id="concern">
+                <option value="new_year">2027 New Year (丁未年) — the year ahead</option>
+                <option value="general">Overall life reading</option>
+                <option value="love">Love &amp; relationships</option>
+                <option value="career">Career &amp; purpose</option>
+                <option value="wealth">Money &amp; wealth</option>
+                <option value="health">Energy &amp; wellbeing</option>
+              </select>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label class="lbl" for="calendar">Calendar</label>
+                <select id="calendar">
+                  <option value="solar">Solar (Gregorian)</option>
+                  <option value="lunar">Lunar (Korean)</option>
+                </select>
+                <div class="hint" id="leapHint" hidden>
+                  <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
+                </div>
+              </div>
+              <div class="field">
+                <label class="lbl" for="tz">Birthplace time zone</label>
+                <select id="tz"></select>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="notice">Headphones make the reading clearer. Your microphone audio streams only
+          to the voice model; the transcript and report stay in this session. AI Cultural &amp;
+          Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only — this
+          is not licensed medical, legal, financial or mental health advice.</div>
+      </form>
+    </section>
+    {% else %}
     <section class="intake" id="intake"{% if mode == 'extend' %} hidden{% endif %}>
-      <div class="eyebrow">{% if kind == 'demo' %}Free demo · {{ session_minutes }} min{% else %}Private session · {{ session_minutes }} min{% endif %}</div>
+      <div class="eyebrow">Private session · {{ session_minutes }} min</div>
       <h1>Before we begin</h1>
       <p class="sub" id="intakeSub">{{ reader.name }} reads from your calculated chart, so these details need to be
         right. You'll be speaking with an AI reader in English — it will tell you so when it starts.</p>
@@ -150,6 +254,7 @@
           is not licensed medical, legal, financial or mental health advice.</div>
       </form>
     </section>
+    {% endif %}
 
     <!-- room -->
     <section id="room" class="room-shell"{% if mode != 'extend' %} hidden{% endif %}>
