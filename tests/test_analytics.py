@@ -184,3 +184,105 @@ def test_stats_needs_the_admin_token(client, app_module, monkeypatch):
     assert ok.status_code == 200
     payload = ok.json()
     assert payload["since"] and "funnel" in payload and "rows" in payload
+
+
+# --- arrival sources (referrer / utm_source) --------------------------------
+# What a row keeps is one short name — never the URL, its path or its query.
+
+def refs(app_module) -> dict[str, int]:
+    return {name.split("ref:", 1)[1]: count
+            for (name, _path), count in counters(app_module).items() if name.startswith("ref:")}
+
+
+def test_a_visit_from_quora_is_counted_under_the_quora_name(client, app_module):
+    headers = dict(HUMAN, referer="https://www.quora.com/What-is-Korean-saju/answer/1?share=1")
+    client.get("/", headers=headers)
+    assert refs(app_module) == {"quora.com": 1}
+
+
+def test_short_links_and_subdomains_fold_into_one_name(client, app_module):
+    for referer, expected in (
+        ("https://t.co/abc123", "t.co"),
+        ("https://m.youtube.com/watch?v=1", "youtube.com"),
+        ("https://youtu.be/abc", "youtube.com"),
+        ("https://l.facebook.com/l.php?u=1", "facebook.com"),
+        ("https://old.reddit.com/r/saju/", "reddit.com"),
+        ("https://www.google.co.kr/search?q=k-fortune", "google.com"),
+        ("https://news.ycombinator.com/item?id=1", "news.ycombinator.com"),
+        ("https://blog.example.co.uk/post", "example.co.uk"),
+        ("https://fazier.com/launches/k-fortune", "fazier.com"),
+        ("https://neeed.directory/item/1", "neeed.directory"),
+    ):
+        client.get("/", headers=dict(HUMAN, referer=referer))
+    found = refs(app_module)
+    assert found["t.co"] == 1 and found["youtube.com"] == 2 and found["facebook.com"] == 1
+    assert found["reddit.com"] == 1 and found["google.com"] == 1
+    assert found["news.ycombinator.com"] == 1 and found["example.co.uk"] == 1
+    assert found["fazier.com"] == 1 and found["neeed.directory"] == 1
+    assert len(found) == 9               # youtu.be and m.youtube.com are one source
+
+
+def test_a_utm_source_wins_over_the_referrer_and_uses_the_same_names(client, app_module):
+    client.get("/", headers=HUMAN)                                   # no referrer at all
+    client.get("/?utm_source=Reddit", headers=dict(HUMAN, referer="https://www.google.com/"))
+    client.get("/?utm_source=quora.com", headers=HUMAN)
+    found = refs(app_module)
+    assert found == {"direct": 1, "reddit.com": 1, "quora.com": 1}
+
+
+def test_a_utm_source_is_shortened_to_safe_characters(client, app_module):
+    client.get("/?utm_source=" + "A" * 60, headers=HUMAN)
+    client.get("/?utm_source=News%20Letter%21%3Cscript%3E", headers=HUMAN)
+    client.get("/?utm_source=%ED%95%9C%EA%B5%AD", headers=HUMAN)   # no usable utm
+    found = refs(app_module)
+    assert "a" * 32 in found
+    assert "newsletterscript" in found
+    assert all(len(name) <= 32 for name in found)
+    assert all(set(name) <= set("abcdefghijklmnopqrstuvwxyz0123456789.-") for name in found)
+
+
+def test_a_visit_with_no_referrer_is_direct(client, app_module):
+    client.get("/", headers=HUMAN)
+    assert refs(app_module) == {"direct": 1}
+
+
+def test_our_own_pages_are_not_an_arrival_source(client, app_module):
+    client.get("/", headers=dict(HUMAN, referer="https://example.test/start?token=abc"))
+    client.get("/", headers=dict(HUMAN, referer="http://testserver/report/rep_1"))
+    assert refs(app_module) == {}            # the page view itself is still counted
+    assert counters(app_module) == {("view", "/"): 2}
+
+
+def test_a_crawler_adds_no_arrival_source(client, app_module):
+    client.get("/", headers=dict(BOT, referer="https://www.quora.com/x"))
+    client.get("/", headers={"user-agent": "curl/8.5.0", "referer": "https://t.co/x"})
+    assert counters(app_module) == {}
+
+
+def test_only_the_short_name_survives_never_the_url(client, app_module):
+    client.get("/", headers=dict(HUMAN,
+                                 referer="https://www.quora.com/Who-is-Master-Haneul?uid=secret123"))
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        dump = " ".join(str(row) for row in conn.execute("SELECT * FROM events").fetchall())
+    assert "quora.com" in dump
+    assert "secret123" not in dump and "Master-Haneul" not in dump and "https" not in dump
+
+
+def test_health_shows_the_top_arrival_sources(client, app_module):
+    client.get("/", headers=dict(HUMAN, referer="https://www.quora.com/a"))
+    client.get("/", headers=dict(HUMAN, referer="https://t.co/b"))
+    client.get("/", headers=HUMAN)
+    block = client.get("/health").json()["analytics"]
+    assert block["today"]["referrers"] == {"direct": 1, "quora.com": 1, "t.co": 1}
+    assert block["last_days"]["referrers"]["quora.com"] == 1
+    assert block["today"]["home_views"] == 3          # the funnel is still there
+
+
+def test_a_broken_counter_never_breaks_the_page(client, app_module, monkeypatch):
+    def explode(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(app_module.store, "record_event", explode)
+    response = client.get("/", headers=dict(HUMAN, referer="https://www.quora.com/a"))
+    assert response.status_code == 200
+    assert "K·FORTUNE" in response.text
