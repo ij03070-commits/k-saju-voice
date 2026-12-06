@@ -23,10 +23,11 @@ import hmac
 import json
 import logging
 import os
+import re
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
@@ -141,6 +142,37 @@ def entry_mode(raw: str) -> str:
     """'chat' or 'voice'; anything else starts as a voice reading."""
     value = (raw or "").strip().lower()
     return value if value in ENTRY_MODES else "voice"
+
+
+DOB_PATTERN = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+
+def prefill_birth(dob: str, concern: str) -> dict[str, str]:
+    """The birth date typed on the first screen, carried into the free room.
+
+    The landing page's one field travels in the link as `dob`, so the demo can
+    open its chart without a second form. It is checked here, not trusted: a
+    real calendar date inside the engine's range leaves as the same ISO string,
+    and the focus topic only survives when it is one of the six the engine
+    knows. Anything else is dropped, so a stray query string can never reach the
+    page as an input value or as text.
+    """
+    text = (dob or "").strip()
+    match = DOB_PATTERN.match(text)
+    if not match:
+        return {}
+    year, month, day = (int(part) for part in match.groups())
+    try:
+        date(year, month, day)
+    except ValueError:
+        return {}
+    if not (saju.MIN_YEAR <= year <= saju.MAX_YEAR):
+        return {}
+    picked = (concern or "").strip().lower()
+    carried = {"dob": f"{year:04d}-{month:02d}-{day:02d}"}
+    if picked in saju.CONCERNS:
+        carried["concern"] = picked
+    return carried
 
 
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
@@ -642,7 +674,8 @@ async def retrieve_submit(request: Request):
 
 
 @app.get("/demo")
-async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = ""):
+async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
+               dob: str = "", concern: str = ""):
     ip = client_ip(request)
     if rate_limited(f"demo:{ip}", limit=5, window_sec=3600):
         raise HTTPException(429, "Too many demo sessions from this network. Please try again later.")
@@ -684,12 +717,20 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     suffix = f"&reader={chosen_id}" if readers.is_known(chosen_id) else ""
     if mode.strip().lower() in ENTRY_MODES:
         suffix += f"&mode={mode.strip().lower()}"
+    # The date of birth typed on the first screen: carried through the redirect
+    # so the room can draw the chart and open by itself, no second form.
+    carried = prefill_birth(dob, concern)
+    if carried.get("dob"):
+        suffix += f"&dob={carried['dob']}"
+        if carried.get("concern"):
+            suffix += f"&concern={carried['concern']}"
     return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
 @app.get("/start", response_class=HTMLResponse)
 async def start_page(request: Request, background: BackgroundTasks,
-                     token: str = "", reader: str = "", mode: str = ""):
+                     token: str = "", reader: str = "", mode: str = "",
+                     dob: str = "", concern: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -756,6 +797,7 @@ async def start_page(request: Request, background: BackgroundTasks,
         "checkout_url": direct_checkout(resolve_checkout()["url"]),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": [],
+        "prefill": prefill_birth(dob, concern) if session["kind"] == "demo" else {},
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,
         "readers": readers.public_readers(),
@@ -812,6 +854,7 @@ async def extend_page(request: Request, background: BackgroundTasks,
         "token": session["token"],
         "kind": session["kind"],
         "mode": "extend",
+        "prefill": {},
         "session_minutes": minutes_label(EXTEND_SECONDS),
         "max_seconds": EXTEND_SECONDS,
         "entry_mode": "voice",
