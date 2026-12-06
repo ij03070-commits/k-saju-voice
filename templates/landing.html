@@ -23,10 +23,75 @@
     </nav>
   </header>
 
-  <section class="hero hero-solo">
+  <section class="hero hero-solo hero-reel">
     <div class="hero-copy">
       <div class="eyebrow">Authentic K-Saju · Korean Four Pillars of Destiny</div>
       <h1>Your <em>K-Saju</em>,<br>read aloud — live.</h1>
+      <p class="lead hero-oneline">10 K-culture AI readers · <b>{{ price }} once</b></p>
+    </div>
+
+    <div class="reel" id="readerReel">
+      <div class="reel-head">
+        <span class="reel-hint">Swipe the faces · tap <b>1-Min Free Call</b> to hear one free</span>
+        <span class="reel-tools">
+          <button type="button" class="reel-arrow" data-reel-dir="-1" aria-label="Earlier readers">‹</button>
+          <button type="button" class="reel-arrow" data-reel-dir="1" aria-label="More readers">›</button>
+          <button type="button" class="reel-toggle" id="reelToggle" aria-pressed="false" aria-controls="readerRoll">❚❚ Pause</button>
+        </span>
+      </div>
+      <div class="reel-viewport" id="readerRoll" role="group" aria-label="The ten K-Saju AI readers — tap a face or swipe">
+        <div class="reel-track" id="reelTrack">
+          <div class="reel-set">
+            {% for r in readers %}
+            <article class="roll-card{{ ' selected' if r.id == default_reader.id else '' }}"
+                     data-reader="{{ r.id }}" data-name="{{ r.name }}" data-voice="{{ r.voice }}"
+                     data-title="{{ r.title }}">
+              <button type="button" class="roll-face" data-choose="{{ r.id }}"
+                      aria-pressed="{{ 'true' if r.id == default_reader.id else 'false' }}"
+                      aria-label="Choose {{ r.name }}, {{ r.title }}">
+                <img src="{{ r.avatar_url }}" alt="{{ r.name }}, K-Saju AI reader — {{ r.title }}"
+                     width="512" height="512" loading="{{ 'eager' if loop.index <= 3 else 'lazy' }}"
+                     fetchpriority="{{ 'high' if loop.index == 1 else 'auto' }}" decoding="async">
+                <span class="roll-topic">{{ r.topic }}</span>
+                <span class="roll-picked" aria-hidden="true">✓</span>
+              </button>
+              <div class="roll-meta">
+                <span class="roll-name">{{ r.name }} <em>{{ r.hangul }}</em></span>
+                <span class="roll-title">{{ r.title }}</span>
+              </div>
+              <div class="roll-actions">
+                <a class="roll-call" href="/demo?reader={{ r.id }}"
+                   aria-label="Call {{ r.name }} free for one minute"><span aria-hidden="true">☎</span> 1-Min Free Call</a>
+                {% if checkout_url %}
+                <a class="roll-buy" href="{{ checkout_url }}" data-track="checkout"
+                   aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">{{ price }}</a>
+                {% else %}
+                <a class="roll-buy" href="#pricing" aria-label="See the full reading price">{{ price }}</a>
+                {% endif %}
+              </div>
+              <span class="roll-ai">K-Saju · AI reader</span>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
+      <a class="btn btn-ghost" href="/demo" id="heroDemo">Hear a reader free — 1 minute</a>
+      {% if checkout_url %}
+      <a class="btn btn-ghost" href="{{ checkout_url }}" data-track="checkout">Book 5-min reading · {{ price }}</a>
+      {% else %}
+      <a class="btn btn-ghost" href="#pricing">Book 5-min reading · {{ price }}</a>
+      {% endif %}
+    </div>
+    <p class="legal-inline" id="heroLegal">AI Cultural &amp; Self-Reflection Guide · Entertainment
+      &amp; traditional Korean K-Saju perspective only — not licensed medical, legal, financial,
+      or mental health advice · Instant digital AI session · Final sale (no refunds).</p>
+
+    <details class="hero-more">
+      <summary>Why K-Saju, not a horoscope — the longer story</summary>
       <p class="lead">
         <b>Not a static PDF.</b> A five-minute English voice conversation with a Korean saju
         reader — the reading many Koreans check before a big move: a job change, a
@@ -52,10 +117,6 @@
           <span>about two coffees · no subscription</span>
         </div>
       </div>
-      <div class="hero-actions">
-        <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
-        <a class="btn btn-ghost" href="/demo" id="heroDemo">Hear a reader free — 1 minute</a>
-      </div>
       <div class="hero-buyline">
         {% if checkout_url %}
         <a href="{{ checkout_url }}" data-track="checkout">Or skip the chart — book the full 5-minute reading · {{ price }}</a>
@@ -64,21 +125,15 @@
         {% endif %}
         <span>One payment, no subscription · written report included</span>
       </div>
-      <p class="legal-inline" id="heroLegal">AI Cultural &amp; Self-Reflection Guide · Entertainment
-        &amp; traditional Korean K-Saju perspective only — not licensed medical, legal, financial,
-        or mental health advice.</p>
       <div class="hero-badges">
         <span class="badge">KASI-aligned jeolgi</span>
         <span class="badge">Korean lunar calendar</span>
         <span class="badge badge-gold">Includes 2027 (丁未年) New Year outlook</span>
         <span class="badge">No subscription · {{ price }} once</span>
       </div>
-      <div class="hero-note">Ten K-Saju AI readers are right below — press 📞 1-Min Free Call on
-        any portrait to hear that reader free, or calculate your chart first. Every reader is an
-        AI and says so in the first few seconds. The full 5-minute reading is {{ price }} once,
-        and there is no subscription.</div>
-    </div>
-
+      <div class="hero-note">Every reader is an AI and says so in the first few seconds of the
+        call. The full 5-minute reading is {{ price }} once, and there is no subscription.</div>
+    </details>
   </section>
 
   <section class="block" id="readers">
@@ -86,10 +141,10 @@
       <div>
         <div class="eyebrow">Meet your reader</div>
         <h2>Meet Your 10 K-Saju AI Readers — 10 Distinct Voices</h2>
-        <p>Ten Korean AI readers, ten different real voices. Pick the one whose tone fits what you
-          came to ask — then press <b>📞 1-Min Free Call</b> on that card to hear her or him
-          straight away, or pick a reader and go on to your full K-Saju reading. Every reader is a
-          K-Saju AI reader, and says so in the first few seconds of the call.</p>
+        <p>The same ten faces as the reel above, in full: each reader's tone, specialty and
+          voice. Tap a card to choose who reads your chart, or press <b>📞 1-Min Free Call</b> to
+          hear that reader free for a minute first. Every reader is a K-Saju AI reader, and says
+          so in the first few seconds of the call.</p>
       </div>
       <div class="reader-count">10 K-Saju AI readers<br><b>10 voices</b></div>
     </div>
