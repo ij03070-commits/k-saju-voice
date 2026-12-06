@@ -496,27 +496,27 @@
           instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
         }});
       }
-      /* The free minute ends on a held-back answer, so the last fifteen seconds
-         are spent on the cliffhanger rather than on new ground. Sent only while
-         the reader is silent: starting a response mid-sentence would cut them off. */
+      /* The months are named in the opening; what they mean is the paid answer.
+         The last fifteen seconds hold that back rather than open new ground. Sent
+         only while the reader is silent: starting a response mid-sentence would
+         cut them off. */
       if (state.kind === "demo" && !state.demoCueSent && left <= 20 && left > 3 &&
           !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoCueSent = true;
         send({ type: "response.create", response: {
-          instructions: "The free minute is nearly over. Stop opening new ground and deliver the " +
-            "cliffhanger you were told to hold, in two sentences at most: you can see the one month in " +
-            "2027 where their flow turns and one window not to push in, you cannot lay it out in the " +
-            "seconds that are left, and the full five minutes open right where this minute ends with " +
-            "their chart kept. Do not name the month, the date or the practice, and do not use fear. " +
-            "Then stop talking."
+          instructions: "The free minute is nearly over. The two 2027 months are already named; " +
+            "stop opening new ground and hold back what they mean, in two sentences at most: you can " +
+            "see what each month asks and what to do inside it, there is no room left to lay it out " +
+            "here, and the full five minutes open right where this minute ends with their chart kept. " +
+            "Do not give the practice, the ninety-day plan, a promise or any fear. Then stop talking."
         }});
       }
       if (state.kind === "demo") {
         const tease = $("#demoTease");
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
-          tease.textContent = `${left}s left · ${state.readerName} is still holding your 2027 ` +
-            `turning-point month back — the 5 full minutes opens in a moment`;
+          tease.textContent = `${left}s left · ${state.readerName}'s month plan — what each 2027 ` +
+            `month asks and what to do inside it — opens in the 5 full minutes`;
         }
       }
       if (left === 0) {
@@ -1027,6 +1027,9 @@
     msg.className = "form-msg";
     msg.textContent = "Calculating your chart…";
     $("#beginBtn").disabled = true;
+    // The first seconds are the ones a visitor spends deciding to leave: the
+    // hook card opens on the spot and fills in as soon as the chart exists.
+    showHookLoading();
     try {
       if (!state.startData) {
         const response = await fetch("/api/consult/start", {
@@ -1065,6 +1068,7 @@
       $("#intake").hidden = true;
       $("#room").hidden = false;
       renderChartStrip(state.startData.chart);
+      renderHook(state.startData.hook);
       msg.textContent = "";
 
       let stream = null;
@@ -1106,6 +1110,51 @@
       msg.textContent = error.message;
       $("#beginBtn").disabled = false;
     }
+  }
+
+  /* The free minute must never open on an empty stage. The card is on screen in
+   * the first instant, carries the day pillar and the two 2027 month windows as
+   * soon as the chart is calculated, and the reader says the same two lines
+   * aloud — so the hook is heard and read at the same time. */
+  function showHookLoading() {
+    if (state.kind !== "demo") return;
+    const card = $("#roomHook");
+    if (!card) return;
+    card.hidden = false;
+    card.classList.add("loading");
+    const day = $("#rhDay");
+    if (day) day.textContent = `${state.readerName} is opening your four pillars…`;
+  }
+
+  function renderHook(hook) {
+    if (state.kind !== "demo") return;
+    const card = $("#roomHook");
+    if (!card || !hook) return;
+    card.hidden = false;
+    card.classList.remove("loading");
+    const day = $("#rhDay");
+    if (day) day.textContent = hook.day_line || "";
+    const pace = $("#rhPace");
+    const opens = $("#rhOpen");
+    if (hook.caution && pace) {
+      pace.hidden = false;
+      pace.querySelector("b").textContent =
+        `${hook.caution.animal} month · ${hook.caution.hanja}`;
+      pace.querySelector("span.rh-dates").textContent =
+        `${hook.caution.starts} → ${hook.caution.ends}`;
+    } else if (pace) {
+      pace.hidden = true;
+    }
+    if (hook.opening && opens) {
+      opens.hidden = false;
+      opens.querySelector("b").textContent =
+        `${hook.opening.animal} month · ${hook.opening.hanja}`;
+      opens.querySelector("span.rh-dates").textContent =
+        `${hook.opening.starts} → ${hook.opening.ends}`;
+    } else if (opens) {
+      opens.hidden = true;
+    }
+    state.hook = hook;
   }
 
   function openTypingMode() {

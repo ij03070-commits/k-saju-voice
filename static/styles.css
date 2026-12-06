@@ -1699,3 +1699,271 @@ html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
    empty status line takes no height until there is something to say. */
 .hook p.lead.hook-sub { margin: 0 0 12px; }
 .hook-form .form-msg:empty { min-height: 0; margin-top: 0; }
+
+/* ==========================================================================
+   2027 · the first screen as a dark stage — obsidian and deep navy, champagne
+   gold, an ember for the Fire Goat. Modern K-culture luxury, not a folk
+   fortune-teller: clean type, hairline gold, the five elements as symbols.
+   Every colour below was picked for contrast on the dark ground (≥ 7:1 for
+   body text, ≥ 4.5:1 for the smallest labels).
+   ========================================================================== */
+.hero-band {
+  position: relative;
+  padding: 26px 22px 20px;
+  border-radius: 26px;
+  border: 1px solid rgba(230, 201, 155, 0.28);
+  background:
+    radial-gradient(120% 150% at 88% -20%, rgba(255, 122, 69, 0.30), transparent 58%),
+    radial-gradient(90% 120% at -10% 0%, rgba(230, 201, 155, 0.14), transparent 62%),
+    linear-gradient(168deg, #0d1526 0%, #080b14 52%, #140b09 100%);
+  box-shadow: 0 34px 70px -40px rgba(6, 8, 14, 0.85), inset 0 1px 0 rgba(255, 240, 214, 0.06);
+  overflow: hidden;
+}
+.hero-band::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 7px);
+}
+.hero-active .hook-h1, .hero-active .hook-sub, .hero-active .hook-form,
+.hero-active .hook-trust, .hero-active .hook-legal, .hero-active .hook-eyebrow { position: relative; z-index: 1; }
+
+.hero-active { padding: 8px 0 8px; }
+.hero-active .hook-eyebrow { color: #e8cfa4; letter-spacing: .22em; }
+.hero-active .hook-eyebrow b { color: #ff8a5c; font-weight: 700; }
+.hero-active .hook-live-dot { background: #ff6a3d; box-shadow: 0 0 0 4px rgba(255, 106, 61, 0.18); }
+
+.hero-active .hook-h1 { color: #f8f2e6; }
+.hero-active .hook-h1 em {
+  font-style: italic;
+  background: linear-gradient(92deg, #f6e3b8 0%, #e0bd7d 45%, #c59a55 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-active .hook-sub { color: #cfc6b8; }
+.hero-active .hook-sub b { color: #fdf6e8; }
+.hero-active .hook-form .lbl { color: #a89d8b; }
+
+.hero-active .date-input input[type="text"] {
+  background: rgba(10, 15, 26, 0.85);
+  border-color: rgba(230, 201, 155, 0.30);
+  color: #f8f2e6;
+}
+.hero-active .date-input input[type="text"]::placeholder { color: #8d8474; }
+.hero-active .date-input input[type="text"]:focus {
+  border-color: rgba(255, 138, 92, 0.75);
+  box-shadow: 0 0 0 3px rgba(255, 106, 61, 0.16);
+}
+.hero-active .date-pick {
+  background: rgba(10, 15, 26, 0.85);
+  border-color: rgba(230, 201, 155, 0.30);
+  color: #e8cfa4;
+}
+
+.hero-active .hook-topic {
+  background: rgba(255, 250, 240, 0.045);
+  border-color: rgba(230, 201, 155, 0.30);
+  color: #ddd2bf;
+}
+.hero-active .hook-topic:hover { border-color: #e8cfa4; color: #f6e3b8; }
+.hero-active .hook-topic[aria-pressed="true"] {
+  background: linear-gradient(180deg, #f3e0b6, #d3ac6c);
+  border-color: #d3ac6c; color: #221604;
+  box-shadow: 0 10px 22px -14px rgba(255, 190, 120, 0.8);
+}
+
+.hero-active .hook-cta {
+  background: linear-gradient(180deg, #f6e4bb 0%, #e0bb7d 48%, #c79a56 100%);
+  color: #231705; border: 1px solid rgba(255, 240, 214, 0.5);
+  box-shadow: 0 18px 34px -18px rgba(255, 138, 92, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.hero-active .hook-cta:hover { box-shadow: 0 20px 40px -16px rgba(255, 138, 92, 0.8); }
+.hero-active .hook-cta-sub { color: rgba(35, 23, 5, 0.78); opacity: 1; }
+
+.hero-active .hook-price { color: #b9ae9c; }
+.hero-active .hook-price .price-was { color: #9a9080; }
+.hero-active .hook-price .launch-badge {
+  background: linear-gradient(180deg, #e0562f, #b23a1c);
+  color: #fff6ea; font-size: 10px;
+}
+.hero-active .hook-trust { color: #c3b9a8; }
+.hero-active .hook-trust span::before { color: #e8cfa4; }
+.hero-active .hook-legal { color: #9c9182; }
+.hero-active .form-msg.bad { color: #ff9b83; }
+.hero-active .form-msg.good { color: #9ad6a8; }
+
+/* the five elements, as a modern row of marks rather than a folk diagram */
+.hook-elements {
+  position: relative; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  margin: 16px 0 0; padding-top: 14px;
+  border-top: 1px solid rgba(230, 201, 155, 0.16);
+}
+.hook-elements .el {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; letter-spacing: .06em; color: #e3d8c4;
+}
+.hook-elements .el em { font-style: normal; color: #a1968a; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; }
+.hook-elements .el i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.hook-elements .el-wood { background: #6fae7d; box-shadow: 0 0 0 1px rgba(111, 174, 125, 0.4); }
+.hook-elements .el-fire { background: #ff7a45; box-shadow: 0 0 10px rgba(255, 122, 69, 0.7); }
+.hook-elements .el-earth { background: #c9a877; box-shadow: 0 0 0 1px rgba(201, 168, 119, 0.4); }
+.hook-elements .el-metal { background: #d9d4c8; box-shadow: 0 0 0 1px rgba(217, 212, 200, 0.4); }
+.hook-elements .el-water { background: #6c9bc4; box-shadow: 0 0 0 1px rgba(108, 155, 196, 0.4); }
+.hook-elements .el-note { font-size: 10.5px; color: #8f8677; letter-spacing: .04em; }
+
+/* the aside, on the same dark stage */
+.hero-active .hook-aside-card {
+  background: rgba(255, 250, 240, 0.045);
+  border: 1px solid rgba(230, 201, 155, 0.22);
+  box-shadow: none;
+}
+.hero-active .hook-aside-head { color: #f6e3b8; }
+.hero-active .hook-aside-list { color: #c9bfae; }
+.hero-active .hook-aside-list li::marker { color: #e8cfa4; }
+.hero-active .hook-aside-note { color: #948a7c; }
+.hero-active .reel-title { color: #1f1d1a; }
+
+@media (max-width: 640px) {
+  .hero-band { padding: 20px 16px 16px; border-radius: 20px; }
+  .hook-elements { gap: 6px 10px; margin-top: 12px; padding-top: 12px; }
+  .hook-elements .el { font-size: 11px; }
+  .hook-elements .el em { display: none; }
+  .hook-elements .el-note { display: none; }
+}
+
+/* ==========================================================================
+   The report sample: what the $4.99 leaves behind, shown rather than promised.
+   ========================================================================== */
+.report-preview {
+  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  gap: 34px; align-items: center;
+  padding: 52px 0 8px;
+}
+@media (max-width: 900px) { .report-preview { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 36px; } }
+.rp-eyebrow { font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.report-preview h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 32px); margin: 8px 0 10px; letter-spacing: -.01em; }
+.report-preview p { color: var(--muted); font-size: 15px; margin: 0 0 14px; max-width: 40em; }
+.rp-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+.rp-list li { position: relative; padding-left: 22px; font-size: 13.5px; color: var(--muted); }
+.rp-list li::before { content: "◆"; position: absolute; left: 0; top: 0; color: var(--gold); font-size: 10px; }
+.rp-list b { color: var(--text); font-weight: 600; }
+.rp-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.rp-link { font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+
+.rp-sheet {
+  margin: 0; padding: 22px 20px 16px; border-radius: 18px;
+  background: linear-gradient(170deg, #10182a, #090c14 60%, #140d0b);
+  border: 1px solid rgba(230, 201, 155, 0.26);
+  box-shadow: 0 30px 60px -34px rgba(8, 10, 16, 0.8);
+  color: #e9e0cf;
+}
+.rp-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rp-brand { font-size: 9.5px; letter-spacing: .24em; color: #e8cfa4; }
+.rp-tag { font-size: 9.5px; letter-spacing: .08em; color: #96896f; border: 1px solid rgba(230, 201, 155, 0.3); border-radius: 999px; padding: 2px 8px; }
+.rp-title { font-family: var(--serif); font-size: 19px; color: #f8f2e6; margin: 12px 0 14px; }
+.rp-pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rp-pillars span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; background: rgba(255, 250, 240, 0.05); border: 1px solid rgba(230, 201, 155, 0.14); }
+.rp-pillars em { font-style: normal; font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: #9c9078; }
+.rp-pillars b { font-family: var(--serif); font-size: 20px; color: #f0d9a8; }
+.rp-pillars .dm { border-color: rgba(255, 138, 92, 0.55); background: rgba(255, 138, 92, 0.08); }
+.rp-pillars .dm b { color: #ffb08a; }
+.rp-months { display: grid; gap: 8px; margin: 14px 0 12px; }
+.rp-month { position: relative; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(230, 201, 155, 0.18); background: rgba(255, 250, 240, 0.035); display: grid; gap: 1px; }
+.rp-month.pace { border-color: rgba(255, 106, 61, 0.5); background: rgba(255, 106, 61, 0.08); }
+.rp-month.open { border-color: rgba(240, 217, 168, 0.45); background: rgba(240, 217, 168, 0.07); }
+.rp-mtag { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: #b9ab90; }
+.rp-month.pace .rp-mtag { color: #ff9b78; }
+.rp-month.open .rp-mtag { color: #f0d9a8; }
+.rp-month b { font-size: 14px; color: #f6efe0; font-weight: 600; }
+.rp-mdate { font-size: 11px; color: #a99d88; letter-spacing: .02em; }
+.rp-mnote { font-size: 11px; color: #8f8471; }
+.rp-quote { margin: 0 0 10px; padding-left: 12px; border-left: 2px solid rgba(230, 201, 155, 0.5); font-family: var(--serif); font-style: italic; font-size: 13.5px; color: #ded3bf; line-height: 1.55; }
+.rp-foot { font-size: 10px; color: #857a68; letter-spacing: .04em; }
+
+/* ==========================================================================
+   The room's first second: the hook card, dark like the landing stage, with
+   the two 2027 months as marks — the visitor reads it while the voice opens.
+   ========================================================================== */
+.room-hook {
+  position: relative;
+  margin: 10px 0 12px; padding: 14px 16px 13px;
+  border-radius: 16px; border: 1px solid rgba(230, 201, 155, 0.28);
+  background:
+    radial-gradient(120% 160% at 92% -30%, rgba(255, 122, 69, 0.26), transparent 60%),
+    linear-gradient(165deg, #0d1526, #080b14 65%, #140b09);
+  color: #ece3d2;
+  box-shadow: 0 18px 36px -26px rgba(8, 10, 16, 0.85);
+}
+.rh-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rh-pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: #ff6a3d;
+  box-shadow: 0 0 0 4px rgba(255, 106, 61, 0.16);
+  animation: hookPulse 2.4s ease-in-out infinite;
+}
+.rh-eyebrow { font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; color: #e8cfa4; font-weight: 700; }
+.rh-day { margin: 0 0 9px; font-size: 13.5px; line-height: 1.5; color: #ded4c1; }
+.rh-months { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 430px) { .rh-months { grid-template-columns: 1fr; } }
+.rh-month { display: grid; gap: 1px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 250, 240, 0.05); border: 1px solid rgba(230, 201, 155, 0.18); }
+.rh-month.pace { border-color: rgba(255, 106, 61, 0.5); background: rgba(255, 106, 61, 0.09); }
+.rh-month.open { border-color: rgba(240, 217, 168, 0.45); background: rgba(240, 217, 168, 0.08); }
+.rh-tag { font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: #ab9f88; }
+.rh-month.pace .rh-tag { color: #ff9b78; }
+.rh-month.open .rh-tag { color: #f0d9a8; }
+.rh-month b { font-size: 13.5px; color: #f8f2e6; font-weight: 600; }
+.rh-dates { font-size: 10.5px; color: #a59a86; }
+.room-hook.loading .rh-day { color: #b9ae9c; font-style: italic; }
+.room-hook.loading .rh-months { display: none; }
+
+/* the sample inside the demo's end card */
+.upsell-sample {
+  margin: 4px 0 14px; padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(170deg, #10182a, #090c14 70%, #140d0b);
+  border: 1px solid rgba(230, 201, 155, 0.26); color: #e9e0cf;
+}
+.us-head { display: flex; justify-content: space-between; gap: 10px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: #e8cfa4; margin-bottom: 8px; }
+.us-head a { color: #b9ab90; text-transform: none; letter-spacing: .02em; text-decoration: underline; }
+.us-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid rgba(230, 201, 155, 0.14); font-size: 11.5px; }
+.us-row span:first-child { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #ab9f88; }
+.us-row.pace span:first-child { color: #ff9b78; }
+.us-row.open span:first-child { color: #f0d9a8; }
+.us-row b { font-size: 12.5px; color: #f8f2e6; }
+.us-row span:last-child { font-size: 10px; color: #a59a86; }
+.us-quote { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid rgba(230, 201, 155, 0.5); font-family: var(--serif); font-style: italic; font-size: 12px; color: #ded3bf; }
+
+/* Fit and contrast fixes for the dark band (the hero's own rules win by
+   specificity, and nothing inside may push past the phone's width). */
+.hero-active .hook p.hook-sub { color: #d3cabb; }
+.hero-active .hook p.hook-sub b { color: #fdf6e8; }
+.hero-active .hook-eyebrow { white-space: nowrap; font-size: 10px; letter-spacing: .18em; }
+.hero-active .hook-eyebrow b { display: inline-block; }
+.hero-active .hook-legal { color: #a89d8b; }
+.hook-form, .hook-dob, .hook-form > *, .hook-cta { min-width: 0; max-width: 100%; }
+.hero-band .date-input { min-width: 0; }
+.hero-band .date-pick { flex: 0 0 44px; }
+@media (max-width: 640px) {
+  .hero-active .hook-eyebrow { font-size: 9px; letter-spacing: .14em; }
+  .hook-h1 { line-height: 1.05; }
+}
+
+/* Wide screens: the band itself is the two-column stage (hook, then the
+   free-minute note), and the reel below spans the page as before. */
+@media (min-width: 901px) {
+  .hero-active { display: block; }
+  .hero-active .hero-band {
+    display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr);
+    column-gap: 40px; align-items: start;
+    padding: 30px 30px 24px;
+  }
+  .hero-active .hook { grid-column: 1; grid-row: 1; }
+  .hero-active .hook-aside { grid-column: 2; grid-row: 1; margin: 4px 0 0; display: block; }
+  .hero-active .hook-elements { grid-column: 1 / -1; }
+}
+
+/* The aside's frame belongs to the band, not to a cream card of its own. */
+@media (min-width: 901px) {
+  .hero-active .hook-aside {
+    background: none; border: 0; box-shadow: none; padding: 0;
+  }
+  .hero-active .hook-aside-card {
+    padding: 18px 20px; border-radius: 16px;
+  }
+}
