@@ -329,9 +329,9 @@
           {% endif %}
           {% if checkout_url %}
           <a class="btn btn-gold upsell-buy" id="upsellBuy" href="{{ checkout_url }}"
-             target="_blank" rel="noopener" data-track="checkout">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}{% if launch_offer %} <span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
+             target="_blank" rel="noopener" data-track="checkout"><span class="cta-main">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% else %}
-          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}{% if launch_offer %} <span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
+          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing"><span class="cta-main">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% endif %}
           <div class="upsell-sub">5 full minutes with {{ reader.name }} · the month, the window to step
             around, and your written report — no sign-up, no card kept on file</div>
