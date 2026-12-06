@@ -129,7 +129,9 @@
         </div>
         <div class="form-msg" id="intakeMsg"></div>
         <div class="notice">Headphones make the reading clearer. Your microphone audio streams only
-          to the voice model; the transcript and report stay in this session.</div>
+          to the voice model; the transcript and report stay in this session. AI Cultural &amp;
+          Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only — this
+          is not licensed medical, legal, financial or mental health advice.</div>
       </form>
     </section>
 
@@ -145,7 +147,50 @@
         <div class="orb" id="orb"></div>
         <div class="stage-title" id="stageTitle">Connecting…</div>
         <div class="stage-sub" id="stageSub">Opening a secure voice channel.</div>
+        <div class="stage-tease" id="demoTease" hidden></div>
       </div>
+
+      {% if kind == 'demo' %}
+      <!-- the minute is over: keep the reader, carry the chart, and offer the full reading -->
+      <div class="upsell-panel" id="demoPanel" hidden>
+        <div class="upsell-head">
+          <img id="upsellPhoto" src="{{ reader.avatar_url }}"
+               alt="{{ reader.name }}, K-Saju AI reader — {{ reader.title }}" width="72" height="72">
+          <div class="upsell-who">
+            <div class="upsell-eyebrow" id="upsellEyebrow">Your free minute with {{ reader.name }} has ended — nothing you said is lost</div>
+            <div class="upsell-name">{{ reader.name }}</div>
+            <div class="upsell-role">K-Saju · {{ reader.title }} · {{ reader.specialty }}</div>
+          </div>
+        </div>
+        <h2 id="upsellTitle">Your 2027 reading is ready — continue for 5 full minutes.</h2>
+        <p id="upsellText"><b>{{ reader.name }}</b> still has your chart and the thread of your question.
+          The full five minutes — your Day Master read aloud, the Korean reading Koreans check before
+          a big move, the 2027 Fire Goat (丁未) set against your own pillars at the Ipchun minute of
+          4 February 2027, 10:46 KST — and your question answered in English. {{ price }} once,
+          written report included, no subscription.</p>
+        <ul class="upsell-list">
+          <li>5 minutes instead of 1 — the reading, not the trailer</li>
+          <li>Same reader, same chart, same question — nothing to re-enter</li>
+          <li>Written report with your chart and transcript, yours to keep</li>
+          <li>One payment of {{ price }} · no subscription, no card kept on file</li>
+        </ul>
+        <div class="upsell-actions">
+          {% if checkout_url %}
+          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="{{ checkout_url }}"
+             target="_blank" rel="noopener" data-track="checkout">Continue for 5 full minutes — {{ price }}</a>
+          {% else %}
+          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing">Continue for 5 full minutes — {{ price }}</a>
+          {% endif %}
+          <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
+        </div>
+        <div class="upsell-note">The payment opens on Gumroad in a new tab — this page stays here.
+          On this device your chart returns with you. Every reader is a K-Saju AI reader, not a human.<br>
+          <b>Instant digital AI session · Final sale (no refunds; the session link is re-issued on any
+          technical error).</b> AI Cultural &amp; Self-Reflection Guide: entertainment and traditional
+          Korean K-Saju perspective only — not licensed medical, legal, financial or mental health
+          advice.</div>
+      </div>
+      {% endif %}
 
       {% if can_extend %}
       <!-- paid continuation: shown when the five minutes run out -->
@@ -205,9 +250,11 @@
     readerName: {{ reader.name|tojson }},
     readerTitle: {{ reader.title|tojson }},
     readerAvatar: {{ reader.avatar_url|tojson }},
-    readerPinned: {{ reader_pinned|tojson }}
+    readerPinned: {{ reader_pinned|tojson }},
+    concernLabels: {{ concern_labels|tojson }}
   };
 </script>
 <script src="/static/consult.js"></script>
+<script src="/static/track.js"></script>
 </body>
 </html>
