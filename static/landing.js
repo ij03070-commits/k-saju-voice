@@ -132,13 +132,23 @@
     let resumeTimer = 0;
 
     const gap = () => parseFloat(getComputedStyle(track).columnGap || "0") || 0;
-    const period = () => set.getBoundingClientRect().width + gap();
+    // Measured once and on resize: reading layout every frame would cost a reflow.
+    let periodPx = set.getBoundingClientRect().width + gap();
+    const measure = () => {
+      const next = set.getBoundingClientRect().width + gap();
+      if (next > 0) periodPx = next;
+    };
+    window.addEventListener("resize", () => {
+      measure();
+      if (pos > 0 && pos < periodPx) place(periodPx);
+    }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure).catch(() => {});
 
     // Keep the strip inside [0, two copies), so forward and backward both loop.
     // scrollLeft rounds to whole pixels, so the strip's position is kept as a float
     // here and written out each frame instead of being read back and incremented.
     const norm = (value) => {
-      const p = period();
+      const p = periodPx;
       if (!p) return value;
       let next = value;
       while (next >= p * 2) next -= p;
@@ -256,7 +266,7 @@
     }
 
     syncToggle();
-    place(period());
+    place(periodPx);
     requestAnimationFrame(frame);
   }
 
