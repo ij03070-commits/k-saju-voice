@@ -73,6 +73,13 @@
       offerDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
       offerDemo.textContent = `Hear ${card.dataset.name || id} free for 1 minute first`;
     }
+    const chartReaderName = $("#chartReaderName");
+    if (chartReaderName) chartReaderName.textContent = card.dataset.name || id;
+    const chartReaderPhoto = $("#chartReaderPhoto");
+    if (chartReaderPhoto) {
+      chartReaderPhoto.src = `/static/readers/${encodeURIComponent(id)}.png`;
+      chartReaderPhoto.alt = `${card.dataset.name || id}, K-Saju AI reader`;
+    }
     if (demo) demo.href = `/demo?reader=${encodeURIComponent(id)}`;
     if (heroDemo) heroDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
     const chartDemo = $("#demoLink");
@@ -298,6 +305,15 @@
     const focusLabel = data.concern_label || "Life reading (overall)";
     $("#chartFocus").innerHTML =
       `Reading focus: <b>${focusLabel}</b> — the voice reading and the written report will speak to this.`;
+
+    const hook = data.hook || [];
+    if (hook.length) {
+      $("#hookHead").textContent = hook[0] || "";
+      $("#hookDetail").textContent = hook[1] || "";
+      $("#hookDetail").hidden = !hook[1];
+      $("#chartHook").hidden = false;
+    }
+
     const demoLink = $("#demoLink");
     if (demoLink) demoLink.href = demoHref(concern);
 
