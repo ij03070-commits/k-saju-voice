@@ -90,8 +90,8 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="timeKnown"' in body                      # birth time may be unknown
     assert 'value="lunar"' in body                       # Korean lunar input
     assert 'id="email"' not in body                     # no email wall before the chart
-    assert "Try 1-Minute Free Voice Demo" in body
-    assert "Unlock Full 5-Min Live Voice Reading ($7.99)" in body
+    assert "Hear 1-Min Free Preview" in body
+    assert "Unlock Full 5-Min Voice Reading — $7.99" in body
     for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
         assert f'>{topic}</button>' in body, topic        # Focus / Topic chips
     assert 'id="chartFocus"' in body
@@ -162,6 +162,49 @@ def test_master_instructions_carry_the_2027_year_pillar(birth_payload):
     assert "2027 New Year (丁未年)" in instructions
 
 
+def test_master_instructions_keep_the_legal_guardrails(birth_payload):
+    """The live voice prompt itself must refuse professional advice and handle crisis safely."""
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(birth_payload))
+    instructions = prompts.build_master_instructions(chart)
+    assert "not a licensed" in instructions
+    assert "Never say the reading is \"accurate\", \"guaranteed\"" in instructions
+    assert "self-harm" in instructions and "emergency services" in instructions
+    assert "under 18" in instructions
+    assert "never predict death" in instructions.lower()
+    report_rules = prompts.build_report_system()
+    assert "licensed professional opinion" in report_rules
+    assert "Never claim accuracy" in report_rules
+
+
+def test_landing_puts_the_ai_and_final_sale_notice_beside_the_offer(client, app_module, monkeypatch):
+    """The disclaimers must sit with the buy buttons, not only in the footer."""
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    assert body.count("AI Cultural &amp; Self-Reflection Guide") >= 3
+    assert "not licensed medical, legal, financial" in body
+    assert "Instant digital AI session · Final sale (no refunds" in body
+    assert "No outcome is guaranteed" in body
+    lowered = body.lower()
+    for claim in ("guaranteed accuracy", "predicts your exact", "guaranteed future"):
+        assert claim not in lowered
+
+
+def test_demo_upsell_carries_the_same_notices(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}").text
+    assert "AI Cultural &amp; Self-Reflection Guide" in page
+    assert "not licensed medical, legal, financial or mental health advice" in page
+    assert "Instant digital AI session · Final sale (no refunds" in page
+
+
 def test_report_prompt_and_fallback_read_the_new_year(birth_payload):
     import prompts
     import saju
@@ -228,9 +271,49 @@ def test_chart_actions_appear_below_the_result(client, app_module, monkeypatch):
     monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
     body = client.get("/").text
     assert 'class="chart-cta"' in body
-    assert "Try 1-Minute Free Voice Demo" in body
-    assert "Unlock Full 5-Min Live Voice Reading" in body
+    assert 'id="chartHook"' in body
+    assert "Hear 1-Min Free Preview" in body
+    assert "Unlock Full 5-Min Voice Reading" in body
     assert "https://kfortune.gumroad.com/l/ksaju" in body
+
+
+def test_landing_states_the_k_culture_reason_in_the_first_screen(client):
+    """What makes the Korean reading desirable, said up front and without invention."""
+    body = client.get("/").text
+    assert "What Koreans check" in body
+    assert "before a big move" in body
+    assert "10 K-culture AI readers" in body
+    assert "Seoul storyteller" in body and "K-drama romance" in body and "hanok sage" in body
+    assert "Not Chinese BaZi" in body
+    assert "4 February 2027, 10:46 KST" in body
+    assert "about two coffees" in body
+    assert "Or skip the chart" in body
+
+
+def test_landing_has_a_phone_buy_bar(client, app_module, monkeypatch):
+    """On a 390px screen the price and the two doors stay within reach."""
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju?wanted=true")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    assert 'class="mobile-buybar"' in body
+    assert "Book my reading" in body
+    assert "AI guide · once · final sale" in body
+    bar = body[body.index('class="mobile-buybar"'):]
+    assert "https://kfortune.gumroad.com/l/ksaju?wanted=true" in bar[:1200]
+
+
+def test_chart_preview_returns_a_personalised_hook(client, birth_payload):
+    """The free result says what 2027 does to this chart, from calculated data only."""
+    data = client.post("/api/chart-preview",
+                       json={"birth": dict(birth_payload, concern="new_year")}).json()
+    hook = data["hook"]
+    assert isinstance(hook, list) and len(hook) == 2
+    assert hook[0].startswith("2027 arrives as 丁未")
+    assert "Direct Officer" in hook[0] and "庚 Geng" in hook[0]
+    assert "Fire" in hook[1]
+    assert "Day branch 午" in hook[1]                 # the Goat's 六合 with the day branch
+    assert "prediction" not in " ".join(hook).lower()
 
 
 def test_chart_preview(client, birth_payload):
@@ -271,6 +354,23 @@ def test_demo_token_is_single_use(client, app_module, birth_payload, monkeypatch
     second = start_session(client, token, birth_payload)
     assert second.status_code == 409
     assert client.get(f"/start?token={token}").status_code == 409
+
+
+def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_module, monkeypatch):
+    """The 60 seconds end on an offer that keeps the reader and the chart, not a dead end."""
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}")
+    body = page.text
+    assert 'id="demoPanel"' in body
+    assert "Continue for 5 full minutes — $7.99" in body
+    assert "Keep my free 1-minute report instead" in body
+    assert "still has your chart and the thread of your question" in body
+    assert "10:46 KST" in body                      # the KASI Ipchun minute, plainly stated
+    assert "https://kfortune.gumroad.com/l/ksaju?wanted=true" in body
+    assert 'id="demoTease"' in body                  # the last-10-seconds teaser
 
 
 def test_demo_daily_cap(client, app_module, monkeypatch):
