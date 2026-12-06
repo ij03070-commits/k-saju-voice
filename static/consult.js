@@ -29,6 +29,9 @@
     timerId: null,
     remaining: 0,
     nudgeSent: false,
+    /* the free minute's held-back answer: one cue, sent when the reader is free */
+    demoCueSent: false,
+    responding: false,
     finished: false,
     connected: false,
     greeted: false,
@@ -493,12 +496,27 @@
           instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
         }});
       }
+      /* The free minute ends on a held-back answer, so the last fifteen seconds
+         are spent on the cliffhanger rather than on new ground. Sent only while
+         the reader is silent: starting a response mid-sentence would cut them off. */
+      if (state.kind === "demo" && !state.demoCueSent && left <= 20 && left > 3 &&
+          !state.responding && state.dc && state.dc.readyState === "open") {
+        state.demoCueSent = true;
+        send({ type: "response.create", response: {
+          instructions: "The free minute is nearly over. Stop opening new ground and deliver the " +
+            "cliffhanger you were told to hold, in two sentences at most: you can see the one month in " +
+            "2027 where their flow turns and one window not to push in, you cannot lay it out in the " +
+            "seconds that are left, and the full five minutes open right where this minute ends with " +
+            "their chart kept. Do not name the month, the date or the practice, and do not use fear. " +
+            "Then stop talking."
+        }});
+      }
       if (state.kind === "demo") {
         const tease = $("#demoTease");
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
-          tease.textContent = `${left}s left · ${state.readerName} can keep reading for 5 full ` +
-            `minutes when this ends — ${KS.price || "$4.99"}`;
+          tease.textContent = `${left}s left · ${state.readerName} is still holding your 2027 ` +
+            `turning-point month back — the 5 full minutes opens in a moment`;
         }
       }
       if (left === 0) {
@@ -530,6 +548,7 @@
     state.dc = null;
     state.connected = false;
     state.greeted = false;
+    state.responding = false;
     try { if (state.audioCtx) state.audioCtx.close(); } catch (e) { }
     state.audioCtx = null;
   }
@@ -557,10 +576,32 @@
 
   /* The one-minute demo stops short of the reading on purpose. The reader who
    * was just speaking is the offer: same chart, same question, five more
-   * minutes. The free mini report stays one click away for anyone who says no. */
-  const DEMO_FOCUS = {
-    new_year: "2027 Fire Goat", love: "love", career: "career",
-    wealth: "money", health: "energy", general: "full"
+   * minutes, and the answer that was held back is the first thing they say. */
+  const DEMO_OFFER = {
+    new_year: {
+      title: "The month 2027 turns for you — and the one to step around — is one answer away.",
+      hook: "where your 2027 turns from preparation into movement, and the month not to force it"
+    },
+    love: {
+      title: "The month your love line turns in 2027 — and the one to step around — is one answer away.",
+      hook: "where your love line turns in 2027, and the month not to push a bond"
+    },
+    career: {
+      title: "The month your career line turns in 2027 — and the one to step around — is one answer away.",
+      hook: "where your career line turns in 2027, and the month not to make the big move"
+    },
+    wealth: {
+      title: "The month your money line turns in 2027 — and the one to step around — is one answer away.",
+      hook: "where your money line turns in 2027, and the month not to commit"
+    },
+    health: {
+      title: "The month your energy turns in 2027 — and the one to pace — is one answer away.",
+      hook: "where your energy turns in 2027, and the month to rest instead of push"
+    },
+    general: {
+      title: "The month your 2027 flow turns — and the one to step around — is one answer away.",
+      hook: "where your 2027 flow turns, and the month to step around"
+    }
   };
 
   function demoConcern() {
@@ -576,11 +617,11 @@
     // The offer is the only thing to read now; the transcript is kept for the report.
     ["#transcript", "#typeBox", "#demoTease", "#chartStrip"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     ["#roomBar", "#stageSub"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+    const offer = DEMO_OFFER[demoConcern()] || DEMO_OFFER.general;
     const title = $("#upsellTitle");
-    if (title) {
-      const focus = DEMO_FOCUS[demoConcern()] || "full";
-      title.textContent = `Your ${focus} reading is ready — continue for 5 full minutes.`;
-    }
+    if (title) title.textContent = offer.title;
+    const hook = $("#upsellHook");
+    if (hook) hook.textContent = `${state.readerName} can see ${offer.hook}.`;
     panel.scrollIntoView({ block: "nearest" });
   }
 
@@ -816,6 +857,7 @@
       case "output_audio_buffer.started":
       case "response.created":
         // An empty bubble with three dots: the reader is thinking/starting to speak.
+        state.responding = true;
         beginLiveMaster();
         setStatus("speaking");
         break;
@@ -823,11 +865,15 @@
         setStatus("listening");
         break;
       case "response.done":
+        state.responding = false;
         endLiveMaster();
         break;
       case "error": {
         const message = (event.error && (event.error.message || event.error.code)) || "Unknown error";
         console.warn("Realtime error", event);
+        // A timed cue that lands a moment late is refused by the API, not by the
+        // network: that is a scheduling race, not something to show the visitor.
+        if (event.error && /active response/i.test(String(message))) break;
         $("#stageSub").textContent = "Voice error: " + String(message).slice(0, 160);
         break;
       }
@@ -1391,8 +1437,9 @@
   const upsellBuyLink = $("#upsellBuy");
   if (upsellBuyLink) {
     upsellBuyLink.addEventListener("click", () => {
-      const note = document.querySelector(".upsell-note");
+      const note = $("#upsellNoteLead");
       if (note) {
+        // Only the lead line changes: the AI and final-sale notices stay put.
         note.textContent = "Gumroad opens on top of this page. When the payment goes through, your " +
           "link arrives on the confirmation screen and by email — this reading stays as it is.";
       }
