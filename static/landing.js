@@ -43,6 +43,8 @@
     const params = new URLSearchParams();
     if (concern) params.set("concern", concern);
     if (reader) params.set("reader", reader);
+    const date = carriedBirth();
+    if (date) params.set("dob", date);
     const query = params.toString();
     return query ? `/demo?${query}` : "/demo";
   }
@@ -374,6 +376,158 @@
     }
   }
 
+  /* ---------- the first screen: one field, one tap ---------- */
+
+  const BIRTH_KEY = "ksaju.birth";
+
+  function rememberedBirth() {
+    try { return JSON.parse(localStorage.getItem(BIRTH_KEY) || "null"); } catch (e) { return null; }
+  }
+
+  /* The date typed up top, or the one this device remembers from an earlier visit.
+   * Every door to the free room uses it, so a card tapped lower down starts the
+   * same chart the first screen would have drawn. */
+  function carriedBirth() {
+    const field = $("#hookDob");
+    if (field) {
+      const iso = isoFromDateText(field.value);
+      if (iso && dateParts(iso)) return iso;
+    }
+    const saved = rememberedBirth();
+    return saved && dateParts(saved.date) ? saved.date : "";
+  }
+
+  function hookConcern() {
+    const active = document.querySelector(".hook-topic[aria-pressed='true']");
+    return active ? active.dataset.concern : "new_year";
+  }
+
+  function prefillCheckRoom() {
+    const msg = $("#hookMsg");
+    const field = $("#hookDob");
+    const iso = isoFromDateText(field ? field.value : "");
+    const parts = iso ? dateParts(iso) : null;
+    if (!parts) {
+      if (msg) {
+        msg.className = "form-msg bad";
+        msg.textContent = "Enter your date of birth as YYYY-MM-DD — e.g. 1988-05-14.";
+      }
+      if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
+      return null;
+    }
+    if (parts.year < 1900 || parts.year > 2050) {
+      if (msg) {
+        msg.className = "form-msg bad";
+        msg.textContent = "Please use a birth year between 1900 and 2050.";
+      }
+      return null;
+    }
+    field.value = iso;
+    return iso;
+  }
+
+  /* The room reads this key on arrival: date, focus and the rest of the intake
+   * answered with what the visitor already told the first screen. */
+  function saveBirth(iso, concern) {
+    const saved = rememberedBirth() || {};
+    const payload = Object.assign({}, saved, {
+      date: iso,
+      concern,
+      calendar: "solar",
+      leap: false,
+      tz: saved.tz !== undefined ? saved.tz : -new Date().getTimezoneOffset() / 60,
+      timeKnown: saved.timeKnown !== false,
+      time: saved.time || "12:00"
+    });
+    try { localStorage.setItem(BIRTH_KEY, JSON.stringify(payload)); } catch (e) { /* private mode */ }
+  }
+
+  function setupHook() {
+    const form = $("#hookForm");
+    if (!form) return;
+    const field = $("#hookDob");
+    const native = $("#hookDobNative");
+
+    // A remembered date is offered back, so a returning visitor only taps.
+    if (field && !field.value) {
+      const saved = rememberedBirth();
+      if (saved && dateParts(saved.date)) {
+        field.value = saved.date;
+        if (native) native.value = saved.date;
+      }
+    }
+    // The topic answered last time stays answered.
+    const remembered = rememberedBirth();
+    if (remembered && remembered.concern) {
+      document.querySelectorAll(".hook-topic").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.concern === remembered.concern));
+      });
+    }
+
+    if (field) {
+      field.addEventListener("input", () => {
+        const cleaned = field.value.replace(/[^\d./ -]/g, "").slice(0, 10);
+        if (cleaned !== field.value) field.value = cleaned;
+        const iso = isoFromDateText(field.value);
+        if (native && iso && dateParts(iso)) native.value = iso;
+      });
+      field.addEventListener("blur", () => {
+        const iso = isoFromDateText(field.value);
+        if (iso && dateParts(iso)) {
+          field.value = iso;
+          if (native) native.value = iso;
+        }
+      });
+    }
+    if (native && field) {
+      native.addEventListener("change", () => { if (native.value) field.value = native.value; });
+    }
+
+    document.querySelectorAll(".hook-topic").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".hook-topic").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === button)));
+        // Chosen but not yet submitted: the reader cards below still carry it.
+        const date = carriedBirth();
+        if (date) saveBirth(date, button.dataset.concern);
+      });
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const iso = prefillCheckRoom();
+      if (!iso) return;
+      const concern = hookConcern();
+      saveBirth(iso, concern);
+      const msg = $("#hookMsg");
+      if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
+      const params = new URLSearchParams({ mode: "chat", dob: iso, concern });
+      const reader = savedReader();
+      if (reader) params.set("reader", reader);
+      window.location.href = `/demo?${params.toString()}`;
+    });
+  }
+
+  /* Every door to /demo — the reel, the reader grid, the buttons under it —
+   * carries the date and topic typed on the first screen, so a card tapped
+   * halfway down the page opens the same chart with no second form. */
+  function setupDemoBirthCarry() {
+    document.addEventListener("click", (event) => {
+      const node = event.target;
+      if (!node || !node.closest) return;
+      const link = node.closest('a[href^="/demo"]');
+      if (!link) return;
+      const date = carriedBirth();
+      if (!date) return;
+      try {
+        const url = new URL(link.href, window.location.origin);
+        if (!url.searchParams.get("dob")) url.searchParams.set("dob", date);
+        if (!url.searchParams.get("concern")) url.searchParams.set("concern", hookConcern());
+        link.setAttribute("href", url.pathname + "?" + url.searchParams.toString());
+      } catch (e) { /* a broken link still points at /demo */ }
+    }, true);
+  }
+
   function formState() {
     const parts = dateParts(isoFromDateText($("#birthDate").value));
     if (!parts) return null;
@@ -560,6 +714,8 @@
   buildTimezones();
   setupChips();
   setupCalendar();
+  setupHook();
+  setupDemoBirthCarry();
   setupReel();
   setupReaders();
   setupDateField();

@@ -1579,3 +1579,118 @@ html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
   }
   .kf-co-title { font-size: 17px; }
 }
+
+/* ==========================================================================
+   First screen, active: the 2027 question asks for one field and opens the
+   room itself. Everything above the reader reel has to fit a 390px phone
+   without scrolling — the reel is the prize for scrolling, not the offer.
+   ========================================================================== */
+.hero-active { padding: 12px 0 8px; }
+.hook { max-width: 44em; }
+.hook-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px;
+  font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.hook-live-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #b8452f;
+  box-shadow: 0 0 0 4px rgba(184, 69, 47, 0.14);
+  animation: hookPulse 2.4s ease-in-out infinite;
+}
+@keyframes hookPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .hook-live-dot { animation: none; } }
+
+.hook-h1 {
+  font-family: var(--serif); font-weight: 500; color: var(--text);
+  font-size: clamp(30px, 5.2vw, 50px); line-height: 1.07;
+  margin: 0 0 10px; letter-spacing: -.015em; max-width: 24ch;
+}
+.hook-h1 em { font-style: italic; color: var(--gold); }
+.hook .hook-sub { font-size: 15.5px; color: var(--muted); margin: 0 0 16px; max-width: 42em; }
+.hook .hook-sub b { color: var(--text); }
+
+.hook-form { display: grid; gap: 10px; max-width: 34em; margin: 0 0 8px; }
+.hook-form .lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.hook-dob input[type="text"] { padding: 13px 14px; font-size: 16px; }
+.hook-topics { display: flex; gap: 8px; flex-wrap: wrap; }
+.hook-topic {
+  border: 1px solid rgba(31, 29, 26, 0.16); border-radius: 999px; padding: 8px 13px;
+  font-size: 13px; font-weight: 600; color: var(--muted); background: #fffefb;
+  cursor: pointer; font-family: var(--sans);
+}
+.hook-topic:hover { border-color: var(--gold); color: var(--gold); }
+.hook-topic[aria-pressed="true"] {
+  background: linear-gradient(180deg, #9a6b2f, #7b4e1b); border-color: #7b4e1b;
+  color: #fffdf8; box-shadow: 0 8px 18px -12px rgba(122, 80, 30, 0.8);
+}
+.hook-cta { width: 100%; flex-direction: column; gap: 1px; padding: 12px 18px; line-height: 1.2; }
+.hook-cta-main { font-size: 16px; font-weight: 700; }
+.hook-cta-sub { font-size: 11.5px; font-weight: 500; opacity: .9; letter-spacing: .01em; }
+.hook-price { font-size: 12px; color: var(--muted-2); }
+.hook-price .launch-badge { font-size: 10px; padding: 2px 7px; }
+.hook-trust {
+  display: flex; gap: 4px 14px; flex-wrap: wrap; margin-top: 4px;
+  font-size: 11.5px; color: var(--muted-2);
+}
+.hook-trust span::before { content: "✓"; color: var(--gold); margin-right: 5px; font-weight: 700; }
+.hook-legal { font-size: 11px; color: var(--muted-2); margin: 8px 0 0; }
+
+.reel-title { font-family: var(--serif); font-size: 17px; color: var(--text); margin: 22px 0 0; }
+.reel-title em { font-style: italic; color: var(--gold); }
+.reel-title span { font-family: var(--sans); font-size: 12.5px; color: var(--muted-2); margin-left: 6px; }
+
+@media (max-width: 640px) {
+  .hero-active { padding-top: 2px; }
+  .hook-h1 { font-size: 29px; margin-bottom: 8px; }
+  .hook .hook-sub { font-size: 14px; margin-bottom: 12px; }
+  .hook-form { gap: 8px; }
+  .hook-topic { padding: 7px 11px; font-size: 12.5px; }
+  .hook-cta { padding: 11px 16px; }
+  .hook-cta-main { font-size: 15.5px; }
+  .hook-cta-sub { font-size: 11px; }
+  .reel-title { font-size: 15.5px; margin-top: 16px; }
+  .reel-title span { display: block; margin: 2px 0 0; }
+}
+@media (max-width: 400px) {
+  .hook-h1 { font-size: 26.5px; }
+  .topbar { padding: 14px 0; }
+}
+.reel-sub { font-size: 12.5px; color: var(--muted-2); margin: 3px 0 0; }
+.reel-sub b { color: var(--gold); font-weight: 600; }
+.reel-sub .launch-badge { font-size: 9.5px; padding: 1px 6px; vertical-align: 1px; }
+
+/* The hook, with its explanation beside it on a wide screen and folded away
+   on a phone, where the one field and the button own the whole first screen. */
+.hook-aside { display: none; }
+@media (min-width: 901px) {
+  .hero-active {
+    display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
+    column-gap: 44px; align-items: start;
+  }
+  .hero-active .hook { grid-column: 1; grid-row: 1; }
+  .hero-active .hook-aside { grid-column: 2; grid-row: 1; margin-top: 54px; }
+  .hero-active .reel-title, .hero-active .reel-sub, .hero-active .reel,
+  .hero-active .hero-actions, .hero-active .legal-inline, .hero-active .hero-more {
+    grid-column: 1 / -1;
+  }
+  .hook-aside {
+    display: block;
+    background: linear-gradient(180deg, #fffdf8, #fbf5ea);
+    border: 1px solid var(--line-soft); border-radius: 18px;
+    padding: 20px 22px; box-shadow: var(--shadow);
+  }
+  .hook-aside-head {
+    display: block; font-family: var(--serif); font-size: 17px; color: var(--text);
+    margin-bottom: 10px;
+  }
+  .hook-aside-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+  .hook-aside-list li { margin-bottom: 8px; }
+  .hook-aside-note { display: block; margin-top: 12px; font-size: 11.5px; color: var(--muted-2); line-height: 1.5; }
+}
+
+/* The one tap a browser sometimes still wants before the reader's voice plays. */
+.sound-unlock {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40;
+  box-shadow: 0 14px 30px -14px rgba(60, 40, 15, 0.7);
+}

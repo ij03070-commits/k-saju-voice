@@ -998,6 +998,24 @@
     $("#stageSub").appendChild(button);
   }
 
+  /* The room can open without a gesture of its own — a visitor who typed one
+   * date on the landing page is carried straight in. Browsers then hold the
+   * reader's voice back until something is tapped, so a tap is all it needs. */
+  function offerSound() {
+    if ($("#soundUnlock")) return;
+    const button = document.createElement("button");
+    button.id = "soundUnlock";
+    button.className = "btn btn-gold btn-sm sound-unlock";
+    button.textContent = `🔊 Tap to hear ${state.readerName}`;
+    button.onclick = () => {
+      button.remove();
+      const audio = $("#remoteAudio");
+      if (audio) audio.play().catch(() => { /* still blocked; the transcript carries it */ });
+    };
+    const room = $("#room");
+    if (room) room.appendChild(button);
+  }
+
   async function requestMic() {
     return navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -1393,6 +1411,28 @@
 
   /* ---------- boot ---------- */
 
+  /* A visitor who typed a birth date on the landing page arrives with it in the
+   * link (`/demo?mode=chat&dob=…`). The chart needs nothing else, so the room
+   * opens by itself: the first screen and the reader are one tap apart, and the
+   * free minute starts while the visitor is still reading the page it opened.
+   * A failure is not a dead end — the intake comes back with the date filled in
+   * and its own start button, exactly as it was before. */
+  function prefillRoom() {
+    const prefill = (window.KSAJU && window.KSAJU.prefill) || {};
+    if (!prefill.dob || !$("#birthDate") || !$("#intakeForm")) return;
+    if (state.mode === "extend" || state.kind !== "demo") return;
+    $("#birthDate").value = prefill.dob;
+    const native = $("#birthDateNative");
+    if (native && dateParts(prefill.dob)) native.value = prefill.dob;
+    const concern = $("#concern");
+    if (concern && prefill.concern) concern.value = prefill.concern;
+    const payload = readForm();
+    if (!payload || fastStartProblem(payload)) return;
+    const msg = $("#intakeMsg");
+    if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
+    startReading(payload, chosenEntryMode() === "voice");
+  }
+
   buildTimezones();
   setupChips();
   setupCalendar();
@@ -1422,6 +1462,8 @@
     }
     startReading(payload, false);
   });
+
+  prefillRoom();
 
   $("#endBtn").addEventListener("click", () => finish("user"));
   $("#typeSend").addEventListener("click", sendTyped);
