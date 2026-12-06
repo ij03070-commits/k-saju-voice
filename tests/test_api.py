@@ -1433,6 +1433,46 @@ def test_a_card_call_button_reaches_that_readers_demo(client):
     assert 'aria-pressed="true"' in page.text
 
 
+def test_first_screen_rolls_the_ten_faces_in_a_carousel(client):
+    """AstroTalk-style: faces and prices first, a strip of them, right under the title."""
+    body = client.get("/").text
+    assert 'id="readerRoll"' in body and 'id="reelTrack"' in body
+    assert body.count('class="roll-card') == 10
+    assert body.count('class="roll-call"') == 10          # one-tap free call on every face
+    assert body.count('class="roll-buy"') == 10           # and the price, right there
+    for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
+                      "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
+        assert f'data-reader="{reader_id}"' in body, reader_id
+    for topic in ("Overall", "Love", "Career", "Wealth", "2027 New Year"):
+        assert f'>{topic}</span>' in body, topic
+    # The reel comes before every other section, the free chart included.
+    assert body.index('id="readerRoll"') < body.index('id="readers"')
+    assert body.index('id="readerRoll"') < body.index('id="chartForm"')
+    assert "Swipe" in body or "swipe" in body
+
+    css = client.get("/static/styles.css").text
+    assert ".reel-viewport" in css and ".roll-card" in css and ".roll-face" in css
+    js = client.get("/static/landing.js").text
+    assert 'getElementById("readerRoll")' in js and "setupReel" in js
+    # The strip can be paused and loops without a seam.
+    assert 'id="reelToggle"' in body and "cloneNode" in js
+
+
+def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
+    """The first screen is photos and three doors; the essay sits folded below them."""
+    body = client.get("/").text
+    assert "10 K-culture AI readers · <b>$7.99 once</b>" in body
+    assert "Calculate my free K-Saju chart" in body
+    assert "Hear a reader free — 1 minute" in body
+    assert "Book 5-min reading · $7.99" in body
+    folded = body.index('<details class="hero-more">')
+    folded_block = body[folded:body.index("</details>", folded)]
+    assert "Not a static PDF" in folded_block             # the long copy is collapsed
+    assert "Not Chinese BaZi" in folded_block
+    assert 'id="heroLegal"' in body
+    assert "not licensed medical, legal, financial" in body
+
+
 def test_reader_lineup_comes_first_before_the_free_chart(client):
     """AstroTalk-style: the portraits and call buttons open the page."""
     body = client.get("/").text
