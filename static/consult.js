@@ -370,6 +370,14 @@
           instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
         }});
       }
+      if (state.kind === "demo") {
+        const tease = $("#demoTease");
+        if (tease && left <= 10 && left > 0) {
+          tease.hidden = false;
+          tease.textContent = `${left}s left · ${state.readerName} can keep reading for 5 full ` +
+            `minutes when this ends — ${KS.price || "$7.99"}`;
+        }
+      }
       if (left === 0) {
         timeUp();
       }
@@ -408,9 +416,44 @@
     state.startedAt = 0;
     endLiveMaster();
     closeVoice();
+    if (state.kind === "demo" && $("#demoPanel")) {
+      setStatus("ended", "Your free minute is complete. Everything you said is kept.");
+      const tease = $("#demoTease");
+      if (tease) tease.hidden = true;
+      openDemoPanel();
+      return;
+    }
     setStatus("ended", "The five minutes are up. Everything you have said is kept.");
     if (!state.canExtend || !$("#extendPanel")) { finish("time"); return; }
     openExtensionPanel();
+  }
+
+  /* The one-minute demo stops short of the reading on purpose. The reader who
+   * was just speaking is the offer: same chart, same question, five more
+   * minutes. The free mini report stays one click away for anyone who says no. */
+  const DEMO_FOCUS = {
+    new_year: "2027 Fire Goat", love: "love", career: "career",
+    wealth: "money", health: "energy", general: "full"
+  };
+
+  function demoConcern() {
+    const chart = (state.startData && state.startData.chart) || {};
+    return ((chart.input || {}).concern) || "general";
+  }
+
+  function openDemoPanel() {
+    const panel = $("#demoPanel");
+    if (!panel) return;
+    panel.hidden = false;
+    document.body.classList.add("room-extended");
+    const stage = document.querySelector(".stage");
+    if (stage) stage.hidden = true;
+    const title = $("#upsellTitle");
+    if (title) {
+      const focus = DEMO_FOCUS[demoConcern()] || "full";
+      title.textContent = `Your ${focus} reading is ready — continue for 5 full minutes.`;
+    }
+    panel.scrollIntoView({ block: "nearest" });
   }
 
   function showStage() {
@@ -974,6 +1017,18 @@
   /* paid continuation wiring */
   const extendFinishBtn = $("#extendFinish");
   if (extendFinishBtn) extendFinishBtn.addEventListener("click", () => finish("user"));
+  const upsellReportBtn = $("#upsellReport");
+  if (upsellReportBtn) upsellReportBtn.addEventListener("click", () => finish("time"));
+  const upsellBuyLink = $("#upsellBuy");
+  if (upsellBuyLink) {
+    upsellBuyLink.addEventListener("click", () => {
+      const note = document.querySelector(".upsell-note");
+      if (note) {
+        note.textContent = "Gumroad is open in another tab. When the payment goes through, your " +
+          "link arrives on that page and by email — this page can stay as it is.";
+      }
+    });
+  }
   const extendStartBtn = $("#extendStart");
   if (extendStartBtn) extendStartBtn.addEventListener("click", () => beginExtensionVoice());
   const extendBuyLink = $("#extendBuy");
