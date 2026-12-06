@@ -340,7 +340,7 @@ def test_demo_token_is_single_use(client, app_module, birth_payload, monkeypatch
     token = demo_token(client)
     page = client.get(f"/start?token={token}")
     assert page.status_code == 200
-    assert "Before we begin" in page.text
+    assert "Your free minute with" in page.text
     assert "1 min" in page.text                    # the demo is a one-minute taste
 
     first = start_session(client, token, birth_payload)
@@ -1573,11 +1573,18 @@ def test_demo_cap_cta_also_goes_straight_to_checkout(client, app_module, monkeyp
 
 
 # ---------------------------------------------------------------------------
-# A short intake: four things, the rest folded away
+# A short intake: four things, the rest folded away (the paid room)
 # ---------------------------------------------------------------------------
 
+def paid_token(client, app_module, email="mina@example.com") -> str:
+    """A paid reading that has not been opened yet — the full private intake."""
+    import uuid
+    return app_module.store.create_session(kind="paid", email=email,
+                                           order_id="sale_intake_" + uuid.uuid4().hex[:8])["token"]
+
+
 def test_consult_intake_keeps_only_the_essentials_visible(client, app_module):
-    token = app_module.store.create_session(kind="demo")["token"]
+    token = paid_token(client, app_module)
     page = client.get(f"/start?token={token}").text
     assert 'id="birthDate"' in page and 'id="birthTime"' in page and 'id="timeKnown"' in page
     assert 'data-gender="female"' in page and 'id="concern"' in page
@@ -1613,6 +1620,83 @@ def test_consult_intake_still_starts_a_reading_with_defaults(client, app_module,
                            json={"token": token, "reader_id": "yuna", "birth": birth_payload})
     assert response.status_code == 200
     assert response.json()["reader"]["id"] == "yuna"
+
+
+# ---------------------------------------------------------------------------
+# The free demo: one date, one tap  (demo_starts → demo_plays)
+# ---------------------------------------------------------------------------
+
+def test_free_demo_asks_for_a_date_and_nothing_else(client):
+    """The free room shows a date field and a start button — no name, no email,
+    no chat/voice cards and no gender standing between the visitor and the tap."""
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}&reader=yuna&mode=chat").text
+
+    # The one required field, with both ways of entering it.
+    assert 'id="birthDate"' in page and 'id="birthDateNative"' in page
+    assert 'inputmode="numeric"' in page
+
+    # The start button carries the mode the visitor arrived with, and the other
+    # door is one small tap away instead of a two-card choice screen.
+    assert 'id="beginBtn"' in page and "Start 1-Min Free Chat" in page
+    assert 'id="startAlt"' in page and "Start 1-Min Free Voice instead" in page
+    assert 'id="entryChoice"' not in page
+    assert "Start chatting" not in page
+
+    # Name, email, birth time and gender are folded away, not asked.
+    fold = page.index('<details class="optional-fields">')
+    assert page.index('</details>', fold) > page.index('id="birthTime"', fold)
+    for folded_id in ('id="name"', 'id="birthTime"', 'data-gender="female"', 'id="concern"'):
+        assert page.index(folded_id) > fold, folded_id
+    assert "<details class=\"optional-fields\" open" not in page
+    assert 'id="email"' not in page                      # never asked in the demo
+    assert "Optional: birth time, gender, first name" in page
+
+    # What was there before is still there: the reader rail, the AI disclosure,
+    # the one-minute promise and the full legal notice.
+    assert 'class="reader-pick reader-rail"' in page and 'class="pick" data-reader="yuna"' in page
+    assert "a K-Saju AI reader" in page and "not a human" in page.lower()
+    assert "Free demo · 1 min" in page
+    assert "not licensed medical, legal, financial or mental health advice" in page
+    assert 'id="demoPanel"' in page and "$4.99" in page
+    assert 'id="transcript"' in page
+
+
+def test_free_demo_voice_link_starts_from_the_voice_button(client):
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}&mode=voice").text
+    assert "Start 1-Min Free Voice" in page and "Start 1-Min Free Chat instead" in page
+    assert 'entryMode: "voice"' in page
+
+
+def test_free_demo_start_needs_only_the_birth_date(client, app_module, monkeypatch, birth_payload):
+    """No name and no email: the demo still opens, and the visit is counted as
+    a demo play plus the chat door it came through."""
+    mock_secret(monkeypatch, app_module)
+    token = demo_token(client)
+    response = client.post("/api/consult/start",
+                           json={"token": token, "birth": birth_payload, "entry_mode": "chat"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["max_seconds"] == 60
+    assert body["chart"]["four_pillars"] == "庚午 庚辰 庚午 癸未"
+
+    session = app_module.store.get_by_token(token)
+    assert session["status"] == "started"
+    assert not (session.get("name") or "").strip()
+    assert not (session.get("email") or "").strip()
+
+
+def test_the_demo_intake_and_the_paid_intake_are_different_screens(client, app_module):
+    import uuid
+    demo = client.get(f"/start?token={demo_token(client)}").text
+    paid = client.get("/start?token={}".format(
+        app_module.store.create_session(kind="paid", email="mina@example.com",
+                                        order_id="sale_" + uuid.uuid4().hex[:8])["token"])).text
+    assert 'class="intake intake-fast"' in demo and 'class="intake intake-fast"' not in paid
+    assert 'id="email"' in paid                       # a paid reading keeps the report address
+    assert "Optional details — email, lunar calendar, time zone" in paid
+    assert 'id="entryChoice"' in paid and 'id="entryChoice"' not in demo
 
 
 # ---------------------------------------------------------------------------
@@ -1865,7 +1949,7 @@ def test_birth_date_can_be_typed_or_picked_from_a_calendar(client, app_module):
 
 def test_first_name_and_gender_are_visible_before_folding(client, app_module):
     """The name and the gender chips are on the first screen, not behind optional details."""
-    token = app_module.store.create_session(kind="demo")["token"]
+    token = paid_token(client, app_module)
     pages = {"landing": client.get("/").text, "consult": client.get(f"/start?token={token}").text}
     for name, page in pages.items():
         assert 'id="name"' in page, name
@@ -1937,8 +2021,8 @@ def test_consult_room_leads_with_the_bubble_conversation(client):
     assert "switchMode" in js and "replaceTrack" in js and "sayTime" in js
 
 
-def test_intake_offers_chat_or_voice_and_starts_in_the_chosen_mode(client):
-    token = demo_token(client)
+def test_intake_offers_chat_or_voice_and_starts_in_the_chosen_mode(client, app_module):
+    token = paid_token(client, app_module)
     chat = client.get(f"/start?token={token}&mode=chat").text
     assert 'id="entryChoice"' in chat
     assert 'data-entry-mode="chat"' in chat and 'data-entry-mode="voice"' in chat
