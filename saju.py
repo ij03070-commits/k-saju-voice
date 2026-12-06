@@ -686,6 +686,71 @@ Year branch {s['branch']} ({s['branch_element']}, {s['animal']}) against their o
 The year's own elements against this chart: {support_line}. The year's stem is {s['stem_element']} and its branch is {s['branch_element']}, so it adds both to whatever the chart already holds.""".strip()
 
 
+def sewoon_months(year: int, chart: Optional[dict[str, Any]] = None) -> list[dict[str, Any]]:
+    """The twelve month pillars of a saju year, from its Ipchun to the next.
+
+    Monthly luck (月運) is read by comparing a month's branch with the seeker's
+    own branches — most of all the Day branch, the pillar Korean readers treat as
+    the closest bond. Each month opens at its solar term (節), given here in KST,
+    so a month can be named with the dates it actually covers.
+    """
+    start, end = _ipchun_utc(year), _ipchun_utc(year + 1)
+    year_stem, year_branch = (year - 4) % 10, (year - 4) % 12
+    terms = [(name, moment) for name, moment in jeol_instants(year)
+             if start <= moment < end]
+    day_branch = ((chart or {}).get("pillars", {}).get("day") or {}).get("branch")
+    months: list[dict[str, Any]] = []
+    for index, (name, moment) in enumerate(terms):
+        # One second inside the term, so the month belongs to that term and not
+        # to the one that closed a minute earlier.
+        stem, branch, _ = month_pillar(moment + timedelta(seconds=1), year_stem)
+        closes = terms[index + 1][1] if index + 1 < len(terms) else end
+        stem_hanja, branch_hanja = STEMS[stem], BRANCHES[branch]
+        item: dict[str, Any] = {
+            "jeol": JEOL_HANJA.get(name, name),
+            "jeol_english": JEOL_EN.get(name, name),
+            "stem": stem_hanja,
+            "branch": branch_hanja,
+            "hanja": stem_hanja + branch_hanja,
+            "korean": STEMS_KO[stem] + BRANCHES_KO[branch],
+            "roman": f"{STEMS_ROMAN[stem]} {BRANCHES_ROMAN[branch]}",
+            "element": f"{STEM_ELEMENT[stem_hanja]} / {BRANCH_ELEMENT[branch_hanja]}",
+            "animal": BRANCH_ANIMALS[branch],
+            "season": SEASON_BY_BRANCH[branch],
+            "starts": moment.astimezone(KST).strftime("%Y-%m-%d"),
+            "ends": closes.astimezone(KST).strftime("%Y-%m-%d"),
+            "doubles_the_year": branch == year_branch,
+        }
+        if day_branch:
+            item["day_relations"] = branch_relations(branch_hanja, day_branch)
+        months.append(item)
+    return months
+
+
+def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
+    """The months of the year pillar that actually meet this chart, for the prompts."""
+    day_branch = (chart.get("pillars", {}).get("day") or {}).get("branch") or ""
+    months = sewoon_months(year, chart)
+    related = [month for month in months if month.get("day_relations")]
+    if not day_branch or not related:
+        return ""
+    lines = "\n".join(
+        f"  - {m['hanja']} ({m['roman']}) month, {m['starts']} → {m['ends']}: "
+        + "; ".join(m["day_relations"])
+        for m in related
+    )
+    return f"""
+## THE {year} MONTH WINDOWS (month pillars, calculated — treat as fact)
+
+The months of {year} that meet this seeker's Day branch {day_branch} — the pillar Korean
+readers read as the closest bond — and the date each one opens at its solar term (KST):
+{lines}
+
+A month with a six-combination or trine affinity reads as an opening; a month with a clash,
+harm or punishment reads as a window to pace rather than push. Name a month only from this list,
+with the dates as written here — never invent one.""".strip()
+
+
 HOOK_RELATIONS = (
     ("clash (\u6c96)", "clashes (\u6c96) with"),
     ("six-combination", "combines (\u516d\u5408) with"),
@@ -786,6 +851,8 @@ Solar term that opened this month: {chart['month_jeol']['english']} ({chart['mon
 {('Boundary note: ' + chart['boundary_note']) if chart['boundary_note'] else ''}
 
 {sewoon_context(chart)}
+
+{sewoon_month_context(chart)}
 
 ## How to read this chart out loud (keep it human, never read the table)
 - Start with the Day Master: what kind of person this is in one warm, vivid sentence.
