@@ -37,6 +37,7 @@
     readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul",
     /* paid continuation */
     mode: KS.mode || "start",
+    kind: KS.kind || "",
     maxSeconds: KS.maxSeconds || 300,
     extendSeconds: KS.extendSeconds || 300,
     extendMinutes: KS.extendMinutes || 5,
