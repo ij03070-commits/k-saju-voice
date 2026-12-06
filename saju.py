@@ -686,6 +686,57 @@ Year branch {s['branch']} ({s['branch_element']}, {s['animal']}) against their o
 The year's own elements against this chart: {support_line}. The year's stem is {s['stem_element']} and its branch is {s['branch_element']}, so it adds both to whatever the chart already holds.""".strip()
 
 
+HOOK_RELATIONS = (
+    ("clash (\u6c96)", "clashes (\u6c96) with"),
+    ("six-combination", "combines (\u516d\u5408) with"),
+    ("harm", "harms (\u5bb3)"),
+    ("punishment", "punishes (\u5211)"),
+    ("same branch", "doubles (\u4f0f\u541f)"),
+)
+
+
+def chart_hook(chart: dict[str, Any], year: int = 2027) -> list[str]:
+    """One or two plain lines that tie the year pillar to this chart.
+
+    Built only from what the engine already calculates \u2014 the Day Master, the ten-god
+    relation of the year stem to it, how much of the year's stem element the chart
+    already holds, and what the year branch does to the day branch. The free result
+    screen can then say something that is true of this chart without inventing a
+    prediction or a promise.
+    """
+    s = sewoon(year, chart)
+    dm = chart["day_master"]
+    god = s["ten_god"]
+    head = (f"{year} arrives as {s['hanja']} ({s['roman']}, {s['theme']}) \u2014 "
+            f"{god['english']} ({god['korean']}) against your {dm['hanja']} {dm['roman']} "
+            f"{dm['yin_yang']} {dm['element']} Day Master")
+    meaning = (god.get("meaning") or "").split(" \u2014 ")[0].strip()
+    head += f" \u2014 {meaning}." if meaning else "."
+
+    bits: list[str] = []
+    stem_element = s["stem_element"]
+    support = (s.get("element_support") or {}).get(stem_element) or {}
+    state = support.get("state")
+    span = 8 if "hour" in chart["pillars"] else 6
+    if state == "missing":
+        bits.append(f"Its {stem_element} has no counterpart anywhere in your chart.")
+    elif state == "strong":
+        bits.append(f"Its {stem_element} meets a chart that is already {support.get('percent')}% {stem_element}.")
+    elif state == "thin":
+        bits.append(f"Its {stem_element} finds a single {stem_element} among your {span} characters.")
+    elif state:
+        bits.append(f"Its {stem_element} finds {support.get('count')} of your {span} characters already in {stem_element}.")
+
+    day_branch = (chart["pillars"].get("day") or {}).get("branch")
+    relations = (s.get("branch_relations") or {}).get("day") or []
+    for needle, phrase in HOOK_RELATIONS:
+        if day_branch and any(needle in item for item in relations):
+            bits.append(f"The {s['animal']} also {phrase} your Day branch {day_branch} \u2014 "
+                        "the pillar Korean readers read as your closest bond.")
+            break
+    return [head, " ".join(bits)]
+
+
 def prompt_context(chart: dict[str, Any]) -> str:
     """The chart written out for the AI master's instructions (English)."""
     p = chart["pillars"]
