@@ -1013,9 +1013,12 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     reader_id = str(payload.get("reader_id") or session.get("reader_id") or "").strip().lower()
     chosen = readers.get_reader(reader_id)
 
-    # The free minute is a trailer, not a reading: it earns trust on the chart's
-    # own facts and holds the 2027 turning point back for the paid five minutes.
+    # The free minute is a trailer, not a reading: it opens on the two month
+    # windows that meet this chart and holds their meaning back for the paid
+    # five minutes. The hook is computed once, shown on screen at once, and
+    # handed to the reader so the first spoken sentence matches it.
     is_demo = session["kind"] == "demo"
+    hook = prompts.demo_hook(chart) if is_demo else None
     instructions = (prompts.build_demo_instructions(chart, chosen) if is_demo
                     else prompts.build_master_instructions(chart, chosen))
     try:
@@ -1055,7 +1058,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "max_seconds": max_seconds,
         "chart": chart,
         "reader": readers.public_card(chosen),
-        "opening": (prompts.build_demo_opening(chosen) if claimed["kind"] == "demo"
+        "hook": hook,
+        "opening": (prompts.build_demo_opening(chosen, hook) if claimed["kind"] == "demo"
                     else prompts.build_greeting_instruction(chosen)),
     })
 
