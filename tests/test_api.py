@@ -53,7 +53,7 @@ def test_landing_page(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Your <em>K-Saju</em>" in response.text
-    assert "$7.99" in response.text
+    assert "$4.99" in response.text
     assert "Master Haneul" in response.text
 
 
@@ -65,7 +65,7 @@ def test_landing_leads_with_the_k_saju_difference(client):
     assert "five-minute English voice conversation" in body
     assert "interrupt" in body and "follow-up questions" in body
     assert "No subscription" in body
-    assert "$7.99 once" in body
+    assert "$4.99 once" in body
 
 
 def test_landing_grounds_k_saju_in_the_korean_calendar(client):
@@ -91,7 +91,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'value="lunar"' in body                       # Korean lunar input
     assert 'id="email"' not in body                     # no email wall before the chart
     assert "Hear 1-Min Free Preview" in body
-    assert "Unlock Full 5-Min Voice Reading — $7.99" in body
+    assert "Unlock Full 5-Min Voice Reading — $4.99" in body
     for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
         assert f'>{topic}</button>' in body, topic        # Focus / Topic chips
     assert 'id="chartFocus"' in body
@@ -365,7 +365,7 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     page = client.get(f"/start?token={token}")
     body = page.text
     assert 'id="demoPanel"' in body
-    assert "Continue for 5 full minutes — $7.99" in body
+    assert "Continue for 5 full minutes — $4.99" in body
     assert "Keep my free 1-minute report instead" in body
     assert "still has your chart and the thread of your question" in body
     assert "10:46 KST" in body                      # the KASI Ipchun minute, plainly stated
@@ -380,7 +380,7 @@ def test_demo_daily_cap(client, app_module, monkeypatch):
     assert response.status_code == 429
     text = response.text.lower()
     assert "free demo quota is full" in text
-    assert "$7.99" in text and "5-minute" in text
+    assert "$4.99" in text and "5-minute" in text
     assert "preview your full four pillars chart" in text
 
 
@@ -401,7 +401,7 @@ def test_demo_per_network_cap(client, app_module, monkeypatch):
     second = client.get("/demo", follow_redirects=False)
     assert second.status_code == 429
     assert "connection has already had today" in second.text
-    assert "$7.99" in second.text
+    assert "$4.99" in second.text
     # A different network still gets its demo.
     other = client.get("/demo", follow_redirects=False,
                        headers={"X-Forwarded-For": "203.0.113.9"})
@@ -1135,7 +1135,7 @@ def test_terms_page_is_public_and_disclaims_professional_advice(client):
     body = response.text
     assert "Terms of Service" in body
     for phrase in ("for personal reflection and cultural\n        entertainment only",
-                   "not</b> medical", "$7.99", "18 years old", "Gumroad",
+                   "not</b> medical", "$4.99", "18 years old", "Gumroad",
                    "kfortune.voice@gmail.com"):
         assert phrase in body, phrase
 
@@ -1407,39 +1407,46 @@ def test_master_instructions_are_reader_specific(birth_payload):
     assert len(set(prompts_seen.values())) == 10         # ten different characters
 
 
-def test_every_reader_card_has_its_own_one_minute_call_button(client):
-    """AstroTalk-style: a free call button sits on each card, no extra click."""
+def test_every_reader_card_has_its_own_chat_and_voice_doors(client):
+    """One tap decides how the reading starts: typing in the chat, or the microphone."""
     import readers as reader_registry
 
     body = client.get("/").text
     for reader in reader_registry.READERS:
-        href = f'/demo?reader={reader["id"]}'
-        assert href in body, reader["id"]
-        assert f'aria-label="Call {reader["name"]} free for one minute"' in body, reader["id"]
-    assert body.count("📞 1-Min Free Call</a>") == 10
+        assert f'/demo?reader={reader["id"]}&amp;mode=chat' in body, reader["id"]
+        assert f'/demo?reader={reader["id"]}&amp;mode=voice' in body, reader["id"]
+        assert f'aria-label="Chat with {reader["name"]} free for one minute"' in body, reader["id"]
+        assert f'aria-label="Talk to {reader["name"]} by voice, free for one minute"' in body, reader["id"]
+    # Both the reel and the full grid carry both doors on every reader.
+    assert body.count('class="roll-enter roll-chat"') == 10
+    assert body.count('class="roll-enter roll-voice"') == 10
+    assert body.count('class="entry-btn entry-chat"') == 10
+    assert body.count('class="entry-btn entry-voice"') == 10
     # The card itself still selects the reader.
     assert 'class="reader-choose"' in body
     assert "Selected ✓" in body
 
 
-def test_a_card_call_button_reaches_that_readers_demo(client):
-    response = client.get("/demo?reader=jiwoo", follow_redirects=False)
+def test_a_card_door_reaches_that_readers_room_in_the_chosen_mode(client):
+    response = client.get("/demo?reader=jiwoo&mode=chat", follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
-    assert "reader=jiwoo" in location
+    assert "reader=jiwoo" in location and "mode=chat" in location
     page = client.get(location)
     assert page.status_code == 200
     assert 'class="pick" data-reader="jiwoo"' in page.text
     assert 'aria-pressed="true"' in page.text
+    assert 'entryMode: "chat"' in page.text
 
 
 def test_first_screen_rolls_the_ten_faces_in_a_carousel(client):
-    """AstroTalk-style: faces and prices first, a strip of them, right under the title."""
+    """Faces, doors and prices first, in a strip, right under the title."""
     body = client.get("/").text
     assert 'id="readerRoll"' in body and 'id="reelTrack"' in body
     assert body.count('class="roll-card') == 10
-    assert body.count('class="roll-call"') == 10          # one-tap free call on every face
-    assert body.count('class="roll-buy"') == 10           # and the price, right there
+    assert body.count('class="roll-enter roll-chat"') == 10   # type on every face
+    assert body.count('class="roll-enter roll-voice"') == 10  # or speak on every face
+    assert body.count('class="roll-buy"') == 10               # and the price, right there
     for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
                       "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
         assert f'data-reader="{reader_id}"' in body, reader_id
@@ -1461,10 +1468,11 @@ def test_first_screen_rolls_the_ten_faces_in_a_carousel(client):
 def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
     """The first screen is photos and three doors; the essay sits folded below them."""
     body = client.get("/").text
-    assert "10 K-culture AI readers · <b>$7.99 once</b>" in body
+    assert "10 K-culture AI readers · <b>$4.99 once</b>" in body
     assert "Calculate my free K-Saju chart" in body
-    assert "Hear a reader free — 1 minute" in body
-    assert "Book 5-min reading · $7.99" in body
+    assert "Chat — free 1 min" in body
+    assert "Voice — free 1 min" in body
+    assert "Book 5-min reading · $4.99" in body
     folded = body.index('<details class="hero-more">')
     folded_block = body[folded:body.index("</details>", folded)]
     assert "Not a static PDF" in folded_block             # the long copy is collapsed
@@ -1474,7 +1482,7 @@ def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
 
 
 def test_reader_lineup_comes_first_before_the_free_chart(client):
-    """AstroTalk-style: the portraits and call buttons open the page."""
+    """The portraits and the two doors open the page."""
     body = client.get("/").text
     assert body.index('id="readers"') < body.index('id="chartForm"')
     assert body.index('id="readers"') < body.index('class="kstrip"')
@@ -1515,7 +1523,7 @@ def test_paid_cta_uses_the_configured_checkout(client, app_module, monkeypatch):
     body = client.get("/").text
     offer = body[body.index('id="reader-offer"'):body.index('id="chart-section"')]
     assert 'href="https://kfortune.gumroad.com/l/ksaju?wanted=true"' in offer
-    assert "$7.99" in offer
+    assert "$4.99" in offer
     assert "no subscription" in offer.lower()
     assert "/demo?reader=" in offer          # the free demo stays one tap away
 
@@ -1641,7 +1649,7 @@ def test_paid_room_carries_the_paid_continuation(client, app_module, monkeypatch
     token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
     page = client.get(f"/start?token={token}").text
     assert 'id="extendPanel"' in page
-    assert "Continue for 5 more minutes — $7.99" in page
+    assert "Continue for 5 more minutes — $4.99" in page
     assert "canExtend: true" in page
     assert "3:12" not in page                      # the timer is filled in by the script
 
@@ -1662,7 +1670,7 @@ def test_the_extension_checkout_carries_the_session(client, app_module, monkeypa
     response = client.post("/api/consult/extend/checkout", json={"session_id": session["id"]})
     assert response.status_code == 200
     data = response.json()
-    assert data["price"] == "$7.99" and data["seconds"] == 300
+    assert data["price"] == "$4.99" and data["seconds"] == 300
     assert data["url"].startswith("https://ijaydreamer66.gumroad.com/l/k-saju-extension?")
     assert f"ksession={session['id']}" in data["url"]
     assert "wanted=true" in data["url"]
@@ -1796,13 +1804,13 @@ def test_report_and_extend_page_offer_the_continuation(client, app_module, monke
     }).json()
 
     report_page = client.get(finished["url"]).text
-    assert "Continue for 5 more minutes — $7.99" in report_page
+    assert "Continue for 5 more minutes — $4.99" in report_page
     assert f"/extend?report={finished['report_id']}" in report_page
 
     extend_page = client.get(f"/extend?report={finished['report_id']}").text
     assert 'mode: "extend"' in extend_page
     assert "What about my career?" in extend_page          # the thread comes back with it
-    assert "Continue for 5 more minutes — $7.99" in extend_page
+    assert "Continue for 5 more minutes — $4.99" in extend_page
 
 
 def test_finishing_after_an_extension_rewrites_the_same_report(client, app_module,
@@ -1834,7 +1842,7 @@ def test_finishing_after_an_extension_rewrites_the_same_report(client, app_modul
 
 def test_health_reports_the_continuation(client):
     data = client.get("/health").json()
-    assert data["extension"]["price"] == "$7.99"
+    assert data["extension"]["price"] == "$4.99"
     assert data["extension"]["seconds"] == 300
     assert data["extension"]["link_param"] == "ksession"
 
@@ -1882,3 +1890,89 @@ def test_an_extension_sale_is_recognised_without_the_url_parameter(app_module):
     # The reading product is still a reading.
     assert identify("", "k-saju-voice", {}, product_name="K-Saju Live Voice Reading") is False
     assert identify("", "", {}) is False
+
+
+# ---------------------------------------------------------------------------
+# Chat / Voice doors and the conversation-first room
+# ---------------------------------------------------------------------------
+
+def test_every_reader_card_carries_factual_specialty_tags(client):
+    """Tags say what the AI reader reads — never a made-up popularity figure."""
+    import readers as reader_registry
+
+    body = client.get("/").text
+    for reader in reader_registry.READERS:
+        assert len(reader["tags"]) >= 2, reader["id"]
+        for tag in reader["tags"]:
+            assert tag.replace("&", "&amp;") in body, (reader["id"], tag)
+    assert 'class="reader-tag"' in body and 'class="roll-tag"' in body
+    joined = " ".join(tag.lower() for r in reader_registry.READERS for tag in r["tags"])
+    for fake in ("5-star", "review", "order", "rated", "customer", "★"):
+        assert fake not in joined
+
+
+def test_no_invented_ratings_orders_or_reviews_anywhere(client):
+    body = client.get("/").text
+    for fake in ("4.9★", "4.9 / 5", "12k", "★★★★★", "verified reviews", "customers served",
+                 "orders completed", "top rated", "best selling"):
+        assert fake not in body, fake
+    assert "K-Saju AI reader" in body          # every face is labelled as an AI
+
+
+def test_consult_room_leads_with_the_bubble_conversation(client):
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}").text
+    assert 'class="chat" id="transcript"' in page
+    assert 'class="room-bar"' in page                        # the compact reader bar
+    assert 'id="stageTitle"' in page and 'id="stageSub"' in page
+    assert 'class="wave" id="orb"' in page                   # state waveform in the bar
+    assert 'id="chartStrip"' in page
+    assert '<div class="typebox" id="typeBox">' in page      # input fixed at the bottom
+    assert 'data-mode="chat"' in page and 'data-mode="voice"' in page
+    assert 'class="chat-sys"' in page
+    assert 'class="reader-line"' not in page                 # the old stage layout is gone
+    css = client.get("/static/styles.css").text
+    assert ".chat .turn.seeker .txt" in css and ".turn-face" in css and ".room-bar" in css
+    js = client.get("/static/consult.js").text
+    assert "switchMode" in js and "replaceTrack" in js and "sayTime" in js
+
+
+def test_intake_offers_chat_or_voice_and_starts_in_the_chosen_mode(client):
+    token = demo_token(client)
+    chat = client.get(f"/start?token={token}&mode=chat").text
+    assert 'id="entryChoice"' in chat
+    assert 'data-entry-mode="chat"' in chat and 'data-entry-mode="voice"' in chat
+    assert "Start chatting" in chat
+    assert 'entryMode: "chat"' in chat
+    voice = client.get(f"/start?token={token}").text
+    assert "Begin the reading" in voice
+    assert 'entryMode: "voice"' in voice
+
+
+def test_the_price_is_one_configured_label_on_every_screen(client, app_module):
+    assert app_module.PRICE_LABEL == "$4.99"
+    body = client.get("/").text
+    assert body.count("$4.99") >= 10
+    assert "Launch Special" in body
+    token = demo_token(client)
+    room = client.get(f"/start?token={token}").text
+    assert 'price: "$4.99"' in room and 'extendPrice: "$4.99"' in room
+    # The regular price only ever appears struck through, next to the launch badge.
+    assert '<s class="price-was">$7.99</s>' in room
+
+
+def test_launch_special_shows_the_real_regular_price(client):
+    body = client.get("/").text
+    assert '<s class="price-was">$7.99</s>' in body
+    assert "Launch Special" in body
+    assert "Launch Special" in body[body.index('id="pricing"'):]
+    token = demo_token(client)
+    room = client.get(f"/start?token={token}").text
+    assert "Launch Special" in room and '<s class="price-was">$7.99</s>' in room
+
+
+def test_no_launch_badge_when_the_price_is_not_discounted(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "PRICE_LABEL", "$7.99")
+    body = client.get("/").text
+    assert "Launch Special" not in body
+    assert "price-was" not in body
