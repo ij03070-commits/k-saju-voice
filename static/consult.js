@@ -957,6 +957,9 @@
             name: birthPayload.name,
             email: birthPayload.email,
             reader_id: birthPayload.reader_id,
+            /* how the visitor chose to begin: the room is counted as a chat or
+             * a voice reading, so the two doors can be compared */
+            entry_mode: useMic ? "voice" : "chat",
             birth: birthPayload.birth
           })
         });
@@ -1186,6 +1189,25 @@
     send({ type: "response.create", response: { output_modalities: ["audio"] } });
     addTurn("seeker", text);
     input.value = "";
+    countChatMessage();
+  }
+
+  /* One anonymous tick per message actually sent: the word "chat_messages" and
+   * nothing else — no text, no length, no address. A lost tick costs a count. */
+  function countChatMessage() {
+    try {
+      const body = JSON.stringify({ event: "chat_messages" });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
+        return;
+      }
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: body,
+        keepalive: true
+      }).catch(function () { /* a lost count is fine */ });
+    } catch (e) { /* metering never interrupts a reading */ }
   }
 
   /* ---------- finishing ---------- */
