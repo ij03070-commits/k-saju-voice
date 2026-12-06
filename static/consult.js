@@ -1393,8 +1393,8 @@
     upsellBuyLink.addEventListener("click", () => {
       const note = document.querySelector(".upsell-note");
       if (note) {
-        note.textContent = "Gumroad is open in another tab. When the payment goes through, your " +
-          "link arrives on that page and by email — this page can stay as it is.";
+        note.textContent = "Gumroad opens on top of this page. When the payment goes through, your " +
+          "link arrives on the confirmation screen and by email — this reading stays as it is.";
       }
     });
   }

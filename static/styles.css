@@ -1436,3 +1436,143 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .roll-card, .roll-face img { transition: none; }
   .roll-card:hover .roll-face img { transform: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Checkout on top of the page (static/checkout-modal.js)              */
+/* Gumroad's hosted checkout in a frame, so nobody has to leave.       */
+/* ------------------------------------------------------------------ */
+.kf-co {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+}
+.kf-co-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 19, 14, 0.66);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.kf-co-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 30px 80px -30px rgba(30, 22, 12, 0.7);
+  overflow: hidden;
+}
+.kf-co-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--card);
+}
+.kf-co-titles { min-width: 0; flex: 1 1 auto; }
+.kf-co-brand {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+.kf-co-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kf-co-close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.kf-co-close:hover { background: var(--night-2); }
+.kf-co-close:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+.kf-co-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  background: #fff;
+}
+.kf-co-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  display: block;
+}
+.kf-co-status {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--ink);
+}
+.kf-co-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(154, 107, 47, 0.25);
+  border-top-color: var(--gold);
+  animation: kf-co-spin 0.8s linear infinite;
+}
+@keyframes kf-co-spin { to { transform: rotate(360deg); } }
+.kf-co-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px calc(9px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line-soft);
+  background: var(--card);
+  font-size: 12px;
+  color: var(--muted-2);
+}
+.kf-co-foot-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kf-co-newtab { flex: 0 0 auto; color: var(--gold); text-decoration: underline; }
+html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
+
+@media (min-width: 720px) {
+  .kf-co { align-items: center; padding: 24px; }
+  .kf-co-sheet {
+    width: min(560px, 94vw);
+    height: min(880px, 92vh);
+    border-radius: 18px;
+    border: 1px solid var(--line-soft);
+  }
+  .kf-co-title { font-size: 17px; }
+}
