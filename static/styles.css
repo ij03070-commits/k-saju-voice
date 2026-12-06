@@ -378,8 +378,9 @@ body.room { overflow: hidden; height: 100vh; display: flex; flex-direction: colu
 .turn.live .txt::after { content: "▍"; color: var(--gold); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.typebox { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.typebox { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); flex-wrap: wrap; align-items: center; }
 .typebox input { flex: 1; }
+.type-note { flex-basis: 100%; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
 /* ---------- paid continuation panel ---------- */
 .extend-panel {
