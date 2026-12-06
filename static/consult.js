@@ -448,6 +448,8 @@
     document.body.classList.add("room-extended");
     const stage = document.querySelector(".stage");
     if (stage) stage.hidden = true;
+    // The offer is the only thing to read now; the transcript is kept for the report.
+    ["#transcript", "#typeBox", "#readerLine"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     const title = $("#upsellTitle");
     if (title) {
       const focus = DEMO_FOCUS[demoConcern()] || "full";
