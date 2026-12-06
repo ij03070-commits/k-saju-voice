@@ -49,14 +49,16 @@
 
   function selectReader(card, save) {
     if (!card) return;
-    document.querySelectorAll(".reader-card").forEach((other) => {
-      const mine = other === card;
+    document.querySelectorAll(".reader-card, .roll-card").forEach((other) => {
+      const mine = other.dataset.reader === card.dataset.reader;
       other.classList.toggle("selected", mine);
       const choose = other.querySelector(".reader-choose");
       if (choose) {
         choose.setAttribute("aria-pressed", String(mine));
         choose.textContent = mine ? "Selected ✓" : "Select";
       }
+      const face = other.querySelector(".roll-face");
+      if (face) face.setAttribute("aria-pressed", String(mine));
     });
     const id = card.dataset.reader;
     if (save) { try { localStorage.setItem(READER_KEY, id); } catch (e) { /* private mode */ } }
@@ -101,6 +103,161 @@
     const remembered = savedReader();
     const match = remembered ? cards.find((card) => card.dataset.reader === remembered) : null;
     selectReader(match || cards.find((card) => card.classList.contains("selected")) || cards[0], false);
+  }
+
+  /* ---------- the reel: the ten faces, rolling past the first screen ---------- */
+
+  function setupReel() {
+    const rail = document.getElementById("readerRoll");
+    const track = document.getElementById("reelTrack");
+    const toggle = document.getElementById("reelToggle");
+    if (!rail || !track) return;
+    const set = track.querySelector(".reel-set");
+    if (!set) return;
+
+    // Two copies behind the original: the strip can then loop both ways with no seam.
+    for (let i = 0; i < 2; i += 1) {
+      const clone = set.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      clone.querySelectorAll("a, button").forEach((el) => { el.tabIndex = -1; });
+      track.appendChild(clone);
+    }
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let held = false;        // the visitor pressed Pause
+    let hovered = false;     // a mouse is on the strip
+    let touched = false;     // a finger is on the strip
+    let focused = false;     // reached with the keyboard
+    let resumeTimer = 0;
+
+    const gap = () => parseFloat(getComputedStyle(track).columnGap || "0") || 0;
+    const period = () => set.getBoundingClientRect().width + gap();
+
+    // Keep the strip inside [0, two copies), so forward and backward both loop.
+    // scrollLeft rounds to whole pixels, so the strip's position is kept as a float
+    // here and written out each frame instead of being read back and incremented.
+    const norm = (value) => {
+      const p = period();
+      if (!p) return value;
+      let next = value;
+      while (next >= p * 2) next -= p;
+      while (next < 0) next += p;
+      return next;
+    };
+    let pos = 0;
+    let written = -1;
+    const place = (value) => {
+      pos = norm(value);
+      rail.scrollLeft = pos;
+      written = pos;
+    };
+
+    const running = () => !held && !reduce.matches && !hovered && !touched && !focused;
+    const syncToggle = () => {
+      if (!toggle) return;
+      toggle.setAttribute("aria-pressed", String(held));
+      toggle.textContent = held ? "▶ Play" : "❚❚ Pause";
+    };
+
+    const resumeIn = (ms) => {
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        if (canHover && !rail.matches(":hover")) hovered = false;
+        touched = false;
+      }, ms);
+    };
+
+    let last = 0;
+    const speed = () => (window.innerWidth < 700 ? 20 : 28);
+    const frame = (now) => {
+      if (!last) last = now;
+      const dt = Math.min((now - last) / 1000, 0.08);
+      last = now;
+      const current = rail.scrollLeft;
+      // Someone else moved the strip (a finger, a trackpad): pick that position up.
+      if (written >= 0 && Math.abs(current - written) > 1) pos = norm(current);
+      if (running() && !document.hidden) {
+        place(pos + speed() * dt);
+      }
+      requestAnimationFrame(frame);
+    };
+
+    // A drag with the mouse swipes the strip; a finger uses the browser's own scroll.
+    let drag = null;
+    let suppressClick = false;
+
+    rail.addEventListener("pointerenter", (event) => {
+      if (canHover && event.pointerType === "mouse") { hovered = true; clearTimeout(resumeTimer); }
+    });
+    rail.addEventListener("pointerleave", (event) => {
+      if (canHover && event.pointerType === "mouse") { hovered = false; resumeIn(1000); }
+    });
+    rail.addEventListener("focusin", (event) => {
+      try { focused = event.target.matches(":focus-visible"); } catch (e) { focused = true; }
+    });
+    rail.addEventListener("focusout", () => { focused = false; resumeIn(900); });
+    rail.addEventListener("pointerdown", (event) => {
+      touched = true;
+      clearTimeout(resumeTimer);
+      if (event.pointerType === "mouse") {
+        drag = { x: event.clientX, start: rail.scrollLeft, moved: 0 };
+      }
+    });
+    rail.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const dx = event.clientX - drag.x;
+      drag.moved = Math.max(drag.moved, Math.abs(dx));
+      if (drag.moved > 5) {
+        rail.classList.add("dragging");
+        if (rail.setPointerCapture) rail.setPointerCapture(event.pointerId);
+      }
+      if (drag.moved > 5) place(drag.start - dx);
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      suppressClick = drag.moved > 6;
+      drag = null;
+      rail.classList.remove("dragging");
+      resumeIn(2600);
+    };
+    rail.addEventListener("pointerup", endDrag);
+    rail.addEventListener("pointercancel", endDrag);
+    rail.addEventListener("click", (event) => {
+      if (suppressClick) {
+        suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+
+    // Tapping a face (or its name) picks that reader for the chart and the room.
+    track.addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
+      const card = event.target.closest(".roll-card");
+      if (card) selectReader(card, true);
+    });
+
+    document.querySelectorAll("[data-reel-dir]").forEach((button) => {
+      button.addEventListener("click", () => {
+        touched = true;
+        const card = set.querySelector(".roll-card");
+        const step = card ? card.getBoundingClientRect().width + gap() : 220;
+        place(pos + Number(button.dataset.reelDir) * step);
+        resumeIn(2600);
+      });
+    });
+
+    if (toggle) {
+      toggle.addEventListener("click", () => {
+        held = !held;
+        syncToggle();
+      });
+    }
+
+    syncToggle();
+    place(period());
+    requestAnimationFrame(frame);
   }
 
   function setupChips() {
@@ -385,6 +542,7 @@
   buildTimezones();
   setupChips();
   setupCalendar();
+  setupReel();
   setupReaders();
   setupDateField();
   restore();
