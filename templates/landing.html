@@ -28,28 +28,55 @@
       <div class="eyebrow">Authentic K-Saju · Korean Four Pillars of Destiny</div>
       <h1>Your <em>K-Saju</em>,<br>read aloud — live.</h1>
       <p class="lead">
-        <b>Not a static PDF.</b> A real-time, five-minute English voice conversation with a Korean
-        saju master — you can interrupt, push back, and ask follow-up questions.
+        <b>Not a static PDF.</b> A five-minute English voice conversation with a Korean saju
+        reader — the reading many Koreans check before a big move: a job change, a
+        relationship, a year. You can interrupt, push back, and ask follow-up questions.
       </p>
       <p class="lead-sub">
-        Calculated the Korean way: <b>minute-level solar-term (節氣) instants aligned with the
-        KASI almanac</b> and the <b>Korean lunar calendar</b>. Because that basis differs from the
-        Chinese calendar and from day-level shortcuts, the same birth date can land on a different
-        year or month pillar than a Chinese BaZi chart.
+        <b>Not Chinese BaZi.</b> The chart is calculated the Korean way — <b>minute-level
+        solar-term (節氣) instants aligned with the KASI almanac</b> and the <b>Korean lunar
+        calendar</b> — so the same birth date can land on a different year or month pillar. The
+        2027 Fire Goat year (丁未) turns at Ipchun, 4 February 2027, 10:46 KST.
       </p>
+      <div class="hero-facts">
+        <div class="hero-fact">
+          <b>What Koreans check</b>
+          <span>saju before a job, a love, a year — not a horoscope column</span>
+        </div>
+        <div class="hero-fact">
+          <b>10 K-culture AI readers</b>
+          <span>Seoul storyteller · K-drama romance · hanok sage — in English</span>
+        </div>
+        <div class="hero-fact">
+          <b>{{ price }} once</b>
+          <span>about two coffees · no subscription</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
+        <a class="btn btn-ghost" href="/demo" id="heroDemo">Hear a reader free — 1 minute</a>
+      </div>
+      <div class="hero-buyline">
+        {% if checkout_url %}
+        <a href="{{ checkout_url }}" data-track="checkout">Or skip the chart — book the full 5-minute reading · {{ price }}</a>
+        {% else %}
+        <a href="#pricing">Or skip the chart — see the full 5-minute reading · {{ price }}</a>
+        {% endif %}
+        <span>One payment, no subscription · written report included</span>
+      </div>
+      <p class="legal-inline" id="heroLegal">AI Cultural &amp; Self-Reflection Guide · Entertainment
+        &amp; traditional Korean K-Saju perspective only — not licensed medical, legal, financial,
+        or mental health advice.</p>
       <div class="hero-badges">
         <span class="badge">KASI-aligned jeolgi</span>
         <span class="badge">Korean lunar calendar</span>
         <span class="badge badge-gold">Includes 2027 (丁未年) New Year outlook</span>
         <span class="badge">No subscription · {{ price }} once</span>
       </div>
-      <div class="hero-actions">
-        <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
-        <a class="btn btn-ghost" href="/demo" id="heroDemo">Try a 1-minute demo</a>
-      </div>
       <div class="hero-note">Ten K-Saju AI readers are right below — press 📞 1-Min Free Call on
-        any portrait to hear that reader free, or calculate your chart first. The full 5-minute reading
-        is {{ price }} once, and there is no subscription.</div>
+        any portrait to hear that reader free, or calculate your chart first. Every reader is an
+        AI and says so in the first few seconds. The full 5-minute reading is {{ price }} once,
+        and there is no subscription.</div>
     </div>
 
   </section>
@@ -103,7 +130,9 @@
       <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}" id="rsDemo">Hear this reader — 1-minute demo</a>
     </div>
     <div class="reader-fine">K-Saju AI readers, not human fortune tellers · your choice is remembered
-      on this device for the demo and the paid session · no extra cost to switch.</div>
+      on this device for the demo and the paid session · no extra cost to switch · AI Cultural &amp;
+      Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only, not
+      licensed medical, legal, financial or mental health advice.</div>
   </section>
 
   <section class="block reader-offer" id="reader-offer">
@@ -129,7 +158,9 @@
         {% endif %}
         <a class="btn btn-ghost" href="/demo?reader={{ default_reader.id }}" id="offerDemo">Hear {{ default_reader.name }} free for 1 minute first</a>
         <div class="offer-note">{{ checkout_note }} One payment, no subscription. Every reader is a
-          K-Saju AI reader, not a human.</div>
+          K-Saju AI reader, not a human. Instant digital AI session · Final sale (no refunds; the
+          session link is re-issued if our system fails). AI Cultural &amp; Self-Reflection Guide —
+          not medical, legal, financial or mental-health advice.</div>
       </div>
     </div>
   </section>
@@ -234,15 +265,32 @@
         <p class="focus-line" id="chartFocus"></p>
         <div id="chartElements"></div>
         <div class="chart-note" id="chartNote"></div>
-        <div class="chart-cta">
-          <a class="btn btn-ghost" href="/demo" id="demoLink">Try 1-Minute Free Voice Demo</a>
-          {% if checkout_url %}
-          <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout">Unlock Full 5-Min Live Voice Reading ({{ price }})</a>
-          {% else %}
-          <a class="btn btn-gold" href="#pricing">Unlock Full 5-Min Live Voice Reading ({{ price }})</a>
-          {% endif %}
+        <div class="chart-hook" id="chartHook" hidden>
+          <div class="hook-eyebrow">Your 2027 Fire Goat, read against this chart</div>
+          <p class="hook-head" id="hookHead"></p>
+          <p class="hook-detail" id="hookDetail"></p>
         </div>
-        <div class="notice">One payment, no subscription · written report included, yours to keep.</div>
+        <div class="chart-offer">
+          <div class="chart-offer-reader">
+            <img id="chartReaderPhoto" src="{{ default_reader.avatar_url }}" alt=""
+                 width="40" height="40" loading="lazy">
+            <span><b id="chartReaderName">{{ default_reader.name }}</b>, a Korean AI reader, will
+              read this chart aloud in English — warmly, and you can talk back.</span>
+          </div>
+          <div class="chart-cta">
+            {% if checkout_url %}
+            <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout">Unlock Full 5-Min Voice Reading — {{ price }}</a>
+            {% else %}
+            <a class="btn btn-gold" href="#pricing">Unlock Full 5-Min Voice Reading — {{ price }}</a>
+            {% endif %}
+            <a class="btn btn-ghost" href="/demo" id="demoLink">Hear 1-Min Free Preview</a>
+          </div>
+          <div class="chart-cta-note">One payment, no subscription · written report included, yours
+            to keep · your chart comes back with you from this page.<br>Instant digital AI session ·
+            Final sale (no refunds; the session link is re-issued if our system fails) · AI Cultural
+            &amp; Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only,
+            not licensed medical, legal, financial or mental-health advice.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -477,6 +525,10 @@
         <div class="notice">The owner still needs to paste the checkout link into
           <code>{{ checkout_env_var }}</code>. Until then, use the free demo.</div>
         {% endif %}
+        <div class="price-card-legal">Instant digital AI session · Final sale (no refunds; a session
+          link is re-issued on any technical error) · AI Cultural &amp; Self-Reflection Guide:
+          entertainment and traditional Korean K-Saju perspective only, not licensed medical, legal,
+          financial or mental-health advice. No outcome is guaranteed.</div>
         <div class="notice">{{ checkout_note }}</div>
       </div>
       <div class="card" style="display:flex;flex-direction:column;justify-content:center">
@@ -559,6 +611,17 @@
     {% include "_legal.html" %}
   </footer>
 </div>
+
+<div class="mobile-buybar" aria-label="Free chart and the full reading">
+  <div class="mb-copy"><b>{{ price }}</b><span>AI guide · once · final sale</span></div>
+  <a class="btn btn-ghost btn-sm" href="#chart">Free chart</a>
+  {% if checkout_url %}
+  <a class="btn btn-gold btn-sm" href="{{ checkout_url }}" data-track="checkout">Book my reading</a>
+  {% else %}
+  <a class="btn btn-gold btn-sm" href="#pricing">See pricing</a>
+  {% endif %}
+</div>
+
 <script src="/static/landing.js"></script>
 <script src="/static/track.js"></script>
 </body>
