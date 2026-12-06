@@ -2251,3 +2251,85 @@ def test_checkout_modal_styles_are_served(client):
     assert ".kf-co-sheet" in css and ".kf-co-close" in css
     assert "100dvh" in css                       # full height on a phone
     assert "width: 44px" in css                  # tap-sized close button
+
+
+# ---------------------------------------------------------------------------
+# The first screen: the 2027 question, one field, and the free minute behind it
+# ---------------------------------------------------------------------------
+
+def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
+    """Above the fold: the 2027 question, a date, a topic, one button."""
+    body = client.get("/").text
+    hook = body.index('id="hookForm"')
+    assert hook < body.index('id="readerReel"')        # the ask comes before the faces
+    assert hook < body.index('id="chartForm"')         # and before the free chart
+    assert hook < body.index('id="readers"')
+    assert 'id="hookDob"' in body                      # the one field
+    assert 'id="hookCta"' in body
+    assert "Check My 2027 Turning Point" in body
+    assert "Free 1-min live reading" in body
+    assert "Which month of 2027" in body and "makes or breaks" in body
+
+
+def test_the_first_screen_offers_the_three_2027_topics(client):
+    body = client.get("/").text
+    topics = body[body.index('class="hook-topics"'):body.index('id="hookCta"')]
+    assert '>2027 Warning</button>' in topics
+    assert '>Money &amp; Career</button>' in topics
+    assert '>Love &amp; Marriage</button>' in topics
+    for concern in ("new_year", "career", "love"):
+        assert f'data-concern="{concern}"' in topics
+
+
+def test_the_first_screen_prices_the_minute_and_the_reading(client):
+    body = client.get("/").text
+    hook = body[body.index('class="hook"'):body.index('id="readerReel"')]
+    assert "$4.99 Launch Special" in hook
+    assert '<s class="price-was">$7.99</s>' in hook
+    assert "no subscription" in hook
+    assert "AI saju, not medical/legal/financial advice." in hook
+    assert "no card" in hook.lower()
+
+
+def test_the_birth_date_typed_first_travels_into_the_demo(client):
+    """dob and the topic ride the /demo redirect and reach the room's page."""
+    response = client.get("/demo?mode=chat&dob=2001-02-03&concern=career",
+                          follow_redirects=False)
+    assert response.status_code == 303
+    location = response.headers["location"]
+    assert "mode=chat" in location
+    assert "dob=2001-02-03" in location
+    assert "concern=career" in location
+    token = location.split("token=")[1].split("&")[0]
+    room = client.get(f"/start?token={token}&mode=chat&dob=2001-02-03&concern=career").text
+    assert '"dob": "2001-02-03"' in room and '"concern": "career"' in room
+
+
+def test_a_birth_date_that_is_not_a_date_is_dropped(client):
+    response = client.get("/demo?dob=2001-02-30&concern=dragon", follow_redirects=False)
+    location = response.headers["location"]
+    assert "dob=" not in location
+    assert "concern=" not in location
+
+
+def test_an_unknown_topic_is_dropped_but_the_date_stays(client):
+    response = client.get("/demo?dob=1988-05-14&concern=health", follow_redirects=False)
+    assert "concern=health" in response.headers["location"]
+    unknown = client.get("/demo?dob=1988-05-14&concern=lottery", follow_redirects=False)
+    assert "dob=1988-05-14" in unknown.headers["location"]
+    assert "concern=" not in unknown.headers["location"]
+
+
+def test_the_room_starts_itself_when_the_date_came_in_the_link(client):
+    """No second form for a visitor who already gave the date on the first screen."""
+    script = client.get("/static/consult.js").text
+    assert "prefillRoom();" in script
+    assert "window.KSAJU.prefill" in script
+    assert "Opening your free minute" in script
+
+
+def test_the_landing_hands_every_demo_door_the_typed_date(client):
+    script = client.get("/static/landing.js").text
+    assert "carriedBirth" in script
+    assert 'url.searchParams.set("dob", date)' in script
+    assert 'id="hookForm"' in client.get("/").text or "hookForm" in script
