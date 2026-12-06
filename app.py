@@ -970,7 +970,11 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     reader_id = str(payload.get("reader_id") or session.get("reader_id") or "").strip().lower()
     chosen = readers.get_reader(reader_id)
 
-    instructions = prompts.build_master_instructions(chart, chosen)
+    # The free minute is a trailer, not a reading: it earns trust on the chart's
+    # own facts and holds the 2027 turning point back for the paid five minutes.
+    is_demo = session["kind"] == "demo"
+    instructions = (prompts.build_demo_instructions(chart, chosen) if is_demo
+                    else prompts.build_master_instructions(chart, chosen))
     try:
         secret = await realtime.create_client_secret(instructions, max_seconds,
                                                      voice=chosen["voice"])
@@ -1008,7 +1012,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "max_seconds": max_seconds,
         "chart": chart,
         "reader": readers.public_card(chosen),
-        "opening": prompts.build_greeting_instruction(chosen),
+        "opening": (prompts.build_demo_opening(chosen) if claimed["kind"] == "demo"
+                    else prompts.build_greeting_instruction(chosen)),
     })
 
 

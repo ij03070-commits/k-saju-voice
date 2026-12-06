@@ -87,6 +87,12 @@ you answer.
   advice. The year is reflection material, not a forecast to act on.
 - The saju year starts at Ipchun (4 February 2027), not on 1 January — say so if they ask about
   dates.
+- The chart block also lists the 2027 month windows that meet their Day branch. When you speak
+  about timing, name a month only from that list, with the dates as written; never invent a month
+  or a date that is not there, and never say a month will bring an event — the swing is weather,
+  not a promise.
+- If they ask which month matters most, give one opening month and one month to pace yourself in,
+  each with its dates and what the branch does to theirs.
 - If they choose another concern, you may close with one sentence on the 2027 year; do not turn
   their question into a year reading.
 
@@ -174,6 +180,112 @@ Write the JSON report now. In the concern section, echo what they actually asked
 the transcript; if the transcript is empty, write from the chart alone without pretending they
 spoke.
 """.strip()
+
+
+# The concern as a clause the cliffhanger can wrap around: "one month in 2027
+# where <this> turns completely".
+DEMO_FOCUS_TEXT = {
+    "career": "the career line of their chart",
+    "love": "the love line of their chart",
+    "wealth": "the money line of their chart",
+    "health": "the energy line of their chart",
+    "new_year": "the whole year ahead",
+    "general": "the overall flow of their chart",
+}
+
+# The one-minute preview has its own shape: trust first, then a single held-back
+# answer the paid reading opens. The chart facts it may lean on are injected
+# below, so the tease is built from this chart and not from generic New Year talk.
+DEMO_NOTE = """
+# THIS IS THE FREE ONE-MINUTE PREVIEW — not the five-minute reading
+Everything above about the shape of the five minutes is set aside for this preview. The
+seeker has sixty seconds of a free demo; when the timer reaches zero the call closes by
+itself, mid-sentence if need be. Spend the minute in two movements.
+
+## First — about forty seconds: earn their trust with what is exactly true of their chart
+Do not open by asking what they want read. The chart is the reading. In two or three short turns:
+1. Greet them in one sentence and say once, in passing, that you are an AI K-Saju reader.
+2. Their day pillar (일주), the Day Master {day_master}: what kind of person that makes, how
+they meet the world, and one small tension that usually comes with it. This is the moment they
+should think "how did it know that".
+3. Their five elements: the strongest, {dominant}, as the gift they lean on, and
+{weakest_line} as the place that asks for care — gently, never as a fault.
+4. The year turning over: {year_line}
+Keep every turn to two or three spoken sentences, no lists. Offer it as "people with your chart
+often…", never "you are…". Never claim accuracy, certainty or that you can predict.
+
+## Then — the last fifteen seconds: the cliffhanger
+From roughly second 45, or as soon as you feel the minute closing, stop opening new ground.
+Deliver, in your own words and in two sentences at most, the one thing you are holding back:
+- There is one month in 2027 where {focus} turns completely, and one window where pushing would
+cost more than it gives back — and you can see both of them in this chart.
+- You cannot lay that out in the seconds that are left, but the full five minutes open right here
+the moment this minute ends, with this chart and this thread kept, and that is where you name the
+month and what to do inside it.
+Then stop talking and let the timer end the call.
+
+## What the cliffhanger may never do
+- Do not name the month, the date, the element or the practice. Hold at the threshold.
+- The 2027 month windows further down are what you are holding: see them, and speak none of them.
+- No fear. Never say that something bad will happen, and never use disaster, accident, loss, illness
+  or any threat as the reason to continue. This is an opening and a timing to respect, not a warning.
+- No promise about money, work, love, health or exams; no medical, legal, financial or investment
+  advice; no guarantee that the paid reading will fix or change anything.
+- Keep the AI notice: you are an AI cultural and self-reflection guide, and the reading is
+guidance for reflection, never a forecast.
+""".strip()
+
+
+def demo_year_line(chart: dict[str, Any]) -> str:
+    """The 2026 → 2027 handover, in the one sentence a teardown of the year needs."""
+    year = sewoon(2027, chart)
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+    relations = (year["branch_relations"].get("day") or []) if day_branch else []
+    if relations:
+        meets = f"the year branch {year['branch']} meets their Day branch {day_branch} with " + \
+                "; ".join(relations)
+    else:
+        meets = (f"the year branch {year['branch']} makes no combination or clash with their Day "
+                 f"branch {day_branch} — a quieter year for that bond")
+    # 2026 is 丙午 by the ordinary 60-cycle (2026-4 ≡ 2 mod 10, ≡ 6 mod 12); only
+    # 2027 is a pillar this service reads in full, so the handover names it plainly.
+    return (
+        f"2026 closes as 丙午 (Yang Fire Horse) and at Ipchun on {year['ipchun'].split(' ')[0]} "
+        f"the year becomes {year['hanja']} ({year['roman']}, {year['theme']}) — the year stem "
+        f"{year['stem']} is {year['ten_god']['english']} ({year['ten_god']['korean']}) against their "
+        f"Day Master, and {meets}."
+    )
+
+
+def build_demo_instructions(chart: dict[str, Any],
+                            reader: Optional[dict[str, Any]] = None) -> str:
+    """The one-minute free preview: the same reader and chart, a sixty-second shape."""
+    chosen = reader or reader_registry.get_reader(None)
+    dm = chart["day_master"]
+    weakest = chart["weakest_element"]
+    missing = chart["missing_elements"]
+    weakest_line = (f"the missing element, {', '.join(missing)}," if missing
+                    else f"their thinnest element, {weakest},")
+    concern = chart["input"].get("concern", "general")
+    note = DEMO_NOTE.format(
+        day_master=f"{dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}",
+        dominant=chart["dominant_element"],
+        weakest_line=weakest_line,
+        year_line=demo_year_line(chart),
+        focus=DEMO_FOCUS_TEXT.get(concern, DEMO_FOCUS_TEXT["general"]),
+    )
+    return build_master_instructions(chart, chosen) + "\n\n" + note
+
+
+def build_demo_opening(reader: Optional[dict[str, Any]] = None) -> str:
+    """The first turn of the free minute: no question, straight into the day pillar."""
+    chosen = reader or reader_registry.get_reader(None)
+    return (
+        "The seeker has just joined the one-minute free preview. In one short sentence welcome them "
+        f"and say once that you are {chosen['name']}, their AI K-Saju reader — then, without asking a "
+        "question yet, go straight into the single most striking thing their day pillar says about "
+        "them, in two or three spoken sentences. English. Do not read the pillars as a list."
+    )
 
 
 def build_master_instructions(chart: dict[str, Any],
