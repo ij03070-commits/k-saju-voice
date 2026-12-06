@@ -1976,3 +1976,48 @@ def test_no_launch_badge_when_the_price_is_not_discounted(client, app_module, mo
     body = client.get("/").text
     assert "Launch Special" not in body
     assert "price-was" not in body
+
+
+# --- the social share card (og:image / twitter:card) -------------------------
+
+def test_landing_declares_the_social_share_card(client):
+    body = client.get("/").text
+    assert '<meta name="twitter:card" content="summary_large_image">' in body
+    assert '<meta property="og:url" content="https://k-saju-voice.onrender.com/">' in body
+    assert ('<meta property="og:image" content="https://k-saju-voice.onrender.com/static/og-card.png">'
+            in body)
+    assert ('<meta name="twitter:image" content="https://k-saju-voice.onrender.com/static/og-card.png">'
+            in body)
+    assert '<meta property="og:image:width" content="1200">' in body
+    assert '<meta property="og:image:height" content="630">' in body
+
+
+def test_share_description_carries_the_launch_offer(client):
+    body = client.get("/").text
+    for key in ("og:description", "twitter:description"):
+        lines = [line for line in body.splitlines()
+                 if f'property="{key}"' in line or f'name="{key}"' in line]
+        assert len(lines) == 1, key
+        line = lines[0]
+        assert "$4.99 Launch Special (was $7.99)" in line, key
+        assert "1-min free trial" in line and "Chat or Voice" in line, key
+        assert "no signup" in line, key
+
+
+def test_share_description_drops_the_old_price_without_a_launch_offer(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", app_module.PRICE_LABEL)
+    body = client.get("/").text
+    line = next(line for line in body.splitlines() if 'property="og:description"' in line)
+    assert "$4.99 · 1-min free trial" in line
+    assert "Launch Special" not in line and "(was" not in line
+
+
+def test_share_card_image_is_served_at_1200_by_630(client):
+    import struct
+    response = client.get("/static/og-card.png")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/")
+    data = response.content
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = struct.unpack(">II", data[16:24])
+    assert (width, height) == (1200, 630)
