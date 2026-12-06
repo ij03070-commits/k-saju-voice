@@ -365,12 +365,107 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     page = client.get(f"/start?token={token}")
     body = page.text
     assert 'id="demoPanel"' in body
-    assert "Continue for 5 full minutes — $4.99" in body
+    # The card sells the one thing the free minute held back, at the launch price.
+    assert "Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — $4.99" in body
+    assert "(Launch Special, was $7.99)" in body
+    assert "the window to step" in body
+    assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
     assert "Keep my free 1-minute report instead" in body
-    assert "still has your chart and the thread of your question" in body
+    assert "still has your chart and the thread" in body
     assert "10:46 KST" in body                      # the KASI Ipchun minute, plainly stated
     assert "https://kfortune.gumroad.com/l/ksaju?wanted=true" in body
     assert 'id="demoTease"' in body                  # the last-10-seconds teaser
+
+
+def test_demo_room_copy_switches_the_cta_for_each_concern(client):
+    """The panel names the thread the visitor actually came in on."""
+    script = client.get("/static/consult.js").text
+    for phrase in ("love line turns in 2027", "career line turns in 2027",
+                   "money line turns in 2027", "month 2027 turns for you"):
+        assert phrase in script
+    # The held-back answer is nudged into the last seconds of the free minute.
+    assert "demoCueSent" in script
+    assert "Do not name the month" in script
+    assert "response.create" in script
+
+
+def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
+    """The free minute earns trust on the chart, then stops one answer short."""
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
+    instructions = prompts.build_demo_instructions(chart)
+    assert "FREE ONE-MINUTE PREVIEW" in instructions
+    assert "about forty seconds" in instructions
+    assert "the last fifteen seconds" in instructions.lower()
+    assert "cliffhanger" in instructions.lower()
+    # Trust is built on calculated facts, not generic New Year talk.
+    assert "庚 (Geng), Yang Metal" in instructions
+    assert "Direct Officer" in instructions and "六合" in instructions
+    assert "2027 MONTH WINDOWS" in instructions          # the windows it must hold back
+    assert "Do not name the month" in instructions
+    assert "2027 Fire Goat" not in instructions or "丁未" in instructions
+    # The legal guard the paid reading keeps applies to the free minute too.
+    assert "not a licensed" in instructions
+    assert "Never say the reading is \"accurate\"" in instructions
+    assert "guidance for reflection" in instructions
+    # No fear as a sales lever.
+    assert "Never say that something bad will happen" in instructions
+    assert "disaster, accident, loss, illness" in instructions
+
+
+def test_demo_opening_reads_the_day_pillar_first(birth_payload):
+    import prompts
+
+    opening = prompts.build_demo_opening()
+    assert opening.startswith("The seeker has just joined")
+    assert "day pillar" in opening
+    assert "without asking a question" in opening
+
+
+def test_demo_start_hands_the_realtime_model_the_cliffhanger_prompt(client, app_module,
+                                                                  birth_payload, monkeypatch):
+    """The session the browser opens really carries the demo instructions."""
+    seen = {}
+
+    async def capture(instructions, max_seconds=300, voice=None):
+        seen["instructions"] = instructions
+        seen["max_seconds"] = max_seconds
+        return {"client_secret": "ek_test_123", "expires_at": 0, "model": "gpt-realtime-2.1",
+                "voice": voice or "marin", "ttl_seconds": max_seconds + 180}
+
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", capture)
+    token = demo_token(client)
+    response = start_session(client, token, birth_payload)
+    assert response.status_code == 200
+    assert seen["max_seconds"] == 60
+    assert "FREE ONE-MINUTE PREVIEW" in seen["instructions"]
+    assert response.json()["opening"].startswith("The seeker has just joined")
+    assert "day pillar" in response.json()["opening"]
+
+
+def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
+    """The month the paid reading names comes from the solar terms, one per jeol."""
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(birth_payload))
+    months = saju.sewoon_months(2027, chart)
+    assert len(months) == 12
+    assert months[0]["hanja"] == "壬寅" and months[0]["starts"] == "2027-02-04"
+    goat = next(m for m in months if m["hanja"] == "丁未")
+    assert goat["starts"] == "2027-07-07" and goat["ends"] == "2027-08-08"
+    assert goat["doubles_the_year"] is True
+    # Against this chart's 午 day branch the Goat month is a six-combination.
+    assert any("六合" in item for item in goat["day_relations"])
+    clash = next(m for m in months if m["hanja"] == "壬子")
+    assert any("沖" in item for item in clash["day_relations"])
+    block = saju.sewoon_month_context(chart)
+    assert "THE 2027 MONTH WINDOWS" in block and "2027-07-07" in block
+    assert "never invent one" in block
+    # And it is part of every chart block the readers see.
+    assert "THE 2027 MONTH WINDOWS" in saju.prompt_context(chart)
 
 
 def test_demo_daily_cap(client, app_module, monkeypatch):
