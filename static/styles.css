@@ -511,7 +511,6 @@ body.room-extended .transcript { flex: 0 0 auto; min-height: 150px; overflow: vi
 .focus-line { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
 .focus-line b { color: var(--gold); }
 .elem-val { text-align: right; font-variant-numeric: tabular-nums; }
-.chart-cta { flex-direction: column; align-items: stretch; }
 .chart-cta .btn { justify-content: center; text-align: center; }
 
 /* ---------- K-Saju strip ---------- */
@@ -882,13 +881,13 @@ body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   border: 1px solid rgba(154, 107, 47, 0.35);
 }
 .chart-offer-reader b { color: var(--text); font-family: var(--serif); font-size: 15px; }
-.chart-cta .btn-gold { flex: 1 1 260px; justify-content: center; text-align: center; }
+.chart-cta .btn-gold { flex: 1 1 250px; }
 .chart-cta-note { font-size: 11.5px; color: var(--muted-2); margin-top: 10px; line-height: 1.5; }
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .chart-hook { padding: 14px 14px; border-radius: 14px; }
   .hook-head { font-size: 16.5px; }
   .chart-cta { flex-direction: column; align-items: stretch; }
-  .chart-cta .btn { width: 100%; text-align: center; }
+  .chart-cta .btn, .chart-cta .btn-gold { flex: 0 0 auto; width: 100%; text-align: center; }
 }
 
 /* ---------- phone: the offer never leaves the screen ---------- */
@@ -959,4 +958,32 @@ body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   margin-top: 12px; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--line-soft); background: rgba(154, 107, 47, 0.05);
   font-size: 11.5px; line-height: 1.55; color: var(--muted-2);
+}
+
+/* ---------- phone first screen: copy, then the two buttons, then the detail ---------- */
+@media (max-width: 720px) {
+  .hero-solo .hero-copy { display: flex; flex-direction: column; }
+  .hero-solo .hero-copy .eyebrow { order: 1; }
+  .hero-solo .hero-copy h1 { order: 2; font-size: clamp(31px, 8.6vw, 42px); margin: 12px 0 12px; }
+  .hero-solo .hero-copy .lead { order: 3; font-size: 15.5px; line-height: 1.55; margin-bottom: 16px; }
+  .hero-solo .hero-actions { order: 4; }
+  .hero-solo .hero-actions .btn { flex: 1 1 100%; justify-content: center; text-align: center; }
+  .hero-solo .hero-buyline { order: 5; margin: 12px 0 0; }
+  .hero-solo .legal-inline { order: 6; }
+  .hero-solo p.lead-sub { order: 7; font-size: 13px; line-height: 1.55; margin: 14px 0 18px; }
+  .hero-solo .hero-facts { order: 8; }
+  .hero-solo .hero-badges { order: 9; margin-top: 14px; }
+  .hero-solo .hero-note { order: 10; }
+  .topnav .btn { display: none; }
+  .topnav { gap: 14px; }
+}
+
+/* the demo-end offer owns the screen; the room scrolls under it */
+#demoPanel { flex: 0 0 auto; }
+body.room-extended #demoPanel { margin-bottom: 10px; }
+@media (max-width: 430px) {
+  .upsell-panel h2 { font-size: 21px; }
+  .upsell-panel p { font-size: 13px; }
+  .upsell-list li:nth-child(n+3) { display: none; }
+  .upsell-role { font-size: 11.5px; }
 }
