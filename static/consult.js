@@ -36,6 +36,13 @@
     typingMode: false,
     typingHint: "",
     opening: "",
+    /* chat or voice — a switch that stays usable while the room is open */
+    entryMode: (window.KSAJU && window.KSAJU.entryMode) || "voice",
+    micOn: false,
+    micStream: null,
+    silentStream: null,
+    audioSender: null,
+    liveDots: null,
     readerId: (window.KSAJU && window.KSAJU.reader) || "haneul",
     readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul",
     /* paid continuation */
@@ -44,7 +51,7 @@
     maxSeconds: KS.maxSeconds || 300,
     extendSeconds: KS.extendSeconds || 300,
     extendMinutes: KS.extendMinutes || 5,
-    extendPrice: KS.extendPrice || KS.price || "$7.99",
+    extendPrice: KS.extendPrice || KS.price || "$4.99",
     canExtend: !!KS.canExtend,
     pendingExtensions: KS.pendingExtensions || 0,
     nextSeconds: 0,
@@ -60,6 +67,24 @@
 
   function masterName() {
     return "Master " + (state.readerName || "Haneul");
+  }
+
+  function readerFace() {
+    return `/static/readers/${encodeURIComponent(state.readerId || "haneul")}.png`;
+  }
+
+  /* The clock in a bubble is the visitor's own, not UTC. */
+  function sayTime() {
+    const now = new Date();
+    return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  }
+
+  function scrollChat(force) {
+    const chat = $("#transcript");
+    if (!chat) return;
+    // Someone reading further up should not be yanked down by a new line.
+    if (force || state.pinned !== false) chat.scrollTop = chat.scrollHeight;
+    state.pinned = true;
   }
 
   function savedReader() {
@@ -81,16 +106,19 @@
       const hint = $("#readerHint");
       if (hint) hint.textContent = `${state.readerName} — K-Saju · ${pick.dataset.title || ""} · ` +
         `voice ${pick.dataset.voice || ""}. Every reader is a K-Saju AI reader, not a human.`;
-      const line = $("#readerLine");
-      if (line) {
-        const img = line.querySelector("img");
-        if (img) img.src = `/static/readers/${state.readerId}.png`;
-        const label = line.querySelector("b");
-        if (label) label.textContent = state.readerName;
-        const detail = line.querySelector(".reader-line-title");
-        if (detail) detail.textContent = "K-Saju · " + (pick.dataset.title || "");
+      // The compact bar of the room carries the same face and name.
+      const face = $("#barAvatar");
+      if (face) {
+        face.src = `/static/readers/${state.readerId}.png`;
+        face.alt = `${state.readerName}, K-Saju AI reader`;
       }
-      const sub = $("#intake .sub");
+      const barName = $("#roomBar .rb-name");
+      if (barName) barName.textContent = state.readerName;
+      const barRole = $("#barRole");
+      if (barRole) barRole.textContent = "K-Saju · " + (pick.dataset.title || "");
+      const input = $("#typeInput");
+      if (input) input.placeholder = `Message ${state.readerName}…`;
+      const sub = $("#intakeSub");
       if (sub) sub.textContent = sub.textContent.replace(/^[A-Z][a-z]+ reads/, `${state.readerName} reads`);
     };
 
@@ -260,13 +288,13 @@
    * the visitor types — these lines say so instead of leaving a dead stage. */
   const TYPING_HINTS = {
     mic: "Microphone blocked (often inside in-app browsers). Open in Chrome/Safari or allow mic & reload to speak — for now, listen and type your question below.",
-    chosen: "Typing mode — type your question below and press Enter.",
-    note: "Your microphone is off. To talk instead, open this page in Chrome or Safari, or allow the microphone and reload."
+    chosen: "Chat mode — type your question below and press Enter. Switch to Voice at the top any time.",
+    note: "Your microphone is off. Switch to Voice above (or allow the microphone and reload) whenever you want to speak."
   };
 
   function typingStatus(kind) {
     if (kind === "speaking") {
-      return `Your microphone is off, so ${state.readerName} is answering aloud — type below and she picks it up.`;
+      return `${state.readerName} is answering aloud — type below and it picks the question up next.`;
     }
     return state.typingHint || TYPING_HINTS.mic;
   }
@@ -307,19 +335,64 @@
     if (!clean) return;
     const last = state.turns[state.turns.length - 1];
     if (last && last.role === role && last.text === clean) return;
-    const turn = { role, text: clean, at: new Date().toISOString().slice(11, 16) };
+    const turn = { role, text: clean, at: sayTime() };
     state.turns.push(turn);
     renderTurn(turn);
   }
 
-  function renderTurn(turn) {
+  /* A bubble: the reader on the left with her face, the visitor on the right. */
+  function bubble(role) {
     const wrap = document.createElement("div");
-    wrap.className = "turn " + turn.role;
-    wrap.innerHTML = `<div class="who"></div><div class="txt"></div>`;
-    wrap.querySelector(".who").textContent = turn.role === "seeker" ? "You" : masterName();
-    wrap.querySelector(".txt").textContent = turn.text;
-    $("#transcript").appendChild(wrap);
-    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+    wrap.className = "turn " + role;
+    if (role === "master") {
+      const face = document.createElement("img");
+      face.className = "turn-face";
+      face.src = readerFace();
+      face.alt = "";
+      face.width = 30;
+      face.height = 30;
+      face.loading = "lazy";
+      wrap.appendChild(face);
+    }
+    const body = document.createElement("div");
+    body.className = "turn-body";
+    const who = document.createElement("div");
+    who.className = "who";
+    const txt = document.createElement("div");
+    txt.className = "txt";
+    body.appendChild(who);
+    body.appendChild(txt);
+    wrap.appendChild(body);
+    return { wrap, body, who, txt };
+  }
+
+  function labelWho(who, role, at) {
+    who.textContent = "";
+    const name = document.createElement("b");
+    name.textContent = role === "seeker" ? "You" : state.readerName;
+    who.appendChild(name);
+    if (role !== "seeker") {
+      const tag = document.createElement("span");
+      tag.className = "turn-tag";
+      tag.textContent = "AI reader";
+      who.appendChild(tag);
+    }
+    if (at) {
+      const time = document.createElement("span");
+      time.className = "turn-at";
+      time.textContent = at;
+      who.appendChild(time);
+    }
+  }
+
+  function renderTurn(turn) {
+    const role = turn.role === "seeker" ? "seeker" : "master";
+    const { wrap, who, txt } = bubble(role);
+    labelWho(who, role, turn.at || "");
+    txt.textContent = turn.text;
+    const chat = $("#transcript");
+    if (chat) chat.appendChild(wrap);
+    scrollChat();
   }
 
   function addDivider(text) {
@@ -327,26 +400,31 @@
     el.className = "extend-divider";
     el.textContent = text;
     $("#transcript").appendChild(el);
-    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+    scrollChat();
   }
 
   function beginLiveMaster() {
     if (state.liveEl) return;
-    const wrap = document.createElement("div");
-    wrap.className = "turn master live";
-    wrap.innerHTML = `<div class="who"></div><div class="txt"></div>`;
-    wrap.querySelector(".who").textContent = masterName();
+    const { wrap, body, who, txt } = bubble("master");
+    labelWho(who, "master", sayTime());
+    wrap.classList.add("live");
+    const dots = document.createElement("div");
+    dots.className = "turn-typing";
+    dots.innerHTML = "<i></i><i></i><i></i>";
+    body.appendChild(dots);
     $("#transcript").appendChild(wrap);
-    $("#transcript").scrollTop = $("#transcript").scrollHeight;
-    state.liveEl = wrap.querySelector(".txt");
+    state.liveEl = txt;
+    state.liveDots = dots;
     state.liveText = "";
+    scrollChat();
   }
 
   function pushLiveMaster(delta) {
     beginLiveMaster();
+    if (state.liveDots) { state.liveDots.remove(); state.liveDots = null; }
     state.liveText += delta;
     state.liveEl.textContent = state.liveText;
-    $("#transcript").scrollTop = $("#transcript").scrollHeight;
+    scrollChat();
   }
 
   function endLiveMaster(finalText) {
@@ -360,14 +438,16 @@
     // The streaming bubble becomes the finished turn — appending another one
     // would print every answer twice.
     const node = state.liveEl;
-    node.parentElement.classList.remove("live");
+    const wrap = node.closest(".turn");
     state.liveEl = null;
     state.liveText = "";
-    if (!clean) { node.parentElement.remove(); return; }
+    if (state.liveDots) { state.liveDots.remove(); state.liveDots = null; }
+    if (wrap) wrap.classList.remove("live");
+    if (!clean) { if (wrap) wrap.remove(); return; }
     node.textContent = clean;
     const last = state.turns[state.turns.length - 1];
     if (!(last && last.role === "master" && last.text === clean)) {
-      state.turns.push({ role: "master", text: clean, at: new Date().toISOString().slice(11, 16) });
+      state.turns.push({ role: "master", text: clean, at: sayTime() });
     }
   }
 
@@ -402,7 +482,7 @@
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
           tease.textContent = `${left}s left · ${state.readerName} can keep reading for 5 full ` +
-            `minutes when this ends — ${KS.price || "$7.99"}`;
+            `minutes when this ends — ${KS.price || "$4.99"}`;
         }
       }
       if (left === 0) {
@@ -425,6 +505,10 @@
   function closeVoice() {
     try { if (state.stream) state.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
     state.stream = null;
+    state.micStream = null;
+    state.silentStream = null;
+    state.audioSender = null;
+    state.micOn = false;
     try { if (state.pc) state.pc.close(); } catch (e) { }
     state.pc = null;
     state.dc = null;
@@ -473,10 +557,9 @@
     if (!panel) return;
     panel.hidden = false;
     document.body.classList.add("room-extended");
-    const stage = document.querySelector(".stage");
-    if (stage) stage.hidden = true;
     // The offer is the only thing to read now; the transcript is kept for the report.
-    ["#transcript", "#typeBox", "#readerLine"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+    ["#transcript", "#typeBox", "#demoTease", "#chartStrip"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+    ["#roomBar", "#stageSub"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     const title = $("#upsellTitle");
     if (title) {
       const focus = DEMO_FOCUS[demoConcern()] || "full";
@@ -487,12 +570,13 @@
 
   function showStage() {
     document.body.classList.remove("room-extended");
-    const stage = document.querySelector(".stage");
-    if (stage) stage.hidden = false;
     const panel = $("#extendPanel");
     if (panel) panel.hidden = true;
-    const orb = $("#orb");
-    if (orb) orb.hidden = false;
+    ["#transcript", "#typeBox", "#roomBar", "#stageSub", "#chartStrip"].forEach((sel) => {
+      const el = $(sel); if (el) el.hidden = false;
+    });
+    const cue = $("#demoTease");
+    if (cue && state.kind === "demo") cue.hidden = true;
   }
 
   function openExtensionPanel(withCountdown) {
@@ -500,8 +584,11 @@
     if (!panel) return;
     panel.hidden = false;
     document.body.classList.add("room-extended");
-    const stage = document.querySelector(".stage");
-    if (stage) stage.hidden = true;
+    // The five minutes are over: there is nothing to type into until they continue.
+    const box = $("#typeBox");
+    if (box) box.hidden = true;
+    const cue = $("#demoTease");
+    if (cue) cue.hidden = true;
     refreshExtensionButtons();
     if (withCountdown !== false) startAutoFinish(180);
     prepareCheckoutLink();
@@ -655,6 +742,7 @@
     $("#stageSub").textContent = "Reopening the voice channel where you left off.";
     try {
       await connect(stream);
+      setModeButtons(state.micOn ? "voice" : "chat");
       if (state.typingMode) openTypingMode();
     } catch (error) {
       setStatus("connecting", "Could not reopen the voice channel: " + error.message);
@@ -711,6 +799,8 @@
         break;
       case "output_audio_buffer.started":
       case "response.created":
+        // An empty bubble with three dots: the reader is thinking/starting to speak.
+        beginLiveMaster();
         setStatus("speaking");
         break;
       case "output_audio_buffer.stopped":
@@ -759,11 +849,20 @@
 
     // Typing mode has no microphone, but the Realtime API refuses an offer with
     // no audio section. A silent local track keeps the channel usable without
-    // asking for a device.
-    if (!stream) stream = silentStream();
+    // asking for a device — and it is what a switch to Chat swaps in later.
+    if (!stream) {
+      if (!state.silentStream) state.silentStream = silentStream();
+      stream = state.silentStream;
+    } else if (stream !== state.silentStream) {
+      state.micStream = stream;
+    }
     if (stream) {
       state.stream = stream;
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      stream.getTracks().forEach((track) => {
+        const sender = pc.addTrack(track, stream);
+        if (track.kind === "audio") state.audioSender = sender;
+      });
+      state.micOn = !!state.micStream;
     }
 
     const audio = $("#remoteAudio");
@@ -910,7 +1009,13 @@
         showConnectionRetry(error);
         return;
       }
-      if (state.typingMode) openTypingMode();
+      setModeButtons(state.micOn ? "voice" : "chat");
+      if (state.typingMode) {
+        openTypingMode();
+      } else {
+        const note = $("#typeNote");
+        if (note) { note.hidden = true; note.textContent = ""; }
+      }
     } catch (error) {
       $("#intake").hidden = false;
       $("#room").hidden = true;
@@ -927,12 +1032,125 @@
     // A line that stays put: the stage line changes while the reader speaks.
     const note = $("#typeNote");
     if (note) {
-      note.textContent = TYPING_HINTS.note;
-      note.hidden = state.typingHint === TYPING_HINTS.chosen;
+      // A deliberate Chat choice needs no warning line; a blocked mic does.
+      if (state.typingHint && state.typingHint !== TYPING_HINTS.chosen) {
+        note.textContent = state.typingHint;
+        note.hidden = false;
+      } else {
+        note.textContent = "";
+        note.hidden = true;
+      }
     }
     const input = $("#typeInput");
-    if (input) { try { input.focus(); } catch (e) { /* focus is a nicety */ } }
-    setStatus("ready", state.typingHint || TYPING_HINTS.mic);
+    if (input) { try { input.focus({ preventScroll: true }); } catch (e) { /* focus is a nicety */ } }
+    setModeButtons("chat");
+    setStatus("ready", state.typingHint === TYPING_HINTS.chosen
+      ? TYPING_HINTS.chosen : (state.typingHint || TYPING_HINTS.chosen));
+  }
+
+  /* ---------- chat ⇄ voice, at any moment of a live reading ---------- */
+
+  function setModeButtons(mode) {
+    document.querySelectorAll(".mode-btn").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    });
+    const input = $("#typeInput");
+    if (input) {
+      input.placeholder = mode === "voice"
+        ? `Type to ${state.readerName} too…`
+        : `Message ${state.readerName}…`;
+    }
+  }
+
+  function silentTrack() {
+    if (!state.silentStream) state.silentStream = silentStream();
+    return state.silentStream ? state.silentStream.getAudioTracks()[0] : null;
+  }
+
+  function showMicNote(text) {
+    state.typingHint = text;
+    state.typingMode = true;
+    const note = $("#typeNote");
+    if (note) { note.textContent = text; note.hidden = false; }
+    const box = $("#typeBox");
+    if (box) box.hidden = false;
+    setModeButtons("chat");
+    setStatus("ready", text);
+  }
+
+  async function switchMode(mode) {
+    if (mode === "chat") {
+      if (state.micStream) {
+        state.micStream.getTracks().forEach((track) => track.stop());
+        state.micStream = null;
+      }
+      const quiet = silentTrack();
+      if (quiet && state.audioSender) {
+        try { await state.audioSender.replaceTrack(quiet); } catch (e) { /* keep the old track */ }
+      }
+      state.micOn = false;
+      state.typingHint = TYPING_HINTS.chosen;
+      openTypingMode();
+      return;
+    }
+
+    // → voice: ask for the microphone now, and never lose the room if it is refused.
+    if (state.micOn) { setModeButtons("voice"); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMicNote(TYPING_HINTS.note);
+      return;
+    }
+    setModeButtons("voice");
+    setStatus("connecting", "Waiting for the microphone…");
+    let stream;
+    try {
+      stream = await requestMic();
+    } catch (error) {
+      console.warn("Microphone unavailable — staying in chat", error);
+      showMicNote(TYPING_HINTS.mic);
+      return;
+    }
+    const track = stream.getAudioTracks()[0];
+    if (state.audioSender && track) {
+      try { await state.audioSender.replaceTrack(track); } catch (e) { console.warn("Mic swap failed", e); }
+    } else if (state.pc && track) {
+      state.audioSender = state.pc.addTrack(track, stream);
+    }
+    state.micStream = stream;
+    state.micOn = true;
+    state.typingMode = false;
+    state.typingHint = "";
+    const note = $("#typeNote");
+    if (note) { note.hidden = true; note.textContent = ""; }
+    setModeButtons("voice");
+    setStatus("listening");
+  }
+
+  function setupModeSwitch() {
+    document.querySelectorAll(".mode-btn").forEach((button) => {
+      button.addEventListener("click", () => switchMode(button.dataset.mode));
+    });
+    setModeButtons(state.entryMode === "chat" ? "chat" : "voice");
+  }
+
+  /* ---------- the intake: chat or voice is a choice before it starts ---------- */
+
+  function setupEntryChoice() {
+    const buttons = Array.from(document.querySelectorAll("#entryChoice [data-entry-mode]"));
+    if (!buttons.length) return;
+    const apply = (mode) => {
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.entryMode === mode)));
+      const label = $("#beginLabel");
+      if (label) label.textContent = mode === "chat" ? "Start chatting" : "Begin the reading";
+      state.entryMode = mode;
+    };
+    buttons.forEach((button) => button.addEventListener("click", () => apply(button.dataset.entryMode)));
+    apply(state.entryMode === "chat" ? "chat" : "voice");
+  }
+
+  function chosenEntryMode() {
+    const active = document.querySelector("#entryChoice [data-entry-mode][aria-pressed='true']");
+    return active && active.dataset.entryMode === "chat" ? "chat" : "voice";
   }
 
   function showConnectionRetry(error) {
@@ -1040,6 +1258,12 @@
   setupCalendar();
   setupReaderPick();
   setupDateField();
+  setupEntryChoice();
+  setupModeSwitch();
+  const chatEl = $("#transcript");
+  if (chatEl) chatEl.addEventListener("scroll", () => {
+    state.pinned = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 80;
+  }, { passive: true });
   restore();
   $("#intakeForm").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1055,7 +1279,7 @@
       msg.textContent = "Please use a birth year between 1900 and 2050.";
       return;
     }
-    startReading(payload, true);
+    startReading(payload, chosenEntryMode() === "voice");
   });
 
   $("#textOnlyBtn").addEventListener("click", () => {

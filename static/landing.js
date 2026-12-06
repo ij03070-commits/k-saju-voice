@@ -65,7 +65,8 @@
     const name = $("#rsName");
     const detail = $("#rsDetail");
     const demo = $("#rsDemo");
-    const heroDemo = $("#heroDemo");
+    const heroChat = $("#heroChat");
+    const heroVoice = $("#heroVoice");
     if (name) name.textContent = card.dataset.name || id;
     if (detail) detail.textContent = `K-Saju · ${card.dataset.title || ""} · voice ${card.dataset.voice || ""}`;
     const offerReader = $("#offerReader");
@@ -83,7 +84,14 @@
       chartReaderPhoto.alt = `${card.dataset.name || id}, K-Saju AI reader`;
     }
     if (demo) demo.href = `/demo?reader=${encodeURIComponent(id)}`;
-    if (heroDemo) heroDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
+    // Both doors of the selected reader follow the choice, so a tap on Chat opens
+    // the room of this reader in typing mode and Voice opens it on the mic.
+    const rsChat = $("#rsChat");
+    if (rsChat) rsChat.href = `/demo?reader=${encodeURIComponent(id)}&mode=chat`;
+    const rsVoice = $("#rsVoice");
+    if (rsVoice) rsVoice.href = `/demo?reader=${encodeURIComponent(id)}&mode=voice`;
+    if (heroChat) heroChat.href = `/demo?reader=${encodeURIComponent(id)}&mode=chat`;
+    if (heroVoice) heroVoice.href = `/demo?reader=${encodeURIComponent(id)}&mode=voice`;
     const chartDemo = $("#demoLink");
     if (chartDemo) chartDemo.href = demoHref(selectedConcern());
   }
