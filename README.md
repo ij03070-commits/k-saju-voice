@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 188 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 193 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -53,6 +53,19 @@ Features that matter for running it as a business:
   (`Start 1-Min Free Chat` / `Start 1-Min Free Voice`, whichever door the visitor arrived through,
   with the other one a tap below); name, email, birth time and gender stay folded away. When
   the cap is reached the page offers the free chart preview and the paid reading instead.
+- **The free minute as a cliffhanger** — the demo runs its own prompt (`prompts.build_demo_instructions`)
+  with a 60-second shape: the first ~40 seconds read the *day pillar*, the five elements and the
+  2026 丙午 → 2027 丁未 handover from the calculated chart, so the trust is earned on facts; the last
+  15 seconds hold back one answer — the month in 2027 where the flow turns and the window to step
+  around it — and say it is named in the paid five minutes. A timed cue (`demoCueSent`) fires it
+  once the reader falls silent, and the cliffhanger is barred from naming the month, from fear
+  (“disaster”, “accident”, illness) and from any promise. The month the paid reading names is not
+  improvised: `saju.sewoon_months()` builds the twelve 2027 month pillars from their solar terms,
+  and the chart block lists only the months that actually meet the seeker's Day branch.
+- **The demo's end card sells that one answer** — “🔓 Unlock Your Exact 2027 Turning-Point Month &
+  Full Plan — $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money /
+  energy / 2027), with the on-page Gumroad sheet, `checkout_click` tracking, the free 1-minute
+  report as the alternative and every legal line unchanged.
 - **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
   printable as PDF, emailable.
 - **Graceful degradation** — if the report model is down the report is assembled from the chart
@@ -310,7 +323,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 188 passed (live tests skipped)
+pytest                                   # 193 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -321,7 +334,8 @@ What is covered:
   lunar conversion incl. invalid leap months, time zones, unknown time, element percentages,
   cross-validation against `lunar-python`.
 - `tests/test_api.py` — landing (both payment providers), chart preview and validation, demo tokens,
-  single use, expiry, OpenAI-down handling (link preserved), report creation + `.md` download, LLM
+  single use, expiry, OpenAI-down handling (link preserved), the demo's cliffhanger prompt and its
+  start card, the calculated 2027 month windows, report creation + `.md` download, LLM
   failure fallback, email-not-configured path, Gumroad Ping (form + JSON, signature, URL secret,
   seller/product pinning, idempotency, refunds and disputes, refund-before-sale, test pings, `/thanks`),
   Lemon Squeezy webhook, health.
@@ -403,8 +417,8 @@ same timer, nothing re-entered).
 The room itself is a conversation: the reader's profile photo, name, `AI reader` tag and time sit
 above each left-hand bubble, the visitor's words are the right-hand gold bubbles, the state waveform
 and remaining time live in a slim bar at the top, the four chart pillars ride under it, and the type
-box is fixed to the bottom in both modes. The minute/paid transition cards and every legal line are
-unchanged.
+box is fixed to the bottom in both modes. The one-minute end card now leads with the answer the
+minute withheld (see “The free minute as a cliffhanger” above), and every legal line rides with it.
 
 ## Launch price
 
