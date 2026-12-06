@@ -721,7 +721,7 @@ def chart_hook(chart: dict[str, Any], year: int = 2027) -> list[str]:
     if state == "missing":
         bits.append(f"Its {stem_element} has no counterpart anywhere in your chart.")
     elif state == "strong":
-        bits.append(f"Its {stem_element} meets a chart that is already {support.get('percent')}% {stem_element}.")
+        bits.append(f"Its {stem_element} meets a chart that is already {round(support.get('percent') or 0)}% {stem_element}.")
     elif state == "thin":
         bits.append(f"Its {stem_element} finds a single {stem_element} among your {span} characters.")
     elif state:
