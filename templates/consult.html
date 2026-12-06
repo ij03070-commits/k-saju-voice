@@ -284,6 +284,22 @@
       </div>
       <div class="room-sub" id="stageSub">Opening a secure voice channel.</div>
 
+      <!-- the hook, on screen before the voice is: the day pillar and the two 2027 windows -->
+      <div class="room-hook" id="roomHook" hidden aria-live="polite">
+        <div class="rh-top"><span class="rh-pulse" aria-hidden="true"></span><span class="rh-eyebrow" id="rhEyebrow">{{ reader.name }} is opening your 2027</span></div>
+        <p class="rh-day" id="rhDay"></p>
+        <div class="rh-months">
+          <div class="rh-month pace" id="rhPace" hidden>
+            <span class="rh-tag">Asks the most</span>
+            <b></b><span class="rh-dates"></span>
+          </div>
+          <div class="rh-month open" id="rhOpen" hidden>
+            <span class="rh-tag">Opens a door</span>
+            <b></b><span class="rh-dates"></span>
+          </div>
+        </div>
+      </div>
+
       <div class="chart-strip" id="chartStrip"></div>
 
       <!-- the conversation itself is the screen -->
@@ -306,18 +322,29 @@
             <div class="upsell-role">K-Saju · {{ reader.title }} · {{ reader.specialty }}</div>
           </div>
         </div>
-        <h2 id="upsellTitle">Your turning-point month in 2027 — and the window to avoid — are both already in your chart.</h2>
-        <p id="upsellText"><b>{{ reader.name }}</b> stopped one answer short on purpose.
-          <span id="upsellHook">{{ reader.name }} can see where your 2027 flow turns, and the window to
-          leave alone.</span>
-          The five minutes that open right here are where that month is named — with its dates — inside
-          the full reading: your Day Master read aloud, the reading many Koreans check before a big
-          move, the 2027 Fire Goat (丁未) at the Ipchun minute of 4 February 2027, 10:46 KST, and your
-          question answered in English. <b>{{ reader.name }}</b> still has your chart and the thread of
-          your question. {{ price }} once{% if launch_offer %} — our launch special, down from
-          {{ list_price }}{% endif %}, written report included.</p>
+        <h2 id="upsellTitle">You have the two months. What they ask of you — and what to do inside them — is the five minutes.</h2>
+        <p id="upsellText"><b>{{ reader.name }}</b> named your 2027 windows on purpose; the plan behind
+          them is what one minute could not hold.
+          <span id="upsellHook">{{ reader.name }} can see what each month asks, the window to step
+          around, and the practice for your next ninety days.</span>
+          The five minutes that open right here read them in full — the exact dates each month turns,
+          what it presses, what it supports and what to do inside it — inside the full reading: your
+          Day Master read aloud, the reading many Koreans check before a big move, the 2027 Fire Goat
+          (丁未) at the Ipchun minute of 4 February 2027, 10:46 KST, and your question answered in
+          English. <b>{{ reader.name }}</b> still has your chart and the thread of your question.
+          {{ price }} once{% if launch_offer %} — our launch special, down from {{ list_price }}{% endif %},
+          written report included.</p>
+
+        <div class="upsell-sample" aria-label="Sample of the written 2027 report">
+          <div class="us-head">The report you keep · sample (Mina's chart)<a href="/#sample" target="_blank" rel="noopener">Full sample</a></div>
+          <div class="us-row pace"><span>⚠ Asks the most</span><b>子 month · 壬子</b><span>7 Dec 2027 → 6 Jan 2028</span></div>
+          <div class="us-row open"><span>✦ Opens a door</span><b>未 month · 丁未</b><span>7 Jul → 8 Aug 2027</span></div>
+          <p class="us-quote">“Rich in Fire, missing Wood — the work isn't finding someone new; it's
+            letting something small grow.”</p>
+        </div>
+
         <ul class="upsell-list">
-          <li>The exact month your 2027 flow turns — and the one window to step around</li>
+          <li>What each of those two months asks — and what to do inside it</li>
           <li>5 minutes instead of 1 — the reading, not the trailer</li>
           <li>Same reader, same chart, same question — nothing to re-enter</li>
           <li>Written report with your chart and transcript, yours to keep</li>
@@ -329,12 +356,12 @@
           {% endif %}
           {% if checkout_url %}
           <a class="btn btn-gold upsell-buy" id="upsellBuy" href="{{ checkout_url }}"
-             target="_blank" rel="noopener" data-track="checkout"><span class="cta-main">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
+             target="_blank" rel="noopener" data-track="checkout"><span class="cta-main">🔓 Unlock Your 2027 Month Plan &amp; Written Report — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% else %}
-          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing"><span class="cta-main">🔓 Unlock Your Exact 2027 Turning-Point Month &amp; Full Plan — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
+          <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing"><span class="cta-main">🔓 Unlock Your 2027 Month Plan &amp; Written Report — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% endif %}
-          <div class="upsell-sub">5 full minutes with {{ reader.name }} · the month, the window to step
-            around, and your written report — no sign-up, no card kept on file</div>
+          <div class="upsell-sub">5 full minutes with {{ reader.name }} · the month plan, the window to
+            step around, and your written report — no sign-up, no card kept on file</div>
           <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
         </div>
         <div class="upsell-note"><span id="upsellNoteLead">The payment opens right here on top of this page,

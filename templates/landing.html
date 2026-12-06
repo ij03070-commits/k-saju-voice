@@ -39,8 +39,9 @@
   </header>
 
   <section class="hero hero-solo hero-reel hero-active">
+   <div class="hero-band">
     <div class="hook" id="hook">
-      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 丁未 Fire Goat · 1-minute live check</p>
+      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · 1-minute live check</p>
       <h1 class="hook-h1">Which month of 2027 <em>makes or breaks</em> you?</h1>
       <p class="lead hook-sub">Enter your birth date. A K-Saju AI reader opens your 2027 Fire Goat
         live, in English — <b>the first minute free</b>. No signup, no card.</p>
@@ -50,7 +51,7 @@
           <label class="lbl" for="hookDob">Your date of birth</label>
           <div class="date-input">
             <input type="text" id="hookDob" inputmode="numeric" autocomplete="bday" maxlength="10"
-                   placeholder="YYYY-MM-DD — e.g. 1988-05-14" aria-describedby="hookLegal">
+                   placeholder="YYYY-MM-DD" aria-describedby="hookLegal">
             <span class="date-pick" title="Pick from a calendar">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
@@ -90,14 +91,24 @@
         <b class="hook-aside-head">In the free minute</b>
         <ol class="hook-aside-list">
           <li>Your four pillars, drawn from that one date — Korean manse-ryeok, KASI-aligned jeolgi.</li>
-          <li>The reader opens your 2027 Fire Goat (丁未) aloud, in English — cheerfully, and in full sentences.</li>
-          <li>Interrupt, type, push back. Ask about the month the flow turns.</li>
+          <li>It opens with your day pillar and the two 2027 months that meet it — the one that asks the most, and the one that opens a door.</li>
+          <li>Interrupt, type, push back. Then the month plan is the five minutes.</li>
           <li>Then the full 5 minutes is {{ price }} — only if you want it.</li>
         </ol>
         <span class="hook-aside-note">Every reader is an AI reader and says so in the first seconds.
           No signup, no card, no email.</span>
       </div>
     </aside>
+
+    <div class="hook-elements" aria-label="The five elements">
+      <span class="el"><i class="el-wood"></i>木 <em>Wood</em></span>
+      <span class="el"><i class="el-fire"></i>火 <em>Fire</em></span>
+      <span class="el"><i class="el-earth"></i>土 <em>Earth</em></span>
+      <span class="el"><i class="el-metal"></i>金 <em>Metal</em></span>
+      <span class="el"><i class="el-water"></i>水 <em>Water</em></span>
+      <span class="el-note">2027 is Fire over Earth · your chart says which one answers</span>
+    </div>
+   </div>
 
     <p class="reel-title">Your <em>K-Saju</em>, read aloud — live. <span>Or choose your reader first:</span></p>
     <p class="reel-sub">10 K-culture AI readers · <b>{{ price }} once</b>{% if launch_offer %} <s class="price-was">{{ list_price }}</s> <span class="launch-badge">Launch Special</span>{% endif %}</p>
@@ -211,6 +222,60 @@
       <div class="hero-note">Every reader is an AI and says so in the first few seconds of the
         call. The full 5-minute reading is {{ price }} once, and there is no subscription.</div>
     </details>
+  </section>
+
+  <section class="report-preview" id="report-sample">
+    <div class="rp-copy">
+      <div class="rp-eyebrow">What {{ price }} leaves you with</div>
+      <h2>The 2027 丁未 report, written for your chart</h2>
+      <p>Not a generic New Year PDF. Your four pillars, the two 2027 months that meet them, what each
+        one asks of you, the window to step around — and one practice to carry for ninety days.</p>
+      <ul class="rp-list">
+        <li><b>Your chart, read aloud first</b> — day master, elements, the season you were born into</li>
+        <li><b>The month plan</b> — the 丁未 month that presses and the one that opens, with dates</li>
+        <li><b>One practice</b> for the next ninety days, drawn from the element you need</li>
+        <li><b>Yours to keep</b> — download it as a file or have it emailed</li>
+      </ul>
+      <div class="rp-actions">
+        {% if checkout_url %}
+        <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout">Book my 5-minute reading · {{ price }}</a>
+        {% else %}
+        <a class="btn btn-gold" href="#pricing">See the full reading · {{ price }}</a>
+        {% endif %}
+        <a class="rp-link" href="#chart">Or see your four pillars free first</a>
+      </div>
+    </div>
+
+    <figure class="rp-sheet" aria-label="Sample page of the written 2027 report">
+      <div class="rp-head">
+        <span class="rp-brand">K·FORTUNE · K-SAJU</span>
+        <span class="rp-tag">Sample · Mina's chart</span>
+      </div>
+      <div class="rp-title">2027 丁未 · Year reading</div>
+      <div class="rp-pillars">
+        <span><em>Year</em><b>庚午</b></span>
+        <span><em>Month</em><b>庚辰</b></span>
+        <span class="dm"><em>Day</em><b>庚午</b></span>
+        <span><em>Hour</em><b>癸未</b></span>
+      </div>
+      <div class="rp-months">
+        <div class="rp-month pace">
+          <span class="rp-mtag">Asks the most</span>
+          <b>子 month · 壬子</b>
+          <span class="rp-mdate">7 Dec 2027 → 6 Jan 2028</span>
+          <span class="rp-mnote">clashes your Day branch — pace, don't push</span>
+        </div>
+        <div class="rp-month open">
+          <span class="rp-mtag">Opens a door</span>
+          <b>未 month · 丁未</b>
+          <span class="rp-mdate">7 Jul → 8 Aug 2027</span>
+          <span class="rp-mnote">six-combination with your Day branch — the one to use</span>
+        </div>
+      </div>
+      <blockquote class="rp-quote">“Rich in Fire, missing Wood — the work isn't finding someone new;
+        it's letting something small grow.”</blockquote>
+      <figcaption class="rp-foot">Four pillars · element balance · the month plan · full transcript · one file, yours to keep</figcaption>
+    </figure>
   </section>
 
   <section class="block" id="readers">
