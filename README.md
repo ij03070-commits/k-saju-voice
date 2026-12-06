@@ -117,6 +117,13 @@ buy buttons there instead.
    so. Copy the product's public link (Share → `https://yourstore.gumroad.com/l/xxxx`).
 2. **Point the buy buttons at it.** Put that link in `GUMROAD_CHECKOUT_URL`. Appending
    `?wanted=true` makes the link open the checkout form directly instead of the product page.
+   On the landing page and in the reading room, `static/checkout-modal.js` opens that same
+   checkout in a full-screen sheet on top of our page (`?wanted=true&overlay=true` in an
+   iframe), so the reader never leaves the site and lands on email + card in one tap. The
+   anchor keeps the plain `?wanted=true` href: with JavaScript off, a middle-click, or a
+   blocked frame, it still goes straight to Gumroad. `https://gumroad.com/js/gumroad.js` is
+   deliberately not loaded — its current overlay bundle navigates away instead of overlaying
+   when the link carries `?wanted=true`, and shows the product page first when it does not.
 3. **Register the Ping.** Copy this URL:
 
    ```
