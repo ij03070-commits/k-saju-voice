@@ -286,3 +286,109 @@ def test_a_broken_counter_never_breaks_the_page(client, app_module, monkeypatch)
     response = client.get("/", headers=dict(HUMAN, referer="https://www.quora.com/a"))
     assert response.status_code == 200
     assert "K·FORTUNE" in response.text
+
+
+# --- chat vs voice ----------------------------------------------------------
+# Which door a reading was opened through, and how much of it was typed. The
+# same rule holds: one count per step, no text, no identity.
+
+def test_a_reading_is_counted_as_chat_or_voice_by_how_it_was_opened(client, app_module,
+                                                                    monkeypatch, birth_payload):
+    mock_voice(monkeypatch, app_module)
+    for mode in ("chat", "voice"):
+        token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+        response = client.post("/api/consult/start",
+                               json={"token": token, "birth": birth_payload, "entry_mode": mode},
+                               headers=HUMAN)
+        assert response.status_code == 200
+    found = counters(app_module)
+    assert found[("chat_start", "/start")] == 1
+    assert found[("voice_start", "/start")] == 1
+    assert found[("paid_start", "/start")] == 2      # the old funnel step is untouched
+
+
+def test_a_start_with_no_mode_reads_as_the_rooms_default_voice(client, app_module, monkeypatch,
+                                                               birth_payload):
+    mock_voice(monkeypatch, app_module)
+    token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+    client.post("/api/consult/start", json={"token": token, "birth": birth_payload}, headers=HUMAN)
+    token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+    client.post("/api/consult/start",
+                json={"token": token, "birth": birth_payload, "entry_mode": "nonsense"},
+                headers=HUMAN)
+    found = counters(app_module)
+    assert found[("voice_start", "/start")] == 2
+    assert ("chat_start", "/start") not in found
+
+
+def test_a_start_that_fails_counts_no_door(client, app_module, birth_payload):
+    response = client.post("/api/consult/start",
+                           json={"token": "not-a-token", "birth": birth_payload, "entry_mode": "chat"},
+                           headers=HUMAN)
+    assert response.status_code == 404
+    assert counters(app_module) == {}
+
+
+def test_a_crawler_opening_the_room_adds_no_door(client, app_module, monkeypatch, birth_payload):
+    mock_voice(monkeypatch, app_module)
+    token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+    client.post("/api/consult/start",
+                json={"token": token, "birth": birth_payload, "entry_mode": "chat"}, headers=BOT)
+    assert counters(app_module) == {}
+
+
+def test_a_typed_message_is_counted_on_the_beacon(client, app_module):
+    for _ in range(3):
+        response = client.post("/api/track", json={"event": "chat_messages"}, headers=HUMAN)
+        assert response.status_code == 204
+    assert counters(app_module) == {("chat_messages", "/start"): 3}
+
+
+def test_a_long_chat_is_counted_past_the_click_ceiling(client, app_module):
+    # A five-minute reading can hold more messages than a visitor presses buy
+    # buttons; the click ceiling must not cut the chat short.
+    for _ in range(35):
+        client.post("/api/track", json={"event": "chat_messages"}, headers=HUMAN)
+    assert counters(app_module)[("chat_messages", "/start")] == 35
+    # the click bucket still has its own, unchanged ceiling
+    for _ in range(31):
+        client.post("/api/track", json={"event": "checkout_click"}, headers=HUMAN)
+    assert counters(app_module)[("checkout_click", "/")] == 30
+
+
+def test_a_message_beacon_keeps_the_word_only(client, app_module):
+    client.post("/api/track",
+                json={"event": "chat_messages", "text": "my birth is 1990-05-05",
+                      "email": "buyer@example.com", "path": "/leak"},
+                headers=HUMAN)
+    assert counters(app_module) == {("chat_messages", "/start"): 1}
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        dump = " ".join(str(row) for row in conn.execute("SELECT * FROM events").fetchall())
+    assert "1990-05-05" not in dump and "buyer@" not in dump
+
+
+def test_health_carries_the_chat_and_voice_counters(client, app_module, monkeypatch,
+                                                    birth_payload):
+    mock_voice(monkeypatch, app_module)
+    token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+    client.post("/api/consult/start",
+                json={"token": token, "birth": birth_payload, "entry_mode": "chat"}, headers=HUMAN)
+    token = app_module.store.create_session(kind="paid", email="mina@example.com")["token"]
+    client.post("/api/consult/start",
+                json={"token": token, "birth": birth_payload, "entry_mode": "voice"}, headers=HUMAN)
+    client.post("/api/track", json={"event": "chat_messages"}, headers=HUMAN)
+    block = client.get("/health").json()["analytics"]
+    for where in ("today", "last_days"):
+        assert block[where]["chat_starts"] == 1
+        assert block[where]["voice_starts"] == 1
+        assert block[where]["chat_messages"] == 1
+    assert block["anonymous"] is True
+
+
+def test_the_room_tells_the_counter_which_door_and_which_messages(client):
+    # The intake choice is sent with the start call, and one beacon per typed
+    # message; neither carries what was typed.
+    js = client.get("/static/consult.js").text
+    assert 'entry_mode: useMic ? "voice" : "chat"' in js
+    assert 'event: "chat_messages"' in js
+    assert "/api/track" in js
