@@ -2105,3 +2105,54 @@ def test_share_card_image_is_served_at_1200_by_630(client):
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
     width, height = struct.unpack(">II", data[16:24])
     assert (width, height) == (1200, 630)
+
+
+# ---------------------------------------------------------------------------
+# The checkout opens on top of our own page (static/checkout-modal.js)
+# ---------------------------------------------------------------------------
+
+def test_landing_loads_the_on_page_checkout_modal(client):
+    body = client.get("/").text
+    assert '<script src="/static/checkout-modal.js" defer></script>' in body
+    # The Gumroad overlay script is not used: its bundle navigates away on
+    # ?wanted=true and shows the product page first without it.
+    assert "gumroad.com/js/gumroad.js" not in body
+
+
+def test_consult_page_loads_the_on_page_checkout_modal(client):
+    token = demo_token(client)
+    body = client.get(f"/start?token={token}").text
+    assert '<script src="/static/checkout-modal.js" defer></script>' in body
+    assert "The payment opens right here on top of this page" in body
+    assert "Gumroad is open in another tab" not in body
+
+
+def test_checkout_modal_script_embeds_gumroads_checkout(client):
+    response = client.get("/static/checkout-modal.js")
+    assert response.status_code == 200
+    script = response.text
+    assert "kfCheckoutModal" in script
+    assert 'searchParams.set("wanted", "true")' in script
+    assert 'searchParams.set("overlay", "true")' in script
+    assert 'a[data-track=\'checkout\']' in script
+    assert "closeBtn" in script                  # a visible way out
+    assert 'pathname === "/thanks"' in script    # the paid redirect keeps working
+
+
+def test_checkout_modal_keeps_the_direct_link_as_a_fallback(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    # Same href as before: no JavaScript, middle-click and "open in a new tab"
+    # still land on the one-step Gumroad checkout.
+    for chunk in body.split('href="'):
+        if "gumroad.com/l/k-saju-voice" in chunk:
+            assert chunk.split('"')[0].endswith("?wanted=true"), chunk.split('"')[0]
+
+
+def test_checkout_modal_styles_are_served(client):
+    css = client.get("/static/styles.css").text
+    assert ".kf-co-sheet" in css and ".kf-co-close" in css
+    assert "100dvh" in css                       # full height on a phone
+    assert "width: 44px" in css                  # tap-sized close button
