@@ -32,6 +32,9 @@
     finished: false,
     connected: false,
     greeted: false,
+    /* no microphone: the visitor reads with the keyboard */
+    typingMode: false,
+    typingHint: "",
     opening: "",
     readerId: (window.KSAJU && window.KSAJU.reader) || "haneul",
     readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul",
@@ -252,11 +255,31 @@
     ended: ["Reading complete", "Your written report is being prepared."]
   };
 
+  /* A blocked microphone is not the end of a reading. The channel carries the
+   * reader's voice either way, so the room joins with a silent local track and
+   * the visitor types — these lines say so instead of leaving a dead stage. */
+  const TYPING_HINTS = {
+    mic: "Microphone blocked (often inside in-app browsers). Open in Chrome/Safari or allow mic & reload to speak — for now, listen and type your question below.",
+    chosen: "Typing mode — type your question below and press Enter.",
+    note: "Your microphone is off. To talk instead, open this page in Chrome or Safari, or allow the microphone and reload."
+  };
+
+  function typingStatus(kind) {
+    if (kind === "speaking") {
+      return `Your microphone is off, so ${state.readerName} is answering aloud — type below and she picks it up.`;
+    }
+    return state.typingHint || TYPING_HINTS.mic;
+  }
+
   function setStatus(kind, sub) {
     const entry = STATUS[kind] || [kind, ""];
     const title = typeof entry[0] === "function" ? entry[0]() : entry[0];
+    let line = sub || entry[1];
+    if (!sub && state.typingMode && (kind === "ready" || kind === "listening" || kind === "speaking")) {
+      line = typingStatus(kind);
+    }
     $("#stageTitle").textContent = title;
-    $("#stageSub").textContent = sub || entry[1];
+    $("#stageSub").textContent = line;
     const orb = $("#orb");
     orb.classList.remove("listening", "speaking");
     if (kind === "speaking") orb.classList.add("speaking");
@@ -365,7 +388,10 @@
       timer.textContent = `${mm}:${ss} left`;
       timer.classList.toggle("warn", left <= 60 && left > 20);
       timer.classList.toggle("urgent", left <= 20);
-      if (left <= 60 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
+      // The last-minute cue belongs to a five-minute reading. A one-minute
+      // demo would fire it on its first tick and the reader would open by
+      // wrapping up, so short segments are left to the tease line instead.
+      if (left <= 60 && state.maxSeconds > 90 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
         state.nudgeSent = true;
         send({ type: "response.create", response: {
           instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
@@ -582,10 +608,13 @@
     try {
       stream = await requestMic();
     } catch (error) {
-      if (status) status.textContent = "Your browser needs a tap for the microphone — press “Start my " + state.extendMinutes + " minutes”.";
-      if (start) { start.hidden = false; start.disabled = false; }
-      return;
+      // Same rule as the first segment: a blocked microphone does not cancel
+      // minutes the visitor has paid for. Continue with the keyboard.
+      console.warn("Microphone unavailable for the extension — typing mode", error);
+      stream = null;
+      state.typingHint = TYPING_HINTS.mic;
     }
+    state.typingMode = !stream;
     let data;
     try {
       const response = await fetch("/api/consult/extend/claim", {
@@ -626,6 +655,7 @@
     $("#stageSub").textContent = "Reopening the voice channel where you left off.";
     try {
       await connect(stream);
+      if (state.typingMode) openTypingMode();
     } catch (error) {
       setStatus("connecting", "Could not reopen the voice channel: " + error.message);
       showReconnect();
@@ -751,7 +781,9 @@
     };
     dc.onopen = () => {
       markConnected();
-      $("#stageSub").textContent = "Channel open — the master is about to speak.";
+      $("#stageSub").textContent = state.typingMode
+        ? typingStatus("ready")
+        : "Channel open — the master is about to speak.";
       // session.created normally arrives here; greet if it never does.
       setTimeout(greet, 1500);
     };
@@ -854,23 +886,31 @@
       msg.textContent = "";
 
       let stream = null;
+      let typingHint = TYPING_HINTS.chosen;
       if (useMic) {
+        typingHint = TYPING_HINTS.mic;
         try {
           stream = await requestMic();
         } catch (error) {
-          $("#stageTitle").textContent = "Microphone unavailable";
-          $("#stageSub").textContent = "Your browser blocked the microphone (" + error.name + "). " +
-            "Allow it in the address bar and reload, or continue by typing.";
-          offerTypingOption();
-          return;
+          // In-app browsers (X, Instagram, Quora) refuse the microphone without
+          // ever showing a prompt. The visitor came here to hear the reader, so
+          // join without a mic rather than stop at an error: the greeting and
+          // every answer still play, and the keyboard is opened for questions.
+          console.warn("Microphone unavailable — continuing in typing mode", error);
+          stream = null;
         }
       }
-      await connect(stream);
-      if (!stream) {
-        $("#typeBox").hidden = false;
-        $("#typeInput").focus();
-        setStatus("ready", "Type your message below and press Enter.");
+      state.typingMode = !stream;
+      state.typingHint = typingHint;
+      try {
+        await connect(stream);
+      } catch (error) {
+        // Only the channel itself failing is a real dead end — say so and keep
+        // the chart on screen with a retry.
+        showConnectionRetry(error);
+        return;
       }
+      if (state.typingMode) openTypingMode();
     } catch (error) {
       $("#intake").hidden = false;
       $("#room").hidden = true;
@@ -880,20 +920,36 @@
     }
   }
 
-  function offerTypingOption() {
+  function openTypingMode() {
+    state.typingMode = true;
+    const box = $("#typeBox");
+    if (box) box.hidden = false;
+    // A line that stays put: the stage line changes while the reader speaks.
+    const note = $("#typeNote");
+    if (note) {
+      note.textContent = TYPING_HINTS.note;
+      note.hidden = state.typingHint === TYPING_HINTS.chosen;
+    }
+    const input = $("#typeInput");
+    if (input) { try { input.focus(); } catch (e) { /* focus is a nicety */ } }
+    setStatus("ready", state.typingHint || TYPING_HINTS.mic);
+  }
+
+  function showConnectionRetry(error) {
+    setStatus("connecting", "The reading room could not open" +
+      (error && error.message ? ": " + String(error.message).slice(0, 160) : ".") +
+      " Your chart is ready — try again in a moment.");
     const button = document.createElement("button");
     button.className = "btn btn-ghost btn-sm";
-    button.textContent = "Continue by typing";
+    button.textContent = "Try again";
     button.style.marginTop = "12px";
     button.onclick = async () => {
       button.remove();
       try {
-        await connect(null);
-        $("#typeBox").hidden = false;
-        $("#typeInput").focus();
-        setStatus("ready", "Type your message below and press Enter.");
-      } catch (error) {
-        $("#stageSub").textContent = "Could not connect: " + error.message;
+        await connect(state.stream || null);
+        if (state.typingMode) openTypingMode();
+      } catch (again) {
+        showConnectionRetry(again);
       }
     };
     $("#stageSub").appendChild(button);
