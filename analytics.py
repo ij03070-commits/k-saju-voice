@@ -37,13 +37,23 @@ PAY_PING = "pay_ping"                   # a reading payment was confirmed
 EXTEND_CHECKOUT_CLICK = "extend_checkout_click"   # the paid-continuation button
 EXTEND_PING = "extend_ping"            # a continuation payment was confirmed
 
+# Which door a reading was opened through. The room can switch between the two
+# at any moment; this records only how the visitor chose to begin, so "nobody
+# wants to speak" can be told apart from "nobody arrives at all".
+CHAT_START = "chat_start"              # a reading begun by typing
+VOICE_START = "voice_start"            # a reading begun by speaking
+CHAT_MESSAGE = "chat_messages"         # one message typed into the room's box
+
 # The only names a browser may report through POST /api/track, and the route each
 # one is filed under. A whitelist, so nothing a visitor sends can become a row.
-TRACKABLE = {CHECKOUT_CLICK: "/"}
+TRACKABLE = {CHECKOUT_CLICK: "/", CHAT_MESSAGE: "/start"}
 
 # Click-tracking has to be cheap to serve and impossible to inflate from one
-# connection beyond the per-connection ceiling the endpoint applies.
+# connection beyond the per-connection ceiling the endpoint applies. A typed
+# message gets its own, looser bucket: one reading can hold more messages than
+# a visitor presses buy buttons, and a chat counted as a click would stop halfway.
 TRACK_LIMIT_PER_HOUR = 30
+MESSAGE_LIMIT_PER_HOUR = 120
 
 # Substrings that mean "a machine, not a reader". Deliberately broad: an
 # undercount from a stripped user agent is cheaper than counting crawlers and
@@ -252,6 +262,15 @@ def _sum(rows: list[dict[str, Any]], name: str, path: Optional[str] = None) -> i
                if row["name"] == name and (path is None or row["path"] == path))
 
 
+def start_counters(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Readings begun by typing or by speaking, and messages typed in the room."""
+    return {
+        "chat_starts": _sum(rows, CHAT_START),
+        "voice_starts": _sum(rows, VOICE_START),
+        "chat_messages": _sum(rows, CHAT_MESSAGE),
+    }
+
+
 def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
     """The funnel in the order a visitor walks it."""
     return {
@@ -261,6 +280,7 @@ def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
         "demo_starts": _sum(rows, DEMO_START),
         "demo_plays": _sum(rows, DEMO_PLAY),
         "paid_starts": _sum(rows, PAID_START),
+        **start_counters(rows),
         "checkout_clicks": _sum(rows, CHECKOUT_CLICK),
         "paid_pings": _sum(rows, PAY_PING),
         "extend_checkout_clicks": _sum(rows, EXTEND_CHECKOUT_CLICK),

@@ -990,6 +990,14 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
                         analytics.PAID_START if claimed["kind"] == "paid" else analytics.DEMO_PLAY,
                         "/start")
+    # Which door the reading was opened through: the choice made in the intake,
+    # sent by the room itself. An unreadable or missing value counts as voice,
+    # which is the room's default.
+    background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                        analytics.CHAT_START if entry_mode(payload.get("entry_mode")
+                                                           if isinstance(payload, dict) else "") == "chat"
+                        else analytics.VOICE_START,
+                        "/start")
     log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
              max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
     return JSONResponse({
@@ -1559,24 +1567,29 @@ async def lemon_webhook(request: Request, background: BackgroundTasks):
 # ---------------------------------------------------------------------------
 # Visit metering (anonymous)
 # ---------------------------------------------------------------------------
-# Two funnel steps happen in the browser and never touch this server: pressing
-# the Gumroad buy button on the landing page. Instead of routing the buyer through
-# a redirect of ours (which would put this service in the payment path), the page
-# fires one fire-and-forget beacon on the click. The endpoint accepts a single
-# event name from a whitelist — nothing else — and answers 204 whatever happens,
-# so a blocked beacon costs one count and nothing else.
+# Two funnel steps happen in the browser and never touch this server as a page:
+# pressing the Gumroad buy button on the landing page, and typing a message into
+# the reading room. Instead of routing the buyer through a redirect of ours (which
+# would put this service in the payment path), the page fires one fire-and-forget
+# beacon. The endpoint accepts a single event name from a whitelist — nothing else
+# — and answers 204 whatever happens, so a blocked beacon costs one count and
+# nothing else.
 
 @app.post("/api/track")
 async def api_track(request: Request, background: BackgroundTasks):
-    """One anonymous counter for a click the server cannot see."""
-    if rate_limited(f"track:{client_ip(request)}", limit=analytics.TRACK_LIMIT_PER_HOUR,
-                    window_sec=3600):
-        return Response(status_code=204)
+    """One anonymous counter for a step the server cannot see."""
     try:
         payload = await request.json()
     except Exception:
         payload = {}
     name = str(payload.get("event") or "").strip() if isinstance(payload, dict) else ""
+    # A typed message is not a click: it has its own ceiling, so a long chat is
+    # counted to its end and a script still cannot fill the table.
+    message = name == analytics.CHAT_MESSAGE
+    bucket = "track-msg" if message else "track"
+    limit = analytics.MESSAGE_LIMIT_PER_HOUR if message else analytics.TRACK_LIMIT_PER_HOUR
+    if rate_limited(f"{bucket}:{client_ip(request)}", limit=limit, window_sec=3600):
+        return Response(status_code=204)
     route = analytics.TRACKABLE.get(name)
     if route is None:
         return Response(status_code=204)
