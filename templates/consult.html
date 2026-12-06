@@ -413,6 +413,8 @@
     readerAvatar: {{ reader.avatar_url|tojson }},
     readerPinned: {{ reader_pinned|tojson }},
     entryMode: {{ entry_mode|tojson }},
+    /* the date of birth typed on the landing page, when it came in the link */
+    prefill: {{ prefill|tojson }},
     concernLabels: {{ concern_labels|tojson }}
   };
 </script>

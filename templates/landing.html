@@ -38,16 +38,74 @@
     </nav>
   </header>
 
-  <section class="hero hero-solo hero-reel">
-    <div class="hero-copy">
-      <div class="eyebrow">Authentic K-Saju · Korean Four Pillars of Destiny</div>
-      <h1>Your <em>K-Saju</em>,<br>read aloud — live.</h1>
-      <p class="lead hero-oneline">10 K-culture AI readers · <b>{{ price }} once</b>{% if launch_offer %} <s class="price-was">{{ list_price }}</s> <span class="launch-badge">Launch Special</span>{% endif %}</p>
+  <section class="hero hero-solo hero-reel hero-active">
+    <div class="hook" id="hook">
+      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 丁未 Fire Goat · 1-minute live check</p>
+      <h1 class="hook-h1">Which month of 2027 <em>makes or breaks</em> you?</h1>
+      <p class="lead hook-sub">Enter your birth date. A K-Saju AI reader opens your 2027 Fire Goat
+        live, in English — <b>the first minute free</b>. No signup, no card.</p>
+
+      <form class="hook-form" id="hookForm" novalidate>
+        <div class="hook-dob">
+          <label class="lbl" for="hookDob">Your date of birth</label>
+          <div class="date-input">
+            <input type="text" id="hookDob" inputmode="numeric" autocomplete="bday" maxlength="10"
+                   placeholder="YYYY-MM-DD — e.g. 1988-05-14" aria-describedby="hookLegal">
+            <span class="date-pick" title="Pick from a calendar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+              <input type="date" id="hookDobNative" min="1900-01-01" max="2050-12-31"
+                     aria-label="Pick your date of birth from a calendar" tabindex="-1">
+            </span>
+          </div>
+        </div>
+
+        <div class="hook-topics" role="group" aria-label="What should the reader open first?">
+          <button type="button" class="hook-topic" data-concern="new_year" aria-pressed="true">2027 Warning</button>
+          <button type="button" class="hook-topic" data-concern="career" aria-pressed="false">Money &amp; Career</button>
+          <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; Marriage</button>
+        </div>
+
+        <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
+          <span class="hook-cta-main">Check My 2027 Turning Point</span>
+          <span class="hook-cta-sub">Free 1-min live reading · opens right away</span>
+        </button>
+        <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
+          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the full 5 minutes after · no subscription</div>
+        <div class="form-msg" id="hookMsg" role="status"></div>
+      </form>
+
+      <div class="hook-trust">
+        <span>Free first minute</span>
+        <span>No signup</span>
+        <span>AI reader that says so</span>
+      </div>
+      <p class="hook-legal" id="hookLegal">AI saju, not medical/legal/financial advice.</p>
     </div>
+
+    <aside class="hook-aside" aria-label="What happens in the free minute">
+      <div class="hook-aside-card">
+        <b class="hook-aside-head">In the free minute</b>
+        <ol class="hook-aside-list">
+          <li>Your four pillars, drawn from that one date — Korean manse-ryeok, KASI-aligned jeolgi.</li>
+          <li>The reader opens your 2027 Fire Goat (丁未) aloud, in English — cheerfully, and in full sentences.</li>
+          <li>Interrupt, type, push back. Ask about the month the flow turns.</li>
+          <li>Then the full 5 minutes is {{ price }} — only if you want it.</li>
+        </ol>
+        <span class="hook-aside-note">Every reader is an AI reader and says so in the first seconds.
+          No signup, no card, no email.</span>
+      </div>
+    </aside>
+
+    <p class="reel-title">Your <em>K-Saju</em>, read aloud — live. <span>Or choose your reader first:</span></p>
+    <p class="reel-sub">10 K-culture AI readers · <b>{{ price }} once</b>{% if launch_offer %} <s class="price-was">{{ list_price }}</s> <span class="launch-badge">Launch Special</span>{% endif %}</p>
 
     <div class="reel" id="readerReel">
       <div class="reel-head">
-        <span class="reel-hint">Swipe the faces · tap <b>Chat</b> or <b>Voice</b> to try one free</span>
+        <span class="reel-hint">Swipe the faces · tap <b>Chat</b> or <b>Voice</b> to try one free — the birth date
+          above comes with you</span>
         <span class="reel-tools">
           <button type="button" class="reel-arrow" data-reel-dir="-1" aria-label="Earlier readers">‹</button>
           <button type="button" class="reel-arrow" data-reel-dir="1" aria-label="More readers">›</button>
@@ -96,7 +154,7 @@
     </div>
 
     <div class="hero-actions">
-      <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
+      <a class="btn btn-ghost" href="#chart">Calculate my free K-Saju chart</a>
       <a class="btn btn-ghost hero-entry" href="/demo?mode=chat" id="heroChat"><span aria-hidden="true">💬</span> Chat — free 1 min</a>
       <a class="btn btn-ghost hero-entry" href="/demo?mode=voice" id="heroVoice"><span aria-hidden="true">☎</span> Voice — free 1 min</a>
       {% if checkout_url %}
