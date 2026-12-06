@@ -14,7 +14,6 @@
   <header class="room-top">
     <a class="brand" href="/"><span class="dot"></span><b>K·FORTUNE</b></a>
     <div style="display:flex;align-items:center;gap:10px">
-      <div class="timer" id="timer" hidden>--:--</div>
       <button class="btn btn-ghost btn-sm" id="endBtn" hidden>End reading</button>
     </div>
   </header>
@@ -25,10 +24,26 @@
     <section class="intake" id="intake"{% if mode == 'extend' %} hidden{% endif %}>
       <div class="eyebrow">{% if kind == 'demo' %}Free demo · {{ session_minutes }} min{% else %}Private session · {{ session_minutes }} min{% endif %}</div>
       <h1>Before we begin</h1>
-      <p class="sub">{{ reader.name }} reads from your calculated chart, so these details need to be
+      <p class="sub" id="intakeSub">{{ reader.name }} reads from your calculated chart, so these details need to be
         right. You'll be speaking with an AI reader in English — it will tell you so when it starts.</p>
 
       <form id="intakeForm" class="form-card">
+        <div class="field">
+          <label class="lbl">How should the reading start?</label>
+          <div class="entry-choice" id="entryChoice" role="group" aria-label="Chat or voice">
+            <button type="button" class="entry-choice-btn" data-entry-mode="chat"
+                    aria-pressed="{{ 'true' if entry_mode == 'chat' else 'false' }}">
+              <b><span aria-hidden="true">💬</span> Chat</b>
+              <em>Type from the first second — no microphone needed. The reader still answers aloud.</em>
+            </button>
+            <button type="button" class="entry-choice-btn" data-entry-mode="voice"
+                    aria-pressed="{{ 'true' if entry_mode != 'chat' else 'false' }}">
+              <b><span aria-hidden="true">☎</span> Voice</b>
+              <em>Speak with your microphone — and type whenever you prefer. You can switch inside.</em>
+            </button>
+          </div>
+        </div>
+
         <div class="field">
           <label class="lbl">Your K-Saju AI reader · 10 voices</label>
           <div class="reader-pick" id="readerPick" role="group" aria-label="Choose your AI reader">
@@ -124,7 +139,8 @@
         </details>
 
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px">
-          <button type="submit" class="btn btn-gold" id="beginBtn">Begin the reading</button>
+          <button type="submit" class="btn btn-gold" id="beginBtn">
+            <span id="beginLabel">{{ 'Start chatting' if entry_mode == 'chat' else 'Begin the reading' }}</span></button>
           <button type="button" class="linkish" id="textOnlyBtn">No microphone? Read by typing instead</button>
         </div>
         <div class="form-msg" id="intakeMsg"></div>
@@ -136,19 +152,42 @@
     </section>
 
     <!-- room -->
-    <section id="room"{% if mode != 'extend' %} hidden{% endif %} style="display:flex;flex-direction:column;min-height:0;flex:1">
+    <section id="room" class="room-shell"{% if mode != 'extend' %} hidden{% endif %}>
+      <!-- compact live bar: who is reading, what it is doing, how long is left -->
+      <div class="room-bar" id="roomBar">
+        <div class="rb-who">
+          <img id="barAvatar" src="{{ reader.avatar_url }}"
+               alt="{{ reader.name }}, K-Saju AI reader" width="40" height="40">
+          <span class="rb-id">
+            <span class="rb-name">{{ reader.name }}</span>
+            <span class="rb-role" id="barRole">K-Saju · {{ reader.title }}</span>
+          </span>
+        </div>
+        <div class="rb-live">
+          <span class="wave" id="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="rb-state" id="stageTitle">Connecting…</span>
+        </div>
+        <div class="rb-right">
+          <span class="mode-switch" role="group" aria-label="Chat or voice">
+            <button type="button" class="mode-btn" data-mode="chat" aria-pressed="false"
+                    title="Type instead of speaking"><span aria-hidden="true">💬</span> Chat</button>
+            <button type="button" class="mode-btn" data-mode="voice" aria-pressed="true"
+                    title="Speak with your microphone"><span aria-hidden="true">☎</span> Voice</button>
+          </span>
+          <span class="timer" id="timer" hidden>--:--</span>
+        </div>
+      </div>
+      <div class="room-sub" id="stageSub">Opening a secure voice channel.</div>
+
       <div class="chart-strip" id="chartStrip"></div>
-      <div class="reader-line" id="readerLine">
-        <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
-        <span><b>{{ reader.name }}</b> · <span class="reader-line-title">K-Saju · {{ reader.title }}</span>
-          <span class="ai-tag">K-Saju · AI Reader</span></span>
+
+      <!-- the conversation itself is the screen -->
+      <div class="chat" id="transcript" role="log" aria-live="polite"
+           aria-label="Conversation with {{ reader.name }}">
+        <div class="chat-sys">{{ reader.name }} is a K-Saju AI reader, not a human. The reading is
+          built on your chart, and what you say here stays with this session.</div>
       </div>
-      <div class="stage">
-        <div class="orb" id="orb"></div>
-        <div class="stage-title" id="stageTitle">Connecting…</div>
-        <div class="stage-sub" id="stageSub">Opening a secure voice channel.</div>
-        <div class="stage-tease" id="demoTease" hidden></div>
-      </div>
+      <div class="chat-cue" id="demoTease" hidden></div>
 
       {% if kind == 'demo' %}
       <!-- the minute is over: keep the reader, carry the chart, and offer the full reading -->
@@ -166,7 +205,7 @@
         <p id="upsellText"><b>{{ reader.name }}</b> still has your chart and the thread of your question.
           The full five minutes — your Day Master read aloud, the reading many Koreans check before a
           big move, the 2027 Fire Goat (丁未) at the Ipchun minute of 4 February 2027, 10:46 KST —
-          and your question answered in English. {{ price }} once, written report included.</p>
+          and your question answered in English. {{ price }} once{% if launch_offer %} — our launch special, down from {{ list_price }}{% endif %}, written report included.</p>
         <ul class="upsell-list">
           <li>5 minutes instead of 1 — the reading, not the trailer</li>
           <li>Same reader, same chart, same question — nothing to re-enter</li>
@@ -174,6 +213,9 @@
           <li>One payment of {{ price }} · no subscription, no card kept on file</li>
         </ul>
         <div class="upsell-actions">
+          {% if launch_offer %}
+          <div class="launch-line"><span class="launch-badge">Launch Special</span><s class="price-was">{{ list_price }}</s><b>{{ price }}</b></div>
+          {% endif %}
           {% if checkout_url %}
           <a class="btn btn-gold upsell-buy" id="upsellBuy" href="{{ checkout_url }}"
              target="_blank" rel="noopener" data-track="checkout">Continue for 5 full minutes — {{ price }}</a>
@@ -196,6 +238,9 @@
       <div class="extend-panel" id="extendPanel" hidden>
         <div class="eyebrow" id="extendEyebrow">Your {{ session_minutes }} minutes are up</div>
         <h2 id="extendTitle">Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</h2>
+        {% if launch_offer %}
+        <div class="launch-line"><span class="launch-badge">Launch Special</span><s class="price-was">{{ list_price }}</s><b>{{ extend_price }}</b></div>
+        {% endif %}
         <p id="extendText">Same reader, same chart, same thread. The payment is taken by Gumroad in a
           new tab, and this page picks the reading up by itself once it is confirmed.</p>
         <div class="extend-actions">
@@ -209,11 +254,13 @@
           session of this reading. No subscription, no card kept on file.</div>
       </div>
       {% endif %}
-      <div class="transcript" id="transcript"></div>
-      <div class="typebox" id="typeBox" hidden>
+      <div class="typebox" id="typeBox">
         <div class="type-note" id="typeNote" hidden></div>
-        <input type="text" id="typeInput" maxlength="500" placeholder="Type to Master Haneul…">
-        <button class="btn btn-ghost btn-sm" id="typeSend">Send</button>
+        <div class="type-row">
+          <input type="text" id="typeInput" maxlength="500"
+                 placeholder="Message {{ reader.name }}…" aria-label="Type your message">
+          <button class="send-btn" id="typeSend" aria-label="Send message"><span aria-hidden="true">➤</span></button>
+        </div>
       </div>
     </section>
   </main>
@@ -251,6 +298,7 @@
     readerTitle: {{ reader.title|tojson }},
     readerAvatar: {{ reader.avatar_url|tojson }},
     readerPinned: {{ reader_pinned|tojson }},
+    entryMode: {{ entry_mode|tojson }},
     concernLabels: {{ concern_labels|tojson }}
   };
 </script>

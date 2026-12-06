@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ brand }} — Authentic K-Saju, read aloud live in English</title>
-<meta name="description" content="Authentic K-Saju (Korean Four Pillars of Destiny): KASI-aligned minute-level solar terms and the Korean lunar calendar, read aloud in a five-minute live English voice conversation you can interrupt — plus a permanent written report. $7.99 once, no subscription.">
+<meta name="description" content="Authentic K-Saju (Korean Four Pillars of Destiny): KASI-aligned minute-level solar terms and the Korean lunar calendar, read aloud in a five-minute live English voice conversation you can interrupt — plus a permanent written report. {{ price }} once, no subscription.">
 <meta property="og:title" content="{{ brand }} — Authentic K-Saju, live in English">
 <meta property="og:description" content="Not a static PDF — a real-time 5-minute English voice reading of your Korean four pillars, with follow-up questions. Free chart first.">
 <link rel="stylesheet" href="/static/styles.css">
@@ -27,12 +27,12 @@
     <div class="hero-copy">
       <div class="eyebrow">Authentic K-Saju · Korean Four Pillars of Destiny</div>
       <h1>Your <em>K-Saju</em>,<br>read aloud — live.</h1>
-      <p class="lead hero-oneline">10 K-culture AI readers · <b>{{ price }} once</b></p>
+      <p class="lead hero-oneline">10 K-culture AI readers · <b>{{ price }} once</b>{% if launch_offer %} <s class="price-was">{{ list_price }}</s> <span class="launch-badge">Launch Special</span>{% endif %}</p>
     </div>
 
     <div class="reel" id="readerReel">
       <div class="reel-head">
-        <span class="reel-hint">Swipe the faces · tap <b>1-Min Free Call</b> to hear one free</span>
+        <span class="reel-hint">Swipe the faces · tap <b>Chat</b> or <b>Voice</b> to try one free</span>
         <span class="reel-tools">
           <button type="button" class="reel-arrow" data-reel-dir="-1" aria-label="Earlier readers">‹</button>
           <button type="button" class="reel-arrow" data-reel-dir="1" aria-label="More readers">›</button>
@@ -58,18 +58,21 @@
               <div class="roll-meta">
                 <span class="roll-name">{{ r.name }} <em>{{ r.hangul }}</em></span>
                 <span class="roll-title">{{ r.title }}</span>
+                <span class="roll-tags">{% for tag in r.tags[:2] %}<span class="roll-tag">{{ tag }}</span>{% endfor %}</span>
               </div>
               <div class="roll-actions">
-                <a class="roll-call" href="/demo?reader={{ r.id }}"
-                   aria-label="Call {{ r.name }} free for one minute"><span aria-hidden="true">☎</span> 1-Min Free Call</a>
-                {% if checkout_url %}
-                <a class="roll-buy" href="{{ checkout_url }}" data-track="checkout"
-                   aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">{{ price }}</a>
-                {% else %}
-                <a class="roll-buy" href="#pricing" aria-label="See the full reading price">{{ price }}</a>
-                {% endif %}
+                <a class="roll-enter roll-chat" href="/demo?reader={{ r.id }}&amp;mode=chat"
+                   aria-label="Chat with {{ r.name }} free for one minute"><span aria-hidden="true">💬</span> Chat</a>
+                <a class="roll-enter roll-voice" href="/demo?reader={{ r.id }}&amp;mode=voice"
+                   aria-label="Talk to {{ r.name }} by voice, free for one minute"><span aria-hidden="true">☎</span> Voice</a>
               </div>
-              <span class="roll-ai">K-Saju · AI reader</span>
+              {% if checkout_url %}
+              <a class="roll-buy" href="{{ checkout_url }}" data-track="checkout"
+                 aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">Full 5-min · {{ price }}</a>
+              {% else %}
+              <a class="roll-buy" href="#pricing" aria-label="See the full reading price">Full 5-min · {{ price }}</a>
+              {% endif %}
+              <span class="roll-ai">K-Saju · AI reader · free 1 min</span>
             </article>
             {% endfor %}
           </div>
@@ -79,7 +82,8 @@
 
     <div class="hero-actions">
       <a class="btn btn-gold" href="#chart">Calculate my free K-Saju chart</a>
-      <a class="btn btn-ghost" href="/demo" id="heroDemo">Hear a reader free — 1 minute</a>
+      <a class="btn btn-ghost hero-entry" href="/demo?mode=chat" id="heroChat"><span aria-hidden="true">💬</span> Chat — free 1 min</a>
+      <a class="btn btn-ghost hero-entry" href="/demo?mode=voice" id="heroVoice"><span aria-hidden="true">☎</span> Voice — free 1 min</a>
       {% if checkout_url %}
       <a class="btn btn-ghost" href="{{ checkout_url }}" data-track="checkout">Book 5-min reading · {{ price }}</a>
       {% else %}
@@ -142,9 +146,9 @@
         <div class="eyebrow">Meet your reader</div>
         <h2>Meet Your 10 K-Saju AI Readers — 10 Distinct Voices</h2>
         <p>The same ten faces as the reel above, in full: each reader's tone, specialty and
-          voice. Tap a card to choose who reads your chart, or press <b>📞 1-Min Free Call</b> to
-          hear that reader free for a minute first. Every reader is a K-Saju AI reader, and says
-          so in the first few seconds of the call.</p>
+          voice. Open a card with <b>💬 Chat</b> to type your question from the first second, or
+          with <b>☎ Voice</b> to hear the reader answer aloud — either way the first minute is
+          free. Every reader is a K-Saju AI reader, and says so in the first few seconds.</p>
       </div>
       <div class="reader-count">10 K-Saju AI readers<br><b>10 voices</b></div>
     </div>
@@ -163,12 +167,25 @@
           <span class="reader-name">{{ r.name }} <em>{{ r.hangul }}</em></span>
           <span class="reader-title">K-Saju · {{ r.title }}</span>
           <span class="reader-field">{{ r.specialty }}</span>
+          <span class="reader-tags">{% for tag in r.tags %}<span class="reader-tag">{{ tag }}</span>{% endfor %}</span>
           <span class="reader-tone">{{ r.tone }}</span>
           <span class="reader-voice"><span class="voice-dot"></span>{{ r.voice_tone }}</span>
         </span>
         <span class="reader-actions">
-          <a class="reader-call" href="/demo?reader={{ r.id }}"
-             aria-label="Call {{ r.name }} free for one minute">📞 1-Min Free Call</a>
+          <a class="entry-btn entry-chat" href="/demo?reader={{ r.id }}&amp;mode=chat"
+             aria-label="Chat with {{ r.name }} free for one minute">
+            <b><span aria-hidden="true">💬</span> Chat</b><em>free 1 min · type your question</em>
+          </a>
+          <a class="entry-btn entry-voice" href="/demo?reader={{ r.id }}&amp;mode=voice"
+             aria-label="Talk to {{ r.name }} by voice, free for one minute">
+            <b><span aria-hidden="true">☎</span> Voice</b><em>free 1 min · hear the reader</em>
+          </a>
+          {% if checkout_url %}
+          <a class="entry-buy" href="{{ checkout_url }}" data-track="checkout"
+             aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">Full 5-min · {{ price }}</a>
+          {% else %}
+          <a class="entry-buy" href="#pricing" aria-label="See the full reading price">Full 5-min · {{ price }}</a>
+          {% endif %}
           <button type="button" class="reader-choose" data-choose="{{ r.id }}"
                   aria-pressed="{{ 'true' if r.id == default_reader.id else 'false' }}">
             {{ 'Selected ✓' if r.id == default_reader.id else 'Select' }}
@@ -182,7 +199,10 @@
       <span class="rs-label">Your K-Saju reader</span>
       <b id="rsName">{{ default_reader.name }}</b>
       <span id="rsDetail">K-Saju · {{ default_reader.title }} · {{ default_reader.voice_tone }}</span>
-      <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}" id="rsDemo">Hear this reader — 1-minute demo</a>
+      <span class="rs-doors">
+        <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}&amp;mode=chat" id="rsChat">💬 Chat free · 1 min</a>
+        <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}&amp;mode=voice" id="rsVoice">☎ Voice free · 1 min</a>
+      </span>
     </div>
     <div class="reader-fine">K-Saju AI readers, not human fortune tellers · your choice is remembered
       on this device for the demo and the paid session · no extra cost to switch · AI Cultural &amp;
@@ -193,7 +213,7 @@
   <section class="block reader-offer" id="reader-offer">
     <div class="offer-card">
       <div class="offer-copy">
-        <div class="eyebrow">The full reading · {{ price }} once · no subscription</div>
+        <div class="eyebrow">The full reading · {{ price }} once · no subscription{% if launch_offer %} <span class="launch-badge">Launch Special</span>{% endif %}</div>
         <h2>Ready for a full 5-minute K-Saju reading?</h2>
         <p>Your private five-minute live English voice reading with
           <b id="offerReader">{{ default_reader.name }}</b> — the K-Saju AI reader you picked above —
@@ -564,6 +584,7 @@
       <div class="price-card">
         <div class="eyebrow">5-minute live voice reading + written report</div>
         <div class="amount">{{ price }}</div>
+        {% if launch_offer %}<div class="launch-line"><s class="price-was">{{ list_price }}</s><span class="launch-badge">Launch Special</span></div>{% endif %}
         <div class="per">one time · no subscription</div>
         <ul class="price-list">
           <li>A five-minute live English voice reading, built on your calculated K-Saju chart</li>
@@ -668,7 +689,7 @@
 </div>
 
 <div class="mobile-buybar" aria-label="Free chart and the full reading">
-  <div class="mb-copy"><b>{{ price }}</b><span>AI guide · once · final sale</span></div>
+  <div class="mb-copy"><b>{{ price }}{% if launch_offer %} <s class="mb-was">{{ list_price }}</s>{% endif %}</b><span>{% if launch_offer %}Launch Special · {% endif %}AI guide · once · final sale</span></div>
   <a class="btn btn-ghost btn-sm" href="#chart">Free chart</a>
   {% if checkout_url %}
   <a class="btn btn-gold btn-sm" href="{{ checkout_url }}" data-track="checkout">Book my reading</a>
