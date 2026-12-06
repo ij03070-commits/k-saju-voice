@@ -212,8 +212,21 @@
     return active ? active.dataset.gender : "unspecified";
   }
 
+  /* The free demo folds most of the form away, so a field can be absent.
+   * Reading a missing field as its default keeps one code path for both rooms. */
+  function valueOf(sel) {
+    const el = $(sel);
+    return el && typeof el.value === "string" ? el.value : "";
+  }
+
+  function checkedOf(sel) {
+    const el = $(sel);
+    return !!(el && el.checked);
+  }
+
   function setupCalendar() {
     const calendar = $("#calendar");
+    if (!calendar) return;
     const sync = () => {
       const lunar = calendar.value === "lunar";
       $("#leapHint").hidden = !lunar;
@@ -221,7 +234,8 @@
     };
     calendar.addEventListener("change", sync);
     sync();
-    $("#timeKnown").addEventListener("change", (e) => { $("#birthTime").disabled = e.target.checked; });
+    const timeKnown = $("#timeKnown");
+    if (timeKnown) timeKnown.addEventListener("change", (e) => { $("#birthTime").disabled = e.target.checked; });
   }
 
   function restore() {
@@ -233,42 +247,44 @@
       const nativePicker = $("#birthDateNative");
       if (nativePicker && dateParts(saved.date)) nativePicker.value = saved.date;
     }
-    if (saved.time) $("#birthTime").value = saved.time;
-    if (saved.calendar) $("#calendar").value = saved.calendar;
-    if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
-    if (saved.concern) $("#concern").value = saved.concern;
-    if (saved.name) $("#name").value = saved.name;
-    if (saved.email) $("#email").value = saved.email;
-    if (saved.leap) $("#leap").checked = true;
-    if (saved.timeKnown === false) { $("#timeKnown").checked = true; $("#birthTime").disabled = true; }
+    if (saved.time && $("#birthTime")) $("#birthTime").value = saved.time;
+    if (saved.calendar && $("#calendar")) $("#calendar").value = saved.calendar;
+    if (saved.tz !== undefined && $("#tz")) $("#tz").value = String(saved.tz);
+    if (saved.concern && $("#concern")) $("#concern").value = saved.concern;
+    if (saved.name && $("#name")) $("#name").value = saved.name;
+    if (saved.email && $("#email")) $("#email").value = saved.email;
+    if (saved.leap && $("#leap")) $("#leap").checked = true;
+    if (saved.timeKnown === false && $("#timeKnown") && $("#birthTime")) {
+      $("#timeKnown").checked = true; $("#birthTime").disabled = true;
+    }
     if (saved.gender) {
       document.querySelectorAll(".chip[data-gender]").forEach((c) =>
         c.setAttribute("aria-pressed", String(c.dataset.gender === saved.gender)));
     }
-    $("#calendar").dispatchEvent(new Event("change"));
+    if ($("#calendar")) $("#calendar").dispatchEvent(new Event("change"));
   }
 
   function readForm() {
     const parts = dateParts(isoFromDateText($("#birthDate").value));
     if (!parts) return null;
     const { year, month, day } = parts;
-    const timeKnown = !$("#timeKnown").checked;
-    const timeValue = $("#birthTime").value || "12:00";
+    const timeKnown = !checkedOf("#timeKnown");
+    const timeValue = valueOf("#birthTime") || "12:00";
     const [hour, minute] = timeValue.split(":").map(Number);
     return {
-      name: $("#name").value.trim(),
-      email: $("#email").value.trim(),
+      name: valueOf("#name").trim(),
+      email: valueOf("#email").trim(),
       reader_id: state.readerId,
       birth: {
-        calendar: $("#calendar").value,
+        calendar: valueOf("#calendar") || "solar",
         year, month, day,
-        leap: $("#leap").checked && $("#calendar").value === "lunar",
+        leap: checkedOf("#leap") && valueOf("#calendar") === "lunar",
         time_known: timeKnown,
         hour: timeKnown ? hour : null,
         minute: timeKnown ? minute : 0,
         gender: selectedGender(),
-        tz_offset: Number($("#tz").value || 9),
-        concern: $("#concern").value
+        tz_offset: Number(valueOf("#tz") || 9),
+        concern: valueOf("#concern") || "new_year"
       }
     };
   }
@@ -1153,7 +1169,63 @@
 
   function chosenEntryMode() {
     const active = document.querySelector("#entryChoice [data-entry-mode][aria-pressed='true']");
-    return active && active.dataset.entryMode === "chat" ? "chat" : "voice";
+    // The free demo has no two-card chooser: its one button carries the mode,
+    // seeded from the link the visitor arrived on.
+    if (!active) return state.entryMode === "chat" ? "chat" : "voice";
+    return active.dataset.entryMode === "chat" ? "chat" : "voice";
+  }
+
+  /* ---------- free demo: one date, one tap ---------- */
+
+  function fastStartLabel(mode) {
+    return mode === "chat" ? "Start 1-Min Free Chat" : "Start 1-Min Free Voice";
+  }
+
+  function paintFastStart() {
+    const mode = state.entryMode === "chat" ? "chat" : "voice";
+    const label = $("#beginLabel");
+    if (label) label.textContent = fastStartLabel(mode);
+    const alt = $("#startAlt");
+    if (alt) {
+      const other = mode === "chat" ? "voice" : "chat";
+      alt.dataset.entryMode = other;
+      alt.textContent = other === "chat"
+        ? "💬 Start 1-Min Free Chat instead"
+        : "☎ Start 1-Min Free Voice instead";
+    }
+  }
+
+  function fastStartProblem(payload) {
+    const msg = $("#intakeMsg");
+    if (!payload) {
+      msg.className = "form-msg bad";
+      msg.textContent = "Please enter your date of birth as YYYY-MM-DD — e.g. 1988-05-14.";
+      const field = $("#birthDate");
+      if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
+      return true;
+    }
+    if (payload.birth.year < 1900 || payload.birth.year > 2050) {
+      msg.className = "form-msg bad";
+      msg.textContent = "Please use a birth year between 1900 and 2050.";
+      return true;
+    }
+    return false;
+  }
+
+  function setupFastStart() {
+    const alt = $("#startAlt");
+    if (!alt) return;
+    paintFastStart();
+    // The second door starts the same minute with the other mode — one tap,
+    // no separate choice screen.
+    alt.addEventListener("click", () => {
+      const payload = readForm();
+      if (fastStartProblem(payload)) return;
+      const mode = alt.dataset.entryMode === "chat" ? "chat" : "voice";
+      state.entryMode = mode;
+      paintFastStart();
+      startReading(payload, mode === "voice");
+    });
   }
 
   function showConnectionRetry(error) {
@@ -1281,6 +1353,7 @@
   setupReaderPick();
   setupDateField();
   setupEntryChoice();
+  setupFastStart();
   setupModeSwitch();
   const chatEl = $("#transcript");
   if (chatEl) chatEl.addEventListener("scroll", () => {
@@ -1289,22 +1362,13 @@
   restore();
   $("#intakeForm").addEventListener("submit", (event) => {
     event.preventDefault();
-    const msg = $("#intakeMsg");
     const payload = readForm();
-    if (!payload) {
-      msg.className = "form-msg bad";
-      msg.textContent = "Please enter your date of birth as YYYY-MM-DD — e.g. 1988-05-14.";
-      return;
-    }
-    if (payload.birth.year < 1900 || payload.birth.year > 2050) {
-      msg.className = "form-msg bad";
-      msg.textContent = "Please use a birth year between 1900 and 2050.";
-      return;
-    }
+    if (fastStartProblem(payload)) return;
     startReading(payload, chosenEntryMode() === "voice");
   });
 
-  $("#textOnlyBtn").addEventListener("click", () => {
+  const textOnlyBtn = $("#textOnlyBtn");
+  if (textOnlyBtn) textOnlyBtn.addEventListener("click", () => {
     const payload = readForm();
     if (!payload) {
       $("#intakeMsg").textContent = "Please enter your date of birth as YYYY-MM-DD first.";

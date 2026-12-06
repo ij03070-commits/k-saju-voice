@@ -1014,6 +1014,38 @@ body.room-extended .chat::before { margin-top: 0; }
   .optional-fields { padding: 0 12px; }
 }
 
+/* ---------- free demo: a date and one start button on the first phone screen ---------- */
+.intake-fast { max-width: 560px; }
+.intake-fast h1.fast-h1 { font-size: 27px; line-height: 1.16; margin: 4px 0 6px; }
+.intake-fast p.fast-sub { font-size: 13.5px; margin: 0 0 12px; }
+.form-card-fast { padding: 18px 18px 14px; border-radius: 18px; }
+.form-card-fast .field { margin-bottom: 12px; }
+.form-card-fast .field.fast-reader { margin-bottom: 8px; }
+.reader-rail {
+  display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; margin: 0;
+  scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+}
+.reader-rail .pick { flex: 0 0 auto; width: 68px; padding: 6px 4px 7px; border-radius: 12px; }
+.reader-rail .pick img { width: 40px; height: 40px; margin-bottom: 3px; }
+.reader-rail .pick .pick-name { font-size: 11px; }
+.fast-hint { font-size: 10.5px; line-height: 1.45; margin-top: 0; }
+.start-row { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 0; }
+.btn-start { width: 100%; padding: 15px 20px; font-size: 16.5px; border-radius: 14px; }
+.start-alt {
+  background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline;
+  padding: 6px; cursor: pointer; font-family: var(--sans);
+}
+.start-alt:hover { color: var(--gold); }
+.form-card-fast .form-msg { min-height: 0; margin-top: 2px; }
+.form-card-fast .optional-fields { margin-top: 8px; }
+.form-card-fast .notice { font-size: 11px; line-height: 1.5; margin-top: 10px; }
+/* the room's width guard sets .intake to 100%; the fast card stays a phone-width card */
+body.room .intake.intake-fast { max-width: 560px; margin-left: auto; margin-right: auto; }
+@media (max-width: 400px) {
+  .intake-fast h1.fast-h1 { font-size: 24px; }
+  .form-card-fast { padding: 15px 14px 12px; }
+}
+
 /* ---------- consult page: never let a wide child stretch the phone layout ---------- */
 .room-main { min-width: 0; }
 .room-main > * { min-width: 0; max-width: 100%; }
