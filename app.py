@@ -327,7 +327,15 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 async def landing(request: Request, background: BackgroundTasks):
     checkout = resolve_checkout()
     # Counted after the response is served, so metering never delays a page.
-    background.add_task(analytics.note, request.headers.get("user-agent", ""), analytics.VIEW, "/")
+    user_agent = request.headers.get("user-agent", "")
+    background.add_task(analytics.note, user_agent, analytics.VIEW, "/")
+    # Where the visit came from: a utm source or the referrer's hostname only,
+    # folded to one short name (`quora.com`, `t.co`, `direct`). The URL itself is
+    # never kept.
+    background.add_task(analytics.note_referral, user_agent,
+                        request.headers.get("referer", ""),
+                        request.query_params.get("utm_source", ""),
+                        request.headers.get("host", ""), PUBLIC_BASE_URL)
     return templates.TemplateResponse(request, "landing.html", {
         "brand": BRAND,
         "price": PRICE_LABEL,

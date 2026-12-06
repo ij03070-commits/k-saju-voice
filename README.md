@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 141 engine/API/analytics tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 159 engine/API/analytics tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -300,7 +300,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 141 passed (live tests skipped)
+pytest                                   # 159 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -316,7 +316,8 @@ What is covered:
   seller/product pinning, idempotency, refunds and disputes, refund-before-sale, test pings, `/thanks`),
   Lemon Squeezy webhook, health.
 - `tests/test_analytics.py` — the visit funnel (landing, room, chart, demo, paid start, checkout
-  click, payment ping, extension click/ping), crawler filtering, the beacon whitelist, that only a
+  click, payment ping, extension click/ping), arrival sources (referrer host and utm_source folding,
+  `direct`, our own pages ignored, no URL kept), crawler filtering, the beacon whitelist, that only a
   counter is stored, that a broken counter leaves the page working, and the token-guarded `/stats`.
 - `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
   Realtime API, asserting audio deltas and a transcript come back.
@@ -411,6 +412,7 @@ the checkout? Each step is one integer on a day, in the `events` table: `(day, e
 | Step | Event | Where it is counted |
 | --- | --- | --- |
 | Landing page opened | `view` `/` | `GET /` |
+| Arrival source | `ref:<source>` `/`, e.g. `ref:quora.com`, `ref:t.co`, `ref:direct` | `GET /` (utm_source, else the referrer's hostname) |
 | Consultation room opened | `view` `/start` | `GET /start?token=` (the room; `/extend` is `/extend`) |
 | Free chart calculated | `chart_preview` | `POST /api/chart-preview` |
 | Free demo issued / actually played | `demo_start` / `demo_play` | `GET /demo`, `POST /api/consult/start` |
@@ -425,13 +427,22 @@ event name, is rate-limited per connection, and answers 204 whatever happens. Co
 after the response (`BackgroundTasks`) inside a `try/except`, so a broken counter cannot delay or fail
 a request.
 
+**Where visitors come from:** on `GET /`, `?utm_source=` is read first (lowercased, kept to
+letters, digits, dot and hyphen, 32 characters at most), otherwise the `Referer` header's hostname,
+folded to one short name — `www.quora.com`, `l.quora.com` → `quora.com`; `t.co` → `t.co`;
+`m.youtube.com`, `youtu.be` → `youtube.com`; `l.facebook.com` → `facebook.com`; any `google.<tld>` →
+`google.com`; a bare `utm_source=quora` → the same `quora.com`. No referrer at all is `direct`, and a
+visit that came from our own pages is not counted as an arrival source. The URL, its path and its
+query are never stored, so a shared Quora link carrying an id keeps none of it.
+
 **What is never stored:** IP address (not even hashed), email, name, user agent, cookie, session or
-visitor id, query strings, birth details, transcript. A row is only “this step happened N times on
-this day on this route”. Known crawlers, link previews (WhatsApp, Slack, Discord, Facebook), uptime
+visitor id, query strings, referrer URL (only the short source name above), birth details,
+transcript. A row is only “this step happened N times on this day on this route”. Known crawlers, link previews (WhatsApp, Slack, Discord, Facebook), uptime
 monitors and scripted clients (empty user agent, `curl`, `python-requests`, …) are dropped before the
 count. Counters are pruned after 400 days.
 
 Read them at `GET /health` → `analytics.today` and `analytics.last_days` (both public, totals only),
+with the day's arrival sources under `referrers` (`{"quora.com": 12, "t.co": 5, "direct": 40}`),
 or day by day at `GET /stats?token=$ADMIN_TOKEN` (503 when `ADMIN_TOKEN` is unset — set it in the
 Render dashboard to use that page).
 

@@ -5,7 +5,9 @@ money leak at the checkout? It counts anonymous steps (a page was served, a demo
 started, a checkout button was pressed, a payment ping landed) per day.
 
 What is never written down: no IP address, no hashed IP, no email, no name, no
-user agent, no cookie or visitor id. A row in `events` is only "this step
+user agent, no cookie or visitor id. An arrival keeps at most the short name of
+where it came from — `ref:quora.com`, `ref:t.co`, `ref:direct` — never the
+referrer URL, its path or its query string. A row in `events` is only "this step
 happened N times on this day, on this route" — that is the whole record.
 
 Failure is contained: every call is wrapped, and callers schedule it after the
@@ -15,8 +17,10 @@ response, so a broken counter can never change what a visitor gets.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import timedelta
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import store
 
@@ -80,6 +84,165 @@ def note(user_agent: str, name: str, path: str = "") -> bool:
         return False
 
 
+# Arrivals are filed as `ref:<source>` on the landing route, e.g. `ref:quora.com`,
+# `ref:t.co`, `ref:direct`. Only that short name is kept — never the referrer URL,
+# its path, its query string or anything a visitor typed.
+REFERRAL = "ref:"
+REFERRAL_PATH = "/"
+SOURCE_MAX = 32
+
+# Lowercase letters, digits, dot and hyphen; everything else is dropped, so no
+# value a visitor can send ever becomes part of a name.
+_SOURCE_CLEAN = re.compile(r"[^a-z0-9.\-]")
+
+# One bucket per acquisition source. A host is folded to the short key below, and
+# a bare utm_source ("quora") folds to the same key as its host ("quora.com"),
+# so the two roads into the site are counted together.
+_KNOWN_HOSTS = {
+    "quora.com": "quora.com",
+    "t.co": "t.co",
+    "x.com": "x.com",
+    "twitter.com": "x.com",
+    "youtube.com": "youtube.com",
+    "youtu.be": "youtube.com",
+    "reddit.com": "reddit.com",
+    "medium.com": "medium.com",
+    "neeed.directory": "neeed.directory",
+    "fazier.com": "fazier.com",
+    "producthunt.com": "producthunt.com",
+    "news.ycombinator.com": "news.ycombinator.com",
+    "linkedin.com": "linkedin.com",
+    "lnkd.in": "linkedin.com",
+    "facebook.com": "facebook.com",
+    "fb.com": "facebook.com",
+    "instagram.com": "instagram.com",
+    "threads.net": "threads.net",
+    "tiktok.com": "tiktok.com",
+    "pinterest.com": "pinterest.com",
+    "substack.com": "substack.com",
+    "bing.com": "bing.com",
+    "duckduckgo.com": "duckduckgo.com",
+    "yahoo.com": "yahoo.com",
+    "naver.com": "naver.com",
+    "daum.net": "daum.net",
+    "brunch.co.kr": "brunch.co.kr",
+}
+_KNOWN_KEYS = tuple(sorted(_KNOWN_HOSTS, key=len, reverse=True))
+
+_KNOWN_NAMES = {
+    "quora": "quora.com", "reddit": "reddit.com", "youtube": "youtube.com",
+    "twitter": "x.com", "x": "x.com", "tiktok": "tiktok.com",
+    "google": "google.com", "medium": "medium.com", "producthunt": "producthunt.com",
+    "hackernews": "news.ycombinator.com", "hn": "news.ycombinator.com",
+    "linkedin": "linkedin.com", "facebook": "facebook.com", "fb": "facebook.com",
+    "instagram": "instagram.com", "threads": "threads.net",
+    "pinterest": "pinterest.com", "substack": "substack.com",
+    "neeed": "neeed.directory", "fazier": "fazier.com",
+    "bing": "bing.com", "duckduckgo": "duckduckgo.com", "yahoo": "yahoo.com",
+    "naver": "naver.com", "daum": "daum.net", "brunch": "brunch.co.kr",
+}
+# Second-level labels that belong to the domain, not to a subdomain.
+_SECOND_LEVEL = {"co.kr", "or.kr", "go.kr", "ne.kr", "ac.kr", "pe.kr",
+                 "co.uk", "org.uk", "com.au", "co.jp", "ne.jp", "co.nz", "com.br"}
+
+
+def _bare_host(value: str) -> str:
+    """A hostname with its port and the usual front labels (www, m, l, amp) gone."""
+    host = (value or "").strip().lower().strip(".")
+    if ":" in host:
+        host = host.rsplit(":", 1)[0]
+    for prefix in ("www.", "m.", "l.", "lm.", "amp."):
+        if host.startswith(prefix):
+            host = host[len(prefix):]
+            break
+    return host
+
+
+def _host_of(url: str) -> str:
+    try:
+        return urlsplit((url or "").strip()).hostname or ""
+    except ValueError:
+        return ""
+
+
+def _clean_source(raw: str) -> str:
+    return _SOURCE_CLEAN.sub("", (raw or "").strip().lower())[:SOURCE_MAX]
+
+
+def _canonical_host(hostname: str) -> str:
+    """The short name a referrer host is counted under."""
+    host = _bare_host(hostname)
+    if not host:
+        return ""
+    # Every google.<tld> is one source.
+    if host.startswith("google.") or ".google." in host:
+        return "google.com"
+    for key in _KNOWN_KEYS:
+        if host == key or host.endswith("." + key):
+            return _KNOWN_HOSTS[key]
+    parts = host.split(".")
+    keep = 3 if len(parts) >= 3 and ".".join(parts[-2:]) in _SECOND_LEVEL else 2
+    return _clean_source(".".join(parts[-keep:]))
+
+
+def referral_source(referer: str = "", utm_source: str = "", host: str = "",
+                    base_url: str = "") -> str:
+    """Where an arrival came from, as one short anonymous name.
+
+    `utm_source` wins when it is present and cleanable; otherwise the `Referer`
+    header's hostname, folded to a representative domain; otherwise `direct`.
+    Returns "" when the arrival is our own page (not an acquisition at all), so
+    the caller counts nothing.
+    """
+    own = {_bare_host(host), _bare_host(_host_of(base_url))}
+    own.discard("")
+
+    utm = _clean_source(utm_source)
+    if utm:
+        return _KNOWN_NAMES.get(utm, utm)
+    if (utm_source or "").strip():
+        return ""              # a source we cannot read is never called direct
+
+    if not (referer or "").strip():
+        return "direct"
+
+    hostname = _bare_host(_host_of(referer))
+    if not hostname:
+        return "direct"        # a scheme we cannot read (an app, a data: page)
+    if hostname in own or any(hostname.endswith("." + one) for one in own):
+        return ""              # we sent ourselves here: not a new source
+    source = _canonical_host(hostname)
+    return "" if source in own else (source or "direct")
+
+
+def note_referral(user_agent: str, referer: str = "", utm_source: str = "",
+                  host: str = "", base_url: str = "") -> Optional[str]:
+    """Count one anonymous arrival source for the day. Never raises."""
+    try:
+        if is_bot(user_agent):
+            return None
+        source = referral_source(referer, utm_source, host, base_url)
+        if not source:
+            return None
+        store.record_event(REFERRAL + source, REFERRAL_PATH)
+        return source
+    except Exception as exc:  # noqa: BLE001 — metering must not break a page
+        log.warning("Referrer counter skipped: %s", exc)
+        return None
+
+
+def referrers(rows: list[dict[str, Any]], limit: int = 10) -> dict[str, int]:
+    """Top arrival sources in these rows, biggest first."""
+    totals: dict[str, int] = {}
+    for row in rows:
+        name = str(row["name"])
+        if name.startswith(REFERRAL):
+            source = name[len(REFERRAL):]
+            totals[source] = totals.get(source, 0) + int(row["count"])
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+    return dict(ranked[:limit])
+
+
 def _today() -> str:
     return store.now().strftime("%Y-%m-%d")
 
@@ -110,11 +273,13 @@ def summary(days: int = 7) -> dict[str, Any]:
     today = _today()
     since = (store.now() - timedelta(days=max(days, 1) - 1)).strftime("%Y-%m-%d")
     rows = store.event_rows(since)
+    today_rows = [row for row in rows if row["day"] == today]
     return {
         "anonymous": True,
-        "stores": "day, event, route and count only — no IP, email, name, user agent or visitor id",
-        "today": funnel([row for row in rows if row["day"] == today]),
-        "last_days": {"days": days, **funnel(rows)},
+        "stores": ("day, event, route and count only — no IP, email, name, user agent, cookie "
+                   "or visitor id; arrivals keep a short referrer name at most"),
+        "today": {**funnel(today_rows), "referrers": referrers(today_rows)},
+        "last_days": {"days": days, **funnel(rows), "referrers": referrers(rows)},
     }
 
 
@@ -130,6 +295,7 @@ def details(days: int = 14) -> dict[str, Any]:
     return {
         "since": since,
         "funnel": funnel(rows),
+        "referrers": referrers(rows, limit=50),
         "rows": rows,
         "by_day": by_day,
         "retention_days": 400,
