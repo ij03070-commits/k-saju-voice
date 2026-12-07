@@ -20,6 +20,10 @@
     <div class="eyebrow">Your saju report</div>
     <h1>{{ report.headline or 'Your Four Pillars' }}</h1>
     <p class="summary">{{ report.summary }}</p>
+    {% if report.cut_short %}
+    <p class="cut-short">This reading ended before its minutes did, so the report is written from
+      your chart and the part of the conversation that was recorded.</p>
+    {% endif %}
     <div class="reader-line" style="margin:14px 0 0">
       <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
       <span><b>{{ reader.name }}</b> · <span class="reader-line-title">K-Saju · {{ reader.title }}</span>
@@ -123,7 +127,7 @@
       <input type="email" id="emailInput" placeholder="Email me a copy" value="{{ email }}" maxlength="120">
       <button class="btn btn-ghost btn-sm" type="submit" id="emailBtn">Send</button>
     </form>
-    <div class="chart-note" id="emailMsg" style="text-align:center">{{ email_status }}</div>
+    <div class="chart-note" id="emailMsg" style="text-align:center">{% if email_status.startswith('sent') %}Sent — check your inbox.{% elif email_status.startswith('failed') %}The last send did not go through — try again.{% else %}{{ email_status }}{% endif %}</div>
 
     {% if transcript %}
     <details class="report-card" style="margin-top:26px">
