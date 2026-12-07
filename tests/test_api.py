@@ -1031,6 +1031,76 @@ def test_thanks_page_tells_the_buyer_to_save_the_link(client, app_module):
     assert unknown.status_code == 200 and "/retrieve" in unknown.text
 
 
+def test_thanks_offers_the_start_button_even_after_the_link_was_emailed(
+        client, app_module, monkeypatch):
+    """The buyer is standing on the page: the reading is one press away.
+
+    The emailed copy is the backup. The page used to hide the link once the mail
+    had gone out and send the buyer to their inbox — which is exactly the moment
+    they should not have to leave.
+    """
+    post_ping(client, sale_id="sale_T1")
+    session = app_module.store.get_by_order("sale_T1")
+    app_module.store.set_email_status(session["id"], "sent (webhook)")
+
+    page = client.get("/thanks?sale_id=sale_T1")
+    assert page.status_code == 200
+    assert "Start my reading" in page.text
+    assert f"/start?token={session['token']}" in page.text
+    # The button is the page's first action, ahead of the copy-the-link box.
+    assert page.text.index("Start my reading") < page.text.index("Copy link")
+    assert 'class="btn btn-gold" id="startBtn"' in page.text
+    # And the email is mentioned only as a copy that is also on its way.
+    assert "A copy of this link is also on its way" in page.text
+    assert "bu***@example.com" in page.text
+
+
+def test_thanks_offers_to_resume_a_reading_that_was_already_opened(
+        client, app_module, birth_payload, monkeypatch):
+    mock_secret(monkeypatch, app_module)
+    post_ping(client, sale_id="sale_T2")
+    session = app_module.store.get_by_order("sale_T2")
+    token = session["token"]
+    start_session(client, token, birth_payload)
+    app_module.store.record_spent(session["id"], 60)
+
+    page = client.get("/thanks?sale_id=sale_T2")
+    assert "Resume my reading" in page.text
+    assert f"/start?token={token}" in page.text
+    assert "4:00" in page.text                       # what is left of the five minutes
+
+    # With the five minutes spent, the page offers the paid continuation instead.
+    app_module.store.record_spent(session["id"], 300)
+    spent = client.get("/thanks?sale_id=sale_T2")
+    assert "Continue my reading" in spent.text
+    assert f"/extend?token={token}" in spent.text
+
+
+def test_thanks_checks_again_while_the_ping_is_on_its_way(client, app_module):
+    """No dead screen: the page asks the server again until the reading exists."""
+    page = client.get("/thanks?sale_id=sale_not_yet")
+    assert "Preparing your reading" in page.text
+    assert "/api/purchase?sale_id=" in page.text      # the page's own re-check
+    assert "Check again" in page.text
+    assert "/start?token=" not in page.text
+
+    status = client.get("/api/purchase", params={"sale_id": "sale_not_yet"})
+    assert status.status_code == 200
+    assert status.json()["state"] == "preparing" and status.json()["link"] == ""
+
+    # The ping lands: the same lookup now hands back the start link.
+    post_ping(client, sale_id="sale_T3")
+    session = app_module.store.get_by_order("sale_T3")
+    ready = client.get("/api/purchase", params={"sale_id": "sale_T3"}).json()
+    assert ready["state"] == "ready"
+    assert ready["label"] == "Start my reading"
+    assert f"/start?token={session['token']}" in ready["link"]
+    assert ready["masked"] == "bu***@example.com"
+
+    # And a reload of the page lands on the button.
+    assert "Start my reading" in client.get("/thanks?sale_id=sale_T3").text
+
+
 def test_start_invalid_and_expired_links_point_at_retrieve(client, app_module):
     gone = client.get("/start?token=nope")
     assert gone.status_code == 404 and "/retrieve" in gone.text

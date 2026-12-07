@@ -25,6 +25,9 @@ os.environ["DEMO_SECONDS"] = "60"
 os.environ["SESSION_SECONDS"] = "300"
 os.environ["DEMO_DAILY_CAP"] = "20"
 os.environ["DEMO_IP_DAILY_CAP"] = "2"
+# The report sweeper has its own tests that call the pass directly; on a timer it
+# would run underneath unrelated tests that share this database.
+os.environ["REPORT_SWEEP_SECONDS"] = "0"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
