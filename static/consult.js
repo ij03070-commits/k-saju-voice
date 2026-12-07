@@ -65,7 +65,9 @@
     autoFinishAt: 0,
     extensionNo: 0,
     beatTimer: null,
-    exitArmed: false
+    exitArmed: false,
+    /* the visitor pressed Home: the page is on its way out on purpose */
+    leavingHome: false
   };
 
   const READER_KEY = "ksaju.reader";
@@ -1826,9 +1828,36 @@
   /* Leaving a live reading is a two-step act, never a slip of the thumb: the
    * browser asks first while the room is open, and stops asking the moment the
    * reading is finished (the report, the extension sheet, the home page). The
-   * same guard catches reloads, the back button and a closed tab. */
+   * same guard catches reloads, the back button and a closed tab.
+   *
+   * The two ways home the room itself puts on screen — the K·FORTUNE mark and
+   * the Home button — are not slips: they are pressed on purpose, so they leave
+   * at once. The seconds spoken so far are reported before the page turns; only
+   * an accidental exit (reload, back, a closed tab) still meets the prompt. */
+  function leaveForHome(event) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    if (event && typeof event.button === "number" && event.button !== 0) return;
+    if (event) event.preventDefault();
+    if (!state.leavingHome) {
+      state.leavingHome = true;
+      if (state.startedAt) { state.elapsedTotal += segmentElapsed(); state.startedAt = 0; }
+      stopTimer();
+      stopBeat();
+      stopAutoFinish();
+      stopPoll();
+      closeVoice();
+      beatNow();          /* the paid minutes actually spoken are not lost */
+    }
+    window.location.href = (event && event.currentTarget && event.currentTarget.getAttribute("href")) || "/";
+  }
+
+  const homeBtn = $("#homeBtn");
+  if (homeBtn) homeBtn.addEventListener("click", leaveForHome);
+  const homeBrand = $(".room-top .brand");
+  if (homeBrand) homeBrand.addEventListener("click", leaveForHome);
+
   window.addEventListener("beforeunload", (event) => {
-    if (!state.connected || state.finished) return;
+    if (state.leavingHome || !state.connected || state.finished) return;
     event.preventDefault();
     event.returnValue = "Your reading is still open. Leave and you can come back from the same link.";
     return event.returnValue;
