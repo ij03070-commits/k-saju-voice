@@ -556,8 +556,10 @@ roughly $5–8 of Realtime audio.
 - Birth data is stored with the session so the report can be produced; it is not shared with anyone
   except OpenAI for voice/report generation. Payment data never touches this service (Gumroad
   hosts checkout); the Ping carries the buyer's email and the amount, not card details.
-- `/thanks` shows the masked buyer email and the one-time link only until it has been emailed —
-  never a link keyed on a sale id alone.
+- `/thanks` is keyed on the Gumroad sale id — an unguessable identifier for one purchase. It offers a
+  start (or resume) button only while that sale's reading can really be opened, shows the buyer's
+  address only in masked form, lists no other sale, and shows nothing when the sale id has no
+  session. `/retrieve` stays the way back for a buyer who only knows their email address.
 - `/retrieve` reveals a link only for an address a Gumroad sale was actually made with, masks the
   address, rate-limits lookups per IP, and emails the link instead of printing it once an email
   backend is configured.
