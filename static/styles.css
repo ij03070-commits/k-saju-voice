@@ -1973,3 +1973,141 @@ html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
     padding: 18px 20px; border-radius: 16px;
   }
 }
+
+/* ==========================================================================
+   /demo when today's free minute is already spent — the same dark stage as
+   the first screen (obsidian, champagne gold, one ember accent), so the one
+   page a visitor meets at their limit still reads as K-Fortune and offers a
+   single gold door to the full five-minute reading. Mobile first: the whole
+   card, the price and both exits sit inside a 390px viewport.
+   ========================================================================== */
+.limit-body {
+  margin: 0; min-height: 100vh; color: #f8f2e6;
+  font-family: var(--sans); -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(90% 70% at 86% -12%, rgba(255, 122, 69, 0.22), transparent 58%),
+    radial-gradient(70% 60% at -6% 0%, rgba(230, 201, 155, 0.13), transparent 60%),
+    linear-gradient(168deg, #0d1526 0%, #080b14 55%, #140b09 100%);
+  background-attachment: fixed;
+}
+/* the woven paper grain belongs to the ivory pages */
+.limit-body::before { display: none; }
+
+.limit-shell {
+  position: relative; max-width: 620px; margin: 0 auto;
+  padding: 16px 18px 26px; min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+
+.limit-top { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 18px; }
+.limit-brand {
+  display: flex; align-items: center; gap: 9px; text-decoration: none;
+  font-size: 11.5px; letter-spacing: .22em; color: #f3e9d6;
+}
+.limit-brand:hover { text-decoration: none; }
+.limit-dot {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3d6, #b98a45 55%, rgba(230, 201, 155, 0.22) 100%);
+  box-shadow: 0 0 0 1px rgba(230, 201, 155, 0.35);
+}
+.limit-toplink { font-size: 13px; color: #b9ae9c; }
+.limit-toplink:hover { color: #f3e9d6; text-decoration: none; }
+
+.limit-card {
+  border: 1px solid rgba(230, 201, 155, 0.26); border-radius: 24px;
+  padding: 28px 20px 24px; margin-bottom: 20px;
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(255, 122, 69, 0.14), transparent 58%),
+    linear-gradient(170deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 62%);
+  box-shadow: 0 34px 70px -44px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 240, 214, 0.07);
+}
+
+.limit-eyebrow {
+  margin: 0 0 13px; font-size: 10px; letter-spacing: .2em;
+  text-transform: uppercase; color: #e8cfa4;
+}
+.limit-eyebrow b { color: #ff8a5c; font-weight: 700; }
+
+.limit-h1 {
+  margin: 0 0 12px; font-family: var(--serif); font-weight: 500;
+  font-size: clamp(25px, 7.2vw, 35px); line-height: 1.16; letter-spacing: -.01em;
+  color: #fbf4e6;
+}
+
+.limit-text { margin: 0 0 18px; font-size: 14.5px; line-height: 1.62; color: #cfc6b8; }
+.limit-text b { color: #fdf6e8; }
+
+.limit-meter {
+  margin: 0 0 22px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid rgba(230, 201, 155, 0.16); background: rgba(255, 255, 255, 0.03);
+}
+.limit-meter-bar { height: 3px; border-radius: 999px; background: rgba(230, 201, 155, 0.16); overflow: hidden; }
+.limit-meter-bar span { display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #b98a45, #ffb37a); }
+.limit-meter-note { margin: 8px 0 0; font-size: 11.5px; letter-spacing: .03em; color: #b9ae9c; }
+
+.limit-cta {
+  display: flex; flex-direction: column; gap: 3px; text-align: center;
+  padding: 15px 18px; border-radius: 999px; text-decoration: none;
+  color: #251702; background: linear-gradient(180deg, #f0c88a, #c98f43);
+  box-shadow: 0 18px 34px -18px rgba(255, 168, 92, 0.7);
+  transition: transform .15s ease, box-shadow .2s ease;
+}
+.limit-cta:hover { text-decoration: none; transform: translateY(-1px);
+  box-shadow: 0 20px 40px -16px rgba(255, 138, 92, 0.8); }
+.limit-cta-main { font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+.limit-cta-sub { font-size: 11px; font-weight: 500; opacity: .78; line-height: 1.35; }
+
+.limit-back {
+  display: block; width: fit-content; margin: 13px auto 0; padding: 9px 18px;
+  border: 1px solid rgba(230, 201, 155, 0.32); border-radius: 999px;
+  color: #e8cfa4; font-size: 13px; text-decoration: none;
+}
+.limit-back:hover { text-decoration: none; border-color: rgba(230, 201, 155, 0.6); color: #fdf6e8; }
+
+.limit-alt { margin: 16px 0 0; font-size: 12.5px; line-height: 1.6; text-align: center; color: #9c9182; }
+.limit-alt a { color: #e8cfa4; text-decoration: underline; text-underline-offset: 2px; }
+.limit-fine { margin: 10px 0 0; font-size: 11.5px; text-align: center; color: #8d8375; }
+.limit-fine a { color: #b9ae9c; }
+
+.limit-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(230, 201, 155, 0.14); }
+.limit-foot .legal-row { display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 0; padding: 0; margin: 0; }
+.limit-foot .legal-nav { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 11.5px; }
+.limit-foot .legal-nav a { color: #9c9182; }
+.limit-foot .legal-nav a:hover { color: #e8cfa4; }
+.limit-foot .legal-copy { color: #7f7669; font-size: 11px; text-align: center; }
+
+@media (min-width: 640px) {
+  .limit-shell { padding: 26px 22px 34px; }
+  .limit-card { padding: 38px 36px 32px; }
+  .limit-cta { max-width: 430px; margin: 0 auto; }
+  .limit-text { font-size: 15px; }
+}
+
+/* ---------- "you already have a reading" (home page, above the hero) ---------- */
+.resume-bar {
+  position: relative; z-index: 4; display: flex; align-items: center; gap: 12px;
+  margin: 2px 0 16px; padding: 12px 14px; border-radius: 16px; text-decoration: none;
+  border: 1px solid rgba(230, 201, 155, 0.34);
+  background: linear-gradient(120deg, #0d1526, #14101a 55%, #1b0f0b);
+  box-shadow: 0 18px 36px -26px rgba(10, 12, 20, 0.9);
+}
+.resume-bar:hover { text-decoration: none; border-color: rgba(230, 201, 155, 0.62); }
+.resume-dot {
+  flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #ff7a45;
+  box-shadow: 0 0 0 4px rgba(255, 122, 69, 0.18);
+}
+.resume-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  text-align: left; }
+.resume-text b { color: #fbf4e6; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.resume-text span { color: #b9ae9c; font-size: 11.5px; line-height: 1.35; }
+.resume-go {
+  flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  color: #241703; background: linear-gradient(180deg, #f0c88a, #c98f43); white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .resume-bar { flex-wrap: wrap; }
+  .resume-go { width: 100%; text-align: center; }
+  .resume-text b { font-size: 13.5px; }
+}

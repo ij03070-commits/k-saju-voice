@@ -63,7 +63,9 @@
     pollDeadline: 0,
     countdownTimer: null,
     autoFinishAt: 0,
-    extensionNo: 0
+    extensionNo: 0,
+    beatTimer: null,
+    exitArmed: false
   };
 
   const READER_KEY = "ksaju.reader";
@@ -536,6 +538,46 @@
     return state.startedAt ? Math.max(0, Math.round((Date.now() - state.startedAt) / 1000)) : 0;
   }
 
+  /* ---------- the minutes are the buyer's, so they are counted as they go ----------
+   * A paid reading is five short minutes on a phone: the tab gets closed, the
+   * screen locks, the browser reloads. The room reports the seconds it has
+   * spoken every few seconds, so whatever is left is known when the buyer comes
+   * back through the same link — and a lost connssion never eats paid time. */
+  function beat(sessionId, seconds) {
+    try {
+      const body = JSON.stringify({ session_id: sessionId, segment_sec: Math.max(0, Math.round(seconds)) });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/consult/beat", new Blob([body], { type: "application/json" }));
+        return;
+      }
+      fetch("/api/consult/beat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: body, keepalive: true
+      }).catch(function () { /* a lost count is repaired by the next beat */ });
+    } catch (e) { /* metering never interrupts a reading */ }
+  }
+
+  function startBeat(sessionId) {
+    stopBeat();
+    if (!sessionId || (KS.kind || "") !== "paid") return;
+    state.beatTimer = setInterval(function () {
+      if (state.finished) return;
+      beat(sessionId, state.elapsedTotal + segmentElapsed());
+    }, 10000);
+  }
+
+  function stopBeat() {
+    if (state.beatTimer) clearInterval(state.beatTimer);
+    state.beatTimer = null;
+  }
+
+  function beatNow() {
+    const data = state.startData || {};
+    if (!data.session_id || state.finished) return;
+    if ((KS.kind || "") !== "paid") return;
+    beat(data.session_id, state.elapsedTotal + segmentElapsed());
+  }
+
   function closeVoice() {
     try { if (state.stream) state.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
     state.stream = null;
@@ -560,6 +602,7 @@
     stopTimer();
     state.elapsedTotal += segmentElapsed();
     state.startedAt = 0;
+    beatNow();
     endLiveMaster();
     closeVoice();
     if (state.kind === "demo" && $("#demoPanel")) {
@@ -830,6 +873,8 @@
     state.connected = true;
     startTimer(state.nextSeconds || state.maxSeconds);
     state.nextSeconds = 0;
+    // Keep the minutes spoken on the server while the room is open.
+    startBeat((state.startData || {}).session_id || "");
     setStatus("ready");
   }
 
@@ -1423,8 +1468,13 @@
 
   async function finish(reason) {
     if (state.finished) return;
+    // The last few seconds of the reading are counted before the page leaves,
+    // so nothing spoken is lost from the buyer's own time.
+    if (state.startedAt) { state.elapsedTotal += segmentElapsed(); state.startedAt = 0; }
+    beatNow();
     state.finished = true;
     stopTimer();
+    stopBeat();
     stopAutoFinish();
     stopPoll();
     setStatus("ended");
@@ -1573,10 +1623,38 @@
     }
   }
 
-  window.addEventListener("beforeunload", (event) => {
-    if (state.connected && !state.finished && state.turns.length > 0) {
-      event.preventDefault();
-      event.returnValue = "";
+  if (state.mode === "resume") {
+    // Back into a paid reading that was interrupted: the chart and the thread
+    // are the ones already on the server, and the minutes left are the ones
+    // the room's clock counts down. No intake, nobody types a birth date twice.
+    $("#intake").hidden = true;
+    $("#room").hidden = false;
+    if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
+    (KS.priorTurns || []).forEach((turn) => {
+      if (!turn || !turn.text) return;
+      state.turns.push(turn);
+      renderTurn(turn);
+    });
+    setStatus("connecting", "Opening the room again where you left off…");
+    const birth = KS.resumeBirth;
+    if (birth && birth.year) {
+      startReading({ name: "", email: "", reader_id: state.readerId, birth: birth }, true);
     }
+  }
+
+  /* Leaving a live reading is a two-step act, never a slip of the thumb: the
+   * browser asks first while the room is open, and stops asking the moment the
+   * reading is finished (the report, the extension sheet, the home page). The
+   * same guard catches reloads, the back button and a closed tab. */
+  window.addEventListener("beforeunload", (event) => {
+    if (!state.connected || state.finished) return;
+    event.preventDefault();
+    event.returnValue = "Your reading is still open. Leave and you can come back from the same link.";
+    return event.returnValue;
+  });
+  /* The page going away does not have to cost the minutes spoken so far. */
+  window.addEventListener("pagehide", () => { beatNow(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") beatNow();
   });
 })();
