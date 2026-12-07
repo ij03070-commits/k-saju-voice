@@ -173,6 +173,17 @@ def entry_mode(raw: str) -> str:
     return value if value in ENTRY_MODES else "voice"
 
 
+def session_modalities(mode: str) -> list[str]:
+    """What a Realtime session may answer with.
+
+    A chat reading is text only: the session is created without audio, so the
+    reader's answer cannot reach the speaker even before the room mutes its
+    player. The API accepts exactly ``["text"]`` or ``["audio"]`` (not both),
+    so a voice reading keeps the spoken answer, whose transcript still streams.
+    """
+    return ["text"] if entry_mode(mode) == "chat" else ["audio"]
+
+
 DOB_PATTERN = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 
 
@@ -873,6 +884,15 @@ def reading_over_page(request: Request, session: dict[str, Any]) -> HTMLResponse
                 "carried into the next five minutes.")
         cta_label = f"Continue — {minutes_label(EXTEND_SECONDS)} more minutes · {EXTEND_PRICE_LABEL}"
         cta_sub = "Same chart, same reader · payment on Gumroad"
+    # One press, not two: with nothing paid yet the button opens the Gumroad card
+    # form for this very reading, the session id riding along so the payment is
+    # attached to this room. A paid-but-unopened block still goes through the
+    # room, which opens it on the spot. Without a configured extension product
+    # there is nothing to buy, so the room's own sheet stays the door.
+    if pending:
+        cta_href = f"/extend?token={session['token']}"
+    else:
+        cta_href = extension_checkout(session["id"]) or f"/extend?token={session['token']}"
     context = {
         "brand": BRAND,
         "title": title,
@@ -880,7 +900,8 @@ def reading_over_page(request: Request, session: dict[str, Any]) -> HTMLResponse
         "meter": (f"{minutes_label(spent)} of {minutes_label(budget)} minutes used"
                   f" · {used} continuation block{'s' if used != 1 else ''} bought"),
         "meter_percent": (min(100, round(100 * spent / budget)) if budget else 100),
-        "cta_href": f"/extend?token={session['token']}",
+        "cta_href": cta_href,
+        "cta_external": cta_href.startswith("http"),
         "cta_label": cta_label,
         "cta_sub": cta_sub,
         "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing",
@@ -1266,10 +1287,12 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     turns = session.get("transcript") or []
+    mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
     instructions = prompts.build_continuation_instructions(chart, chosen, turns,
                                                            minutes=max(1, round(left / 60)))
     try:
-        secret = await realtime.create_client_secret(instructions, left, voice=chosen["voice"])
+        secret = await realtime.create_client_secret(instructions, left, voice=chosen["voice"],
+                                                     modalities=session_modalities(mode))
     except realtime.RealtimeError as exc:
         log.error("Realtime resume failed: %s", exc)
         raise HTTPException(503, "The voice service is temporarily unavailable. Your remaining "
@@ -1278,7 +1301,7 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
         log.error("Unexpected realtime error on resume: %s", exc)
         raise HTTPException(503, "The voice service is temporarily unavailable.")
     store.begin_segment(session["id"])
-    log.info("Session %s resumed (%ss left, reader %s)", session["id"], left, chosen["name"])
+    log.info("Session %s resumed (%ss left, reader %s, %s)", session["id"], left, chosen["name"], mode)
     return JSONResponse({
         "session_id": session["id"],
         "client_secret": secret["client_secret"],
@@ -1286,6 +1309,7 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
         "voice": secret["voice"],
         "max_seconds": left,
         "resumed": True,
+        "entry_mode": mode,
         "chart": chart,
         "reader": readers.public_card(chosen),
         "hook": None,
@@ -1345,9 +1369,13 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     hook = prompts.demo_hook(chart) if is_demo else None
     instructions = (prompts.build_demo_instructions(chart, chosen) if is_demo
                     else prompts.build_master_instructions(chart, chosen))
+    # The door the room was opened through decides what the session may answer
+    # with: a chat reading never produces audio at all.
+    mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
     try:
         secret = await realtime.create_client_secret(instructions, max_seconds,
-                                                     voice=chosen["voice"])
+                                                     voice=chosen["voice"],
+                                                     modalities=session_modalities(mode))
     except realtime.RealtimeError as exc:
         log.error("Realtime session creation failed: %s", exc)
         raise HTTPException(503, "The voice service is temporarily unavailable. Please try again "
@@ -1368,9 +1396,7 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     # sent by the room itself. An unreadable or missing value counts as voice,
     # which is the room's default.
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.CHAT_START if entry_mode(payload.get("entry_mode")
-                                                           if isinstance(payload, dict) else "") == "chat"
-                        else analytics.VOICE_START,
+                        analytics.CHAT_START if mode == "chat" else analytics.VOICE_START,
                         "/start")
     log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
              max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
@@ -1486,9 +1512,13 @@ async def api_consult_extend_claim(request: Request):
     chosen = readers.get_reader(session.get("reader_id") or "")
     turns = _clean_turns(payload.get("turns")) or (session.get("transcript") or [])
     instructions = prompts.build_continuation_instructions(chart, chosen, turns)
+    # Thirteen more minutes can be read quietly too: the room says how it wants
+    # to continue, and a chat block is created without audio.
+    mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
     try:
         secret = await realtime.create_client_secret(instructions, EXTEND_SECONDS,
-                                                     voice=chosen["voice"])
+                                                     voice=chosen["voice"],
+                                                     modalities=session_modalities(mode))
     except realtime.RealtimeError as exc:
         log.error("Extension session creation failed: %s", exc)
         raise HTTPException(503, "The voice service is temporarily unavailable. Your extension was "
@@ -1513,6 +1543,7 @@ async def api_consult_extend_claim(request: Request):
         "voice": secret["voice"],
         "max_seconds": EXTEND_SECONDS,
         "extension_no": used + 1,
+        "entry_mode": mode,
         "chart": chart,
         "reader": readers.public_card(chosen),
         "opening": prompts.build_continuation_opening(chosen),

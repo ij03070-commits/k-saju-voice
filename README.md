@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 238 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 250 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -354,7 +354,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 238 passed (live tests skipped)
+pytest                                   # 250 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -433,7 +433,9 @@ address the seeker.
 Each of the ten AI readers carries two entry buttons in the reel and in the grid:
 
 - **💬 Chat** → `/demo?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
-  the microphone**. The reader still answers aloud, and the transcript builds as bubbles.
+  the microphone**. It is a **quiet room**: the Realtime session is created with
+  `output_modalities: ["text"]`, the audio player is muted and at zero volume, and the answer builds
+  as text bubbles. Nothing reaches the speaker.
 - **☎ Voice** → `/demo?reader=<id>&mode=voice` — the microphone is requested on entry (a blocked
   mic still joins: the reading continues in typing mode, as before).
 
@@ -442,9 +444,25 @@ intake shows the birth date and `Start 1-Min Free Chat` (or `… Free Voice`), a
 one link away — no second choice screen between the visitor and the first minute. A **paid** room
 keeps the two-card choice, because the visitor has already paid and may change their mind there.
 Inside the room a **Chat / Voice** switch sits in the compact bar and
-works at any moment of a live session: switching to Chat swaps the microphone track for a silent one
-and opens the type box; switching back to Voice asks for the mic again (`replaceTrack`, same session,
-same timer, nothing re-entered).
+works at any moment of a live session: switching to Chat swaps the microphone track for a silent one,
+mutes the player (`audio.muted = true`, `volume = 0`), sends `session.update` (`session.type: "realtime"` is required)
+with `output_modalities: ["text"]` and opens the type box — so a reading that started in voice goes quiet
+the moment it is asked to. Switching back to Voice asks for the mic again (`replaceTrack`, same
+session, same timer, nothing re-entered), unmutes the player and restores `["audio"]`.
+The API takes exactly `["text"]` or `["audio"]` — not both — so a voice answer keeps its
+`response.output_audio_transcript` and a text answer streams `response.output_text` parts.
+
+## Coming back in: voice or chat first
+
+A paid reading whose tab closed is picked up from the same link for the minutes it still has — and
+the room no longer opens a voice channel the instant the page loads. It shows the reader, the four
+pillars of the stored chart and the clock (`4:20 left`), with one choice: **☎ Voice** or
+**💬 Chat**. Nothing connects, nothing plays, and no minute is spent while the buyer decides; the
+clock and its 10-second beat start only after a choice, and a Chat choice resumes the same session
+with a text-only one. The same sheet greets a `/extend` room, so five more minutes are never opened
+in sound by surprise; “Continue” on the end-of-reading screen goes straight to the Gumroad card form
+for that reading when nothing is paid yet (session id in the link, `?wanted=true`), and straight to
+the room when the block is already paid.
 
 The room itself is a conversation: the reader's profile photo, name, `AI reader` tag and time sit
 above each left-hand bubble, the visitor's words are the right-hand gold bubbles, the state waveform

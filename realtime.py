@@ -44,17 +44,21 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
 
-def session_config(instructions: str, voice: Optional[str] = None) -> dict[str, Any]:
+def session_config(instructions: str, voice: Optional[str] = None,
+                   modalities: Optional[list[str]] = None) -> dict[str, Any]:
     """The Realtime session object used for the browser (WebRTC) and the probe.
 
     ``voice`` is the reader's own Realtime voice; the deployment default is used
-    only when no reader was chosen.
+    only when no reader was chosen. ``modalities`` is ``["text"]`` for a reader
+    who chose to read quietly with the keyboard: the session then never produces
+    audio at all, so nothing can reach the speaker. A voice reading asks for
+    audio (with its transcript) as before.
     """
     return {
         "type": "realtime",
         "model": REALTIME_MODEL,
         "instructions": instructions,
-        "output_modalities": ["audio"],
+        "output_modalities": list(modalities or ["audio"]),
         "audio": {
             "input": {
                 "transcription": {"model": TRANSCRIBE_MODEL},
@@ -72,17 +76,21 @@ def session_config(instructions: str, voice: Optional[str] = None) -> dict[str, 
 
 
 async def create_client_secret(instructions: str, max_seconds: int = 300,
-                               voice: Optional[str] = None) -> dict[str, Any]:
+                               voice: Optional[str] = None,
+                               modalities: Optional[list[str]] = None) -> dict[str, Any]:
     """Create a short-lived browser key for a direct WebRTC connection.
 
     Uses the GA endpoint ``/v1/realtime/client_secrets`` and falls back to the
     older ``/v1/realtime/sessions`` shape for accounts that still return it.
+    ``modalities`` picks what the session may answer with — text only for the
+    quiet chat room, audio for a voice reading.
     """
     chosen_voice = voice or REALTIME_VOICE
+    output = list(modalities or ["audio"])
     ttl = max(120, int(max_seconds) + 180)
     body = {
         "expires_after": {"anchor": "created_at", "seconds": ttl},
-        "session": session_config(instructions, chosen_voice),
+        "session": session_config(instructions, chosen_voice, output),
     }
     timeout = httpx.Timeout(30.0, connect=10.0)
     async with httpx.AsyncClient(timeout=timeout) as client:
@@ -108,7 +116,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
             "model": REALTIME_MODEL,
             "voice": chosen_voice,
             "instructions": instructions,
-            "modalities": ["audio"],
+            "modalities": output,
             "input_audio_transcription": {"model": TRANSCRIBE_MODEL},
             "turn_detection": {"type": "server_vad", "silence_duration_ms": 700},
         }
