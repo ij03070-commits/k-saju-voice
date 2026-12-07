@@ -22,6 +22,7 @@ import hashlib
 import hmac
 import json
 import logging
+import mimetypes
 import os
 import re
 import time
@@ -370,6 +371,9 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title=f"{BRAND} — K-Saju voice reading", version="1.0.0", lifespan=lifespan)
+# The reader portraits are WebP; a slim image can ship without the system mime table,
+# which would serve them as application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
