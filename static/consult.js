@@ -1149,6 +1149,22 @@
         if (note) { note.hidden = true; note.textContent = ""; }
       }
     } catch (error) {
+      // A reader who was already inside a paid reading has nothing to type:
+      // sending them back to the intake would look like starting over (and the
+      // minutes are still theirs). Stay in the room with the reason and a retry.
+      if (state.mode === "resume") {
+        setStatus("ended", error && error.message ? String(error.message).slice(0, 200) :
+          "The room could not open just now. Your minutes are kept — try again.");
+        const again = document.createElement("button");
+        again.className = "btn btn-gold btn-sm";
+        again.textContent = "Open the room again";
+        again.style.marginTop = "12px";
+        again.onclick = () => { again.remove(); startReading({ name: "", email: "",
+          reader_id: state.readerId, birth: KS.resumeBirth }, true); };
+        const stage = $("#transcript") || $("#room");
+        if (stage) stage.appendChild(again);
+        return;
+      }
       $("#intake").hidden = false;
       $("#room").hidden = true;
       msg.className = "form-msg bad";
