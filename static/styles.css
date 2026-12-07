@@ -336,7 +336,8 @@ body.room { overflow: hidden; height: 100vh; height: 100dvh; display: flex; flex
    and a visitor who wants the front page should not hunt for it */
 .home-btn {
   display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
-  white-space: nowrap; color: var(--gold); border-color: rgba(154, 107, 47, 0.42);
+  white-space: nowrap; line-height: normal;   /* the same height as the End reading button */
+  color: var(--gold); border-color: rgba(154, 107, 47, 0.42);
 }
 .home-btn:hover, .home-btn:focus-visible {
   color: var(--gold); border-color: var(--gold); background: var(--card);
