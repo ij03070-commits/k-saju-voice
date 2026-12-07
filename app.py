@@ -81,6 +81,19 @@ def price_context() -> dict[str, Any]:
     return {"price": PRICE_LABEL, "list_price": LIST_PRICE_LABEL,
             "launch_offer": bool(LIST_PRICE_LABEL) and LIST_PRICE_LABEL != PRICE_LABEL}
 
+
+def wants_json(request: Request) -> bool:
+    """Whether the caller asked for a machine-readable body.
+
+    The free demo is opened by an ordinary link on the landing page, so HTML is
+    the default. A caller that sends ``Accept: application/json`` (or asks for
+    ``?format=json``) keeps the plain ``{"detail": ...}`` 429 it always parsed.
+    """
+    if (request.query_params.get("format") or "").strip().lower() in {"json", "api"}:
+        return True
+    accept = (request.headers.get("accept") or "").lower()
+    return "application/json" in accept and "text/html" not in accept
+
 CHECKOUT_URL = os.getenv("LEMONSQUEEZY_CHECKOUT_URL", "").strip()
 WEBHOOK_SECRET = os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET", "").strip()
 
@@ -201,10 +214,96 @@ templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates"
 templates.env.globals["contact_email"] = CONTACT_EMAIL
 
 
+# --- a reading that can be picked up again ---------------------------------
+#
+# A paid reading is five minutes of live voice, and a phone call is allowed to
+# wobble: the tab is closed, the screen locks, the browser reloads. The minutes
+# spoken are remembered as they happen (`spent_sec`), so the same link opens the
+# room again for whatever is left instead of a dead end. Only a reading whose
+# time is gone, or whose report already exists, is finished for good.
+MIN_RESUME_SECONDS = 10
+READING_COOKIE = "kf_reading"
+READING_COOKIE_DAYS = 30
+
+
+def reading_budget(session: dict[str, Any]) -> int:
+    """The seconds this reading is entitled to, bought extensions included."""
+    if session.get("kind") != "paid":
+        return DEMO_SECONDS
+    bought = max(0, int(session.get("extensions") or 0)) * EXTEND_SECONDS
+    return SESSION_SECONDS + bought
+
+
+def remaining_seconds(session: dict[str, Any]) -> int:
+    """What is left of a reading — never below zero."""
+    spent = max(0, int(session.get("spent_sec") or 0))
+    return max(0, reading_budget(session) - spent)
+
+
+def can_resume(session: Optional[dict[str, Any]]) -> bool:
+    """Whether this link still has minutes to give back to its buyer."""
+    return bool(session) and session.get("kind") == "paid" \
+        and session.get("status") == "started" and bool(session.get("chart")) \
+        and not session.get("report_id") and remaining_seconds(session) >= MIN_RESUME_SECONDS
+
+
+def cookie_secure(request: Request) -> bool:
+    """Secure cookies only where the page itself was https (Render sends the header)."""
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").split(",")[0].strip()
+    return proto == "https"
+
+
+def remember_reading(response: Any, request: Request, session: Optional[dict[str, Any]]) -> Any:
+    """Keep this browser's paid reading in an HttpOnly cookie.
+
+    The buyer who pays on a phone and closes the tab should not have to find the
+    receipt email: the same browser comes back to the home page and the reading
+    is one tap away. The cookie holds the private link itself, so it is HttpOnly,
+    SameSite=Lax and — on https — Secure; it is only ever set for a paid reading.
+    """
+    if not session or session.get("kind") != "paid" or not session.get("token"):
+        return response
+    response.set_cookie(READING_COOKIE, session["token"], max_age=READING_COOKIE_DAYS * 86400,
+                        path="/", httponly=True, samesite="lax", secure=cookie_secure(request))
+    return response
+
+
+def reading_from_cookie(request: Request) -> Optional[dict[str, Any]]:
+    """The paid reading this browser last opened, if it is still worth offering."""
+    token = (request.cookies.get(READING_COOKIE) or "").strip()
+    session = store.get_by_token(token) if token else None
+    if not session or session.get("kind") != "paid" or store.is_expired(session):
+        return None
+    return session
+
+
+def reading_banner(session: Optional[dict[str, Any]]) -> Optional[dict[str, str]]:
+    """The home page's top line for a buyer who already has a reading."""
+    if not session:
+        return None
+    if session.get("report_id"):
+        return {"title": "Your written report is ready",
+                "note": "The full reading, kept as a page you can return to.",
+                "label": "Open my report",
+                "href": f"/report/{session['report_id']}"}
+    left = remaining_seconds(session)
+    if session.get("status") == "issued":
+        return {"title": "You have a paid reading waiting",
+                "note": f"{minutes_label(SESSION_SECONDS)} minutes of live voice, bought and unopened.",
+                "label": "Start my reading", "href": f"/start?token={session['token']}"}
+    if session.get("status") == "started" and session.get("chart"):
+        if left >= MIN_RESUME_SECONDS:
+            return {"title": f"Your reading is waiting — {left // 60}:{left % 60:02d} left",
+                    "note": "Pick up where you left off, no need to find the email.",
+                    "label": "Resume my reading", "href": f"/start?token={session['token']}"}
+        return {"title": "Your five minutes are used up",
+                "note": "The reading can be written up as a report, or continued for five more minutes.",
+                "label": "Continue my reading", "href": f"/extend?token={session['token']}"}
+    return None
+
+
 def direct_checkout(url: str) -> str:
     """The Gumroad link that opens the card form in one step.
-
-    Gumroad shows a product page before the checkout; ``?wanted=true`` skips it
     and puts the buyer straight into the payment step. Other providers (and an
     empty link) are returned unchanged, and an existing wanted=true is kept.
     """
@@ -397,6 +496,7 @@ async def landing(request: Request, background: BackgroundTasks):
     return templates.TemplateResponse(request, "landing.html", {
         "brand": BRAND,
         **price_context(),
+        "reading": reading_banner(reading_from_cookie(request)),
         "checkout_url": direct_checkout(checkout["url"]),
         "checkout_provider": checkout["label"],
         "checkout_processor": checkout["processor"],
@@ -449,15 +549,16 @@ async def thanks(request: Request, sale_id: str = ""):
         # was in. No new link is minted — the old tab picks it up, and this page
         # is how they get back to it if that tab is gone.
         owner = store.get(extension["session_id"]) if extension.get("session_id") else None
-        return templates.TemplateResponse(request, "thanks.html", {
+        return remember_reading(templates.TemplateResponse(request, "thanks.html", {
             "brand": BRAND, "state": "extension", "masked": _mask_email(extension.get("email") or ""),
             "link": (f"{base}/extend?token={owner['token']}" if owner and not store.is_expired(owner) else ""),
             "report_url": (f"{base}/report/{owner['report_id']}" if owner and owner.get("report_id") else ""),
             "minutes": minutes_label(extension.get("seconds") or EXTEND_SECONDS),
             "retrieve_url": f"{base}/retrieve",
-        })
+        }), request, owner)
     if session and session.get("report_id"):
-        return RedirectResponse(f"/report/{session['report_id']}", status_code=303)
+        return remember_reading(RedirectResponse(f"/report/{session['report_id']}", status_code=303),
+                                request, session)
 
     context = {"brand": BRAND, "state": "preparing", "masked": "", "link": "",
                "retrieve_url": f"{base}/retrieve"}
@@ -472,7 +573,7 @@ async def thanks(request: Request, sale_id: str = ""):
             context["link"] = f"{base}/start?token={session['token']}"
         else:
             context["state"] = "no_email"
-    return templates.TemplateResponse(request, "thanks.html", context)
+    return remember_reading(templates.TemplateResponse(request, "thanks.html", context), request, session)
 
 
 # ---------------------------------------------------------------------------
@@ -677,38 +778,113 @@ async def retrieve_submit(request: Request):
     return templates.TemplateResponse(request, "retrieve.html", context)
 
 
+def reading_over_page(request: Request, session: dict[str, Any]) -> HTMLResponse:
+    """The screen a paid reading ends on when its minutes are spent.
+
+    The five minutes are gone, and the next step is the only thing on the page:
+    five more minutes for $4.99 — the same chart, the same reader, everything
+    said carried over. A second reading is one link away for the buyer who would
+    rather start a fresh question.
+    """
+    budget = reading_budget(session)
+    spent = max(0, int(session.get("spent_sec") or 0))
+    pending, used = store.extension_counts(session["id"])
+    if pending:
+        title = "Your five more minutes are waiting"
+        body = ("Five more minutes have already been paid for this reading. Open them and the "
+                "reader carries on from exactly where you stopped — same chart, same thread.")
+        cta_label = f"Open my {minutes_label(EXTEND_SECONDS)} more minutes"
+        cta_sub = "Already paid · no second charge"
+    else:
+        title = "Your five minutes are complete"
+        body = ("Every minute of this reading has been used. If the question is not finished, "
+                f"continue with the same reader for {minutes_label(EXTEND_SECONDS)} more minutes "
+                f"for {EXTEND_PRICE_LABEL} — your chart and everything you said are kept and "
+                "carried into the next five minutes.")
+        cta_label = f"Continue — {minutes_label(EXTEND_SECONDS)} more minutes · {EXTEND_PRICE_LABEL}"
+        cta_sub = "Same chart, same reader · payment on Gumroad"
+    context = {
+        "brand": BRAND,
+        "title": title,
+        "body": body,
+        "meter": (f"{minutes_label(spent)} of {minutes_label(budget)} minutes used"
+                  f" · {used} continuation block{'s' if used != 1 else ''} bought"),
+        "meter_percent": (min(100, round(100 * spent / budget)) if budget else 100),
+        "cta_href": f"/extend?token={session['token']}",
+        "cta_label": cta_label,
+        "cta_sub": cta_sub,
+        "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing",
+        "cta2_label": f"Or start a new {minutes_label(SESSION_SECONDS)}-minute reading · {PRICE_LABEL}",
+        "report_url": (f"/report/{session['report_id']}" if session.get("report_id") else ""),
+    }
+    return templates.TemplateResponse(request, "reading_over.html", context, status_code=409)
+
+
+def demo_limited(request: Request, *, title: str, body: str, detail: str,
+                 meter: str = "") -> HTMLResponse | JSONResponse:
+    """What a visitor meets when the free minute is already spent.
+
+    A browser gets the same dark stage as the first screen: one headline saying
+    which limit they met, the $4.99 reading as the single gold action, and a way
+    back home — never the raw ``{"detail": ...}`` that reads as a broken site.
+    An API caller still gets that JSON, with the same 429 and the same words.
+    """
+    if wants_json(request):
+        return JSONResponse({"detail": detail}, status_code=429)
+    checkout = resolve_checkout()
+    return templates.TemplateResponse(request, "demo_limited.html", {
+        "brand": BRAND, **price_context(), "title": title, "body": body, "meter": meter,
+        "buy_href": direct_checkout(checkout["url"]) or "/#pricing",
+        "session_minutes": minutes_label(SESSION_SECONDS),
+        "commit": COMMIT,
+    }, status_code=429)
+
+
 @app.get("/demo")
 async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
                dob: str = "", concern: str = ""):
     ip = client_ip(request)
+    # A burst of taps in one hour: still a page, never the raw 429 a browser
+    # would show as a broken site. The hourly window sits above the two caps,
+    # so this is what a visitor sees once they keep pressing past them.
     if rate_limited(f"demo:{ip}", limit=5, window_sec=3600):
-        raise HTTPException(429, "Too many demo sessions from this network. Please try again later.")
+        log.info("Demo blocked for %s: hourly limit reached", ip)
+        return demo_limited(
+            request,
+            title="The free preview needs a moment",
+            body=("This network has opened several free previews in the last hour. Give it a little "
+                  f"while and the free minute opens again — or take the whole reading now: "
+                  f"{minutes_label(SESSION_SECONDS)} minutes of live voice for {PRICE_LABEL}, "
+                  "no subscription."),
+            meter="Free preview · the hourly window is full",
+            detail="Too many demo sessions from this network. Please try again later.")
 
     # Two caps keep /demo from becoming a free faucet for the OpenAI voice API:
     # a whole-service daily ceiling, and a small per-network one so a single
     # visitor cannot walk off with the day's supply. Neither opens a session.
     used_today, used_from_ip = store.demo_hits_today(ip)
-    book_label = f"Book a {minutes_label(SESSION_SECONDS)}-minute reading · {PRICE_LABEL}"
     if DEMO_DAILY_CAP and used_today >= DEMO_DAILY_CAP:
         log.info("Demo blocked for %s: daily cap of %s reached", ip, DEMO_DAILY_CAP)
-        return templates.TemplateResponse(request, "message.html", {
-            "brand": BRAND, "title": "Today's free demo quota is full",
-            "body": ("Today's free demo quota is full — you can still preview your full Four Pillars "
-                     f"chart for free on the home page or book a {minutes_label(SESSION_SECONDS)}-minute "
-                     f"reading for {PRICE_LABEL}."),
-            "cta_href": "/#chart", "cta_label": "Preview my chart for free",
-            "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing", "cta2_label": book_label,
-        }, status_code=429)
+        return demo_limited(
+            request,
+            title="Today's free demo quota is full",
+            body=(f"Today's free demo quota is full — every free {minutes_label(DEMO_SECONDS)}-minute "
+                  "preview has been taken. You can still preview your full Four Pillars chart for "
+                  f"free on the home page, or start the full {minutes_label(SESSION_SECONDS)}-minute "
+                  f"reading right now for {PRICE_LABEL}."),
+            meter="Free 1-minute preview · all of today's slots are used",
+            detail="Today's free demo quota is full. Please try again tomorrow.")
     if DEMO_IP_DAILY_CAP and used_from_ip >= DEMO_IP_DAILY_CAP:
         log.info("Demo blocked for %s: %s per-network demos already used", ip, used_from_ip)
-        return templates.TemplateResponse(request, "message.html", {
-            "brand": BRAND, "title": "You've used today's free demo",
-            "body": ("This connection has already had today's free demo. You can still preview your "
-                     f"full Four Pillars chart for free on the home page, or book a "
-                     f"{minutes_label(SESSION_SECONDS)}-minute reading for {PRICE_LABEL}."),
-            "cta_href": "/#chart", "cta_label": "Preview my chart for free",
-            "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing", "cta2_label": book_label,
-        }, status_code=429)
+        return demo_limited(
+            request,
+            title="You've used today's free preview",
+            body=("This connection has already had today's free demo. You can still preview your "
+                  "full Four Pillars chart for free on the home page, or start the full "
+                  f"{minutes_label(SESSION_SECONDS)}-minute reading right now for {PRICE_LABEL}."),
+            meter=(f"Free 1-minute preview · {used_from_ip} of {DEMO_IP_DAILY_CAP} used from "
+                   "this connection today"),
+            detail="Too many demo sessions from this network. Please try again later.")
 
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
     store.record_demo_hit(ip)
@@ -744,7 +920,8 @@ async def start_page(request: Request, background: BackgroundTasks,
             "cta_href": "/retrieve", "cta_label": "Find my link",
         }, status_code=404)
     if session.get("report_id"):
-        return RedirectResponse(f"/report/{session['report_id']}", status_code=303)
+        return remember_reading(RedirectResponse(f"/report/{session['report_id']}", status_code=303),
+                                request, session)
     if store.is_expired(session):
         return templates.TemplateResponse(request, "message.html", {
             "brand": BRAND, "title": "This link has expired",
@@ -753,22 +930,49 @@ async def start_page(request: Request, background: BackgroundTasks,
             "cta_href": "/retrieve", "cta_label": "Find my link",
         }, status_code=410)
     if session["status"] != "issued":
+        # A paid reading whose minutes are not finished: the same link opens the
+        # room again for what is left. A phone call may be interrupted — a locked
+        # screen, a closed tab, a reload — and none of that costs the buyer the
+        # minutes they paid for.
+        if can_resume(session):
+            left = remaining_seconds(session)
+            store.begin_segment(session["id"])
+            log.info("Session %s resumed for %s: %ss left of %ss",
+                     session["id"], client_ip(request), left, reading_budget(session))
+            background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                                analytics.VIEW, "/start")
+            return remember_reading(templates.TemplateResponse(request, "consult.html", {
+                "brand": BRAND,
+                "token": session["token"],
+                "kind": session["kind"],
+                "mode": "resume",
+                "session_minutes": minutes_label(left),
+                "max_seconds": left,
+                "entry_mode": "voice",
+                **price_context(),
+                "extend_seconds": EXTEND_SECONDS,
+                "extend_price": EXTEND_PRICE_LABEL,
+                "extend_minutes": minutes_label(EXTEND_SECONDS),
+                "can_extend": True,
+                "pending_extensions": 0,
+                "checkout_url": direct_checkout(resolve_checkout()["url"]),
+                "concern_labels": saju.CONCERN_LABEL,
+                "turns": session.get("transcript") or [],
+                "chart": session.get("chart") or {},
+                "prefill": {},
+                "resume_birth": session.get("birth") or {},
+                "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
+                "reader_pinned": True,
+                "readers": readers.public_readers(),
+            }), request, session)
         # A paid reading that has already been opened: the five minutes may have
         # run out, so instead of a dead end the buyer is offered the paid
-        # continuation and the record of where they were.
-        if session["status"] == "started" and session["kind"] == "paid" and session.get("chart"):
-            pending, used = store.extension_counts(session["id"])
-            return templates.TemplateResponse(request, "message.html", {
-                "brand": BRAND, "title": "This reading is already open",
-                "body": ("Each link opens one reading. If the voice room is still open in another tab, "
-                         "keep talking there. When the five minutes are up you can continue this same "
-                         "reading for five more." if not pending else
-                         "Five more minutes are already waiting for this reading."),
-                "cta_href": f"/extend?token={session['token']}",
-                "cta_label": (f"Start my 5 minutes" if pending
-                              else f"Continue for 5 more minutes — {EXTEND_PRICE_LABEL}"),
-                "cta2_href": "/", "cta2_label": "Return home",
-            }, status_code=409)
+        # continuation and the record of where they were. The page is the dark
+        # stage with the $4.99 as the one gold door — the same price as a new
+        # reading, with the chart and everything said carried over.
+        if session["kind"] == "paid":
+            return reading_over_page(request, session)
+        # The free minute is one per link and cannot be bought back.
         return templates.TemplateResponse(request, "message.html", {
             "brand": BRAND, "title": "This reading has already started",
             "body": "Each private link can be used once. If the call ended early, check your "
@@ -784,7 +988,7 @@ async def start_page(request: Request, background: BackgroundTasks,
     # The consultation room itself was opened (the /consult screen of this app).
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
                         analytics.VIEW, "/start")
-    return templates.TemplateResponse(request, "consult.html", {
+    return remember_reading(templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
         "kind": session["kind"],
@@ -805,7 +1009,7 @@ async def start_page(request: Request, background: BackgroundTasks,
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,
         "readers": readers.public_readers(),
-    })
+    }), request, session)
 
 
 @app.get("/extend", response_class=HTMLResponse)
@@ -978,6 +1182,47 @@ async def api_chart(request: Request, background: BackgroundTasks):
 # API: consultation lifecycle
 # ---------------------------------------------------------------------------
 
+async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> JSONResponse:
+    """Open the room again for the minutes a paid reading still has.
+
+    The link is already claimed, so nothing is minted: the chart is the one drawn
+    at the first visit, the reader is the one who was speaking, and the segment
+    starts at the minute the buyer left off. The chart in the request is ignored —
+    the stored one is what the reading was about.
+    """
+    if not realtime.configured():
+        raise HTTPException(503, "The voice service is not configured yet (missing API key).")
+    left = remaining_seconds(session)
+    chart = session.get("chart") or {}
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    turns = session.get("transcript") or []
+    instructions = prompts.build_continuation_instructions(chart, chosen, turns,
+                                                           minutes=max(1, round(left / 60)))
+    try:
+        secret = await realtime.create_client_secret(instructions, left, voice=chosen["voice"])
+    except realtime.RealtimeError as exc:
+        log.error("Realtime resume failed: %s", exc)
+        raise HTTPException(503, "The voice service is temporarily unavailable. Your remaining "
+                                 "minutes were not used — try again in a minute.")
+    except Exception as exc:
+        log.error("Unexpected realtime error on resume: %s", exc)
+        raise HTTPException(503, "The voice service is temporarily unavailable.")
+    store.begin_segment(session["id"])
+    log.info("Session %s resumed (%ss left, reader %s)", session["id"], left, chosen["name"])
+    return JSONResponse({
+        "session_id": session["id"],
+        "client_secret": secret["client_secret"],
+        "model": secret["model"],
+        "voice": secret["voice"],
+        "max_seconds": left,
+        "resumed": True,
+        "chart": chart,
+        "reader": readers.public_card(chosen),
+        "hook": None,
+        "opening": prompts.build_resume_opening(chosen, left),
+    })
+
+
 @app.post("/api/consult/start")
 async def api_consult_start(request: Request, background: BackgroundTasks):
     try:
@@ -993,6 +1238,11 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         raise HTTPException(409, "This reading is already complete.",
                             headers={"X-Report": session["report_id"]})
     if session["status"] == "started":
+        # The reading was opened before and its minutes are not spent: hand back
+        # a fresh Realtime secret for what is left, without claiming the link
+        # again (it is already claimed) and without minting a session.
+        if can_resume(session):
+            return await _resume_reading(session, payload)
         raise HTTPException(409, "This reading has already started. Each link works once.")
     if session["status"] != "issued":
         raise HTTPException(409, "This link can no longer be used.")
@@ -1180,6 +1430,9 @@ async def api_consult_extend_claim(request: Request):
     claimed = store.claim_extension(session["id"])
     if not claimed:
         return JSONResponse({"status": "pending", "pending": 0, "used": used})
+    # The new five minutes are a stretch of their own: what was spoken so far
+    # becomes the base the room's clock starts from.
+    store.begin_segment(session["id"])
     log.info("Session %s extended (sale %s): %ss, %d char transcript",
              session["id"], claimed["sale_id"], EXTEND_SECONDS, len(json.dumps(turns)))
     return JSONResponse({
@@ -1211,6 +1464,31 @@ def _clean_turns(raw: Any) -> list[dict[str, Any]]:
     return turns
 
 
+@app.post("/api/consult/beat")
+async def api_consult_beat(request: Request):
+    """The room's heartbeat: how many seconds of the open stretch have been spoken.
+
+    Sent every few seconds while a reading is live, so a closed tab, a locked
+    screen or a lost connection does not silently eat the minutes the buyer paid
+    for. The number is the room's own clock for this stretch; the total is held
+    under the reading's budget, so a stray value can never add time.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+    session = store.get(str(payload.get("session_id") or ""))
+    if not session or session.get("kind") != "paid":
+        raise HTTPException(404, "Unknown session.")
+    try:
+        used = int(payload.get("segment_sec") or 0)
+    except (TypeError, ValueError):
+        used = 0
+    budget = reading_budget(session)
+    spent = store.record_spent(session["id"], used, cap=budget)
+    return JSONResponse({"spent": spent, "remaining": max(0, budget - spent)})
+
+
 @app.post("/api/consult/finish")
 async def api_consult_finish(request: Request):
     try:
@@ -1235,10 +1513,13 @@ async def api_consult_finish(request: Request):
     except (TypeError, ValueError):
         duration = 0
     duration = max(0, min(duration, 3600))
+    # What this tab spoke. On a resumed reading the tab counts only its own
+    # stretch, and the store adds it to the minutes spoken earlier.
+    segment = duration
     if existing_report:
         duration = min((session.get("duration_sec") or 0) + duration, 7200)
 
-    store.finish_session(session_id, turns, duration)
+    store.finish_session(session_id, turns, duration, segment_sec=segment)
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     transcript = prompts.transcript_text(turns, chosen)

@@ -406,6 +406,24 @@ def build_continuation_opening(reader: Optional[dict[str, Any]] = None) -> str:
     )
 
 
+def build_resume_opening(reader: Optional[dict[str, Any]] = None, seconds: int = 0) -> str:
+    """The first turn when a buyer comes back inside the same paid reading.
+
+    The connection dropped, the phone locked or the page was reloaded — the
+    minutes are theirs and the thread is still open, so the reader welcomes them
+    back rather than starting a new reading at them.
+    """
+    chosen = reader or reader_registry.get_reader(None)
+    minutes = max(1, int(round(max(0, seconds) / 60)))
+    return (
+        "The seeker's reading was interrupted mid-way (a dropped connection, a locked screen or a "
+        f"reloaded page) and they have just rejoined with about {minutes} minute(s) left of the same "
+        "paid reading. Do not greet them as a new visitor and do not repeat the chart summary. In one "
+        f"short sentence welcome them back where they left off, then continue the thread as "
+        f"{chosen['name']}. English, spoken, two to four sentences."
+    )
+
+
 def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
     """REPORT_SYSTEM carries a literal JSON example, so swap tokens rather than format."""
     chosen = reader or reader_registry.get_reader(None)

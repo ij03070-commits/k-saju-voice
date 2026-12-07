@@ -105,6 +105,11 @@ CREATE INDEX IF NOT EXISTS idx_events_day ON events(day);
 MIGRATIONS = {
     "reader_id": "ALTER TABLE sessions ADD COLUMN reader_id TEXT",
     "extensions": "ALTER TABLE sessions ADD COLUMN extensions INTEGER NOT NULL DEFAULT 0",
+    # Minutes actually spoken in this reading, kept across re-entries: a buyer
+    # who closes the tab and comes back keeps only what they have not used.
+    "spent_sec": "ALTER TABLE sessions ADD COLUMN spent_sec INTEGER NOT NULL DEFAULT 0",
+    "segment_base": "ALTER TABLE sessions ADD COLUMN segment_base INTEGER NOT NULL DEFAULT 0",
+    "last_seen_at": "ALTER TABLE sessions ADD COLUMN last_seen_at TEXT",
 }
 
 
@@ -240,9 +245,9 @@ def claim_token(token: str) -> Optional[dict[str, Any]]:
     stamp = iso(now())
     with _connect() as conn:
         cur = conn.execute(
-            "UPDATE sessions SET status='started', used_at=?, started_at=? "
+            "UPDATE sessions SET status='started', used_at=?, started_at=?, last_seen_at=? "
             "WHERE token=? AND status='issued'",
-            (stamp, stamp, token),
+            (stamp, stamp, stamp, token),
         )
         if cur.rowcount != 1:
             return None
@@ -277,14 +282,65 @@ def save_birth(session_id: str, birth: dict[str, Any], chart: dict[str, Any],
         )
 
 
-def finish_session(session_id: str, turns: list[dict[str, Any]], duration_sec: int) -> None:
+def finish_session(session_id: str, turns: list[dict[str, Any]], duration_sec: int,
+                   segment_sec: Optional[int] = None) -> None:
+    """Close a reading and keep everything said in it.
+
+    `duration_sec` is the reading's total as far as the caller counts it (an
+    extension report carries the previous block forward); `segment_sec` is what
+    this tab actually spoke, added on top of the minutes spoken before a
+    re-entry. The larger of the two is the reading's total, so neither a resumed
+    visit nor an extension can make the report lose time.
+    """
+    stamp = iso(now())
+    segment = max(0, int(segment_sec if segment_sec is not None else duration_sec))
+    with _connect() as conn:
+        row = conn.execute("SELECT segment_base, spent_sec FROM sessions WHERE id=?",
+                           (session_id,)).fetchone()
+        base = int((row["segment_base"] if row else 0) or 0)
+        spent = max(int((row["spent_sec"] if row else 0) or 0), base + segment,
+                    max(0, int(duration_sec)))
+        conn.execute(
+            "UPDATE sessions SET status='completed', ended_at=?, duration_sec=?, "
+            "spent_sec=?, last_seen_at=?, transcript_json=? WHERE id=?",
+            (stamp, int(spent), int(spent), stamp, json.dumps(turns, ensure_ascii=False), session_id),
+        )
+
+
+def begin_segment(session_id: str) -> None:
+    """Open a fresh stretch of time for a reading.
+
+    Called when a paid reading is (re)entered and when a bought extension starts:
+    the minutes already spoken become the base the room's own clock is added to.
+    """
     stamp = iso(now())
     with _connect() as conn:
         conn.execute(
-            "UPDATE sessions SET status='completed', ended_at=?, duration_sec=?, transcript_json=? "
-            "WHERE id=?",
-            (stamp, int(duration_sec), json.dumps(turns, ensure_ascii=False), session_id),
+            "UPDATE sessions SET segment_base=COALESCE(spent_sec,0), last_seen_at=?, "
+            "started_at=COALESCE(started_at, ?) WHERE id=?",
+            (stamp, stamp, session_id),
         )
+
+
+def record_spent(session_id: str, segment_sec: int, cap: int = 7200) -> int:
+    """Remember how much of the open stretch has been spoken (the room's beat).
+
+    The room reports its own elapsed seconds, so a beat that arrives twice, late
+    or out of order can never add time: the total is the segment base plus that
+    one number, held under the cap. Returns the session's new spent seconds.
+    """
+    stamp = iso(now())
+    used = max(0, min(int(segment_sec), int(cap)))
+    with _connect() as conn:
+        row = conn.execute("SELECT segment_base, spent_sec FROM sessions WHERE id=?",
+                           (session_id,)).fetchone()
+        if not row:
+            return 0
+        base = int(row["segment_base"] or 0)
+        total = max(int(row["spent_sec"] or 0), min(base + used, int(cap)))
+        conn.execute("UPDATE sessions SET spent_sec=?, last_seen_at=? WHERE id=?",
+                     (total, stamp, session_id))
+    return total
 
 
 def save_report(session_id: str, report: dict[str, Any],
