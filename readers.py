@@ -289,6 +289,7 @@ def public_card(reader: dict[str, Any]) -> dict[str, Any]:
     """One reader as a card: everything but the system prompt."""
     return ({key: value for key, value in reader.items() if key != "persona_prompt"}
             | {"avatar_url": f"/static/readers/{reader['id']}.png",
+               "avatar_webp": f"/static/readers/{reader['id']}.webp",
                "display": f"Master {reader['name']}"})
 
 

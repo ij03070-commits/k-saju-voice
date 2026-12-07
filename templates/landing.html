@@ -133,9 +133,12 @@
               <button type="button" class="roll-face" data-choose="{{ r.id }}"
                       aria-pressed="{{ 'true' if r.id == default_reader.id else 'false' }}"
                       aria-label="Choose {{ r.name }}, {{ r.title }}">
-                <img src="{{ r.avatar_url }}" alt="{{ r.name }}, K-Saju AI reader — {{ r.title }}"
-                     width="512" height="512" loading="{{ 'eager' if loop.index <= 3 else 'lazy' }}"
-                     fetchpriority="{{ 'high' if loop.index == 1 else 'auto' }}" decoding="async">
+                <picture>
+                  <source srcset="{{ r.avatar_webp }}" type="image/webp">
+                  <img src="{{ r.avatar_url }}" alt="{{ r.name }}, K-Saju AI reader — {{ r.title }}"
+                       width="512" height="512" loading="{{ 'eager' if loop.index <= 3 else 'lazy' }}"
+                       fetchpriority="{{ 'high' if loop.index == 1 else 'auto' }}" decoding="async">
+                </picture>
                 <span class="roll-topic">{{ r.topic }}</span>
                 <span class="roll-picked" aria-hidden="true">✓</span>
               </button>
@@ -297,8 +300,11 @@
            data-reader="{{ r.id }}" data-name="{{ r.name }}" data-voice="{{ r.voice }}"
            data-title="{{ r.title }}">
         <span class="reader-photo">
-          <img src="{{ r.avatar_url }}" alt="{{ r.name }}, K-Saju AI reader — {{ r.title }}"
-               width="512" height="512" loading="lazy" decoding="async">
+          <picture>
+            <source srcset="{{ r.avatar_webp }}" type="image/webp">
+            <img src="{{ r.avatar_url }}" alt="{{ r.name }}, K-Saju AI reader — {{ r.title }}"
+                 width="512" height="512" loading="lazy" decoding="async">
+          </picture>
         </span>
         <span class="reader-body">
           <span class="reader-ai-badge">K-Saju · AI Reader</span>
@@ -342,7 +348,8 @@
         <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}&amp;mode=voice" id="rsVoice">☎ Voice free · 1 min</a>
       </span>
     </div>
-    <div class="reader-fine">K-Saju AI readers, not human fortune tellers · your choice is remembered
+    <div class="reader-fine">K-Saju AI readers, not human fortune tellers · portraits are AI-generated
+      images, not photographs of real people · your choice is remembered
       on this device for the demo and the paid session · no extra cost to switch · AI Cultural &amp;
       Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only, not
       licensed medical, legal, financial or mental health advice.</div>
