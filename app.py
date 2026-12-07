@@ -18,6 +18,7 @@ Run locally:  uvicorn app:app --reload --port 8000
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -27,7 +28,7 @@ import os
 import re
 import time
 from collections import defaultdict, deque
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Optional
@@ -74,6 +75,20 @@ DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
 # The timer is one block of EXTEND_SECONDS; a customer may buy as many as they like.
 EXTEND_SECONDS = int(os.getenv("EXTEND_SECONDS", "300"))
 EXTEND_PRICE_LABEL = os.getenv("EXTEND_PRICE_LABEL", PRICE_LABEL)
+
+# --- a reading that nobody came back to -------------------------------------
+# A paid reading is five minutes of live voice. If the buyer shuts the tab, the
+# phone rings or the connection drops and they never return, they have paid for a
+# report they will never see. So a paid reading that has not been heard from for
+# REPORT_IDLE_SECONDS is written up from its chart and whatever was said, and the
+# report is mailed to the address the reading was bought with. The idle window is
+# longer than a reading and longer than the pause a phone call makes, so a reading
+# still in progress — or one the buyer will pick up through "Resume my reading" —
+# is never written up underneath them.
+REPORT_IDLE_SECONDS = int(os.getenv("REPORT_IDLE_SECONDS", "600"))
+REPORT_SWEEP_SECONDS = int(os.getenv("REPORT_SWEEP_SECONDS", "60"))   # 0 turns it off
+REPORT_MAX_AGE_HOURS = float(os.getenv("REPORT_MAX_AGE_HOURS", "24"))
+REPORT_EMAIL_MAX_ATTEMPTS = int(os.getenv("REPORT_EMAIL_MAX_ATTEMPTS", "3"))
 
 
 def price_context() -> dict[str, Any]:
@@ -444,6 +459,9 @@ def base_url(request: Request) -> str:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     store.init_db()
+    # The first boot of this release marks the moment from which readings are
+    # swept; anything older is left to its buyer (and out of the mail).
+    watched_since = store.begin_report_watch()
     log.info("=" * 70)
     log.info("%s · K-Saju voice service", BRAND)
     log.info("  model %s / voice %s / report %s",
@@ -465,8 +483,19 @@ async def lifespan(_: FastAPI):
              "token set" if GUMROAD_ACCESS_TOKEN else "NO TOKEN (local sale records only)",
              RETRIEVE_LIMIT_PER_HOUR,
              "email" if notify.mode() != "off" else "shows the link on screen")
+    log.info("  report sweeper: every %ss · quiet %ss · readings since %s · mails %s",
+             REPORT_SWEEP_SECONDS or "off", REPORT_IDLE_SECONDS, watched_since,
+             "on" if notify.mode() != "off" else "OFF (no email backend)")
     log.info("=" * 70)
-    yield
+    sweeper = (asyncio.create_task(_report_sweeper(), name="report-sweeper")
+               if REPORT_SWEEP_SECONDS > 0 else None)
+    try:
+        yield
+    finally:
+        if sweeper:
+            sweeper.cancel()
+            with suppress(asyncio.CancelledError):
+                await sweeper
 
 
 app = FastAPI(title=f"{BRAND} — K-Saju voice reading", version="1.0.0", lifespan=lifespan)
@@ -533,12 +562,12 @@ async def terms(request: Request):
 async def thanks(request: Request, sale_id: str = ""):
     """Landing spot for the Gumroad product's “Redirect URL after purchase”.
 
-    The Ping webhook creates the session; this page hands the buyer their link and
-    makes sure they keep it: a link that is not emailed exists nowhere else, and
-    the buyer who closes this tab would otherwise have bought nothing. The link is
-    shown only while it has not gone out by email (no mail backend configured, or
-    the send has not finished) — never as a bare credential for anyone who knows a
-    sale id.
+    The buyer has just paid and is standing here with the tab open: the reading is
+    one press away, whether or not the Ping webhook has arrived and whether or not
+    the link has been emailed. The link is handed over as the page's first action
+    (the emailed copy is a backup, not the only door), the sale id is looked up
+    again from the page when the webhook is still on its way, and a link that
+    cannot start a reading is never shown.
     """
     sale_id = sale_id.strip()
     session = store.get_by_order(sale_id) if sale_id else None
@@ -554,26 +583,67 @@ async def thanks(request: Request, sale_id: str = ""):
             "link": (f"{base}/extend?token={owner['token']}" if owner and not store.is_expired(owner) else ""),
             "report_url": (f"{base}/report/{owner['report_id']}" if owner and owner.get("report_id") else ""),
             "minutes": minutes_label(extension.get("seconds") or EXTEND_SECONDS),
+            "sale_id": sale_id,
             "retrieve_url": f"{base}/retrieve",
         }), request, owner)
     if session and session.get("report_id"):
         return remember_reading(RedirectResponse(f"/report/{session['report_id']}", status_code=303),
                                 request, session)
-
-    context = {"brand": BRAND, "state": "preparing", "masked": "", "link": "",
-               "retrieve_url": f"{base}/retrieve"}
-    if session and session["status"] == "issued" and not store.is_expired(session):
-        masked = _mask_email(session.get("email") or "")
-        sent = (session.get("email_status") or "").startswith("sent")
-        context["masked"] = masked
-        if sent:
-            context["state"] = "emailed"
-        elif masked:
-            context["state"] = "show"
-            context["link"] = f"{base}/start?token={session['token']}"
-        else:
-            context["state"] = "no_email"
+    context = thanks_context(session, base)
+    context["sale_id"] = sale_id
     return remember_reading(templates.TemplateResponse(request, "thanks.html", context), request, session)
+
+
+def thanks_context(session: Optional[dict[str, Any]], base: str) -> dict[str, Any]:
+    """What /thanks can honestly offer this buyer right now.
+
+    `ready` is the state that matters: a paid reading exists and can be opened
+    from this page. It is chosen from the session alone — not from whether the
+    mail went out — because the buyer is right here and the reading is theirs.
+    """
+    context: dict[str, Any] = {"brand": BRAND, "state": "preparing", "masked": "", "link": "",
+                               "label": "", "left": "", "emailed": False, "report_url": "",
+                               "retrieve_url": f"{base}/retrieve"}
+    if not session:
+        return context
+    context["masked"] = _mask_email(session.get("email") or "")
+    context["emailed"] = (session.get("email_status") or "").startswith("sent")
+    if store.is_expired(session) or session.get("status") not in ("issued", "started"):
+        context["state"] = "closed"
+        return context
+    if session["status"] == "issued":
+        context.update(state="ready", label="Start my reading",
+                       link=f"{base}/start?token={session['token']}")
+        return context
+    # Already opened once: hand back what is left of the five minutes, or the way
+    # to buy five more if they are spent.
+    left = remaining_seconds(session)
+    context["left"] = f"{left // 60}:{left % 60:02d}"
+    if left >= MIN_RESUME_SECONDS:
+        context.update(state="ready", label="Resume my reading",
+                       link=f"{base}/start?token={session['token']}")
+    else:
+        context.update(state="ready", label="Continue my reading",
+                       link=f"{base}/extend?token={session['token']}")
+    return context
+
+
+@app.get("/api/purchase")
+async def api_purchase(request: Request, sale_id: str = ""):
+    """The same answer the /thanks page renders, for the page to ask again.
+
+    Used while a Gumroad Ping is still on its way, so the buyer does not have to
+    sit on a dead screen or go hunting in their inbox. Rate-limited like
+    `/retrieve`, because it hands out a link to whoever knows the sale id.
+    """
+    if rate_limited("purchase_status", 120, 3600):
+        raise HTTPException(429, "Too many lookups. Try again in a little while.")
+    session = store.get_by_order(sale_id.strip()) if sale_id.strip() else None
+    context = thanks_context(session, base_url(request))
+    return JSONResponse({"state": context["state"], "link": context["link"],
+                         "label": context["label"], "left": context["left"],
+                         "masked": context["masked"], "emailed": context["emailed"],
+                         "report_url": context["report_url"]})
 
 
 # ---------------------------------------------------------------------------
@@ -1504,6 +1574,9 @@ async def api_consult_finish(request: Request):
     # again with everything that was said, under the same report link, so the
     # buyer's report and any link they shared keep working.
     if existing_report and not (session.get("extensions") or 0):
+        # Finishing twice returns the same report and, if the first mail never
+        # left, the same chance to send it (the stamp keeps it to one).
+        await deliver_report_email(session_id, base=base_url(request))
         return JSONResponse({"report_id": existing_report,
                              "url": f"/report/{existing_report}"})
 
@@ -1532,15 +1605,169 @@ async def api_consult_finish(request: Request):
     if not report:
         raise HTTPException(500, "The report could not be generated for this session.")
 
-    report["transcript"] = turns
-    report["reader"] = {"id": chosen["id"], "name": chosen["name"], "hangul": chosen["hangul"],
-                       "title": chosen["title"],
-                       "avatar_url": f"/static/readers/{chosen['id']}.png"}
+    report = _attach_reading(report, turns, chosen)
     report_id = store.save_report(session_id, report, report_id=existing_report)
     log.info("Report %s ready for session %s (%s turns, %ss, %s, reader %s)",
              report_id, session_id, len(turns), duration, report.get("generated_by"),
              chosen["name"])
-    return JSONResponse({"report_id": report_id, "url": f"/report/{report_id}"})
+    # The buyer paid for this report: it goes to the address the reading was
+    # bought with, whether or not they stay on the page to press "email me".
+    email_status = await deliver_report_email(session_id, base=base_url(request))
+    return JSONResponse({"report_id": report_id, "url": f"/report/{report_id}",
+                         "email": email_status})
+
+
+# ---------------------------------------------------------------------------
+# Readings that were left before the end
+# ---------------------------------------------------------------------------
+
+def public_base() -> str:
+    """The service's own address, for links built without a request in hand."""
+    return (PUBLIC_BASE_URL or os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+            or "https://k-saju-voice.onrender.com")
+
+
+def _attach_reading(report: dict[str, Any], turns: list[dict[str, Any]],
+                    chosen: dict[str, Any], *, cut_short: bool = False) -> dict[str, Any]:
+    """Everything the report page and the report mail need from the session."""
+    report["transcript"] = turns
+    report["reader"] = {"id": chosen["id"], "name": chosen["name"], "hangul": chosen["hangul"],
+                        "title": chosen["title"],
+                        "avatar_url": f"/static/readers/{chosen['id']}.png"}
+    if cut_short:
+        # Said plainly on the page: this reading stopped before its minutes did,
+        # so the report rests on the chart and the part that was heard.
+        report["cut_short"] = True
+    return report
+
+
+async def deliver_report_email(session_id: str, *, base: str = "") -> str:
+    """Mail a finished report to the address the reading was bought with.
+
+    Safe to call from the finish request and from the sweeper at once: the stamp
+    is claimed first, so exactly one caller sends and every later call is a
+    no-op. A failed send releases the stamp (counted, capped) for a later sweep.
+    Returns the mailer's status, in the same words `/api/report/{id}/email` uses.
+    """
+    if notify.mode() == "off":
+        return "not configured"
+    session = store.get(session_id)
+    if not session or not session.get("report_id") or not session.get("report"):
+        return "no report"
+    # Only a report someone paid for is mailed on its own. The free minute is a
+    # trailer: its report is still theirs to send from the page if they ask.
+    if session.get("kind") != "paid":
+        return "not paid"
+    to = (session.get("email") or "").strip()
+    if "@" not in to or len(to) > 120:
+        return "no recipient"
+    if not store.claim_report_email(session_id):
+        return "already sent"
+    url = f"{(base or public_base()).rstrip('/')}/report/{session['report_id']}"
+    note = ("Your reading ended before its minutes did, so this report is written from"
+            " your chart and the part of the conversation that was recorded."
+            if (session.get("report") or {}).get("cut_short") else "")
+    subject, text, html = notify.report_email(session.get("chart") or {}, session["report"], url,
+                                              BRAND, note=note)
+    try:
+        status = await notify.send(to, subject, text, html)
+    except Exception as exc:  # the mailer must never break a finish or a sweep
+        status = f"failed: {exc}"
+    if status.startswith("sent"):
+        store.mark_report_emailed(session_id, status)
+        log.info("Report %s emailed to %s (%s)", session["report_id"], _mask_email(to), status)
+        return status
+    attempts = store.release_report_email(session_id, status)
+    log.warning("Report %s could not be emailed to %s (%s, attempt %s)",
+                session["report_id"], _mask_email(to), status, attempts)
+    return status
+
+
+async def write_up_abandoned_reading(session: dict[str, Any]) -> Optional[str]:
+    """Write the report for a reading whose buyer did not come back.
+
+    The chart was drawn when the reading began, and every turn the room reported
+    through its beat is kept; with no words at all the report is made from the
+    chart itself (the report prompt says the transcript was cut short). The
+    model writes it, and the chart-grounded fallback covers a model outage, just
+    as a normal finish does.
+    """
+    chart = session.get("chart") or {}
+    if not chart:
+        return None
+    turns = session.get("transcript") or []
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    transcript = prompts.transcript_text(turns, chosen)
+    report = await realtime.generate_report(chart, transcript, chosen)
+    if not report:
+        report = prompts.fallback_report(chart, transcript, chosen)
+    if not report:
+        return None
+    _attach_reading(report, turns, chosen, cut_short=True)
+    report_id = store.save_report(session["id"], report,
+                                  ended_at=session.get("last_seen_at") or store.iso(store.now()))
+    log.info("Report %s written for session %s left after %ss (%s turns, %s, reader %s)",
+             report_id, session["id"], session.get("spent_sec") or 0, len(turns),
+             report.get("generated_by"), chosen["name"])
+    return report_id
+
+
+# What the last sweep did, for /health.
+_SWEEP: dict[str, Any] = {"last_run": "", "written": 0, "emailed": 0, "failed": 0}
+
+
+async def sweep_readings() -> dict[str, int]:
+    """One pass: write up the readings that went quiet, then send reports owed.
+
+    Nothing here raises: a failure on one reading is logged and the pass moves
+    on, because a broken address or a model hiccup must not stop every other
+    buyer's report from going out.
+    """
+    since = store.report_watch_since()
+    result = {"written": 0, "emailed": 0, "failed": 0}
+    for candidate in store.abandoned_paid_sessions(idle_seconds=REPORT_IDLE_SECONDS,
+                                                   watch_since=since,
+                                                   max_age_hours=REPORT_MAX_AGE_HOURS):
+        # Re-read right before writing: a finish, a resume or an earlier sweep
+        # may have reached this reading since the query.
+        session = store.get(candidate["id"])
+        if not session or session.get("report_id") or session.get("status") != "started":
+            continue
+        try:
+            if not await write_up_abandoned_reading(session):
+                result["failed"] += 1
+                continue
+        except Exception as exc:  # one bad reading must not stop the pass
+            result["failed"] += 1
+            log.exception("Could not write up session %s: %s", candidate["id"], exc)
+            continue
+        result["written"] += 1
+    for session in store.sessions_waiting_for_report_email(
+            watch_since=since, max_age_hours=REPORT_MAX_AGE_HOURS,
+            max_attempts=REPORT_EMAIL_MAX_ATTEMPTS):
+        status = await deliver_report_email(session["id"])
+        if status.startswith("sent"):
+            result["emailed"] += 1
+        elif status not in ("not configured", "no recipient", "already sent", "no report"):
+            result["failed"] += 1
+    _SWEEP.update(last_run=store.iso(store.now()), **result)
+    if result["written"] or result["emailed"] or result["failed"]:
+        log.info("Report sweep: %s written, %s emailed, %s failed",
+                 result["written"], result["emailed"], result["failed"])
+    return result
+
+
+async def _report_sweeper() -> None:
+    """The pass, every REPORT_SWEEP_SECONDS while the service is up."""
+    await asyncio.sleep(min(10, REPORT_SWEEP_SECONDS))
+    while True:
+        try:
+            await sweep_readings()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # the loop itself must keep going
+            log.warning("Report sweep failed: %s", exc)
+        await asyncio.sleep(REPORT_SWEEP_SECONDS)
 
 
 # ---------------------------------------------------------------------------
@@ -1620,6 +1847,9 @@ async def report_email(request: Request, report_id: str):
     status = await notify.send(email, subject, text, html)
     store.set_email_status(session["id"], status)
     ok = status.startswith("sent")
+    if ok and store.claim_report_email(session["id"]):
+        # A buyer who mailed it themselves is not mailed it again by the sweeper.
+        store.mark_report_emailed(session["id"], status)
     return JSONResponse({"ok": ok, "status": status,
                          "message": "Sent — check your inbox." if ok else f"Could not send: {status}"})
 
@@ -1952,6 +2182,19 @@ async def health():
         "report_model": realtime.REPORT_MODEL,
         "email": notify.mode(),
         "email_delivery": notify.status(),
+        # A paid reading that goes quiet is written up and mailed by itself; this
+        # is how that sweeper is behaving right now.
+        "report_sweeper": {
+            "interval_seconds": REPORT_SWEEP_SECONDS,
+            "idle_seconds": REPORT_IDLE_SECONDS,
+            "max_age_hours": REPORT_MAX_AGE_HOURS,
+            "max_email_attempts": REPORT_EMAIL_MAX_ATTEMPTS,
+            "watched_since": store.report_watch_since() or "",
+            "last_run": _SWEEP.get("last_run", ""),
+            "last_written": _SWEEP.get("written", 0),
+            "last_emailed": _SWEEP.get("emailed", 0),
+            "last_failed": _SWEEP.get("failed", 0),
+        },
         "retrieve": {
             "path": "/retrieve",
             "gumroad_api": bool(GUMROAD_ACCESS_TOKEN),

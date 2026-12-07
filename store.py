@@ -43,6 +43,11 @@ CREATE TABLE IF NOT EXISTS sessions (
     report_json   TEXT,
     report_id     TEXT UNIQUE,
     email_status  TEXT,
+    -- When the finished report was handed to the mailer. One write, one email:
+    -- the sweeper and the finish request race for this stamp, and only the
+    -- caller that sets it sends.
+    report_emailed_at TEXT,
+    report_email_attempts INTEGER NOT NULL DEFAULT 0,
     extensions    INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
@@ -98,6 +103,15 @@ CREATE TABLE IF NOT EXISTS events (
     PRIMARY KEY (day, name, path)
 );
 CREATE INDEX IF NOT EXISTS idx_events_day ON events(day);
+
+-- A key/value shelf for facts about the deployment itself. `report_watch_since`
+-- is the moment this version first booted: readings that began before it are
+-- never written up or mailed by the sweeper, so an upgrade cannot post a pile of
+-- old test readings to their addresses.
+CREATE TABLE IF NOT EXISTS meta (
+    key    TEXT PRIMARY KEY,
+    value  TEXT NOT NULL
+);
 """
 
 # Columns added after the first release; init_db() adds whichever the deployed
@@ -110,7 +124,13 @@ MIGRATIONS = {
     "spent_sec": "ALTER TABLE sessions ADD COLUMN spent_sec INTEGER NOT NULL DEFAULT 0",
     "segment_base": "ALTER TABLE sessions ADD COLUMN segment_base INTEGER NOT NULL DEFAULT 0",
     "last_seen_at": "ALTER TABLE sessions ADD COLUMN last_seen_at TEXT",
+    "report_emailed_at": "ALTER TABLE sessions ADD COLUMN report_emailed_at TEXT",
+    "report_email_attempts":
+        "ALTER TABLE sessions ADD COLUMN report_email_attempts INTEGER NOT NULL DEFAULT 0",
 }
+
+# The sweeper's floor, written once by the first boot that has the sweeper.
+REPORT_WATCH_KEY = "report_watch_since"
 
 
 def now() -> datetime:
@@ -138,6 +158,42 @@ def init_db() -> None:
         for name, statement in MIGRATIONS.items():
             if name not in columns:
                 conn.execute(statement)
+
+
+# --- facts about this deployment ------------------------------------------
+
+def get_meta(key: str) -> Optional[str]:
+    with _connect() as conn:
+        row = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return str(row["value"]) if row else None
+
+
+def set_meta(key: str, value: str) -> str:
+    with _connect() as conn:
+        conn.execute("INSERT INTO meta (key, value) VALUES (?,?) "
+                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+    return value
+
+
+def set_meta_if_absent(key: str, value: str) -> str:
+    """Write once, keep whatever is already there (a redeploy must not move it)."""
+    with _connect() as conn:
+        conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES (?,?)", (key, value))
+    return get_meta(key) or value
+
+
+def begin_report_watch(at: Optional[datetime] = None) -> str:
+    """The moment this deployment started writing up readings that were left.
+
+    Recorded on the first boot of the release that carries the sweeper and kept
+    afterwards, so a redeploy neither forgets a reading it should finish nor
+    picks up the old test readings that began before the feature existed.
+    """
+    return set_meta_if_absent(REPORT_WATCH_KEY, iso(at or now()))
+
+
+def report_watch_since() -> Optional[str]:
+    return get_meta(REPORT_WATCH_KEY)
 
 
 def _row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
@@ -344,14 +400,20 @@ def record_spent(session_id: str, segment_sec: int, cap: int = 7200) -> int:
 
 
 def save_report(session_id: str, report: dict[str, Any],
-                report_id: Optional[str] = None) -> str:
+                report_id: Optional[str] = None, ended_at: Optional[str] = None) -> str:
     """Store the written report; an existing report_id is kept so its link survives
-    a rewrite after a paid extension adds more of the reading."""
+    a rewrite after a paid extension adds more of the reading.
+
+    `ended_at` is for a reading that was written up after the buyer left: the
+    report is dated from the last moment the room was heard from, not from when
+    the sweeper got to it.
+    """
     report_id = report_id or new_id("rep")
     with _connect() as conn:
         conn.execute(
-            "UPDATE sessions SET report_json=?, report_id=?, status='completed' WHERE id=?",
-            (json.dumps(report, ensure_ascii=False), report_id, session_id),
+            "UPDATE sessions SET report_json=?, report_id=?, status='completed', "
+            "ended_at=COALESCE(ended_at, ?) WHERE id=?",
+            (json.dumps(report, ensure_ascii=False), report_id, ended_at, session_id),
         )
     return report_id
 
@@ -388,6 +450,48 @@ def is_revoked(order_id: str) -> bool:
 def set_email_status(session_id: str, status: str) -> None:
     with _connect() as conn:
         conn.execute("UPDATE sessions SET email_status=? WHERE id=?", (status, session_id))
+
+
+def claim_report_email(session_id: str) -> bool:
+    """Take the one chance to email this report.
+
+    The stamp is written in the same statement that checks it is empty, so of the
+    finish request and the sweeper only one caller gets True and only that one
+    sends. A repeated finish, a restart between writing and sending, or two
+    sweeps in a row cannot produce a second mail for the same reading.
+    """
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE sessions SET report_emailed_at=? WHERE id=? "
+            "AND (report_emailed_at IS NULL OR trim(report_emailed_at)='')",
+            (iso(now()), session_id),
+        )
+        return cur.rowcount == 1
+
+
+def mark_report_emailed(session_id: str, status: str) -> None:
+    """The mail left the building: keep the stamp, record what the mailer said."""
+    with _connect() as conn:
+        conn.execute("UPDATE sessions SET report_emailed_at=?, email_status=? WHERE id=?",
+                     (iso(now()), status[:200], session_id))
+
+
+def release_report_email(session_id: str, status: str) -> int:
+    """A failed attempt frees the stamp so a later sweep can try again.
+
+    The attempt is counted anyway, which is what caps the retries: a webhook
+    that keeps failing must not loop on the same address forever. Returns the
+    number of attempts made so far.
+    """
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE sessions SET report_emailed_at=NULL, email_status=?, "
+            "report_email_attempts=COALESCE(report_email_attempts,0)+1 WHERE id=?",
+            (status[:200], session_id),
+        )
+        row = conn.execute("SELECT report_email_attempts FROM sessions WHERE id=?",
+                           (session_id,)).fetchone()
+    return int((row["report_email_attempts"] if row else 0) or 0)
 
 
 def grant_extension(sale_id: str, session_id: Optional[str], email: str, seconds: int,
@@ -466,6 +570,70 @@ def revoke_extension(sale_id: str) -> bool:
             (sale_id,),
         )
         return cur.rowcount > 0
+
+
+def _watch_floor(*, watch_since: Optional[str], max_age_hours: float) -> Optional[str]:
+    """The oldest session a sweep may touch: later of the deployment's first boot
+    and the age limit, as an ISO stamp that sorts the same way it reads."""
+    floors = [stamp for stamp in (watch_since, iso(now() - timedelta(hours=max_age_hours))) if stamp]
+    return max(floors) if floors else None
+
+
+def abandoned_paid_sessions(*, idle_seconds: int = 600, watch_since: Optional[str] = None,
+                            max_age_hours: float = 24.0, limit: int = 20) -> list[dict[str, Any]]:
+    """Paid readings that started, never got a report, and have gone quiet.
+
+    A reading is quiet when nothing has been heard from it (`last_seen_at`, the
+    room's beat) for the idle window. A reading still within the window is left
+    alone on purpose: its buyer is probably coming back through the home page's
+    "Resume my reading" and should not find their five minutes spent.
+
+    `watch_since` is the release's first boot; nothing that began before it is
+    returned, so deploying the sweeper does not write up the old test sessions.
+    """
+    floor = _watch_floor(watch_since=watch_since, max_age_hours=max_age_hours)
+    if not floor:
+        return []
+    idle_before = iso(now() - timedelta(seconds=idle_seconds))
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM sessions "
+            "WHERE kind='paid' AND status='started' "
+            "AND (report_id IS NULL OR trim(report_id)='') "
+            "AND chart_json IS NOT NULL AND trim(chart_json) != '' "
+            "AND COALESCE(last_seen_at, started_at, created_at) <= ? "
+            "AND COALESCE(started_at, created_at) >= ? "
+            "ORDER BY COALESCE(last_seen_at, started_at, created_at) ASC LIMIT ?",
+            (idle_before, floor, max(1, int(limit))),
+        ).fetchall()
+    return [_row(row) for row in rows if row]
+
+
+def sessions_waiting_for_report_email(*, watch_since: Optional[str] = None,
+                                      max_age_hours: float = 24.0,
+                                      max_attempts: int = 3,
+                                      limit: int = 20) -> list[dict[str, Any]]:
+    """Reports that are written but never left as mail.
+
+    Covers a finish whose send failed and a deploy in the second between saving
+    the report and sending it. Rows that have used up their retries stay out.
+    """
+    floor = _watch_floor(watch_since=watch_since, max_age_hours=max_age_hours)
+    if not floor:
+        return []
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM sessions "
+            "WHERE kind='paid' AND status='completed' "
+            "AND report_id IS NOT NULL AND trim(report_id) != '' "
+            "AND report_json IS NOT NULL AND trim(report_json) != '' "
+            "AND (report_emailed_at IS NULL OR trim(report_emailed_at)='') "
+            "AND COALESCE(report_email_attempts,0) < ? "
+            "AND COALESCE(ended_at, started_at, created_at) >= ? "
+            "ORDER BY COALESCE(ended_at, started_at, created_at) ASC LIMIT ?",
+            (max(0, int(max_attempts)), floor, max(1, int(limit))),
+        ).fetchall()
+    return [_row(row) for row in rows if row]
 
 
 def latest_session_for_email(email: str) -> Optional[dict[str, Any]]:

@@ -219,16 +219,23 @@ def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
                                              "For guidance and reflection only.")
 
 
-def report_email(chart: dict, report: dict, url: str, brand: str = "") -> tuple[str, str, str]:
+def report_email(chart: dict, report: dict, url: str, brand: str = "",
+                 note: str = "") -> tuple[str, str, str]:
     brand = brand or _cfg()["brand"]
     subject = f"Your {brand} saju report — {report.get('headline', 'Four Pillars reading')}"
     lines = [report.get("headline", ""), "", report.get("summary", ""), ""]
+    if note:
+        lines += [note, ""]
     for section in report.get("sections", []):
         lines += [section["heading"].upper(), section["body"], ""]
     lines += [f"Full report: {url}", "",
               "For guidance and reflection only — not medical, legal or financial advice."]
     text = "\n".join(lines)
-    body = "".join(
+    body = ""
+    if note:
+        body += (f'<p style="color:#b9bdcb;line-height:1.6;font-size:14px;margin:0 0 10px;'
+                 f'border-left:2px solid #e8c88a;padding-left:12px">{note}</p>')
+    body += "".join(
         f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
         f'margin:24px 0 8px">{section["heading"]}</h2>'
         f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0">{section["body"]}</p>'

@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 221 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 238 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -68,6 +68,14 @@ Features that matter for running it as a business:
   report as the alternative and every legal line unchanged.
 - **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
   printable as PDF, emailable.
+- **The report arrives even when the buyer leaves** — a finished reading is mailed to the address
+  it was bought with, once (a stamped `report_emailed_at` keeps the finish request and the sweeper
+  from both sending). A paid reading whose tab closed — nothing heard from it for 10 minutes — is
+  written up from its chart and the turns it managed to say, saved, and mailed by the same
+  background sweep, so a buyer who never comes back still gets what they paid for. The sweep runs
+  every 60 seconds in the app's lifespan and resumes from the database after a restart; it only
+  touches readings that began after this release's first boot and are under 24 hours old, so
+  upgrading never posts a pile of old test readings to their addresses.
 - **Graceful degradation** — if the report model is down the report is assembled from the chart
   itself; if the voice service is down the paid link is *not* burned and the customer can retry.
 
@@ -163,9 +171,12 @@ buy buttons there instead.
    https://YOUR_DOMAIN/thanks
    ```
 
-   This page says the link is on its way, and — while the link has not gone out by email — shows a
-   “Begin my reading” button. Add `?sale_id=…` only if your Gumroad plan lets you template it; the
-   page works without it.
+   This page is the buyer's first stop after paying, and it starts the reading: when the sale's
+   session exists it shows **Start my reading →** (or *Resume* if the link was already opened) as
+   the page's one big action, with the emailed copy mentioned only as a backup. Add `?sale_id=…`
+   (Gumroad templates it as `{{ sale_id }}` where the plan allows) and the page also keeps asking
+   the server every two seconds while the Ping is still on its way, drawing the button the moment
+   the session exists. Without `sale_id` it still explains where the link will arrive.
 5. **Tell the buyer what arrives.** In the product's receipt settings (`custom_receipt_text`, max 500
    characters) put something like:
 
@@ -294,6 +305,26 @@ a restart):
 
 Without either, the link is written to the log and both `/thanks` and `/retrieve` show it.
 
+### The report goes out by itself
+
+With any email backend configured, a **paid** reading's report is mailed to the buyer without
+anyone pressing send: when the reading finishes (the five minutes run out, or the buyer presses
+end) and, if they close the tab instead, about ten minutes after the room was last heard from.
+The knobs are optional and all have working defaults:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `REPORT_IDLE_SECONDS` | `600` | How long a paid reading may go quiet before it is written up |
+| `REPORT_SWEEP_SECONDS` | `60` | How often the background sweep looks (`0` turns it off) |
+| `REPORT_MAX_AGE_HOURS` | `24` | Never write up a reading older than this |
+| `REPORT_EMAIL_MAX_ATTEMPTS` | `3` | How many times a failed send is retried before it is left |
+
+The sweep's floor is `report_watch_since` in the `meta` table, stamped on the first boot of this
+release and kept across redeploys. `/health` reports `report_sweeper` (interval, idle window, the
+floor, and what the last pass wrote and mailed). A reading still inside its ten minutes is left
+alone on purpose: its buyer is likely to come back through the home page's *Resume my reading*,
+and finding their minutes spent would be the worse outcome for someone who paid for them.
+
 ## Deploy to Render
 
 Push the folder to GitHub first (if you unzipped the archive):
@@ -323,7 +354,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 221 passed (live tests skipped)
+pytest                                   # 238 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -361,6 +392,7 @@ What is covered:
 | GET | `/privacy` | Privacy policy — what is collected (birth details, voice, email, demo IP), who processes it, how to delete |
 | GET | `/terms` | Terms of service — reflection-not-advice, 18+, $4.99 via Gumroad, delivery, refunds, acceptable use |
 | GET | `/retrieve` | Lost-link form (email address) |
+| GET | `/api/purchase` | `sale_id` → the `/thanks` answer as JSON (state, start link, minutes left); what the page re-checks while a Ping is on its way |
 | POST | `/retrieve` | Look the purchase up and return/email the link or report |
 | GET | `/start?token=` | Intake + consultation room |
 | POST | `/api/consult/start` | Claim token, compute chart, return ephemeral Realtime key |
@@ -368,7 +400,7 @@ What is covered:
 | POST | `/api/consult/extend/checkout` | `{token\|session_id}` → the Gumroad extension link for this reading (nothing granted) |
 | GET | `/api/consult/extend/status` | `?token=` → `{pending, used}` — polled while the buyer pays |
 | POST | `/api/consult/extend/claim` | Spend one paid extension: new Realtime key with the transcript so far |
-| POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` |
+| POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` and the report's mail status |
 | GET | `/report/<id>` | Report page (printable) |
 | GET | `/report/<id>.md` | Markdown download |
 | POST | `/api/report/<id>/email` | Email the report |

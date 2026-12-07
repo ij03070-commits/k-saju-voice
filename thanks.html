@@ -10,100 +10,144 @@
 <body>
 <div class="wrap wrap-narrow" style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:24px;padding-bottom:40px">
   <div class="topbar"><a class="brand" href="/"><span class="dot"></span><b>K·FORTUNE</b></a></div>
-  <div class="report-card" style="padding:40px 28px">
-    <div class="eyebrow" style="text-align:center">K·FORTUNE</div>
 
-    {% if state == 'show' %}
-    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
-      Payment received — save your link</h1>
-    <p style="color:var(--muted);margin:0 auto 20px;max-width:34em;text-align:center">
+  <div id="thanksRoot" data-state="{{ state }}" data-sale="{{ sale_id or '' }}"
+       class="report-card" style="padding:40px 28px">
+
+    {% if state == 'ready' %}
+    <div class="eyebrow" style="text-align:center">Payment received</div>
+    <h1 class="thanks-title">Your reading is ready</h1>
+    <p class="thanks-lead">
       Thank you{% if masked %} — the reading was prepared for <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
-      This is your private reading link. <b style="color:var(--gold)">It is not emailed on this
-      deployment yet, so this page is the only place it appears.</b></p>
+      {% if left %}There is <b style="color:var(--gold)">{{ left }}</b> left of your five minutes.{% endif %}
+    </p>
 
-    <div style="border:1px solid var(--line);border-radius:12px;background:rgba(232,200,138,.06);padding:16px 16px 14px;margin:0 0 8px">
-      <div style="font-size:11px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:8px">
-        Your one-time link</div>
-      <a href="{{ link }}" id="readingLink" style="word-break:break-all;font-size:13.5px;line-height:1.6;color:var(--text)">{{ link }}</a>
-      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-gold" href="{{ link }}">Begin my reading</a>
-        <button class="btn btn-ghost" type="button" id="copyBtn" data-link="{{ link }}">Copy link</button>
+    <div class="thanks-cta">
+      <a class="btn btn-gold" id="startBtn" href="{{ link }}">{{ label or 'Start my reading' }} →</a>
+      <div class="thanks-sub">Live voice · your chart is already drawn · no second charge</div>
+    </div>
+
+    {% if emailed %}
+    <p class="thanks-note">A copy of this link is also on its way to {{ masked }} — no need to wait for it,
+      this button is the same door.</p>
+    {% elif masked %}
+    <p class="thanks-note"><b style="color:var(--text)">Not emailed on this deployment</b> — this page is
+      the only place the link appears, so keep it safe: copy or save it before you close the tab.</p>
+    {% else %}
+    <p class="thanks-note">No email address came with the order, so the link lives only here — use the
+      button above now, or reply to your Gumroad receipt and a person will send it by hand.</p>
+    {% endif %}
+
+    <div class="thanks-link">
+      <div class="thanks-link-label">Your private link</div>
+      <a href="{{ link }}" style="word-break:break-all;font-size:13px;line-height:1.6;color:var(--text)">{{ link }}</a>
+      <div style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" type="button" id="copyBtn" data-link="{{ link }}">Copy link</button>
       </div>
       <div id="copyMsg" class="form-msg good" style="min-height:0"></div>
     </div>
 
     <div class="notice" style="margin-top:14px">
-      <b style="color:var(--text)">Save it now</b> — copy it into a note, or bookmark this page
-      before you close the tab. The link opens the reading once and stays usable for a limited time.
+      Closed the tab already, or coming back tomorrow? Go to
+      <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email address you paid with —
+      the link comes back. Keep your Gumroad receipt.
     </div>
-    <div class="notice" style="margin-top:10px">
-      Closed the tab already? Go to <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the
-      email address you paid with — the link comes back. Keep your Gumroad receipt: the address at
-      the bottom of it reaches a person.
-    </div>
-
-    {% elif state == 'emailed' %}
-    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
-      Payment received</h1>
-    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
-      Thank you. Your private reading link is on its way to {{ masked }} — it arrives within a minute
-      or two. The link works once and stays usable for a limited time.</p>
-    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
-      Nothing in your inbox? Check the spam folder, or go to
-      <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email address you paid with.</p>
-    <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
 
     {% elif state == 'extension' %}
-    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
-      {{ minutes }} more minutes added</h1>
-    <p style="color:var(--muted);margin:0 auto 18px;max-width:34em;text-align:center">
-      Payment received{% if masked %} from <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
+    <div class="eyebrow" style="text-align:center">Payment received</div>
+    <h1 class="thanks-title">{{ minutes }} more minutes added</h1>
+    <p class="thanks-lead">
+      {% if masked %}Payment received from <b style="color:var(--text)">{{ masked }}</b>. {% endif %}
       Your reading has {{ minutes }} more minutes waiting — same reader, same chart, same thread.</p>
     <div class="notice" style="margin-top:6px">
       <b style="color:var(--text)">Go back to the reading tab.</b> It picks the five minutes up by
       itself within a few seconds of the payment. If that tab is closed, open the reading here:
     </div>
     <div style="text-align:center;margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-      {% if link %}<a class="btn btn-gold" href="{{ link }}">Return to my reading</a>{% endif %}
+      {% if link %}<a class="btn btn-gold" href="{{ link }}">Return to my reading →</a>{% endif %}
       {% if report_url %}<a class="btn btn-ghost" href="{{ report_url }}">Open my report</a>{% endif %}
     </div>
     <p style="color:var(--muted-2);font-size:13px;margin:18px auto 0;max-width:34em;text-align:center">
       Nothing moved? Reply to your Gumroad receipt and a person will pick it up.</p>
 
-    {% elif state == 'no_email' %}
-    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
-      Payment received</h1>
-    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
-      Thank you. Your payment went through, but no email address came with the order, so there is
-      nowhere to send the link. Reply to your Gumroad receipt and the link will be sent by hand.</p>
-    <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
+    {% elif state == 'closed' %}
+    <div class="eyebrow" style="text-align:center">Payment received</div>
+    <h1 class="thanks-title">This link has already been used</h1>
+    <p class="thanks-lead">Thank you — this reading has been opened, so the link itself no longer starts
+      another one. The report stays yours to read, and five more minutes can be added if you want them.</p>
+    <div style="text-align:center;margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <a class="btn btn-gold" href="{{ retrieve_url }}">Find my reading</a>
+      <a class="btn btn-ghost" href="/">Back to the home page</a>
+    </div>
 
     {% else %}
-    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:14px 0 12px;text-align:center">
-      Thank you</h1>
-    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
-      If you have just paid, your private reading link is being prepared and is sent to the email
-      address on your Gumroad receipt. Keep that receipt.</p>
-    <p style="color:var(--muted);margin:0 auto 24px;max-width:34em;text-align:center">
-      You can also go to <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email
-      address you paid with.</p>
-    <div style="text-align:center"><a class="btn btn-gold" href="/">Back to the home page</a></div>
+    <div class="eyebrow" style="text-align:center">Payment received</div>
+    <h1 class="thanks-title">Preparing your reading…</h1>
+    <p class="thanks-lead">Thank you — your payment went through. Your private reading is being set up
+      right now, and this page updates by itself in a few seconds. No need to reload or go looking in
+      your inbox.</p>
+    <div class="prep">
+      <span class="prep-dot" aria-hidden="true"></span>
+      <span id="prepMsg">Checking for your reading…</span>
+    </div>
+    <div style="text-align:center;margin-top:18px">
+      <a class="btn btn-ghost btn-sm" id="retryBtn" href="/thanks?sale_id={{ sale_id }}">Check again</a>
+    </div>
+    <div class="notice" style="margin-top:16px">
+      Taking longer than a minute? Go to <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter
+      the email address you paid with — the link comes back. Keep your Gumroad receipt.
+    </div>
     {% endif %}
   </div>
+
   <footer class="site site-mini">{% include "_legal.html" %}</footer>
 </div>
 <script>
 (function () {
-  var btn = document.getElementById('copyBtn');
-  if (!btn) return;
-  btn.addEventListener('click', function () {
-    var link = btn.getAttribute('data-link') || '';
-    var msg = document.getElementById('copyMsg');
-    var done = function () { if (msg) msg.textContent = 'Copied — paste it somewhere safe.'; };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).then(done, function () { if (msg) msg.textContent = link; });
-    } else if (msg) { msg.textContent = link; }
-  });
+  var root = document.getElementById('thanksRoot');
+  if (!root) return;
+
+  var copyBtn = document.getElementById('copyBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var link = copyBtn.getAttribute('data-link') || '';
+      var msg = document.getElementById('copyMsg');
+      var done = function () { if (msg) msg.textContent = 'Copied — paste it somewhere safe.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(done, function () { if (msg) msg.textContent = link; });
+      } else if (msg) { msg.textContent = link; }
+    });
+  }
+
+  // A Gumroad Ping can take a few seconds to arrive. Instead of a dead screen,
+  // the page asks the server again every two seconds and simply redraws itself
+  // the moment the reading exists — the buyer lands on the start button, not on
+  // an instruction to check their email.
+  var saleId = root.getAttribute('data-sale') || '';
+  var state = root.getAttribute('data-state') || '';
+  if (state !== 'preparing' || !saleId) return;
+  var tries = 0, MAX = 15, msg = document.getElementById('prepMsg');
+  var retry = document.getElementById('retryBtn');
+
+  function giveUp() {
+    if (msg) msg.textContent = 'Still preparing — this usually takes a few more seconds.';
+    if (retry) retry.classList.add('btn-gold'), retry.classList.remove('btn-ghost');
+  }
+
+  function check() {
+    tries += 1;
+    if (msg) msg.textContent = 'Checking for your reading… (' + tries + '/' + MAX + ')';
+    fetch('/api/purchase?sale_id=' + encodeURIComponent(saleId), { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.state && data.state !== 'preparing') { window.location.reload(); return; }
+        if (tries < MAX) setTimeout(check, 2000); else giveUp();
+      })
+      .catch(function () {
+        if (tries < MAX) setTimeout(check, 2000); else giveUp();
+      });
+  }
+  setTimeout(check, 1500);
 })();
 </script>
 </body>
