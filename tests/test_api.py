@@ -228,6 +228,44 @@ def test_consult_page_offers_the_2027_new_year(client):
     assert '<option value="new_year">2027 New Year (丁未年) — the year ahead</option>' in page.text
 
 
+def test_consult_room_offers_a_way_home_at_the_top(client):
+    """Deep in a reading, the front page is one visible press away."""
+    token = demo_token(client)
+    body = client.get(f"/start?token={token}").text
+    header = body.split('<header class="room-top">', 1)[1].split("</header>", 1)[0]
+    assert 'id="homeBtn"' in header
+    assert 'href="/"' in header                 # the home page, not a hash
+    assert "> Home</a>" in header or "Home</a>" in header
+    # the logo still goes home and End reading is still beside it
+    assert '<a class="brand" href="/">' in header
+    assert 'id="endBtn"' in header
+
+
+def test_home_leaves_the_room_without_the_exit_prompt(client):
+    """The Home button and the K·FORTUNE mark are not slips, so no beforeunload
+    question stands between them and the front page — but a reload, the back
+    button or a closed tab still ask first."""
+    script = client.get("/static/consult.js").text
+    assert "function leaveForHome" in script
+    assert 'const homeBtn = $("#homeBtn")' in script
+    assert 'homeBtn.addEventListener("click", leaveForHome)' in script
+    assert 'const homeBrand = $(".room-top .brand")' in script
+    assert 'homeBrand.addEventListener("click", leaveForHome)' in script
+
+    leave = script.split("function leaveForHome", 1)[1].split("window.location.href", 1)
+    assert leave, "the way home has to end in a navigation"
+    body, tail = leave[0], leave[1]
+    assert "state.leavingHome = true" in body    # the flag the guard reads
+    assert "beatNow()" in body                    # the minutes spoken are reported
+    assert 'window.location.href' in script.split("function leaveForHome", 1)[1]
+    assert "/" in tail.split(";", 1)[0] or "getAttribute" in tail.split(";", 1)[0]
+
+    guard = script.split('addEventListener("beforeunload"', 1)[1].split("});", 1)[0]
+    assert "state.leavingHome" in guard
+    assert "!state.connected" in guard            # the guard itself is kept
+    assert "Leaving" in script or "still open" in guard
+
+
 def test_health_lists_the_new_year_topic(client):
     data = client.get("/health").json()
     assert "new_year" in data["saju"]["concerns"]
