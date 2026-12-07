@@ -109,13 +109,24 @@
 
     {% if can_extend %}
     <div class="report-card extend-card" style="text-align:center">
-      <h2>Not finished with the question?</h2>
+      <h2>{% if pending_extensions %}Your 5 extra minutes are ready{% else %}Not finished with the question?{% endif %}</h2>
+      {% if pending_extensions %}
+      <p>Five more minutes are already paid for this reading. Open them and {{ reader.name }}
+        carries on from exactly where you stopped — same chart, nothing more to pay.</p>
+      <div style="margin-top:16px">
+        <a class="btn btn-gold" href="/extend?token={{ token }}">Continue my reading</a>
+      </div>
+      {% else %}
       <p>You can keep talking to {{ reader.name }} for {{ extend_minutes }} more minutes —
         {{ extend_price }} each time, as many times as you like. Same chart, and everything you have
         already said is carried over.</p>
       <div style="margin-top:16px">
-        <a class="btn btn-gold" href="{{ extend_url }}">Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
+        <a class="btn btn-gold" id="extendBuy" href="{{ extend_checkout or extend_url }}"{% if extend_checkout %} target="_blank" rel="noopener"{% endif %}>Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
       </div>
+      {% if extend_checkout %}
+      <p class="chart-note" id="payWatch" role="status" style="margin-top:12px" hidden></p>
+      {% endif %}
+      {% endif %}
       {% if extensions_used %}
       <div class="chart-note" style="margin-top:10px">This reading has been continued
         {{ extensions_used }} time{{ '' if extensions_used == 1 else 's' }}.</div>
@@ -186,5 +197,19 @@
     }
   });
 </script>
+{% if can_extend and extend_checkout and not pending_extensions %}
+<script>
+  /* The card form opens in a second tab: this page stays behind it and watches
+     for the payment, then opens the room with the five more minutes waiting. */
+  window.KS_EXTEND_WATCH = {
+    token: {{ token|tojson }},
+    room: {{ extend_room_url|tojson }},
+    param: "token",
+    buttonId: "extendBuy",
+    statusId: "payWatch"
+  };
+</script>
+<script src="/static/extend-watch.js" defer></script>
+{% endif %}
 </body>
 </html>

@@ -31,6 +31,9 @@
       <span class="limit-cta-main">{{ cta_label }}</span>
       <span class="limit-cta-sub">{{ cta_sub }}</span>
     </a>
+    {% if watch %}
+    <p class="limit-watch" id="payWatch" role="status" hidden></p>
+    {% endif %}
     {% if cta2_href %}
     <a class="limit-back" href="{{ cta2_href }}">{{ cta2_label }}</a>
     {% endif %}
@@ -45,5 +48,19 @@
   <footer class="limit-foot">{% include "_legal.html" %}</footer>
 
 </main>
+{% if watch %}
+<script>
+  /* The card form opens in a second tab: this page stays behind it and watches
+     for the payment, then opens the five more minutes by itself. */
+  window.KS_EXTEND_WATCH = {
+    token: {{ watch_token|tojson }},
+    room: {{ room_url|tojson }},
+    param: {{ watch_param|tojson }},
+    buttonId: "continueBuy",
+    statusId: "payWatch"
+  };
+</script>
+<script src="/static/extend-watch.js" defer></script>
+{% endif %}
 </body>
 </html>
