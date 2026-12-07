@@ -585,6 +585,7 @@ body.room-extended .chat::before { margin-top: 0; }
 .report-head .eyebrow { margin-bottom: 12px; }
 .report-head h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 4.4vw, 46px); margin: 0 0 14px; line-height: 1.15; }
 .report-head .summary { color: var(--muted); font-size: 16px; max-width: 40em; margin: 0 auto; }
+.report-head .cut-short { color: var(--muted-2); font-size: 13px; max-width: 42em; margin: 14px auto 0; line-height: 1.6; border-top: 1px solid var(--line-soft); padding-top: 12px; }
 .report-meta { color: var(--muted-2); font-size: 12px; margin-top: 14px; letter-spacing: .06em; }
 .report-body { max-width: 780px; margin: 30px auto 0; }
 .report-card { border: 1px solid var(--line-soft); background: var(--card); border-radius: 18px; padding: 26px 28px; margin-bottom: 18px; box-shadow: var(--shadow); }
@@ -2111,3 +2112,24 @@ html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
   .resume-go { width: 100%; text-align: center; }
   .resume-text b { font-size: 13.5px; }
 }
+
+/* --- /thanks: the buyer has just paid and is standing here ------------------- */
+.thanks-title { font-family: var(--serif); font-weight: 500; font-size: clamp(26px, 4vw, 32px);
+  margin: 14px 0 12px; text-align: center; line-height: 1.2; }
+.thanks-lead { color: var(--muted); margin: 0 auto 22px; max-width: 34em; text-align: center; line-height: 1.65; }
+.thanks-cta { text-align: center; margin: 0 auto 6px; }
+.thanks-cta .btn { font-size: 17px; padding: 16px 30px; }
+.thanks-sub { color: var(--muted-2); font-size: 12.5px; letter-spacing: .02em; margin-top: 10px; }
+.thanks-note { color: var(--muted); font-size: 13.5px; line-height: 1.65; max-width: 36em;
+  margin: 18px auto 0; text-align: center; }
+.thanks-link { border: 1px solid var(--line); border-radius: 12px; background: rgba(138, 90, 34, .05);
+  padding: 14px 16px 12px; margin-top: 20px; }
+.thanks-link-label { font-size: 10.5px; letter-spacing: .18em; color: var(--gold);
+  text-transform: uppercase; margin-bottom: 8px; }
+.prep { display: flex; align-items: center; justify-content: center; gap: 10px;
+  color: var(--muted); font-size: 14px; margin: 4px auto 0; }
+.prep-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold);
+  animation: prep-pulse 1.2s ease-in-out infinite; }
+@keyframes prep-pulse { 0%, 100% { opacity: .25; transform: scale(.8); }
+  50% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .prep-dot { animation: none; opacity: .8; } }
