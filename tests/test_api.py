@@ -1337,8 +1337,10 @@ def test_landing_shows_all_ten_readers_with_an_ai_badge(client):
                       "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
         assert f'data-reader="{reader_id}"' in body, reader_id
         assert f"/static/readers/{reader_id}.png" in body, reader_id
+        assert f"/static/readers/{reader_id}.webp" in body, reader_id
     assert body.count("K-Saju · AI Reader") >= 10       # every card carries the badge
     assert "K-Saju AI readers, not human fortune tellers" in body
+    assert "portraits are AI-generated" in body       # no portrait reads as a real person
 
 
 def test_landing_portraits_are_served(client):
@@ -1347,6 +1349,9 @@ def test_landing_portraits_are_served(client):
         response = client.get(f"/static/readers/{reader_id}.png")
         assert response.status_code == 200, reader_id
         assert response.headers["content-type"].startswith("image/")
+        webp = client.get(f"/static/readers/{reader_id}.webp")
+        assert webp.status_code == 200, reader_id
+        assert webp.headers["content-type"] == "image/webp", reader_id
 
 
 def test_demo_link_carries_the_chosen_reader(client):
