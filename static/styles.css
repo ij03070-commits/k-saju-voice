@@ -2137,6 +2137,10 @@ html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
 .limit-fine { margin: 10px 0 0; font-size: 11.5px; text-align: center; color: #8d8375; }
 .limit-fine a { color: #b9ae9c; }
 
+/* “Waiting for the payment…” sits right under the button it belongs to, so the
+   page never looks stuck while the card form has its turn in another tab. */
+.limit-watch { margin: 11px 0 0; font-size: 12.5px; line-height: 1.5; text-align: center; color: #e8cfa4; }
+
 .limit-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(230, 201, 155, 0.14); }
 .limit-foot .legal-row { display: flex; flex-direction: column; align-items: center; gap: 6px;
   border: 0; padding: 0; margin: 0; }
@@ -2161,6 +2165,14 @@ html.kf-co-lock, body.kf-co-lock { overflow: hidden; }
   box-shadow: 0 18px 36px -26px rgba(10, 12, 20, 0.9);
 }
 .resume-bar:hover { text-decoration: none; border-color: rgba(230, 201, 155, 0.62); }
+/* An extension that has been paid for and not opened yet: gold, because it is
+   money already spent and the one thing on this page with a clock on it. */
+.resume-bar-ready {
+  border-color: rgba(240, 200, 138, 0.66);
+  background: linear-gradient(120deg, #1a1206, #171009 55%, #241203);
+  box-shadow: 0 18px 36px -24px rgba(240, 200, 138, 0.45);
+}
+.resume-bar-ready .resume-dot { background: #f0c88a; box-shadow: 0 0 0 4px rgba(240, 200, 138, 0.2); }
 .resume-dot {
   flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #ff7a45;
   box-shadow: 0 0 0 4px rgba(255, 122, 69, 0.18);
