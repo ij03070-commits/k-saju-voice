@@ -805,7 +805,8 @@ body.room-extended .chat::before { margin-top: 0; }
 /* The WebP <picture> wrapper stays out of the layout, so the rules on the img still decide the size. */
 .roll-face picture,
 .reader-photo picture,
-.reader-pick .pick picture { display: contents; }
+.reader-pick .pick picture,
+.chart-offer-reader picture { display: contents; }
 
 .reader-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .reader-ai-badge {

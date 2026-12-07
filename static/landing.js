@@ -82,7 +82,10 @@
     if (chartReaderName) chartReaderName.textContent = card.dataset.name || id;
     const chartReaderPhoto = $("#chartReaderPhoto");
     if (chartReaderPhoto) {
-      chartReaderPhoto.src = `/static/readers/${encodeURIComponent(id)}.png`;
+      const webp = `/static/readers/${encodeURIComponent(id)}.webp`;
+      const source = $("#chartReaderSource");
+      if (source) source.srcset = webp;
+      chartReaderPhoto.src = webp;
       chartReaderPhoto.alt = `${card.dataset.name || id}, K-Saju AI reader`;
     }
     if (demo) demo.href = `/demo?reader=${encodeURIComponent(id)}`;

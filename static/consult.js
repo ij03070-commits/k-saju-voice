@@ -73,7 +73,7 @@
   }
 
   function readerFace() {
-    return `/static/readers/${encodeURIComponent(state.readerId || "haneul")}.png`;
+    return `/static/readers/${encodeURIComponent(state.readerId || "haneul")}.webp`;
   }
 
   /* The clock in a bubble is the visitor's own, not UTC. */
@@ -112,7 +112,7 @@
       // The compact bar of the room carries the same face and name.
       const face = $("#barAvatar");
       if (face) {
-        face.src = `/static/readers/${state.readerId}.png`;
+        face.src = readerFace();
         face.alt = `${state.readerName}, K-Saju AI reader`;
       }
       const barName = $("#roomBar .rb-name");
