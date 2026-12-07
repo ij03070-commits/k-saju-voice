@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 252 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 263 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -354,7 +354,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 252 passed (live tests skipped)
+pytest                                   # 263 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -399,6 +399,7 @@ What is covered:
 | GET | `/extend?token=` / `/extend?report=<id>` | Back into a paid reading for another five minutes (chart, reader and transcript restored) |
 | POST | `/api/consult/extend/checkout` | `{token\|session_id}` → the Gumroad extension link for this reading (nothing granted) |
 | GET | `/api/consult/extend/status` | `?token=` → `{pending, used}` — polled while the buyer pays |
+| GET | `/api/consult/extend/watch` | `?token\|report` → `{pending, used, ready}` — the cheap three-second ask of a page left open; own larger bucket |
 | POST | `/api/consult/extend/claim` | Spend one paid extension: new Realtime key with the transcript so far |
 | POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` and the report's mail status |
 | GET | `/report/<id>` | Report page (printable) |
@@ -508,6 +509,41 @@ The room shows the remaining time (“3:12 left”), resets it to 5:00 after eac
 the report automatically if the customer neither continues nor finishes within three minutes. If they
 pay from the report page instead, the report is rewritten under the same link with the longer
 transcript. The free one-minute demo has no extension.
+
+### The page that stays behind the card form
+
+Paying is one press and then a second tab, so somebody has to notice the money — and it must not be
+the buyer. Both screens a buyer can pay from, the end-of-reading screen (`reading_over.html`) and the
+report, keep the Gumroad card form in a new tab and stay open behind it:
+
+- The buy button keeps its one-press checkout (`?ksession=…&wanted=true`), `target="_blank"`.
+- The press starts `/static/extend-watch.js` in the page that stayed: it asks
+  `/api/consult/extend/watch` every three seconds — and asks nothing at all while the tab is hidden,
+  because the buyer is on Gumroad — until `pending > 0`.
+- The line under the button says **“Payment confirmed — opening your reading…”** and the page itself
+  goes to `/extend?token=…`, where the paid block is already waiting and only the Voice/Chat choice
+  is left. A guard (`leaving`) keeps a slow response from navigating twice; the watch ends after 20
+  minutes with “reply to the receipt and a person will add the time”.
+- The watch endpoint answers with the counts and nothing else. It has its own bucket (1,500 asks an
+  hour) rather than the checkout's 180: a 20-minute wait is 400 asks, and sharing the small bucket
+  would cut a patient buyer off after nine minutes.
+
+Nothing is ever granted by watching — `pending` comes only from the Ping webhook, and the block is
+spent only by `/api/consult/extend/claim`.
+
+### Entering the site after paying
+
+The home page remembers this browser's paid reading in the `kf_reading` cookie, and the line at the
+top is chosen in this order:
+
+1. **A paid block nobody has opened** — `Your 5 extra minutes are ready` / **`Continue my reading →`**
+   to `/extend?token=…`. This wins even over a finished report: the money is already in, and the
+   report is a page they have read while the five minutes are the thing they came back for. The bar
+   is gold (`resume-bar-ready`) so it does not read as the usual reminder.
+2. The written report, then a reading with minutes left, then an unopened reading.
+
+The report page follows the same rule: with a block already paid its card says `Your 5 extra minutes
+are ready` and offers the room, never the card form again.
 
 ## Visit metering (anonymous)
 

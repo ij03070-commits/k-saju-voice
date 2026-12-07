@@ -75,6 +75,12 @@ DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
 # The timer is one block of EXTEND_SECONDS; a customer may buy as many as they like.
 EXTEND_SECONDS = int(os.getenv("EXTEND_SECONDS", "300"))
 EXTEND_PRICE_LABEL = os.getenv("EXTEND_PRICE_LABEL", PRICE_LABEL)
+# The end screen and the report send the buyer to Gumroad in a second tab and
+# stay open behind it, asking every few seconds whether the money landed. Three
+# seconds is fast enough to feel automatic; the bucket is sized for a twenty
+# minute wait (400 asks) so a patient buyer is never cut off by the limiter.
+EXTEND_WATCH_SECONDS = 3
+EXTEND_WATCH_LIMIT_PER_HOUR = 1500
 
 # --- a reading that nobody came back to -------------------------------------
 # A paid reading is five minutes of live voice. If the buyer shuts the tab, the
@@ -307,6 +313,18 @@ def reading_banner(session: Optional[dict[str, Any]]) -> Optional[dict[str, str]
     """The home page's top line for a buyer who already has a reading."""
     if not session:
         return None
+    # A paid block nobody has opened outranks everything else on this line — the
+    # finished report included. The money is already in, and what the buyer came
+    # back to the site for is those five minutes, not a page they have read: the
+    # money would sit unused if the report won the slot.
+    pending, _used = store.extension_counts(session["id"])
+    if pending:
+        return {"title": "Your 5 extra minutes are ready",
+                "note": (f"{minutes_label(EXTEND_SECONDS)} more minutes are paid for and waiting — "
+                         "the reader carries on from exactly where you stopped."),
+                "label": "Continue my reading",
+                "href": f"/extend?token={session['token']}",
+                "urgent": "1"}
     if session.get("report_id"):
         return {"title": "Your written report is ready",
                 "note": "The full reading, kept as a page you can return to.",
@@ -889,10 +907,11 @@ def reading_over_page(request: Request, session: dict[str, Any]) -> HTMLResponse
     # attached to this room. A paid-but-unopened block still goes through the
     # room, which opens it on the spot. Without a configured extension product
     # there is nothing to buy, so the room's own sheet stays the door.
+    room_url = f"/extend?token={session['token']}"
     if pending:
-        cta_href = f"/extend?token={session['token']}"
+        cta_href = room_url
     else:
-        cta_href = extension_checkout(session["id"]) or f"/extend?token={session['token']}"
+        cta_href = extension_checkout(session["id"]) or room_url
     context = {
         "brand": BRAND,
         "title": title,
@@ -902,6 +921,12 @@ def reading_over_page(request: Request, session: dict[str, Any]) -> HTMLResponse
         "meter_percent": (min(100, round(100 * spent / budget)) if budget else 100),
         "cta_href": cta_href,
         "cta_external": cta_href.startswith("http"),
+        # The card form opens in a second tab: this page stays and watches for the
+        # payment, so the five more minutes open without another press.
+        "room_url": room_url,
+        "watch_token": session["token"],
+        "watch_param": "token",
+        "watch": cta_href.startswith("http"),
         "cta_label": cta_label,
         "cta_sub": cta_sub,
         "cta2_href": direct_checkout(resolve_checkout()["url"]) or "/#pricing",
@@ -1214,6 +1239,12 @@ async def report_page(request: Request, report_id: str):
         "extend_minutes": minutes_label(EXTEND_SECONDS),
         "extend_price": EXTEND_PRICE_LABEL,
         "extend_url": f"/extend?report={report_id}",
+        # One press from here too, the same shape as the end screen: with a card
+        # form to offer the button opens it in a second tab and this page watches
+        # for the payment; without one it is the room's door instead.
+        "extend_checkout": extension_checkout(session["id"]),
+        "extend_room_url": f"/extend?token={session['token']}",
+        "token": session["token"],
     })
 
 
@@ -1433,8 +1464,14 @@ def _session_for(payload: dict[str, Any], request: Request) -> Optional[dict[str
     return None
 
 
-def _extension_ready(session: Optional[dict[str, Any]], request: Request) -> Optional[JSONResponse]:
-    """The checks every extension call shares; None means the reading may go on."""
+def _extension_ready(session: Optional[dict[str, Any]], request: Request,
+                     *, meter: bool = True) -> Optional[JSONResponse]:
+    """The checks every extension call shares; None means the reading may go on.
+
+    ``meter=False`` is for the watch endpoint, which a waiting page calls every
+    three seconds: it has its own, larger bucket, and must not spend the
+    checkout's 180-an-hour allowance on questions that buy nothing.
+    """
     if not session:
         raise HTTPException(404, "This reading could not be found.")
     if session["kind"] != "paid":
@@ -1444,7 +1481,7 @@ def _extension_ready(session: Optional[dict[str, Any]], request: Request) -> Opt
         raise HTTPException(410, "This reading link has expired.")
     if not session.get("chart"):
         raise HTTPException(409, "Start the reading first.")
-    if rate_limited(f"extend:{client_ip(request)}", limit=180, window_sec=3600):
+    if meter and rate_limited(f"extend:{client_ip(request)}", limit=180, window_sec=3600):
         raise HTTPException(429, "Too many requests. Please wait a moment.")
     return None
 
@@ -1484,6 +1521,29 @@ async def api_consult_extend_status(request: Request, token: str = "", report: s
     pending, used = store.extension_counts(session["id"])
     return JSONResponse({"pending": pending, "used": used,
                          "extensions": session.get("extensions") or 0,
+                         "price": EXTEND_PRICE_LABEL, "seconds": EXTEND_SECONDS})
+
+
+@app.get("/api/consult/extend/watch")
+async def api_consult_extend_watch(request: Request, token: str = "", report: str = "",
+                                   session_id: str = ""):
+    """The cheapest answer to “has the money landed yet?”.
+
+    The end screen and the report hand the buyer to Gumroad in a second tab and
+    stay open behind it, so the tab they left is the one that has to notice the
+    payment. It asks this every three seconds — only while it is visible — and
+    answers with nothing but the counts, so a waiting page costs one small read.
+    """
+    if rate_limited(f"extend-watch:{client_ip(request)}",
+                    limit=EXTEND_WATCH_LIMIT_PER_HOUR, window_sec=3600):
+        raise HTTPException(429, "Too many requests. Please wait a moment.")
+    session = _session_for({"token": token, "report_id": report,
+                            "session_id": session_id}, request)
+    _extension_ready(session, request, meter=False)
+    pending, used = store.extension_counts(session["id"])
+    return JSONResponse({"pending": pending, "used": used, "ready": pending > 0,
+                         "extensions": session.get("extensions") or 0,
+                         "poll_seconds": EXTEND_WATCH_SECONDS,
                          "price": EXTEND_PRICE_LABEL, "seconds": EXTEND_SECONDS})
 
 
@@ -2259,6 +2319,11 @@ async def health():
             "checkout_url": GUMROAD_EXTENSION_URL or "",
             "product_id_pinned": bool(GUMROAD_EXTENSION_PRODUCT_ID),
             "link_param": EXTENSION_URL_PARAM,
+            # The page left open while the buyer pays asks this, so a stuck
+            # watch is visible here before a buyer has to write in about it.
+            "watch": {"path": "/api/consult/extend/watch",
+                      "poll_seconds": EXTEND_WATCH_SECONDS,
+                      "asks_per_hour": EXTEND_WATCH_LIMIT_PER_HOUR},
         },
         "saju": {"engine": "lunar-python solar terms (KASI-verified), korean-lunar-calendar",
                  "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE,
