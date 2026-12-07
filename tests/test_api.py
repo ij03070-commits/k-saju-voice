@@ -524,6 +524,81 @@ def test_demo_limits_can_be_disabled(client, app_module, monkeypatch):
     assert client.get("/demo", follow_redirects=False).status_code == 303
 
 
+def test_demo_hourly_limit_shows_a_page_not_raw_json(client, app_module, monkeypatch):
+    """Six taps in an hour: the hourly window, not a white screen of JSON."""
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
+    monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
+    for _ in range(5):
+        assert client.get("/demo", follow_redirects=False).status_code == 303
+    blocked = client.get("/demo", follow_redirects=False)
+    assert blocked.status_code == 429
+    assert blocked.headers["content-type"].startswith("text/html")
+    assert '"detail"' not in blocked.text
+    text = blocked.text.lower()
+    assert "free preview needs a moment" in text
+    assert "$4.99" in text and "5-minute" in text
+    # Both exits, the paid one first.
+    assert blocked.text.index("Start my 5-minute reading") < blocked.text.index("Back to home")
+    assert 'href="https://ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true"' in blocked.text
+    assert 'href="/"' in blocked.text
+
+
+def test_demo_hourly_limit_keeps_json_for_api_callers(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
+    monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
+    api = {"Accept": "application/json"}
+    for _ in range(5):
+        assert client.get("/demo", follow_redirects=False, headers=api).status_code == 303
+    blocked = client.get("/demo", follow_redirects=False, headers=api)
+    assert blocked.status_code == 429
+    assert blocked.headers["content-type"].startswith("application/json")
+    assert blocked.json() == {"detail": "Too many demo sessions from this network. "
+                                        "Please try again later."}
+
+
+def test_demo_limit_page_can_be_asked_for_json_in_the_query(client, app_module, monkeypatch):
+    app_module.store.record_demo_hit("9.9.9.9")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
+    blocked = client.get("/demo?format=json", follow_redirects=False)
+    assert blocked.status_code == 429
+    assert blocked.json() == {"detail": "Today's free demo quota is full. Please try again tomorrow."}
+
+
+def test_demo_limit_page_carries_the_price_and_the_way_home(client, app_module, monkeypatch):
+    """Every cap lands on the same dark page with one gold action and a way back."""
+    app_module.store.record_demo_hit("9.9.9.9")
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
+    daily = client.get("/demo", follow_redirects=False)
+    assert daily.status_code == 429
+    assert '"detail"' not in daily.text
+    assert 'class="limit-body"' in daily.text          # the dark stage, not the paper card
+    assert 'href="/static/styles.css"' in daily.text
+    assert "Start my 5-minute reading — $4.99" in daily.text
+    assert daily.text.index("Start my 5-minute reading") < daily.text.index("Back to home")
+    assert 'href="/#chart"' in daily.text               # the chart stays free
+
+    monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
+    monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
+    client.get("/demo", follow_redirects=False)          # uses this network's one demo
+    network = client.get("/demo", follow_redirects=False)
+    assert network.status_code == 429
+    assert "1 of 1 used from this connection today" in network.text
+    assert "Start my 5-minute reading — $4.99" in network.text
+    assert 'href="/"' in network.text
+
+
+def test_demo_limit_page_falls_back_to_pricing_without_a_checkout_link(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", "")
+    monkeypatch.setattr(app_module, "CHECKOUT_URL", "")
+    monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
+    client.get("/demo", follow_redirects=False)
+    blocked = client.get("/demo", follow_redirects=False)
+    assert blocked.status_code == 429
+    assert 'href="/#pricing"' in blocked.text
+
+
 def test_unknown_token(client):
     assert client.get("/start?token=nope").status_code == 404
     assert client.post("/api/consult/start",
@@ -2420,3 +2495,154 @@ def test_the_report_sample_shows_what_the_reading_leaves_behind(client):
     # A sample chart, never a made-up rating or testimonial.
     for word in ("★", "5/5", "testimonial", "reviews"):
         assert word not in body
+
+
+# ---------------------------------------------------------------------------
+# A reading that can be picked up again (the minutes are the buyer's)
+# ---------------------------------------------------------------------------
+
+def test_a_closed_tab_comes_back_with_the_minutes_left(client, app_module, monkeypatch, birth_payload):
+    """Close the tab after 100 seconds: the same link opens the room for the 200 left."""
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    beat = client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 100})
+    assert beat.status_code == 200
+    assert beat.json()["remaining"] == 200
+
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 200
+    assert 'mode: "resume"' in page.text
+    assert "maxSeconds: 200" in page.text
+    assert "resumeBirth" in page.text and '"year"' in page.text
+    # The link was not claimed again and no second session was minted.
+    assert app_module.store.get(session_id)["status"] == "started"
+
+    resumed = client.post("/api/consult/start", json={"token": token})
+    assert resumed.status_code == 200
+    data = resumed.json()
+    assert data["resumed"] is True
+    assert data["max_seconds"] == 200
+    assert data["chart"]["four_pillars"]                        # the stored chart, not a new one
+    assert data["reader"]["id"]                                  # the same reader speaks
+
+
+def test_a_reading_whose_minutes_are_gone_offers_the_continuation(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
+
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 409
+    assert "Your five minutes are complete" in page.text
+    assert f"Continue — 5 more minutes · $4.99" in page.text
+    assert f"/extend?token={token}" in page.text
+    assert "Or start a new 5-minute reading · $4.99" in page.text
+    blocked = client.post("/api/consult/start", json={"token": token})
+    assert blocked.status_code == 409
+
+
+def test_a_reading_with_its_report_is_finished_for_good(client, app_module, monkeypatch, birth_payload):
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    done = client.post("/api/consult/finish", json={"session_id": session_id, "turns": [],
+                                                    "duration_sec": 300}).json()
+    page = client.get(f"/start?token={token}", follow_redirects=False)
+    assert page.status_code == 303
+    assert page.headers["location"] == f"/report/{done['report_id']}"
+    again = client.post("/api/consult/start", json={"token": token})
+    assert again.status_code == 409
+
+
+def test_a_bought_extension_reopens_the_room_with_five_more(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
+    assert client.get(f"/start?token={token}").status_code == 409
+
+    extension_ping(client, session_id, sale_id="ext_resume")
+    assert client.post("/api/consult/extend/claim", json={"session_id": session_id}).status_code == 200
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 200
+    assert 'mode: "resume"' in page.text
+    assert "maxSeconds: 300" in page.text          # 300 spoken of 300, 300 more bought
+
+
+def test_the_beat_never_adds_time_past_the_budget(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    first = client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 120}).json()
+    assert first == {"spent": 120, "remaining": 180}
+    # A late or replayed beat can only move the total forward, never past it.
+    again = client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 40}).json()
+    assert again == {"spent": 120, "remaining": 180}
+    absurd = client.post("/api/consult/beat", json={"session_id": session_id,
+                                                   "segment_sec": 99999}).json()
+    assert absurd == {"spent": 300, "remaining": 0}
+    assert client.post("/api/consult/beat", json={"session_id": "ses_nope"}).status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# The home page remembers this browser's reading (no email to find)
+# ---------------------------------------------------------------------------
+
+def test_the_home_page_offers_the_unopened_reading_of_this_browser(client, app_module):
+    import uuid
+    session = app_module.store.create_session(kind="paid", email="mina@example.com",
+                                              order_id="sale_cookie_" + uuid.uuid4().hex[:8])
+    assert client.get(f"/start?token={session['token']}").status_code == 200
+    assert client.cookies.get("kf_reading") == session["token"]
+    home = client.get("/").text
+    assert 'id="resumeBar"' in home
+    assert "You have a paid reading waiting" in home
+    assert f"/start?token={session['token']}" in home
+
+
+def test_the_home_page_offers_a_resume_mid_reading(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    session = app_module.store.get(session_id)
+    token = session["token"]
+    client.get(f"/start?token={token}")                       # the room page sets the cookie
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 180})
+    home = client.get("/").text
+    assert "Your reading is waiting — 2:00 left" in home
+    assert "Resume my reading" in home
+
+
+def test_the_home_page_offers_the_report_once_it_exists(client, app_module, monkeypatch, birth_payload):
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.get(f"/start?token={token}")
+    done = client.post("/api/consult/finish", json={"session_id": session_id, "turns": [],
+                                                    "duration_sec": 300}).json()
+    home = client.get("/").text
+    assert "Your written report is ready" in home
+    assert f"/report/{done['report_id']}" in home
+
+
+def test_a_demo_never_puts_a_reading_in_the_cookie(client, app_module):
+    demo = app_module.store.create_session(kind="demo")
+    client.get(f"/start?token={demo['token']}")
+    assert client.cookies.get("kf_reading") is None
+    assert 'id="resumeBar"' not in client.get("/").text
+
+
+def test_the_thanks_page_remembers_the_purchase_on_this_browser(client, app_module):
+    import uuid
+    session = app_module.store.create_session(kind="paid", email="mina@example.com",
+                                              order_id="sale_thanks_" + uuid.uuid4().hex[:8])
+    page = client.get(f"/thanks?sale_id={session['order_id']}")
+    assert page.status_code == 200
+    cookie = client.cookies.get("kf_reading")
+    assert cookie == session["token"]
+    assert 'id="resumeBar"' in client.get("/").text
+
+
+def test_the_live_room_warns_before_it_is_left(client):
+    """A misplaced thumb should not end a paid reading: the room asks first."""
+    script = client.get("/static/consult.js").text
+    guard = script[script.index('addEventListener("beforeunload"'):]
+    assert "state.connected" in guard and "state.finished" in guard
+    assert "state.turns.length" not in guard                   # not only after something was said
+    assert "pagehide" in script and "visibilitychange" in script
