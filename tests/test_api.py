@@ -2177,6 +2177,7 @@ def test_extension_ping_without_a_handle_finds_the_reading_by_email(client, app_
 def test_report_and_extend_page_offer_the_continuation(client, app_module, monkeypatch, birth_payload):
     mock_report(monkeypatch, app_module)
     session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
     finished = client.post("/api/consult/finish", json={
         "session_id": session_id,
         "turns": [{"role": "seeker", "text": "What about my career?"}],
@@ -2185,12 +2186,33 @@ def test_report_and_extend_page_offer_the_continuation(client, app_module, monke
 
     report_page = client.get(finished["url"]).text
     assert "Continue for 5 more minutes — $4.99" in report_page
-    assert f"/extend?report={finished['report_id']}" in report_page
+    # One press from the report too: the card form for this reading opens in a
+    # second tab, and the report stays behind it watching for the payment.
+    assert "https://ijaydreamer66.gumroad.com/l/k-saju-extension" in report_page
+    assert f"ksession={session_id}" in report_page
+    assert 'target="_blank"' in report_page
+    assert "/static/extend-watch.js" in report_page
+    assert f'room: "/extend?token={token}"' in report_page
 
     extend_page = client.get(f"/extend?report={finished['report_id']}").text
     assert 'mode: "extend"' in extend_page
     assert "What about my career?" in extend_page          # the thread comes back with it
     assert "Continue for 5 more minutes — $4.99" in extend_page
+
+
+def test_the_report_falls_back_to_the_room_without_a_product(client, app_module, monkeypatch,
+                                                             birth_payload):
+    """No extension product on sale means nothing to watch: the room is the door."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL", "")
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    finished = client.post("/api/consult/finish", json={
+        "session_id": session_id, "turns": [], "duration_sec": 300}).json()
+
+    report_page = client.get(finished["url"]).text
+    assert f"href=\"/extend?report={finished['report_id']}\"" in report_page
+    assert "/static/extend-watch.js" not in report_page
+    assert "ksession=" not in report_page
 
 
 def test_finishing_after_an_extension_rewrites_the_same_report(client, app_module,
@@ -2220,11 +2242,185 @@ def test_finishing_after_an_extension_rewrites_the_same_report(client, app_modul
     assert session["extensions"] == 1
 
 
+# ---------------------------------------------------------------------------
+# The page that waits: the payment is noticed while the buyer is on Gumroad
+# ---------------------------------------------------------------------------
+
+def test_the_watch_endpoint_answers_with_the_counts_and_spends_nothing(
+        client, app_module, monkeypatch, birth_payload):
+    """The page behind the card form asks this every three seconds."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+
+    before = client.get(f"/api/consult/extend/watch?token={token}")
+    assert before.status_code == 200
+    state = before.json()
+    assert state["pending"] == 0 and state["ready"] is False
+    assert state["used"] == 0 and state["extensions"] == 0
+    assert state["poll_seconds"] == 3 and state["seconds"] == 300
+
+    extension_ping(client, session_id, sale_id="ext_watch_1")
+    after = client.get(f"/api/consult/extend/watch?token={token}").json()
+    assert after["pending"] == 1 and after["ready"] is True
+
+    # Looking is not claiming: the five minutes are still there to open.
+    claim = client.post("/api/consult/extend/claim", json={"session_id": session_id}).json()
+    assert claim["status"] == "active"
+    settled = client.get(f"/api/consult/extend/watch?token={token}").json()
+    assert settled["pending"] == 0 and settled["used"] == 1 and settled["ready"] is False
+
+
+def test_the_watch_endpoint_finds_the_reading_by_its_report(client, app_module, monkeypatch,
+                                                             birth_payload):
+    """The report page holds the report id as readily as the token."""
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    finished = client.post("/api/consult/finish", json={
+        "session_id": session_id, "turns": [], "duration_sec": 300}).json()
+
+    response = client.get(f"/api/consult/extend/watch?report={finished['report_id']}")
+    assert response.status_code == 200 and response.json()["pending"] == 0
+
+
+def test_the_watch_endpoint_refuses_what_cannot_be_extended(client, app_module):
+    assert client.get(f"/api/consult/extend/watch?token={demo_token(client)}").status_code == 403
+    assert client.get("/api/consult/extend/watch?token=not-a-link").status_code == 404
+    chartless = app_module.store.create_session(kind="paid", email="mina@example.com")
+    assert client.get(f"/api/consult/extend/watch?token={chartless['token']}").status_code == 409
+
+
+def test_a_twenty_minute_wait_is_not_cut_off_by_the_limiter(client, app_module, monkeypatch,
+                                                            birth_payload):
+    """A patient buyer asks about 400 times; the checkout's small bucket is not spent."""
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    app_module._LIMITS.clear()
+
+    for _ in range(250):
+        assert client.get(f"/api/consult/extend/watch?token={token}").status_code == 200
+    # Nothing of the checkout/claim allowance (180 an hour) was used up by it.
+    assert not app_module._LIMITS.get("extend:testclient")
+
+
+def test_the_end_screen_watches_for_the_payment(client, app_module, monkeypatch, birth_payload):
+    """The screen that opened Gumroad stays, and notices the money itself."""
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
+
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 409
+    body = page.text
+    assert 'id="continueBuy"' in body and 'target="_blank"' in body   # the card form, one press
+    assert 'id="payWatch"' in body                                      # where the line appears
+    assert "/static/extend-watch.js" in body
+    # The watch is configured with this reading and the room it should open.
+    assert f'token: "{token}"' in body
+    assert f'room: "/extend?token={token}"' in body
+    assert 'param: "token"' in body
+
+
+def test_the_watch_script_polls_only_once_the_buy_button_is_pressed(client):
+    """Served to both waiting pages: the pass it follows, and the guard against leaving twice."""
+    script = client.get("/static/extend-watch.js")
+    assert script.status_code == 200
+    js = script.text
+    assert "/api/consult/extend/watch?" in js          # one question, the cheap one
+    assert "addEventListener(\"click\"" in js          # nothing is asked before the press
+    assert "POLL_MS = 3000" in js                       # every three seconds
+    assert "visibilityState !== \"hidden\"" in js       # a hidden tab asks nothing
+    assert "window.location.href = cfg.room" in js      # the room opens by itself
+    assert js.count("if (leaving) return") >= 2         # and only once
+    assert "20 * 60 * 1000" in js                       # the wait has an end
+
+
+def test_the_home_page_leads_with_the_paid_minutes_even_over_a_finished_report(
+        client, app_module, monkeypatch, birth_payload):
+    """Entering the site after paying: the five paid minutes come first, not the report."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.get(f"/start?token={token}")                       # this browser's cookie
+    client.post("/api/consult/finish", json={"session_id": session_id, "turns": [],
+                                             "duration_sec": 300})
+    assert "Your written report is ready" in client.get("/").text
+
+    extension_ping(client, session_id, sale_id="ext_home_1")
+    home = client.get("/").text
+    assert 'id="resumeBar"' in home
+    assert "Your 5 extra minutes are ready" in home
+    assert "Continue my reading" in home
+    assert f"/extend?token={token}" in home
+    assert "resume-bar-ready" in home
+    # The report is still a link away on the report page, but it does not win the slot.
+    assert "Your written report is ready" not in home
+    assert "Open my report" not in home
+
+
+def test_the_home_page_leads_with_the_paid_minutes_mid_reading(client, app_module, monkeypatch,
+                                                               birth_payload):
+    """Minutes left in the room and a block already paid: the block is the errand."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.get(f"/start?token={token}")
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 120})
+    assert "Resume my reading" in client.get("/").text
+
+    extension_ping(client, session_id, sale_id="ext_home_2")
+    home = client.get("/").text
+    assert "Your 5 extra minutes are ready" in home
+    assert f"/extend?token={token}" in home
+    assert "Resume my reading" not in home
+
+
+def test_the_home_page_drops_the_banner_once_the_block_is_opened(client, app_module, monkeypatch,
+                                                                 birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.get(f"/start?token={token}")
+    finished = client.post("/api/consult/finish", json={"session_id": session_id, "turns": [],
+                                                       "duration_sec": 300}).json()
+    extension_ping(client, session_id, sale_id="ext_home_3")
+    client.post("/api/consult/extend/claim", json={"session_id": session_id})
+
+    home = client.get("/").text
+    assert "Your 5 extra minutes are ready" not in home
+    assert "Your written report is ready" in home
+    assert f"/report/{finished['report_id']}" in home
+
+
+def test_the_report_offers_the_paid_minutes_instead_of_asking_again(client, app_module, monkeypatch,
+                                                                   birth_payload):
+    """A block is already paid for: the report must not sell it a second time."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    mock_report(monkeypatch, app_module)
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    finished = client.post("/api/consult/finish", json={"session_id": session_id, "turns": [],
+                                                       "duration_sec": 300}).json()
+    extension_ping(client, session_id, sale_id="ext_report_1")
+
+    page = client.get(finished["url"]).text
+    assert "Your 5 extra minutes are ready" in page
+    assert f'href="/extend?token={token}"' in page
+    assert "Continue for 5 more minutes — $4.99" not in page      # nothing more to buy
+    assert "/static/extend-watch.js" not in page                   # nothing to watch for
+
+
 def test_health_reports_the_continuation(client):
     data = client.get("/health").json()
     assert data["extension"]["price"] == "$4.99"
     assert data["extension"]["seconds"] == 300
     assert data["extension"]["link_param"] == "ksession"
+    # The waiting page's own, larger bucket is visible from the health check.
+    assert data["extension"]["watch"]["path"] == "/api/consult/extend/watch"
+    assert data["extension"]["watch"]["poll_seconds"] == 3
+    assert data["extension"]["watch"]["asks_per_hour"] >= 400
 
 
 def test_birth_date_can_be_typed_or_picked_from_a_calendar(client, app_module):
