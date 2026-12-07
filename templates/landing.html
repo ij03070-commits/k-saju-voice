@@ -38,6 +38,17 @@
     </nav>
   </header>
 
+  {% if reading %}
+  <a class="resume-bar" href="{{ reading.href }}" id="resumeBar">
+    <span class="resume-dot" aria-hidden="true"></span>
+    <span class="resume-text">
+      <b>{{ reading.title }}</b>
+      <span>{{ reading.note }}</span>
+    </span>
+    <span class="resume-go">{{ reading.label }} →</span>
+  </a>
+  {% endif %}
+
   <section class="hero hero-solo hero-reel hero-active">
    <div class="hero-band">
     <div class="hook" id="hook">

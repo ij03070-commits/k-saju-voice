@@ -448,6 +448,8 @@
     entryMode: {{ entry_mode|tojson }},
     /* the date of birth typed on the landing page, when it came in the link */
     prefill: {{ prefill|tojson }},
+    /* a reading that was interrupted: the birth details it was drawn from */
+    resumeBirth: {{ (resume_birth if resume_birth is defined else none)|tojson }},
     concernLabels: {{ concern_labels|tojson }}
   };
 </script>

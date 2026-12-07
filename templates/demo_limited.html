@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }} — {{ title }}</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="limit-body">
+<main class="limit-shell">
+
+  <header class="limit-top">
+    <a class="limit-brand" href="/"><span class="limit-dot" aria-hidden="true"></span><b>K·FORTUNE</b></a>
+    <a class="limit-toplink" href="/">Home</a>
+  </header>
+
+  <section class="limit-card" aria-labelledby="limitTitle">
+    <p class="limit-eyebrow">2027 <b>丁未</b> Fire Goat · free 1-minute preview</p>
+    <h1 class="limit-h1" id="limitTitle">{{ title }}</h1>
+    <p class="limit-text">{{ body }}</p>
+
+    {% if meter %}
+    <div class="limit-meter">
+      <div class="limit-meter-bar" aria-hidden="true"><span style="width:100%"></span></div>
+      <p class="limit-meter-note">{{ meter }}</p>
+    </div>
+    {% endif %}
+
+    <a class="limit-cta" href="{{ buy_href }}" id="limitBuy">
+      <span class="limit-cta-main">Start my {{ session_minutes }}-minute reading — {{ price }}</span>
+      <span class="limit-cta-sub">Live voice with a K-Saju reader · one payment, no subscription</span>
+    </a>
+    <a class="limit-back" href="/">← Back to home</a>
+
+    <p class="limit-alt">The K-Saju chart itself stays free:
+      <a href="/#chart">preview your full Four Pillars chart</a> — no card, no signup.</p>
+    {% if launch_offer %}
+    <p class="limit-fine">Launch price {{ price }} (normally {{ list_price }}). See <a href="/terms">terms</a>.</p>
+    {% endif %}
+  </section>
+
+  <footer class="limit-foot">{% include "_legal.html" %}</footer>
+
+</main>
+</body>
+</html>
