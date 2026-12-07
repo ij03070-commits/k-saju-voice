@@ -15,7 +15,7 @@ import pytest
 def mock_secret(monkeypatch, app_module):
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
 
-    async def fake_create(instructions, max_seconds=300, voice=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
         assert "THE SEEKER'S CHART" in instructions
         return {"client_secret": "ek_test_123", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice or "marin",
@@ -440,7 +440,7 @@ def test_demo_start_hands_the_realtime_model_the_cliffhanger_prompt(client, app_
     """The session the browser opens really carries the demo instructions."""
     seen = {}
 
-    async def capture(instructions, max_seconds=300, voice=None):
+    async def capture(instructions, max_seconds=300, voice=None, modalities=None):
         seen["instructions"] = instructions
         seen["max_seconds"] = max_seconds
         return {"client_secret": "ek_test_123", "expires_at": 0, "model": "gpt-realtime-2.1",
@@ -1521,7 +1521,7 @@ def test_reader_choice_sets_the_realtime_voice_and_prompt(client, app_module,
                                                           birth_payload, monkeypatch):
     captured = {}
 
-    async def fake_create(instructions, max_seconds=300, voice=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
         captured["instructions"] = instructions
         captured["voice"] = voice
         return {"client_secret": "ek_test_123", "expires_at": 0,
@@ -1558,7 +1558,7 @@ def test_every_reader_gets_its_own_voice_and_persona(client, app_module,
 
     captured = []
 
-    async def fake_create(instructions, max_seconds=300, voice=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
         captured.append((voice, instructions))
         return {"client_secret": "ek_test_123", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice,
@@ -2069,7 +2069,7 @@ def test_extension_claim_gives_five_minutes_and_the_thread(client, app_module, m
     monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
     seen = {}
 
-    async def capture(instructions, max_seconds=300, voice=None):
+    async def capture(instructions, max_seconds=300, voice=None, modalities=None):
         seen["instructions"] = instructions
         seen["max_seconds"] = max_seconds
         return {"client_secret": "ek_ext", "expires_at": 0, "model": "gpt-realtime-2.1",
@@ -2597,6 +2597,9 @@ def test_a_closed_tab_comes_back_with_the_minutes_left(client, app_module, monke
 
 
 def test_a_reading_whose_minutes_are_gone_offers_the_continuation(client, app_module, monkeypatch, birth_payload):
+    """One press to pay: the card form for this reading, not the /extend stop first."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-extension")
     session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
     token = app_module.store.get(session_id)["token"]
     client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
@@ -2605,10 +2608,54 @@ def test_a_reading_whose_minutes_are_gone_offers_the_continuation(client, app_mo
     assert page.status_code == 409
     assert "Your five minutes are complete" in page.text
     assert f"Continue — 5 more minutes · $4.99" in page.text
-    assert f"/extend?token={token}" in page.text
+    # The button is the Gumroad checkout itself, carrying this reading's id.
+    assert "https://ijaydreamer66.gumroad.com/l/k-saju-extension" in page.text
+    assert f"ksession={session_id}" in page.text
+    assert "wanted=true" in page.text
+    assert f"href=\"/extend?token={token}\"" not in page.text      # no second stop
+    assert 'target="_blank"' in page.text                            # the page stays behind it
     assert "Or start a new 5-minute reading · $4.99" in page.text
     blocked = client.post("/api/consult/start", json={"token": token})
     assert blocked.status_code == 409
+
+
+def test_a_paid_but_unopened_block_goes_into_the_room(client, app_module, monkeypatch,
+                                                      birth_payload):
+    """Already paid: there is nothing to buy, so the button is the room's door."""
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
+    extension_ping(client, session_id, sale_id="ext_waiting")
+
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 409
+    assert "Your five more minutes are waiting" in page.text
+    assert f"href=\"/extend?token={token}\"" in page.text
+    assert "ksession=" not in page.text                     # nothing more to buy
+
+
+def test_the_continuation_falls_back_to_the_room_without_a_product(
+        client, app_module, monkeypatch, birth_payload):
+    """No extension product configured means no checkout — the room still opens."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL", "")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 409
+    assert f"href=\"/extend?token={token}\"" in page.text
+
+
+def test_a_new_reading_from_the_end_screen_opens_the_card_form(
+        client, app_module, monkeypatch, birth_payload):
+    """“Start a new reading” is the same one-press checkout as the landing page."""
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": 300})
+    page = client.get(f"/start?token={token}")
+    assert "https://ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in page.text
 
 
 def test_a_reading_with_its_report_is_finished_for_good(client, app_module, monkeypatch, birth_payload):
@@ -2716,3 +2763,156 @@ def test_the_live_room_warns_before_it_is_left(client):
     assert "state.connected" in guard and "state.finished" in guard
     assert "state.turns.length" not in guard                   # not only after something was said
     assert "pagehide" in script and "visibilitychange" in script
+
+
+# ---------------------------------------------------------------------------
+# Coming back in: voice or chat first, and a chat room that is really silent
+# ---------------------------------------------------------------------------
+
+def capture_secret(monkeypatch, app_module, box):
+    """A Realtime fake that remembers the modalities the session was made with."""
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+        box["modalities"] = modalities
+        return {"client_secret": "ek_test_123", "expires_at": 0,
+                "model": "gpt-realtime-2.1", "voice": voice or "marin",
+                "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
+
+
+def interrupted_reading(client, app_module, monkeypatch, birth_payload, spent=100):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    client.post("/api/consult/beat", json={"session_id": session_id, "segment_sec": spent})
+    return session_id, token
+
+
+def test_a_resumed_reading_asks_voice_or_chat_before_it_connects(
+        client, app_module, monkeypatch, birth_payload):
+    """The room opens quietly: the reader, the chart, the clock — and one choice."""
+    session_id, token = interrupted_reading(client, app_module, monkeypatch, birth_payload)
+    page = client.get(f"/start?token={token}")
+    assert page.status_code == 200
+    assert 'id="modeSheet"' in page.text
+    assert 'data-continue-mode="voice"' in page.text
+    assert 'data-continue-mode="chat"' in page.text
+    assert "Continue with" in page.text
+    assert "3:20 left" in page.text                       # 200 of 300 seconds left
+    assert "nothing is used while you decide" in page.text
+    day = app_module.store.get(session_id)["chart"]["pillars"]["day"]["hanja"]
+    assert day in page.text                               # the four pillars are on the sheet
+    assert 'class="ms-pillar' in page.text
+
+    script = client.get("/static/consult.js").text
+    boot = script[script.rindex('if (state.mode === "resume")'):]
+    boot = boot[:boot.index('window.addEventListener("beforeunload"')]
+    assert "setupModeSheet()" in boot
+    assert "startReading(" not in boot                    # nothing connects by itself
+
+
+def test_a_chat_choice_on_the_sheet_starts_a_quiet_resume(client):
+    script = client.get("/static/consult.js").text
+    assert 'data-continue-mode' in script or 'continueMode' in script
+    chooser = script[script.index("function setupModeSheet()"):]
+    chooser = chooser[:chooser.index("/* ---------- boot ---------- */")]
+    assert "state.entryMode" in chooser and "continueResume" in chooser
+    assert "continueExtension" in chooser                 # the same sheet serves /extend
+
+
+def test_a_chat_resume_is_created_without_audio(client, app_module, monkeypatch, birth_payload):
+    session_id, token = interrupted_reading(client, app_module, monkeypatch, birth_payload)
+    box = {}
+    capture_secret(monkeypatch, app_module, box)
+
+    resumed = client.post("/api/consult/start", json={"token": token, "entry_mode": "chat"})
+    assert resumed.status_code == 200
+    assert resumed.json()["entry_mode"] == "chat"
+    assert box["modalities"] == ["text"]                  # the session cannot speak
+
+
+def test_a_voice_resume_keeps_audio_and_its_transcript(
+        client, app_module, monkeypatch, birth_payload):
+    session_id, token = interrupted_reading(client, app_module, monkeypatch, birth_payload)
+    box = {}
+    capture_secret(monkeypatch, app_module, box)
+    resumed = client.post("/api/consult/start", json={"token": token, "entry_mode": "voice"})
+    assert resumed.status_code == 200
+    assert resumed.json()["entry_mode"] == "voice"
+    assert box["modalities"] == ["audio"]
+
+
+def test_a_chat_start_is_text_only_and_a_voice_start_is_not(client, app_module, monkeypatch,
+                                                             birth_payload):
+    box = {}
+    capture_secret(monkeypatch, app_module, box)
+    token = paid_token(client, app_module)
+    chat = start_session(client, token, birth_payload) if False else client.post(
+        "/api/consult/start",
+        json={"token": token, "name": "Mina", "email": "mina@example.com",
+              "entry_mode": "chat", "birth": birth_payload})
+    assert chat.status_code == 200
+    assert box["modalities"] == ["text"]
+
+    token = paid_token(client, app_module)
+    voice = client.post("/api/consult/start",
+                        json={"token": token, "name": "Mina", "email": "mina@example.com",
+                              "entry_mode": "voice", "birth": birth_payload})
+    assert voice.status_code == 200
+    assert box["modalities"] == ["audio"]
+
+
+def test_a_chat_extension_is_text_only_too(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    box = {}
+    capture_secret(monkeypatch, app_module, box)
+    extension_ping(client, session_id, sale_id="ext_chat")
+    claimed = client.post("/api/consult/extend/claim",
+                          json={"session_id": session_id, "entry_mode": "chat", "turns": []})
+    assert claimed.status_code == 200
+    assert claimed.json()["entry_mode"] == "chat"
+    assert box["modalities"] == ["text"]
+
+
+def test_the_extension_room_asks_voice_or_chat_too(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    token = app_module.store.get(session_id)["token"]
+    page = client.get(f"/extend?token={token}")
+    assert page.status_code == 200
+    assert 'id="modeSheet"' in page.text
+    assert 'data-continue-mode="voice"' in page.text and 'data-continue-mode="chat"' in page.text
+    assert "Your reading is paused" in page.text
+    assert 'mode: "extend"' in page.text
+    script = client.get("/static/consult.js").text
+    assert "beginExtension(state.entryMode)" in script
+    assert "entry_mode: state.entryMode" in script        # the claim says which way to answer
+
+
+def test_chat_never_reaches_the_speaker(client):
+    """Two locks: the player is muted, and the session is told to answer in text."""
+    script = client.get("/static/consult.js").text
+    assert "audio.muted = quiet" in script
+    assert "audio.volume = quiet ? 0 : 1" in script
+    assert 'type: "session.update"' in script
+    assert 'chatMode() ? ["text"] : ["audio"]' in script              # session modalities
+    assert 'session: { type: "realtime", output_modalities: sessionModalities() }' in script
+    assert "output_modalities: answerModalities()" in script          # every response
+    # A text answer arrives as text parts, not as a spoken transcript.
+    assert "response.output_text.delta" in script
+    assert "response.output_text.done" in script
+    # Over to voice: unmuted, and the session answers in audio again.
+    switch = script[script.index("async function switchMode(mode)"):]
+    switch = switch[:switch.index("function setupModeSwitch()")]
+    assert 'state.entryMode = mode === "chat" ? "chat" : "voice"' in switch
+    assert "applySilence()" in switch
+
+
+def test_the_session_config_can_be_made_text_only(app_module):
+    audio = app_module.realtime.session_config("hi", "marin")
+    assert audio["output_modalities"] == ["audio"]
+    quiet = app_module.realtime.session_config("hi", "marin", ["text"])
+    assert quiet["output_modalities"] == ["text"]
+    assert quiet["audio"]["output"]["voice"] == "marin"
+    assert app_module.session_modalities("chat") == ["text"]
+    assert app_module.session_modalities("voice") == ["audio"]
+    assert app_module.session_modalities("") == ["audio"]

@@ -33,7 +33,7 @@ def ping(**overrides) -> dict:
 def mock_voice(monkeypatch, app_module):
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
 
-    async def fake_create(instructions, max_seconds=300, voice=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
         return {"client_secret": "ek_test", "expires_at": 0, "model": "gpt-realtime-2.1",
                 "voice": voice or "marin", "ttl_seconds": max_seconds + 180,
                 "endpoint": "client_secrets"}
