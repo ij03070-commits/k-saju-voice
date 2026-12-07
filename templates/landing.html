@@ -492,8 +492,11 @@
         </div>
         <div class="chart-offer">
           <div class="chart-offer-reader">
-            <img id="chartReaderPhoto" src="{{ default_reader.avatar_url }}" alt=""
-                 width="40" height="40" loading="lazy">
+            <picture>
+              <source id="chartReaderSource" srcset="{{ default_reader.avatar_webp }}" type="image/webp">
+              <img id="chartReaderPhoto" src="{{ default_reader.avatar_url }}" alt=""
+                   width="40" height="40" loading="lazy">
+            </picture>
             <span><b id="chartReaderName">{{ default_reader.name }}</b>, a Korean AI reader, will
               read this chart aloud in English — warmly, and you can talk back.</span>
           </div>
