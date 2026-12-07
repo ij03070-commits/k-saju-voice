@@ -264,6 +264,39 @@
 
     <!-- room -->
     <section id="room" class="room-shell"{% if mode != 'extend' %} hidden{% endif %}>
+      {% if mode in ('resume', 'extend') %}
+      <!-- coming back into a reading: how to go on is a choice, and nothing is
+           heard until it is made -->
+      <section class="mode-sheet" id="modeSheet" aria-labelledby="modeSheetTitle">
+        <div class="ms-head">
+          <img class="ms-face" src="{{ reader.avatar_url }}"
+               alt="{{ reader.name }}, K-Saju AI reader" width="52" height="52">
+          <div class="ms-who">
+            <p class="ms-eyebrow">{{ 'Your reading is waiting' if mode == 'resume' else 'Your reading is paused' }}</p>
+            <h1 class="ms-title" id="modeSheetTitle">Continue with {{ reader.name }}</h1>
+            <p class="ms-role">K-Saju · {{ reader.title }}</p>
+          </div>
+          <span class="ms-clock" id="modeSheetClock">{{ max_seconds // 60 }}:{{ '%02d'|format(max_seconds % 60) }} left</span>
+        </div>
+        {% if chart and chart.pillars %}
+        <div class="ms-pillars" aria-label="Your four pillars">
+          {% for key, label in [('year', 'Year'), ('month', 'Month'), ('day', 'Day'), ('hour', 'Hour')] %}
+          {% set pillar = chart.pillars.get(key) %}
+          <span class="ms-pillar{% if key == 'day' %} dm{% endif %}"><i>{{ label }}</i><b>{{ pillar.hanja if pillar else '?' }}</b></span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="entry-choice ms-choice" role="group" aria-label="Voice or chat">
+          <button type="button" class="entry-choice-btn" data-continue-mode="voice" aria-pressed="false">
+            <b>☎ Voice</b><em>Hear {{ reader.name }} again and speak your question.</em>
+          </button>
+          <button type="button" class="entry-choice-btn" data-continue-mode="chat" aria-pressed="false">
+            <b>💬 Chat</b><em>Quiet — read and type. No sound is played.</em>
+          </button>
+        </div>
+        <p class="ms-note" id="modeSheetNote">{% if mode == 'resume' %}The clock starts when you choose — nothing is used while you decide.{% else %}{{ extend_minutes }} more minutes · {{ extend_price }}. Pick a way to read; the payment opens if it is still needed.{% endif %}</p>
+      </section>
+      {% endif %}
       <!-- compact live bar: who is reading, what it is doing, how long is left -->
       <div class="room-bar" id="roomBar">
         <div class="rb-who">

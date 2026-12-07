@@ -27,7 +27,7 @@
     </div>
     {% endif %}
 
-    <a class="limit-cta" href="{{ cta_href }}" id="continueBuy">
+    <a class="limit-cta" href="{{ cta_href }}" id="continueBuy"{% if cta_external %} target="_blank" rel="noopener"{% endif %}>
       <span class="limit-cta-main">{{ cta_label }}</span>
       <span class="limit-cta-sub">{{ cta_sub }}</span>
     </a>
