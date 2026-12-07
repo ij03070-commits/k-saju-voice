@@ -300,7 +300,8 @@
     connecting: ["Connecting…", "Opening a secure voice channel."],
     ready: ["Ready", "Speak whenever you like — the reader will greet you."],
     listening: ["I'm listening", "Speak naturally. Pause when you're done and the reader will answer."],
-    speaking: [() => `${masterName()} is speaking`, "You can interrupt at any time — just start talking."],
+    speaking: [() => `${masterName()} is ${chatMode() ? "writing" : "speaking"}`,
+               "You can interrupt at any time — just start talking."],
     ended: ["Reading complete", "Your written report is being prepared."]
   };
 
@@ -309,21 +310,56 @@
    * the visitor types — these lines say so instead of leaving a dead stage. */
   const TYPING_HINTS = {
     mic: "Microphone blocked (often inside in-app browsers). Open in Chrome/Safari or allow mic & reload to speak — for now, listen and type your question below.",
-    chosen: "Chat mode — type your question below and press Enter. Switch to Voice at the top any time.",
+    chosen: "Chat mode — nothing is played aloud. Type your question and press Enter; switch to Voice at the top any time.",
     note: "Your microphone is off. Switch to Voice above (or allow the microphone and reload) whenever you want to speak."
   };
 
   function typingStatus(kind) {
     if (kind === "speaking") {
+      if (chatMode()) return `${state.readerName} is writing the answer below — no sound is played.`;
       return `${state.readerName} is answering aloud — type below and it picks the question up next.`;
     }
     return state.typingHint || TYPING_HINTS.mic;
+  }
+
+  /* ---------- a quiet room: chat never reaches the speaker ----------
+   * Two locks, not one. The player that carries the Realtime audio track is
+   * muted and at zero volume, and the session itself is told to answer in text
+   * — so even a stray audio frame has nowhere to go. Picking Voice undoes both. */
+  function chatMode() {
+    return state.entryMode === "chat";
+  }
+
+  function answerModalities() {
+    return chatMode() ? ["text"] : ["audio"];
+  }
+
+  function sessionModalities() {
+    // The API takes exactly ["text"] or ["audio"]; a voice answer still carries
+    // its transcript, which is what the bubbles are built from.
+    return chatMode() ? ["text"] : ["audio"];
+  }
+
+  function applySilence() {
+    const audio = $("#remoteAudio");
+    if (audio) {
+      const quiet = chatMode();
+      audio.muted = quiet;
+      audio.volume = quiet ? 0 : 1;
+    }
+    // Sent again whenever the session is (re)opened; a closed channel ignores it.
+    // `type` is required on the update, and the modalities are one or the other.
+    send({ type: "session.update",
+           session: { type: "realtime", output_modalities: sessionModalities() } });
   }
 
   function setStatus(kind, sub) {
     const entry = STATUS[kind] || [kind, ""];
     const title = typeof entry[0] === "function" ? entry[0]() : entry[0];
     let line = sub || entry[1];
+    if (!sub && kind === "connecting" && chatMode()) {
+      line = "Opening a quiet room — the reader answers in text. No sound is played.";
+    }
     if (!sub && state.typingMode && (kind === "ready" || kind === "listening" || kind === "speaking")) {
       line = typingStatus(kind);
     }
@@ -670,6 +706,7 @@
 
   function showStage() {
     document.body.classList.remove("room-extended");
+    closeModeSheet();
     const panel = $("#extendPanel");
     if (panel) panel.hidden = true;
     ["#transcript", "#typeBox", "#roomBar", "#stageSub", "#chartStrip"].forEach((sel) => {
@@ -772,7 +809,7 @@
           if (state.pendingExtensions > 0) {
             stopPoll();
             if (status) status.textContent = "Payment confirmed — opening your five more minutes…";
-            await beginExtensionVoice();
+            await beginExtension(state.entryMode);
             return;
           }
         }
@@ -787,19 +824,24 @@
     state.pollTimer = setTimeout(step, 2000);
   }
 
-  async function beginExtensionVoice() {
+  async function beginExtension(mode) {
+    state.entryMode = (mode || state.entryMode) === "chat" ? "chat" : "voice";
+    applySilence();
+    closeModeSheet();
     const start = $("#extendStart");
     const status = $("#extendStatus");
     if (start) start.disabled = true;
     let stream = null;
-    try {
-      stream = await requestMic();
-    } catch (error) {
-      // Same rule as the first segment: a blocked microphone does not cancel
-      // minutes the visitor has paid for. Continue with the keyboard.
-      console.warn("Microphone unavailable for the extension — typing mode", error);
-      stream = null;
-      state.typingHint = TYPING_HINTS.mic;
+    if (state.entryMode === "voice") {
+      try {
+        stream = await requestMic();
+      } catch (error) {
+        // Same rule as the first segment: a blocked microphone does not cancel
+        // minutes the visitor has paid for. Continue with the keyboard.
+        console.warn("Microphone unavailable for the extension — typing mode", error);
+        stream = null;
+        state.typingHint = TYPING_HINTS.mic;
+      }
     }
     state.typingMode = !stream;
     let data;
@@ -807,7 +849,7 @@
       const response = await fetch("/api/consult/extend/claim", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: KS.token, session_id: (state.startData || {}).session_id || "",
-                               turns: state.turns })
+                               entry_mode: state.entryMode, turns: state.turns })
       });
       data = await response.json();
       if (!response.ok) throw new Error(data.detail || "The extension could not be opened.");
@@ -839,11 +881,14 @@
     showStage();
     addDivider(`— ${state.extendMinutes} more minutes —`);
     $("#stageTitle").textContent = "Continuing…";
-    $("#stageSub").textContent = "Reopening the voice channel where you left off.";
+    $("#stageSub").textContent = state.entryMode === "chat"
+      ? "Reopening the room quietly — nothing is played aloud."
+      : "Reopening the voice channel where you left off.";
     try {
       await connect(stream);
-      setModeButtons(state.micOn ? "voice" : "chat");
+      setModeButtons(state.entryMode);
       if (state.typingMode) openTypingMode();
+      if (data.chart) renderChartStrip(data.chart);
     } catch (error) {
       setStatus("connecting", "Could not reopen the voice channel: " + error.message);
       showReconnect();
@@ -864,6 +909,7 @@
     if (state.greeted) return;
     state.greeted = true;
     send({ type: "response.create", response: {
+      output_modalities: answerModalities(),
       instructions: state.opening || "Greet the seeker warmly in two short sentences and invite them to begin."
     }});
   }
@@ -886,11 +932,18 @@
         break;
       case "response.output_audio_transcript.delta":
       case "response.audio_transcript.delta":
+      case "response.output_text.delta":
+      case "response.text.delta":
         pushLiveMaster(event.delta || "");
         break;
       case "response.output_audio_transcript.done":
       case "response.audio_transcript.done":
         endLiveMaster(event.transcript || "");
+        break;
+      /* A text-only answer (chat) arrives as text parts, not as a transcript. */
+      case "response.output_text.done":
+      case "response.text.done":
+        endLiveMaster(event.text || state.liveText || "");
         break;
       case "conversation.item.input_audio_transcription.completed":
         addTurn("seeker", event.transcript || "");
@@ -973,8 +1026,12 @@
     }
 
     const audio = $("#remoteAudio");
+    // Chat is silent from the first frame: the player is muted before the track
+    // is ever attached, so a session that somehow produced audio could not play.
+    applySilence();
     pc.ontrack = (event) => {
       audio.srcObject = event.streams[0];
+      applySilence();
       audio.play().catch(() => { /* user gesture already happened */ });
     };
 
@@ -987,6 +1044,8 @@
     };
     dc.onopen = () => {
       markConnected();
+      // The channel is open: tell the session which way this reading answers.
+      applySilence();
       $("#stageSub").textContent = state.typingMode
         ? typingStatus("ready")
         : "Channel open — the master is about to speak.";
@@ -1133,6 +1192,13 @@
       }
       state.typingMode = !stream;
       state.typingHint = typingHint;
+      // The door the visitor picked decides whether anything is heard: a chat
+      // room is muted before the channel opens. A voice room with a blocked
+      // microphone is still a voice room — the reader is heard, the keyboard asked.
+      state.entryMode = useMic ? "voice" : "chat";
+      applySilence();
+      // The toggle in the bar says the same thing the room is about to do.
+      setModeButtons(state.typingMode ? "chat" : "voice");
       try {
         await connect(stream);
       } catch (error) {
@@ -1141,6 +1207,9 @@
         showConnectionRetry(error);
         return;
       }
+      // The choice was made: the room's own chrome comes back (the bar, the
+      // clock, the chart, the input), and the sheet is gone.
+      showStage();
       setModeButtons(state.micOn ? "voice" : "chat");
       if (state.typingMode) {
         openTypingMode();
@@ -1160,7 +1229,7 @@
         again.textContent = "Open the room again";
         again.style.marginTop = "12px";
         again.onclick = () => { again.remove(); startReading({ name: "", email: "",
-          reader_id: state.readerId, birth: KS.resumeBirth }, true); };
+          reader_id: state.readerId, birth: KS.resumeBirth }, state.entryMode === "voice"); };
         const stage = $("#transcript") || $("#room");
         if (stage) stage.appendChild(again);
         return;
@@ -1254,7 +1323,6 @@
         : `Message ${state.readerName}…`;
     }
   }
-
   function silentTrack() {
     if (!state.silentStream) state.silentStream = silentStream();
     return state.silentStream ? state.silentStream.getAudioTracks()[0] : null;
@@ -1272,6 +1340,10 @@
   }
 
   async function switchMode(mode) {
+    state.entryMode = mode === "chat" ? "chat" : "voice";
+    // The toggle is the promise: no sound at all in chat, the reader's voice
+    // back (unmuted, answering in audio) in voice.
+    applySilence();
     if (mode === "chat") {
       if (state.micStream) {
         state.micStream.getTracks().forEach((track) => track.stop());
@@ -1432,7 +1504,7 @@
       $("#stageSub").textContent = "The voice channel isn't open yet.";
       return;
     }
-    send({ type: "response.create", response: { output_modalities: ["audio"] } });
+    send({ type: "response.create", response: { output_modalities: answerModalities() } });
     addTurn("seeker", text);
     input.value = "";
     countChatMessage();
@@ -1524,6 +1596,96 @@
     }
   }
 
+  /* ---------- coming back in: voice or chat before anything is heard ---------- */
+
+  /* The room is on screen, the reader and the chart are the ones already
+   * spoken for, and the clock has not started: nothing connects, nothing plays,
+   * until the visitor taps Voice or Chat. */
+  function openModeSheet() {
+    const sheet = $("#modeSheet");
+    if (!sheet) return;
+    // Nothing of the room shows yet — no empty transcript, no clock, no bar.
+    ["#roomBar", "#stageSub", "#typeBox", "#chartStrip", "#transcript"].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.hidden = true;
+    });
+    document.body.classList.add("mode-first");
+    sheet.hidden = false;
+    // The extend room opens with its panel in view; the sheet is what comes first
+    // now, so the room scrolls back to it.
+    if (document.body.classList.contains("room-extended")) {
+      try { sheet.scrollIntoView({ block: "start" }); } catch (e) { /* scroll is a nicety */ }
+    }
+  }
+
+  function closeModeSheet() {
+    const sheet = $("#modeSheet");
+    if (sheet) sheet.hidden = true;
+    document.body.classList.remove("mode-first");
+  }
+
+  function paintSheetChoice(mode) {
+    document.querySelectorAll("#modeSheet [data-continue-mode]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.continueMode === mode));
+    });
+  }
+
+  function sheetNote(text) {
+    const note = $("#modeSheetNote");
+    if (note) note.textContent = text;
+  }
+
+  async function continueResume() {
+    const birth = KS.resumeBirth;
+    if (!birth || !birth.year) {
+      sheetNote("This reading needs the birth details it was started with.");
+      return;
+    }
+    sheetNote("Opening the room…");
+    // The room's own chrome comes back with the choice: connecting, the clock,
+    // the chart, the input — and a retry has somewhere to appear if it fails.
+    showStage();
+    await startReading({ name: "", email: "", reader_id: state.readerId, birth: birth },
+                       state.entryMode === "voice");
+  }
+
+  async function continueExtension() {
+    if (state.pendingExtensions > 0) {
+      closeModeSheet();
+      await beginExtension(state.entryMode);
+      return;
+    }
+    // Nothing has been paid for yet: one press opens the card form, the session
+    // id riding along, and the room continues by itself in the chosen mode once
+    // Gumroad confirms. Music stays off while that happens.
+    sheetNote("Opening Gumroad — the five minutes start when the payment is confirmed.");
+    await prepareCheckoutLink();
+    const buy = $("#extendBuy");
+    if (buy && buy.dataset.ready === "1") {
+      window.open(buy.href, "_blank", "noopener");
+      pollForExtension();
+      return;
+    }
+    sheetNote("The payment page could not be opened — use the button below.");
+  }
+
+  function setupModeSheet() {
+    const sheet = $("#modeSheet");
+    if (!sheet) return;
+    document.querySelectorAll("#modeSheet [data-continue-mode]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        state.entryMode = button.dataset.continueMode === "chat" ? "chat" : "voice";
+        applySilence();
+        paintSheetChoice(state.entryMode);
+        if (state.mode === "resume") await continueResume();
+        else await continueExtension();
+      });
+    });
+    // Neither door is pressed yet: the choice is the visitor's, not a default.
+    paintSheetChoice("");
+    openModeSheet();
+  }
+
   /* ---------- boot ---------- */
 
   /* A visitor who typed a birth date on the landing page arrives with it in the
@@ -1603,7 +1765,7 @@
     });
   }
   const extendStartBtn = $("#extendStart");
-  if (extendStartBtn) extendStartBtn.addEventListener("click", () => beginExtensionVoice());
+  if (extendStartBtn) extendStartBtn.addEventListener("click", () => beginExtension(state.entryMode));
   const extendBuyLink = $("#extendBuy");
   if (extendBuyLink) {
     extendBuyLink.addEventListener("click", (event) => {
@@ -1632,17 +1794,23 @@
     $("#endBtn").hidden = true;
     setStatus("ended", "This reading is paused. The chart and everything said so far are below.");
     openExtensionPanel(false);
+    // The sheet above is the door here — one “start” with the mode already
+    // chosen, not a second button that would always pick voice.
+    if ($("#extendStart")) $("#extendStart").hidden = true;
     if (state.pendingExtensions > 0) {
       $("#extendStatus").textContent = "Five more minutes are already paid for this reading.";
     } else if (!KS.token) {
       $("#extendStatus").textContent = "This page needs the link from your reading or its report.";
     }
+    // Nothing connects by itself: voice or chat is the visitor's choice first.
+    if (KS.token) setupModeSheet();
   }
 
   if (state.mode === "resume") {
     // Back into a paid reading that was interrupted: the chart and the thread
     // are the ones already on the server, and the minutes left are the ones
-    // the room's clock counts down. No intake, nobody types a birth date twice.
+    // the room's clock counts down. No intake, nobody types a birth date twice
+    // — and nothing is heard until Voice or Chat is chosen.
     $("#intake").hidden = true;
     $("#room").hidden = false;
     if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
@@ -1651,11 +1819,8 @@
       state.turns.push(turn);
       renderTurn(turn);
     });
-    setStatus("connecting", "Opening the room again where you left off…");
-    const birth = KS.resumeBirth;
-    if (birth && birth.year) {
-      startReading({ name: "", email: "", reader_id: state.readerId, birth: birth }, true);
-    }
+    setStatus("connecting", "Your minutes are kept — choose Voice or Chat to pick up where you left off.");
+    setupModeSheet();
   }
 
   /* Leaving a live reading is a two-step act, never a slip of the thumb: the
