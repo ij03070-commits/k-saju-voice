@@ -2600,54 +2600,171 @@ def test_share_card_image_is_served_at_1200_by_630(client):
 
 
 # ---------------------------------------------------------------------------
-# The checkout opens on top of our own page (static/checkout-modal.js)
+# The card form is Gumroad's own page, in its own tab
+#
+# An iframe was tried and taken out on 2026-12-09: Gumroad's checkout refuses
+# Apple Pay / Google Pay inside a frame (only the card fields show), and the
+# frame sat white for ~18 seconds on a phone. The buy buttons are now plain
+# links to the one-step Gumroad checkout with target="_blank", so the visitor
+# gets the wallet buttons the phone offers and the room stays behind the tab.
 # ---------------------------------------------------------------------------
 
-def test_landing_loads_the_on_page_checkout_modal(client):
-    body = client.get("/").text
-    assert '<script src="/static/checkout-modal.js" defer></script>' in body
-    # The Gumroad overlay script is not used: its bundle navigates away on
-    # ?wanted=true and shows the product page first without it.
-    assert "gumroad.com/js/gumroad.js" not in body
+def _tags(body: str, marker: str) -> list[str]:
+    import re
+    return re.findall(r"<a[^>]*" + marker + r"[^>]*>", body)
 
 
-def test_consult_page_loads_the_on_page_checkout_modal(client):
-    token = demo_token(client)
-    body = client.get(f"/start?token={token}").text
-    assert '<script src="/static/checkout-modal.js" defer></script>' in body
-    assert "The payment opens right here on top of this page" in body
-    assert "Gumroad is open in another tab" not in body
-
-
-def test_checkout_modal_script_embeds_gumroads_checkout(client):
-    response = client.get("/static/checkout-modal.js")
-    assert response.status_code == 200
-    script = response.text
-    assert "kfCheckoutModal" in script
-    assert 'searchParams.set("wanted", "true")' in script
-    assert 'searchParams.set("overlay", "true")' in script
-    assert 'a[data-track=\'checkout\']' in script
-    assert "closeBtn" in script                  # a visible way out
-    assert 'pathname === "/thanks"' in script    # the paid redirect keeps working
-
-
-def test_checkout_modal_keeps_the_direct_link_as_a_fallback(client, app_module, monkeypatch):
+def test_every_checkout_button_opens_gumroad_in_its_own_tab(client, app_module, monkeypatch):
     monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
                         "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
     monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
     body = client.get("/").text
-    # Same href as before: no JavaScript, middle-click and "open in a new tab"
-    # still land on the one-step Gumroad checkout.
-    for chunk in body.split('href="'):
-        if "gumroad.com/l/k-saju-voice" in chunk:
-            assert chunk.split('"')[0].endswith("?wanted=true"), chunk.split('"')[0]
+    tags = _tags(body, 'data-track="checkout"')
+    assert len(tags) >= 8, len(tags)          # hero, reel, chart, offer, bar, ...
+    for tag in tags:
+        assert 'target="_blank"' in tag, tag
+        assert 'rel="noopener"' in tag, tag
+        assert "ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in tag, tag
+    # Nothing stands between the tap and Gumroad: no frame, no modal, no script.
+    assert "checkout-modal.js" not in body
+    assert "kfCheckoutModal" not in body
+    assert "<iframe" not in body
 
 
-def test_checkout_modal_styles_are_served(client):
+def test_the_room_sends_the_card_form_to_its_own_tab(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-extension")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get(f"/start?token={demo_token(client)}").text
+    assert "checkout-modal.js" not in body and "kfCheckoutModal" not in body
+    upsell = next(tag for tag in _tags(body, 'id="upsellBuy"'))
+    assert 'target="_blank"' in upsell and 'rel="noopener"' in upsell
+    assert "ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in upsell
+    # The copy says where the payment happens, so nobody waits for a pop-up.
+    assert "The card form opens in a new tab" in body
+
+
+def test_the_iframe_checkout_is_gone(client):
+    assert client.get("/static/checkout-modal.js").status_code == 404
     css = client.get("/static/styles.css").text
-    assert ".kf-co-sheet" in css and ".kf-co-close" in css
-    assert "100dvh" in css                       # full height on a phone
-    assert "width: 44px" in css                  # tap-sized close button
+    assert "kf-co" not in css
+
+
+def test_the_gumroad_link_is_still_one_step(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    for tag in _tags(body, 'data-track="checkout"'):
+        href = tag.split('href="')[1].split('"')[0]
+        assert href.endswith("?wanted=true"), href
+
+
+def test_every_buy_press_is_still_counted(client, app_module):
+    """The counter is the reason the buttons carry data-track: without it,
+    "nobody bought" cannot be told apart from "nobody pressed buy"."""
+    track = client.get("/static/track.js").text
+    assert "checkout_click" in track and "extend_checkout_click" in track
+    client.post("/api/track", json={"event": "checkout_click"})
+    client.post("/api/track", json={"event": "extend_checkout_click"})
+    counts = app_module.store.event_counts()
+    assert counts.get("checkout_click", 0) == 1
+    assert counts.get("extend_checkout_click", 0) == 1
+
+
+def test_an_unknown_tracking_name_is_not_written(client, app_module):
+    response = client.post("/api/track", json={"event": "made_up"})
+    assert response.status_code == 204
+    assert "made_up" not in app_module.store.event_counts()
+
+
+# ---------------------------------------------------------------------------
+# Looking at a paid room spends nothing
+#
+# A buyer lands on /start or /extend from a link, a receipt, the cookie or the
+# back button. Until Voice or Chat is pressed, nothing may be claimed, opened
+# or spent: a reading that is only being looked at must stay exactly as bought.
+# ---------------------------------------------------------------------------
+
+def test_opening_a_paid_reading_does_not_start_it(client, app_module):
+    token = paid_token(client, app_module)
+    before = app_module.store.get_by_token(token)
+    response = client.get(f"/start?token={token}")
+    assert response.status_code == 200
+    after = app_module.store.get_by_token(token)
+    assert after["status"] == "issued"          # not started by the page view
+    assert not after.get("used_at")
+    assert int(after.get("spent_sec") or 0) == 0
+    assert int(after.get("extensions") or 0) == 0
+    assert before["id"] == after["id"]
+
+
+def test_reopening_a_live_reading_spends_no_second(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    assert app_module.store.record_spent(session_id, 95) == 95
+    before = app_module.store.get(session_id)
+    token = before["token"]
+    for _ in range(2):                          # a reload, then the back button
+        assert client.get(f"/start?token={token}").status_code == 200
+    after = app_module.store.get(session_id)
+    assert after["status"] == "started"
+    assert int(after["spent_sec"]) == 95        # not a second more
+    assert int(after.get("segment_base") or 0) == int(before.get("segment_base") or 0)
+    assert not after.get("report_id")
+
+
+def test_opening_the_extend_page_does_not_spend_the_paid_block(client, app_module,
+                                                              monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL",
+                        "https://ijaydreamer66.gumroad.com/l/k-saju-extension")
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    assert app_module.store.grant_extension("sale_ext_view", session_id,
+                                            "mina@example.com", 300) == "granted"
+    session = app_module.store.get(session_id)
+    page = client.get(f"/extend?token={session['token']}")
+    assert page.status_code == 200
+    # The paid five minutes are still waiting, untouched by the visit.
+    assert app_module.store.extension_counts(session_id) == (1, 0)
+    assert int(app_module.store.get(session_id).get("extensions") or 0) == 0
+    assert app_module.store.get_extension_sale("sale_ext_view")["status"] == "granted"
+    # The gold button is already Gumroad's own address: the page asks the
+    # server for no checkout link of its own and the browser can open it.
+    tag = _tags(page.text, 'id="extendBuy"')[0]
+    assert 'data-ready="1"' in tag
+    assert "k-saju-extension?" in tag and "wanted=true" in tag
+    assert f"ksession={session_id}" in tag
+    assert 'data-track="extend-checkout"' in tag
+    assert 'target="_blank"' in tag and 'rel="noopener"' in tag
+
+
+def test_watching_and_checking_spend_nothing(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    app_module.store.grant_extension("sale_ext_watch", session_id, "mina@example.com", 300)
+    for path in (f"/api/consult/extend/status?session_id={session_id}",
+                 f"/api/consult/extend/watch?session_id={session_id}",
+                 f"/api/consult/extend/watch?session_id={session_id}"):
+        assert client.get(path).status_code == 200
+    assert app_module.store.extension_counts(session_id) == (1, 0)
+
+
+def test_only_pressing_start_spends_the_paid_block(client, app_module, monkeypatch, birth_payload):
+    session_id = paid_reading(client, app_module, monkeypatch, birth_payload)
+    app_module.store.grant_extension("sale_ext_press", session_id, "mina@example.com", 300)
+    claim = client.post("/api/consult/extend/claim", json={"session_id": session_id})
+    assert claim.status_code == 200 and claim.json()["status"] == "active"
+    assert app_module.store.extension_counts(session_id) == (0, 1)
+    assert app_module.store.get_extension_sale("sale_ext_press")["status"] == "used"
+
+
+def test_the_room_starts_by_itself_only_for_the_free_minute(client):
+    """The one automatic start left in the room is the free trailer a visitor
+    asked for by typing a date on the landing page; a paid room waits for a
+    press. Both facts live in two lines of static/consult.js."""
+    js = client.get("/static/consult.js").text
+    assert 'if (state.mode === "extend" || state.kind !== "demo") return;' in js
+    assert "if (KS.token) setupModeSheet();" in js
 
 
 # ---------------------------------------------------------------------------
@@ -3150,3 +3267,34 @@ def test_the_session_config_can_be_made_text_only(app_module):
     assert app_module.session_modalities("chat") == ["text"]
     assert app_module.session_modalities("voice") == ["audio"]
     assert app_module.session_modalities("") == ["audio"]
+
+
+def test_the_reader_speaks_slowly_and_waits_for_a_breath(app_module):
+    """0.9× pace and 1.1 s of silence: a visitor thinking in English is not
+    talked over and the reading does not rush. Both are GA Realtime fields —
+    `audio.output.speed` (0.25–1.5) and `turn_detection.silence_duration_ms`."""
+    config = app_module.realtime.session_config("hi", "marin")
+    assert config["audio"]["output"]["speed"] == 0.9
+    assert config["audio"]["output"]["voice"] == "marin"
+    assert config["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 1100
+    assert config["audio"]["input"]["turn_detection"]["prefix_padding_ms"] == 300
+    quiet = app_module.realtime.session_config("hi", "marin", ["text"])
+    assert quiet["audio"]["output"]["speed"] == 0.9
+
+
+def test_the_legacy_endpoint_sounds_the_same(app_module):
+    body = app_module.realtime.legacy_session_body("hi", "cedar")
+    assert body["speed"] == 0.9
+    assert body["turn_detection"]["silence_duration_ms"] == 1100
+    assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
+
+
+def test_every_turn_asks_for_one_or_two_short_sentences(app_module, birth_payload):
+    """The reader says one or two sentences and then stops — the tempo the
+    slower voice and the longer silence are there to support."""
+    chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
+    instructions = app_module.prompts.build_master_instructions(chart)
+    assert "one to two short spoken sentences" in instructions
+    assert "two to four sentences" not in instructions
+    assert "one to two short spoken sentences" in app_module.prompts.build_continuation_opening()
+    assert "one to two short spoken sentences" in app_module.prompts.build_resume_opening(None, 120)
