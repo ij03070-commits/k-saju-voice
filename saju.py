@@ -444,6 +444,8 @@ def build_chart(birth: BirthInput) -> dict[str, Any]:
     # If the birth falls on a solar-term day (or on the day of a term when the
     # time is unknown) the month/year pillar can be ambiguous — tell the reader.
     chart["boundary_note"] = _boundary_note(solar, instant, birth)
+    # The same chart in everyday English, for every screen that shows it.
+    chart["plain"] = plain_chart(chart)
     return chart
 
 
@@ -758,12 +760,20 @@ harm or punishment reads as a window to pace rather than push. Name a month only
 with the dates as written here — never invent one.""".strip()
 
 
+# Ten-god names that sound alarming in English before the meaning arrives.
+TEN_GOD_HOOK_NOTE = {
+    "편관": "the old name sounds harsher than the meaning",
+    "겁재": "nothing is being stolen — it is money moving through other people's hands",
+    "편인": "nothing sinister — it means unconventional learning, and the need for rest",
+}
+
 HOOK_RELATIONS = (
-    ("clash (\u6c96)", "clashes (\u6c96) with"),
-    ("six-combination", "combines (\u516d\u5408) with"),
-    ("harm", "harms (\u5bb3)"),
-    ("punishment", "punishes (\u5211)"),
-    ("same branch", "doubles (\u4f0f\u541f)"),
+    ("clash (\u6c96)", "clashes (\u6c96) with",
+     "a stretch of friction where old habits get shaken loose, not a disaster"),
+    ("six-combination", "combines (\u516d\u5408) with", "the way a key finds its lock"),
+    ("harm", "harms (\u5bb3)", "a small constant rubbing, the grain that catches"),
+    ("punishment", "punishes (\u5211)", "the same knot tied a second time"),
+    ("same branch", "doubles (\u4f0f\u541f)", "the same note struck twice, so it rings louder"),
 )
 
 
@@ -772,18 +782,19 @@ def chart_hook(chart: dict[str, Any], year: int = 2027) -> list[str]:
 
     Built only from what the engine already calculates \u2014 the Day Master, the ten-god
     relation of the year stem to it, how much of the year's stem element the chart
-    already holds, and what the year branch does to the day branch. The free result
-    screen can then say something that is true of this chart without inventing a
-    prediction or a promise.
+    already holds, and what the year branch does to the day branch. The picture comes
+    first and the term second, so a visitor meets the meaning before the vocabulary.
     """
     s = sewoon(year, chart)
     dm = chart["day_master"]
     god = s["ten_god"]
-    head = (f"{year} arrives as {s['hanja']} ({s['roman']}, {s['theme']}) \u2014 "
-            f"{god['english']} ({god['korean']}) against your {dm['hanja']} {dm['roman']} "
-            f"{dm['yin_yang']} {dm['element']} Day Master")
     meaning = (god.get("meaning") or "").split(" \u2014 ")[0].strip()
-    head += f" \u2014 {meaning}." if meaning else "."
+    head = (f"{year} arrives as {s['hanja']} ({s['roman']}, {s['theme']})")
+    head += (f" \u2014 a year of {meaning}." if meaning else ".")
+    head += (f" Korean saju reads that as {god['english']} ({god['korean']}) against your "
+             f"{dm['hanja']} {dm['roman']} {dm['yin_yang']} {dm['element']} Day Master")
+    note = TEN_GOD_HOOK_NOTE.get(god["korean"])
+    head += f" — {note}." if note else "."
 
     bits: list[str] = []
     stem_element = s["stem_element"]
@@ -801,10 +812,11 @@ def chart_hook(chart: dict[str, Any], year: int = 2027) -> list[str]:
 
     day_branch = (chart["pillars"].get("day") or {}).get("branch")
     relations = (s.get("branch_relations") or {}).get("day") or []
-    for needle, phrase in HOOK_RELATIONS:
+    for needle, phrase, gloss in HOOK_RELATIONS:
         if day_branch and any(needle in item for item in relations):
-            bits.append(f"The {s['animal']} also {phrase} your Day branch {day_branch} \u2014 "
-                        "the pillar Korean readers read as your closest bond.")
+            bits.append(f"The {s['animal']} also {phrase} your Day branch {day_branch}. "
+                        f"That is {gloss} — and it lands on the bond Korean readers read as "
+                        "your closest.")
             break
     return [head, " ".join(bits)]
 
@@ -827,6 +839,16 @@ def prompt_context(chart: dict[str, Any]) -> str:
         f"{name} {elements[name]} ({percent[name]}%)" for name in ELEMENTS
     )
     missing = ", ".join(chart["missing_elements"]) or "none"
+    plain = chart.get("plain") or plain_chart(chart)
+    day_plain = plain.get("day") or {}
+    curiosity = plain.get("curiosity") or {}
+    dominant_plain = (plain.get("elements") or {}).get(chart["dominant_element"], {})
+    plain_block = (f"""
+## In plain English (the image already on their screen — say it your way, then go further)
+- Day pillar image: {day_plain.get('line', '')}
+- Strongest element {chart['dominant_element']}: {dominant_plain.get('line', '')}
+- The repetition this chart already carries: {curiosity.get('repeat') or 'none calculated — build the pattern from the pillars themselves'}
+""").strip()
     input_info = chart["input"]
     time_text = (
         f"{input_info['hour']:02d}:{input_info['minute']:02d} local"
@@ -869,7 +891,8 @@ Solar term that opened this month: {chart['month_jeol']['english']} ({chart['mon
   as far as it serves their question.
 - If the 2027 year pillar block is present, use it: name the year (丁未, the Fire Goat) and
   the ten-god relation it makes to their Day Master, and what its branch does to theirs.
-""".strip()
+
+{plain_block}""".strip()
 
 
 def chart_summary_lines(chart: dict[str, Any]) -> list[str]:
@@ -878,6 +901,7 @@ def chart_summary_lines(chart: dict[str, Any]) -> list[str]:
     dm = chart["day_master"]
     lines = [
         f"Day Master: {dm['hanja']} {dm['roman']} ({dm['yin_yang']} {dm['element']})",
+        f"In plain English: {day_pillar_plain(chart)['line']}",
         f"Four Pillars: {chart['four_pillars']}",
         f"Season: {chart['season']} · {chart['dominant_element']} dominant",
     ]
@@ -886,3 +910,261 @@ def chart_summary_lines(chart: dict[str, Any]) -> list[str]:
     if chart["unknown_time"]:
         lines.append("Birth time unknown — the Hour Pillar is not used")
     return lines
+
+
+# ---------------------------------------------------------------------------
+# Plain English: the same chart said the way a friend would say it
+# ---------------------------------------------------------------------------
+# 庚, 沖 and "Direct Officer" are exact words, and they mean nothing to someone who
+# has never met Korean saju. Every screen that shows a chart — the free result, the
+# reading room, the written report — carries one line of everyday English beside the
+# term, drawn only from what this engine already calculated and never adding a fact.
+
+# The ten stems as pictures, with the trait each one is read for.
+STEM_PLAIN = {
+    "甲": ("a tall tree", "grows straight up and wants to be the one others shelter under"),
+    "乙": ("a climbing vine", "finds the gap in the wall and gets through it without breaking"),
+    "丙": ("the midday sun", "warm, open and impossible to miss"),
+    "丁": ("a candle flame", "a small steady light that warms whoever sits close"),
+    "戊": ("a mountain", "unhurried, hard to move, and slower to show feeling than to keep a promise"),
+    "己": ("a garden bed", "patient, practical, always quietly making something grow"),
+    "庚": ("cold steel", "decisive and honest, and blunter than it means to be"),
+    "辛": ("a cut jewel", "precise and refined, quick to notice the one small flaw"),
+    "壬": ("a wide river", "restless and resourceful, always somewhere downstream"),
+    "癸": ("deep water", "quiet and absorbing, much deeper than it looks"),
+}
+
+# The twelve branches as the ground the stem is standing on.
+BRANCH_PLAIN = {
+    "子": ("deep water at night", "calm on the surface and moving quietly underneath"),
+    "丑": ("a frozen field in late winter", "slow to start and slower to give up"),
+    "寅": ("a tree in its first spring", "bold, forward, and needing room to move"),
+    "卯": ("a young grove in spring", "quick and gentle, bending instead of breaking"),
+    "辰": ("a riverbank in spring rain", "adaptable, and holding more inside than it shows"),
+    "巳": ("fire in a closed stove", "warm on the inside, cool on the outside"),
+    "午": ("full sun at noon", "open, fast, and hard to hold still"),
+    "未": ("dry summer earth", "soft on top and steady underneath"),
+    "申": ("a blade in autumn", "sharp, quick, and fond of a puzzle"),
+    "酉": ("a polished mirror", "exacting, clear, and never missing a small detail"),
+    "戌": ("dry autumn hills", "loyal, watchful, and slow to forget"),
+    "亥": ("deep night water", "generous, absorbs everything, and needs its rest"),
+}
+
+# (one-word feel, how it shows up in a life)
+ELEMENT_PLAIN = {
+    "Wood": ("growth", "the urge to start things and keep them growing"),
+    "Fire": ("warmth", "being seen, and the light you give off"),
+    "Earth": ("ground", "home, steadiness, holding things together"),
+    "Metal": ("edge", "standards, decisions, finishing things properly"),
+    "Water": ("flow", "feeling, thinking ahead, moving around an obstacle"),
+}
+
+PILLAR_PLAIN = {
+    "year": ("the world you were born into", "what people meet first, and the ground your childhood stood on"),
+    "month": ("the weather you work in", "your work, your daily environment, the years you built a life in"),
+    "day": ("you, at the core", "the self everything else in the chart is read against"),
+    "hour": ("later life and private hopes", "the plans you keep to yourself, and the years after the work"),
+}
+
+# What a meeting between two branches reads like, in one everyday word.
+RELATION_WORDS = {
+    "clash": "friction",
+    "six-combination": "click",
+    "trine": "alignment",
+    "harm": "rubbing",
+    "punishment": "knot",
+    "same branch": "doubled note",
+}
+
+# A month that meets the Day branch as a combination is an opening; one that meets it as a
+# clash, harm or punishment asks for pacing. The free screens name exactly one of each.
+OPENING_RELATIONS = ("six-combination", "trine affinity")
+PACING_RELATIONS = ("clash", "harm", "punishment", "same branch")
+
+
+def day_pillar_plain(chart: dict[str, Any]) -> dict[str, str]:
+    """The Day pillar as one image and one sentence anyone can nod at.
+
+    ``short`` is the picture ("cold steel"), ``line`` is the whole sentence the cards
+    show, and ``image`` pairs the stem's picture with the branch underneath it.
+    """
+    pillar = chart["pillars"].get("day") or {}
+    stem = pillar.get("stem") or chart["day_master"]["stem"]
+    branch = pillar.get("branch") or ""
+    stem_image, stem_trait = STEM_PLAIN.get(stem, ("a person", "carries their own weather"))
+    branch_image, branch_trait = BRANCH_PLAIN.get(branch, ("open ground", "takes the shape of what is around it"))
+    image = f"{stem_image} with {branch_image} underneath"
+    line = (f"Like {stem_image} — {stem_trait}, with {branch_image} underneath: "
+            f"{branch_trait}.")
+    return {
+        "pillar": (pillar.get("hanja") or stem),
+        "image": image,
+        "short": stem_image,
+        "branch": branch_image,
+        "line": line,
+    }
+
+
+def _relation_kinds(items: list[str]) -> list[str]:
+    """Which branch relations a list of relation strings actually contains."""
+    found: list[str] = []
+    for needle, kind in (("same branch", "same branch"), ("clash", "clash"),
+                         ("six-combination", "six-combination"), ("harm", "harm"),
+                         ("punishment", "punishment"), ("trine", "trine")):
+        if any(needle in item for item in items):
+            found.append(kind)
+    return found
+
+
+def _meets(month: dict[str, Any], words: tuple[str, ...]) -> bool:
+    return any(word in relation for relation in month["day_relations"] for word in words)
+
+
+def relation_words(relations: list[str]) -> list[str]:
+    """The everyday words for the branch meetings in a list of relation strings."""
+    return [RELATION_WORDS[kind] for kind in _relation_kinds(relations or [])]
+
+
+def with_article(word: str) -> str:
+    """'a click', 'an alignment' — so a relation word can sit inside a sentence."""
+    return ("an " if word[:1].lower() in "aeiou" else "a ") + word
+
+
+def pattern_notes(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The 2027 months that meet this chart, and the relation it already carries.
+
+    Everything here is calculated: the month windows come from ``sewoon_months`` and the
+    repetition is a relation kind that appears both between the chart's own pillars and
+    between a 2027 month and the Day branch. That is the honest version of "why the same
+    pattern keeps showing up" — the same meeting, said twice — and it never claims that
+    anything will happen.
+    """
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+    months = sewoon_months(year, chart) if day_branch else []
+    related = [month for month in months if month.get("day_relations")]
+    pacing = next((m for m in related if _meets(m, PACING_RELATIONS)), None)
+    opening = next((m for m in related if _meets(m, OPENING_RELATIONS) and m is not pacing), None)
+
+    # What the chart already does to its own Day branch — the repetition to build on.
+    own_against: dict[str, list[str]] = {}
+    own_by_kind: dict[str, str] = {}
+    for key in ("year", "month", "hour"):
+        pillar = chart["pillars"].get(key)
+        if not pillar or not day_branch:
+            continue
+        relations = branch_relations(day_branch, pillar["branch"])
+        if not relations:
+            continue
+        own_against[key] = relations
+        for kind in _relation_kinds(relations):
+            own_by_kind.setdefault(kind, key)
+
+    repeat = ""
+    month_kinds = _relation_kinds((pacing or opening or {}).get("day_relations") or [])
+    shared = [kind for kind in month_kinds if kind in own_by_kind]
+    if pacing and opening and shared:
+        kind = shared[0]
+        where = own_by_kind.get(kind, "month")
+        first, second = sorted((pacing, opening), key=lambda m: m["starts"])
+        repeat = (f"Inside their own chart the Day branch {day_branch} already meets the {where} "
+                  f"branch with the same {RELATION_WORDS[kind]}; 2027 brings that meeting back twice — "
+                  f"the {first['animal']} month from {first['starts']} and the "
+                  f"{second['animal']} month from {second['starts']}.")
+    elif pacing and opening:
+        first, second = sorted((pacing, opening), key=lambda m: m["starts"])
+        repeat = (f"In 2027 two months meet their Day branch {day_branch}: the {first['animal']} month "
+                  f"from {first['starts']} and the {second['animal']} month from {second['starts']}; "
+                  "one asks more of them than the other, and the reading says which is which.")
+    elif related:
+        month = related[0]
+        repeat = (f"In 2027 the {month['animal']} month from {month['starts']} meets their Day branch "
+                  f"{day_branch} — the closest bond Korean readers read.")
+
+    return {
+        "pacing": pacing,
+        "opening": opening,
+        "repeat": repeat,
+        "own_relations": own_against,
+        "shared_kinds": shared,
+    }
+
+
+def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The one line that leaves a visitor wanting the reading.
+
+    A question they can answer only by staying, and a line built from their own chart:
+    the two 2027 windows that meet their Day branch, and — where the chart has one — the
+    same relation already sitting inside it. No fear, no promise, no invented month.
+    """
+    question = "Why does the same pattern keep showing up?"
+    notes = pattern_notes(chart, year)
+    pacing, opening = notes["pacing"], notes["opening"]
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+
+    if pacing and opening:
+        first, second = sorted((pacing, opening), key=lambda m: m["starts"])
+        head = (f"Your {day_branch} day branch meets 2027 in two places — the {first['animal']} "
+                f"month from {first['starts']} and the {second['animal']} month from {second['starts']}.")
+        if notes["shared_kinds"]:
+            kind = notes["shared_kinds"][0]
+            line = (f"{head} One of them repeats the {RELATION_WORDS[kind]} your own chart already "
+                    "carries. That is the pattern — one minute names it.")
+        else:
+            line = f"{head} One asks more of you than the other. One minute says which is which."
+    elif notes["pacing"] or notes["opening"]:
+        month = notes["opening"] or notes["pacing"]
+        line = (f"In 2027 the {month['animal']} month from {month['starts']} meets your {day_branch} "
+                "day branch — the bond Korean readers read closest. One minute says what it asks of you.")
+    else:
+        s = sewoon(year, chart)
+        support = (s.get("element_support") or {}).get(s["stem_element"]) or {}
+        percent = support.get("percent")
+        if support.get("state") == "missing":
+            line = (f"{year} brings {s['stem_element']}, the one element your chart holds none of. "
+                    "One minute says what that door opens onto.")
+        elif percent:
+            line = (f"{s['stem_element']} already fills {round(percent)}% of your chart and {year} adds "
+                    "more of it — the same note, struck louder. One minute says whether to lean on it "
+                    "or pace it.")
+        else:
+            line = ""
+
+    return {
+        "question": question,
+        "line": line,
+        "repeat": notes["repeat"],
+        "pacing": pacing and {key: pacing[key] for key in
+                              ("animal", "hanja", "starts", "ends", "day_relations")},
+        "opening": opening and {key: opening[key] for key in
+                                ("animal", "hanja", "starts", "ends", "day_relations")},
+    }
+
+
+def plain_chart(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """Everything the screens say beside the chart terms, in one block."""
+    day = day_pillar_plain(chart)
+    pillars: dict[str, dict[str, str]] = {}
+    for key in ("year", "month", "day", "hour"):
+        pillar = chart["pillars"].get(key)
+        if not pillar:
+            continue
+        role, detail = PILLAR_PLAIN[key]
+        element = pillar["stem_element"]
+        pillars[key] = {
+            "role": role,
+            "detail": detail,
+            "element": element,
+            "feel": ELEMENT_PLAIN[element][0],
+            "line": f"{role[0].upper() + role[1:]} — {ELEMENT_PLAIN[element][1]}.",
+        }
+    elements = {name: {"short": ELEMENT_PLAIN[name][0], "line": ELEMENT_PLAIN[name][1]}
+                for name in ELEMENTS}
+    dm_element = chart["day_master"]["element"]
+    return {
+        "day": day,
+        "day_master": (f"{chart['day_master']['yin_yang']} {dm_element} — "
+                       f"{ELEMENT_PLAIN[dm_element][1]}"),
+        "pillars": pillars,
+        "elements": elements,
+        "curiosity": curiosity_hook(chart, year),
+    }

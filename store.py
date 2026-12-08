@@ -645,8 +645,8 @@ def latest_session_for_email(email: str) -> Optional[dict[str, Any]]:
     with _connect() as conn:
         row = conn.execute(
             "SELECT * FROM sessions WHERE kind='paid' AND lower(trim(email))=? "
-            "AND status IN ('started','completed') ORDER BY COALESCE(started_at, created_at) DESC "
-            "LIMIT 1", (key,)).fetchone()
+            "AND status IN ('started','completed') ORDER BY COALESCE(started_at, created_at) DESC, "
+            "rowid DESC LIMIT 1", (key,)).fetchone()
     return _row(row)
 
 

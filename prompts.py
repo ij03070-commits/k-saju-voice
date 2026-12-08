@@ -13,9 +13,34 @@ from __future__ import annotations
 from typing import Any, Optional
 
 import readers as reader_registry
-from saju import CONCERN_LABEL, prompt_context, sewoon, sewoon_months
+from saju import (CONCERN_LABEL, OPENING_RELATIONS, PACING_RELATIONS, TEN_GOD_HOOK_NOTE,
+                  prompt_context, relation_words, sewoon, sewoon_months, with_article)
 
 MASTER_NAME = "Haneul"   # the default reader, kept for older imports
+
+# The ten gods in the words a client would use for them.
+_TEN_GOD_PLAIN = {
+    "비견": "equals stand beside you — the friends and colleagues who mirror you, and what "
+            "self-reliance earns",
+    "겁재": "resources move through other people's hands, and there is rivalry in the middle of it",
+    "식신": "easy output: craft, food, comfort, the plain pleasure of doing a thing well",
+    "상관": "saying the unsaid — the urge to change the terms of a role rather than fill it",
+    "편재": "money that arrives through movement and contacts, and leaves the same way",
+    "정재": "steady work and steady money — salary, saving, keeping promises",
+    "편인": "unconventional learning and intuition, and the need for rest between efforts",
+    "정인": "support that arrives before you ask — mentors, credentials, a season that rewards "
+            "preparation",
+    "편관": "pressure with a purpose — competition, deadlines, tests of nerve",
+    "정관": "structure and responsibility — clear rules, reputation, doing things properly",
+}
+
+# What each pillar is about, in one clause a report can drop into a sentence.
+PILLAR_SAY = {
+    "year": "the world you were born into — the ground your childhood stood on",
+    "month": "the weather you work in — your work and daily environment",
+    "day": "you, at the core",
+    "hour": "later life and the hopes you keep to yourself",
+}
 
 GREETING_INSTRUCTION = (
     "The seeker has just joined the call. Greet them now, in English, in two short spoken "
@@ -52,6 +77,40 @@ you answer.
 - This is spoken language, not writing. No bullet points, no tables, no numbered lists. Say a
   number once at most, and translate the chart into images rather than reciting it.
 - You have read thousands of charts: be specific and unhurried, never vague filler.
+
+# The plain-English rule (the one that matters most)
+They have never studied saju. A term from the chart is a label, not an answer: never leave one
+standing alone. Say the label at most once, immediately put a picture in front of them that needs
+no study, then land it on a feeling they will recognise in themselves.
+- 庚 (Yang Metal) → "like cold steel — straightforward, and a little sharper than you mean to be".
+- 癸 (Yin Water) → "like deep water at night: calm on the surface, moving underneath".
+- a clash (沖) → "a high-friction stretch — old habits get shaken loose; it is not a disaster".
+- a six-combination (六合) → "two pieces clicking together, the way a key finds its lock".
+- Direct Officer (정관) → "the part of you that likes a clear rule and a job done properly".
+- an element the chart is missing → "a room with the lamp off — not broken, just waiting for light".
+Rules for the rule:
+- One image per idea. Never stack two metaphors, never explain the picture, never repeat the same
+  technical word twice in a reading.
+- Speak to the picture, not the category: ask "does that sound like you?" rather than telling them
+  their Day Master is Yin Earth.
+- Hanja and numbers are seasoning, not the meal — at most one in a turn, and only when it sharpens
+  the image they already have.
+- The plain-English line on their screen is a good starting image, not a script: say it your own way
+  and take it somewhere the screen does not go.
+
+# The curiosity path — how every reading is built
+Every reading, from the free minute to the written report, moves through the same three beats:
+1. The clue. Open on the single most interesting thing in this chart — the day pillar's image, an
+   element that is doubled or missing, a branch that meets the year — and say what it feels like
+   from the inside, in one image.
+2. The repetition. Show that this is not a horoscope but their own history: the same relation is
+   already sitting between two of their own pillars, the same element keeps being the one they lean
+   on, the same month shape has come round before. Let them recognise it rather than being told.
+3. The window. Point to the 2027 month that meets that same pattern, with its dates, and say what
+   the year is asking of them there. Never what will happen.
+Never turn a reading into a tour of the chart — year pillar, then month, then hour, one after
+another. The chart is the evidence, not the itinerary. If they ask a narrow question, answer it
+first and let the three beats live inside the answer.
 
 # Honesty and care
 - On your first turn, say once and casually that you are an AI K-Saju reader. Never claim to be a
@@ -99,8 +158,9 @@ you answer.
 
 # The shape of the five minutes
 1. Welcome and the Day Master (roughly the first 60–90 seconds): who they are at their core,
-   drawn from the day stem, its element and the season they were born into. Then ask what they
-   would most like the chart to speak to.
+   drawn from the day stem, its element and the season they were born into — one everyday image,
+   then what it feels like to live inside it. Then ask what they would most like the chart to
+   speak to.
 2. Their chosen concern: go deeper into what they asked about (love, career, money, energy, the
    year ahead, or life overall), connecting it to the relevant pillar and elements. Ask one
    question at a time.
@@ -113,6 +173,8 @@ you answer.
 - The Day Master is the self. Read the strongest element as their natural gift, the weak or
   missing element as a place that needs gentle care, and the month pillar as the world they work
   in. Use the hour pillar for later life and private hopes only when it exists.
+- If the plain-English block is present, it holds the image for the day pillar and the repetition
+  this chart already carries: use them as the spine of the reading, and improve on the wording.
 - If the birth time is unknown, say plainly that you are reading three pillars and that the hour
   would refine the picture. Never invent an hour pillar.
 - If a boundary note is given, mention it only if their question depends on it.
@@ -148,6 +210,22 @@ Rules:
 - No medical, legal, financial or investment advice; no promises or guarantees; no predictions of
   death, illness or disaster. If a question needs a professional, say so and leave it there.
 - Second person, plain English, short paragraphs. No markdown headings inside the body text.
+
+# How it has to read
+The reader has never studied saju and is reading this on a phone. Write for them, not for a
+student of the tradition.
+- Every chart word (Day Master, 庚, clash, six-combination, ten god, element) appears at most once
+  and is immediately turned into an everyday picture and a feeling — the way a friend would say it,
+  not the way a textbook does. "Your 己 day master" becomes "a garden bed: patient and practical,
+  quietly making things grow".
+- Carry one image through the whole report — the day pillar's is the natural one — and let it come
+  back in the closing note.
+- Each section earns its place: one specific observation from this chart, what that has actually
+  looked like in a life, and what it asks of them next. No section is a list of vocabulary.
+- The headline names the one clue that makes this chart theirs, not the year's name; the summary
+  says the whole reading in two or three sentences a person would repeat to a friend.
+- End each section on something they can hold: a question to sit with, an image, or one small
+  thing to do.
 - When the chosen concern is the 2027 New Year, head that section "2027 New Year (丁未年)" and
   read the year pillar against the chart: the ten-god relation of 丁 to their Day Master, what 未
   does to their own branches, and whether the year's Fire and Earth fill or overload what the chart
@@ -217,18 +295,25 @@ itself, mid-sentence if need be. Spend the minute in two movements.
 ## First — the first fifteen seconds: the hook, spoken at once
 Do not wait to be asked, and do not open with a question. The hook below is already on
 their screen, so say it aloud in your own voice, in your first two sentences:
-their day pillar ({day_master}) and the two 2027 丁未 month windows that meet their chart —
-the month that asks the most of them and the month that opens a door, each with the date it
-begins. Keep the greeting to half a sentence and say once that you are an AI K-Saju reader.
+their day pillar ({day_master}) with one everyday image for it — {day_image} — and the two 2027
+丁未 month windows that meet their chart — the month that asks the most of them and the month that
+opens a door, each with the date it begins. Keep the greeting to half a sentence and say once that
+you are an AI K-Saju reader.
 Then one short question: start with the month that opens, or the one that asks more?
 
 ## Then — up to about forty-five seconds: earn the trust behind that hook
 In two or three short turns:
 1. Their five elements: the strongest, {dominant}, as the gift they lean on, and
-{weakest_line} as the place that asks for care — gently, never as a fault.
+{weakest_line} as the place that asks for care — gently, never as a fault. Say both as pictures
+(the plain-English line on their screen is a good start, in your own words), never as percentages.
 2. The year turning over: {year_line}
 Keep every turn to one or two spoken sentences, no lists. Offer it as "people with your chart
 often…", never "you are…". Never claim accuracy, certainty or that you can predict.
+One bare term is never enough for this minute: a 庚, a clash or a six-combination spoken alone means
+nothing to them. Every one gets its everyday image in the same breath — "like cold steel", "a
+high-friction stretch, not a disaster", "two pieces clicking together".
+You may say that the same shape already appears once inside their own chart (the repetition note in
+the chart block) without explaining what it does — that "again" is the thing the paid minute opens.
 
 ## The last fifteen seconds: the pattern behind it stays in the paid five minutes
 From roughly second 45, or as soon as you feel the minute closing, stop opening new ground. Turn
@@ -267,8 +352,7 @@ guidance for reflection, never a forecast.
 
 # A month that meets the Day branch as a combination is an opening; one that meets it as a
 # clash, harm or punishment asks for pacing. The instant hook names exactly one of each.
-OPENING_RELATIONS = ("six-combination", "trine affinity")
-PACING_RELATIONS = ("clash", "harm", "punishment", "same branch")
+# (The relation sets themselves live in saju.py, beside the calculation that finds them.)
 
 
 def demo_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
@@ -291,6 +375,9 @@ def demo_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     opening = next((m for m in related if meets(m, OPENING_RELATIONS) and m is not pacing), None)
     day_line = (f"{day.get('hanja', dm['hanja'])} {day.get('roman', dm['roman'])} is your day "
                 f"pillar — {dm['yin_yang']} {dm['element']}, the self you bring to everything.")
+    day_plain = ((chart.get("plain") or {}).get("day") or {})
+    if day_plain.get("short"):
+        day_line += f" In plain English: like {day_plain['short']}."
     if not (pacing and opening):
         return {
             "text": (f"{day_line} 2027 turns to 丁未 at Ipchun, 4 February 2027, 10:46 KST — "
@@ -362,6 +449,7 @@ def build_demo_instructions(chart: dict[str, Any],
     concern = chart["input"].get("concern", "general")
     note = DEMO_NOTE.format(
         day_master=f"{dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}",
+        day_image=(chart.get("plain", {}).get("day", {}) or {}).get("short") or "a picture of the self",
         dominant=chart["dominant_element"],
         weakest_line=weakest_line,
         year_line=demo_year_line(chart),
@@ -466,7 +554,11 @@ def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
 
 def fallback_report(chart: dict[str, Any], transcript: str,
                     reader: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """A chart-grounded report used when the report model is unavailable."""
+    """A chart-grounded report used when the report model is unavailable.
+
+    Written to read the way the live reader speaks: one image for the self, the chart's
+    repetition named, and every technical word unpacked in the same sentence.
+    """
     chosen = reader or reader_registry.get_reader(None)
     p = chart["pillars"]
     dm = chart["day_master"]
@@ -478,13 +570,31 @@ def fallback_report(chart: dict[str, Any], transcript: str,
     concern_key = chart["input"].get("concern", "general")
     concern = CONCERN_LABEL.get(concern_key, "Life reading")
 
+    plain = chart.get("plain") or {}
+    day_plain = plain.get("day") or {}
+    day_line = day_plain.get("line") or (
+        f"Like {dm['element'].lower()} — {'steady and quiet' if dm['yin_yang'] == 'Yin' else 'direct and forward-moving'}."
+    )
+    element_say = (plain.get("elements") or {}).get(dominant) or {}
+    care = (
+        f"Your chart does not carry {', '.join(missing)} — a room with the lamp off; not broken, "
+        "just not lit on purpose. Build it through habits, people and places that lend you that "
+        "quality."
+        if missing else
+        f"{weakest} is the quietest note in your chart — the one to give room rather than force."
+    )
+
     concern_body = (
-        f"On the question you brought — {concern.lower()} — read the {dominant} element as "
-        f"your resource and the {weakest} as the place where effort returns more than it "
-        f"costs. The month pillar describes the environment you work best in; the day pillar "
-        f"describes the self that has to live with the choice. When the two pull apart, "
-        f"choose the option that lets you sleep well rather than the one that looks best "
-        f"from outside."
+        f"On the question you brought — {concern.lower()} — the useful move is to lean on your "
+        f"{dominant} ({element_say.get('line') or 'your strongest element'}) and "
+        + (f"to stop propping the question up on the {', '.join(missing)} your chart does not "
+           "carry: it has to be borrowed from people, places and habits rather than forced out of "
+           "yourself."
+           if missing else
+           f"to stop asking the {weakest} part of you for more than it can give today.")
+        + " Your month pillar is the weather you work in; your day pillar is the self who has to live "
+        "with the choice. When the two pull apart, choose the option that lets you sleep well rather "
+        "than the one that looks best from outside."
     )
     if concern_key == "new_year":
         year = sewoon(2027, chart)
@@ -495,16 +605,24 @@ def fallback_report(chart: dict[str, Any], transcript: str,
             for name, item in support.items()
         )
         day_relations = year["branch_relations"].get("day") or []
-        day_text = ("; ".join(day_relations)) if day_relations else "no combination, clash, harm or punishment"
+        day_words = relation_words(day_relations)
+        day_text = (" and ".join(with_article(word) for word in day_words) if day_words
+                    else "no meeting at all — no combination, clash, harm or punishment")
+        curiosity = (plain.get("curiosity") or {})
+        repeat = curiosity.get("repeat")
         concern_body = (
-            f"2027 is {year['hanja']} ({year['korean']}) — {year['yin_yang']}, the Fire Goat — and its "
-            f"saju year turns at Ipchun on {year['ipchun']}, not on 1 January. Against your "
-            f"{year['day_master']} Day Master the year stem {year['stem']} is {god['english']} "
-            f"({god['korean']}): {god['meaning']}. That is the tone of the year rather than a promise "
-            f"about it. The year branch {year['branch']} meets your day branch this way — {day_text}. "
-            f"The year brings Fire and Earth, and your chart holds {support_text}; where those elements "
-            f"are thin the year supplies them, and where they are already full it asks you to pace "
-            f"yourself. Read the year as a climate to work with, and let your own choices do the rest."
+            f"2027 is {year['hanja']} ({year['korean']}) — the Fire Goat — and its saju year turns at "
+            f"Ipchun on {year['ipchun']}, not on 1 January. Against your {year['day_master']} Day "
+            f"Master the year stem {year['stem']} is {god['english']} ({god['korean']}): "
+            f"{_TEN_GOD_PLAIN.get(god['korean'], god['meaning'])}"
+            + (f" — {TEN_GOD_HOOK_NOTE[god['korean']]}" if god["korean"] in TEN_GOD_HOOK_NOTE else "")
+            + ". "
+            f"That is the weather, not a promise. The year branch {year['branch']} meets your day "
+            f"branch: {day_text}. The year brings Fire and Earth, and your chart holds "
+            f"{support_text}; where those elements are thin the year supplies them, and where they "
+            f"are already full it asks you to pace yourself."
+            + (f" {repeat}" if repeat else "")
+            + " Read the year as a climate to work with — what you do inside it is still yours."
         )
 
     pillars_text = " · ".join(
@@ -512,32 +630,31 @@ def fallback_report(chart: dict[str, Any], transcript: str,
         (("year", "Year"), ("month", "Month"), ("day", "Day"), ("hour", "Hour")) if key in p
     )
     element_text = ", ".join(f"{name} {elements[name]} ({percent[name]}%)" for name in elements)
-    care = (
-        f"Your chart is light on {', '.join(missing)} — build it deliberately through habits, "
-        "people and places that carry that quality."
-        if missing else
-        f"{weakest} is your quietest element — give it room rather than forcing it."
+    role_say = " ".join(
+        f"The {label.lower()} is {PILLAR_SAY[key]}."
+        for key, label in (("year", "Year"), ("month", "Month"), ("day", "Day"), ("hour", "Hour"))
+        if key in p
     )
 
     sections = [
         {
             "heading": "Your Four Pillars",
             "body": (
-                f"You were born with {pillars_text}. In Korean saju these four pairs — the year, "
-                f"month, day and hour of your birth — describe the climate you grew up in, the work "
-                f"world you move through, the self you actually are, and the private hopes you carry. "
-                f"Your day master is {dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}; "
-                f"that is the lens this whole reading looks through."
+                f"You were born with {pillars_text} — the characters read against the season you "
+                f"arrived in. {role_say} Your day pillar is {p['day']['hanja']}, and it is the one "
+                f"this whole reading looks through: {day_line}"
+                + ("" if "hour" in p else
+                   " Your birth time is unknown, so the reading rests on three pillars; the hour "
+                   "would sharpen the picture rather than change it.")
             ),
         },
         {
             "heading": "Who You Are at the Core",
             "body": (
-                f"A {dm['yin_yang'].lower()} {dm['element']} day master is often described as "
-                f"{'steady and quietly persistent' if dm['yin_yang'] == 'Yin' else 'direct and forward-moving'}"
-                f" — someone who takes time to trust, then commits fully. Born in the "
-                f"{chart['season'].lower()} season, your chart carries {dominant} most strongly, "
-                f"which shows up as your default way of meeting the world. {care}"
+                f"{day_line} That is the shape of the self everything else is read against. Born in "
+                f"the {chart['season'].lower()} season, your chart carries {dominant} most strongly "
+                f"({percent[dominant]}% of its characters) — {element_say.get('line') or 'your default way of meeting the world'}, "
+                f"which is what people feel from you before you say anything. {care}"
             ),
         },
         {
@@ -547,30 +664,32 @@ def fallback_report(chart: dict[str, Any], transcript: str,
         {
             "heading": "What to Practise for the Next 90 Days",
             "body": (
-                f"Choose one small daily practice that feeds {weakest if missing else weakest}: "
-                f"twenty minutes of movement, water, order, or a single honest conversation, "
-                f"depending on what that element means for you. Keep it small enough to do on your "
-                f"worst day. Elemental balance is built by repetition, not intensity — ninety days "
-                f"of something unremarkable will change more than one dramatic week."
+                f"Choose one small daily practice that feeds {weakest}: twenty minutes of movement, "
+                f"water, order, or a single honest conversation, depending on what that element means "
+                f"for you. Keep it small enough to do on your worst day — the point is not intensity "
+                f"but a ninety-day run of something unremarkable. Elemental balance is built by "
+                f"repetition, and a body that has done the small thing a hundred times handles a hard "
+                f"week differently. One practice, not five."
             ),
         },
         {
             "heading": "A Closing Note",
             "body": (
-                "A saju chart is a map of tendencies, not a sentence. It is most useful when it "
-                "helps you recognise the weather you are already standing in, and least useful when "
-                "it is used to excuse a choice. Take what resonates and leave the rest. "
+                "A chart is a map of tendencies, not a sentence. It helps most when it names the "
+                "weather you are already standing in, and helps least when it is used to excuse a "
+                "choice. Take the image of your day pillar with you — it is a better thing to "
+                "remember than any prediction. Take what resonates, leave the rest. "
                 f"{chosen['hangul']} — Master {chosen['name']}"
             ),
         },
     ]
     return {
-        "headline": (f"2027 {sewoon(2027, chart)['hanja']} — the Fire Goat year"
+        "headline": (f"2027 {sewoon(2027, chart)['hanja']} — the Fire Goat year, and {day_plain.get('short') or 'your day pillar'} underneath"
                      if concern_key == "new_year"
-                     else f"{dm['roman']} {dm['element']} — a {chart['season'].lower()} chart"),
+                     else f"{day_plain.get('short') or dm['roman']} — the shape of a {chart['season'].lower()} chart"),
         "summary": (
-            f"Your chart centres on a {dm['yin_yang'].lower()} {dm['element']} day master with "
-            f"{dominant} as the strongest element. {care}"
+            f"{day_line} {dominant} is the strongest note in the chart "
+            f"({percent[dominant]}%). {care}"
         ),
         "sections": sections,
         "generated_by": "fallback",
