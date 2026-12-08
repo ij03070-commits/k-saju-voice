@@ -183,8 +183,9 @@ spoke.
 """.strip()
 
 
-# The concern as a clause the cliffhanger can wrap around: "one month in 2027
-# where <this> turns completely".
+# The concern as a clause the cliffhanger can wrap around, once in the third person
+# ("a pattern around the career line of their chart") and once as the reader
+# addresses them ("a pattern around your career line").
 DEMO_FOCUS_TEXT = {
     "career": "the career line of their chart",
     "love": "the love line of their chart",
@@ -194,9 +195,18 @@ DEMO_FOCUS_TEXT = {
     "general": "the overall flow of their chart",
 }
 
+DEMO_FOCUS_YOU = {
+    "career": "your career line",
+    "love": "your love line",
+    "wealth": "your money line",
+    "health": "your energy line",
+    "new_year": "the whole year ahead of you",
+    "general": "your chart's overall flow",
+}
+
 # The one-minute preview has its own shape: the hook lands at once, trust is
-# earned on the chart, and what the held months mean is what the paid reading
-# opens. The chart facts it may lean on are injected below, so the hook is built
+# earned on the chart, and the pattern behind the held months is what the paid
+# reading opens. The chart facts it may lean on are injected below, so the hook is built
 # from this chart and not from generic New Year talk.
 DEMO_NOTE = """
 # THIS IS THE FREE ONE-MINUTE PREVIEW — not the five-minute reading
@@ -220,21 +230,32 @@ In two or three short turns:
 Keep every turn to one or two spoken sentences, no lists. Offer it as "people with your chart
 often…", never "you are…". Never claim accuracy, certainty or that you can predict.
 
-## The last fifteen seconds: what those months mean stays in the paid five minutes
-From roughly second 45, or as soon as you feel the minute closing, stop opening new ground.
-The months are already named. What you are holding back is what to do inside them — the window
-to step around rather than push, the practice for the next ninety days, and how each month reads
-against their elements. Deliver that in your own words and in two sentences at most:
-- You can see what those two months ask of {focus} and what to do inside them, and there is no
-room left to lay it out here.
-- The full five minutes open right where this minute ends, with this chart and this thread kept,
-and that is where the month plan, the dates and the practice are read in full.
+## The last fifteen seconds: the pattern behind it stays in the paid five minutes
+From roughly second 45, or as soon as you feel the minute closing, stop opening new ground. Turn
+back to their own chart for one last look and open a door you do not walk through: the tease is
+that something very specific just caught your eye, and the minute ends before you can say it. Say
+it in your own words, in two spoken sentences and no more — aim to finish in about fifteen seconds,
+and if the clock takes the last word, let it take it. Wording close to this:
+- "One more look at your chart — there is one very specific pattern around {focus_you} in that
+  window that almost everyone misses, and it is exactly the reason that same cycle keeps
+  repeating."
+- "The habit to step out of before that month opens is inside the full five minutes — tap it right
+  below, and I will pick up from this exact point."
+If the clock is tighter than that, keep the second line whole and cut the first one short: the tap
+line is the one that must be said.
 Then stop talking and let the timer end the call.
+The first line may name only that such a pattern exists, never what it is. The habit stays held
+back the same way: you say you can see it and that the paid minutes read it, and nothing more. Do
+not turn the tease into a hint about what happens if they ignore it, and do not call the pattern
+bad luck, a warning or a danger.
 
 ## What the hook and the cliffhanger may never do
 - Name a month only from the 2027 month windows further down, with the date as written. Never
   invent a month or a date, and never say a month will bring an event — the swing is weather.
-- Do not give the practices, the ninety-day plan or a promise about how either month will go.
+- Do not give the practices, the ninety-day plan, the habit itself or a promise about how either
+  month will go. Naming that they are held back is the whole tease.
+- The cliffhanger may say a pattern exists; it may never say what it is, or hint at what ignoring it
+  would bring. The held answer is the reason to stay, never a threat.
 - No fear. Never say that something bad will happen, and never use disaster, accident, loss, illness
   or any threat as the reason to continue. This is an opening and a timing to respect, not a warning.
 - No promise about money, work, love, health or exams; no medical, legal, financial or investment
@@ -345,6 +366,7 @@ def build_demo_instructions(chart: dict[str, Any],
         weakest_line=weakest_line,
         year_line=demo_year_line(chart),
         focus=DEMO_FOCUS_TEXT.get(concern, DEMO_FOCUS_TEXT["general"]),
+        focus_you=DEMO_FOCUS_YOU.get(concern, DEMO_FOCUS_YOU["general"]),
     )
     return build_master_instructions(chart, chosen) + "\n\n" + note
 
