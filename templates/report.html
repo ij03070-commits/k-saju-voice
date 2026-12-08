@@ -74,10 +74,14 @@
       </p>
       {% endif %}
 
+      {% if chart and chart.plain and chart.plain.day %}
+      <p class="plain-say">{{ chart.plain.day.line }}</p>
+      {% endif %}
+
       {% if chart and chart.elements %}
         {% for name, count in chart.elements.items() %}
         <div class="elem-row">
-          <span>{{ name }}</span>
+          <span>{{ name }}{% if chart.plain and chart.plain.elements and chart.plain.elements[name] %}<small>{{ chart.plain.elements[name].short }}</small>{% endif %}</span>
           <span class="elem-bar"><i class="elem-{{ name|lower }}" style="width:{{ [chart.element_percent.get(name, 0), 2]|max }}%"></i></span>
           <span style="text-align:right">{{ count }} · {{ chart.element_percent.get(name, 0) }}%</span>
         </div>
