@@ -772,6 +772,9 @@
   async function prepareCheckoutLink() {
     const buy = $("#extendBuy");
     if (!buy || buy.dataset.ready === "1") return;
+    // The page arrives with the card form's address already on the button, so
+    // merely opening the room asks the server for nothing. This path is only for
+    // a page built without it (an old page, or no extension product).
     const status = $("#extendStatus");
     try {
       const response = await fetch("/api/consult/extend/checkout", {
@@ -1661,8 +1664,22 @@
     // id riding along, and the room continues by itself in the chosen mode once
     // Gumroad confirms. Music stays off while that happens.
     sheetNote("Opening Gumroad — the five minutes start when the payment is confirmed.");
-    await prepareCheckoutLink();
+    stopAutoFinish();
     const buy = $("#extendBuy");
+    if (buy && buy.dataset.ready === "1") {
+      // The address is already on the button: open it inside the tap itself, so
+      // the browser treats it as the visitor's own new tab.
+      const opened = window.open(buy.href, "_blank", "noopener");
+      if (opened) { pollForExtension(); return; }
+      // A blocked pop-up is not a dead end: the gold button below is the same
+      // link and opens natively.
+      showStage();
+      openExtensionPanel(false);
+      const status = $("#extendStatus");
+      if (status) status.textContent = "Tap the gold button to open the card form.";
+      return;
+    }
+    await prepareCheckoutLink();
     if (buy && buy.dataset.ready === "1") {
       window.open(buy.href, "_blank", "noopener");
       pollForExtension();
@@ -1761,7 +1778,7 @@
       const note = $("#upsellNoteLead");
       if (note) {
         // Only the lead line changes: the AI and final-sale notices stay put.
-        note.textContent = "Gumroad opens on top of this page. When the payment goes through, your " +
+        note.textContent = "Gumroad opens in a new tab. When the payment goes through, your " +
           "link arrives on the confirmation screen and by email — this reading stays as it is.";
       }
     });
@@ -1771,6 +1788,9 @@
   const extendBuyLink = $("#extendBuy");
   if (extendBuyLink) {
     extendBuyLink.addEventListener("click", (event) => {
+      // The ready button is an ordinary link to Gumroad: the browser opens it in
+      // its own tab and this page keeps watching. Only a page without an address
+      // needs the server asked first.
       if (extendBuyLink.dataset.ready !== "1") { event.preventDefault(); prepareCheckoutLink(); return; }
       stopAutoFinish();
       const status = $("#extendStatus");
