@@ -63,6 +63,14 @@
           </div>
         </div>
 
+        <div class="field fast-gender">
+          <label class="lbl">Gender <span class="opt">(optional)</span></label>
+          <div class="chip-row" role="group" aria-label="Gender">
+            <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
+            <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
+          </div>
+        </div>
+
         <div class="start-row">
           <button type="submit" class="btn btn-gold btn-start" id="beginBtn">
             <span id="beginLabel">{{ 'Start 1-Min Free Chat' if entry_mode == 'chat' else 'Start 1-Min Free Voice' }}</span></button>
@@ -72,25 +80,15 @@
         <div class="form-msg" id="intakeMsg"></div>
 
         <details class="optional-fields">
-          <summary>Optional: birth time, gender, first name</summary>
+          <summary>Optional: birth time, first name, focus</summary>
           <div class="optional-body">
-            <div class="row">
-              <div class="field">
-                <label class="lbl" for="birthTime">Time of birth</label>
-                <input type="time" id="birthTime" value="12:00">
-                <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
-              </div>
-              <div class="field">
-                <label class="lbl">Gender</label>
-                <div class="chip-row" role="group" aria-label="Gender">
-                  <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
-                  <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
-                  <button type="button" class="chip" data-gender="unspecified" aria-pressed="true">Prefer not to say</button>
-                </div>
-              </div>
+            <div class="field">
+              <label class="lbl" for="birthTime">Time of birth</label>
+              <input type="time" id="birthTime" value="12:00" disabled>
+              <label class="checkline"><input type="checkbox" id="timeKnown" checked> I don't know my birth time</label>
             </div>
             <div class="field">
-              <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
+              <label class="lbl" for="name">First name <span class="opt">(optional)</span></label>
               <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
             </div>
             <div class="field">
@@ -189,43 +187,44 @@
             </div>
           </div>
           <div class="field">
-            <label class="lbl" for="birthTime">Time of birth</label>
-            <input type="time" id="birthTime" value="12:00">
-            <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
+            <label class="lbl">Gender</label>
+            <div class="chip-row" role="group" aria-label="Gender">
+              <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
+              <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
+              <button type="button" class="chip" data-gender="unspecified" aria-pressed="true">Prefer not to say</button>
+            </div>
           </div>
         </div>
 
         <div class="field">
-          <label class="lbl" for="name">First name <span style="opacity:.5">(optional)</span></label>
-          <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
-        </div>
-
-        <div class="field">
-          <label class="lbl">Gender</label>
-          <div class="chip-row" role="group" aria-label="Gender">
-            <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
-            <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
-            <button type="button" class="chip" data-gender="unspecified" aria-pressed="true">Prefer not to say</button>
+          <label class="lbl">What is on your mind? <span class="opt">(one tap)</span></label>
+          <div class="chip-row concern-chips" role="group" aria-label="Reading focus">
+            <button type="button" class="chip" data-concern="new_year" aria-pressed="true">2027 New Year</button>
+            <button type="button" class="chip" data-concern="general" aria-pressed="false">Overall</button>
+            <button type="button" class="chip" data-concern="love" aria-pressed="false">Love</button>
+            <button type="button" class="chip" data-concern="career" aria-pressed="false">Career</button>
+            <button type="button" class="chip" data-concern="wealth" aria-pressed="false">Wealth</button>
+            <button type="button" class="chip" data-concern="health" aria-pressed="false">Health</button>
           </div>
-        </div>
-
-        <div class="field">
-          <label class="lbl" for="concern">What is on your mind?</label>
-          <select id="concern">
-            <option value="new_year">2027 New Year (丁未年) — the year ahead</option>
-            <option value="general">Overall life reading</option>
-            <option value="love">Love &amp; relationships</option>
-            <option value="career">Career &amp; purpose</option>
-            <option value="wealth">Money &amp; wealth</option>
-            <option value="health">Energy &amp; wellbeing</option>
-          </select>
         </div>
 
         <details class="optional-fields">
-          <summary>Optional details — email, lunar calendar, time zone</summary>
+          <summary>Optional details — birth time, first name, email, lunar calendar, time zone</summary>
           <div class="optional-body">
+            <div class="row">
+              <div class="field">
+                <label class="lbl" for="birthTime">Time of birth</label>
+                <input type="time" id="birthTime" value="12:00" disabled>
+                <label class="checkline"><input type="checkbox" id="timeKnown" checked> I don't know my birth time</label>
+              </div>
+              <div class="field">
+                <label class="lbl" for="name">First name <span class="opt">(optional)</span></label>
+                <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
+              </div>
+            </div>
+
             <div class="field">
-              <label class="lbl" for="email">Email <span style="opacity:.5">(optional)</span></label>
+              <label class="lbl" for="email">Email <span class="opt">(optional)</span></label>
               <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
             </div>
 
