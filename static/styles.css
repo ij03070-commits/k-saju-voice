@@ -1544,6 +1544,12 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 
 .hook-form { display: grid; gap: 10px; max-width: 34em; margin: 0 0 8px; }
 .hook-form .lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+/* Two taps at most before the free minute: the date, and who the chart belongs to. */
+.hook-gender { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -2px; }
+.hook-gender .lbl { margin: 0; }
+.hook-gender .hook-topics { gap: 6px; }
+.hook-gen { padding: 6px 12px; font-size: 12px; }
+.opt { font-style: normal; opacity: .6; font-weight: 400; }
 .hook-dob input[type="text"] { padding: 13px 14px; font-size: 16px; }
 .hook-topics { display: flex; gap: 8px; flex-wrap: wrap; }
 .hook-topic {
