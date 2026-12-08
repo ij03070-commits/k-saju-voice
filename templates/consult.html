@@ -405,8 +405,8 @@
             step around, and your written report — no sign-up, no card kept on file</div>
           <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
         </div>
-        <div class="upsell-note"><span id="upsellNoteLead">The payment opens right here on top of this page,
-          through Gumroad — this reading stays behind it. On this device your chart returns with you.</span>
+        <div class="upsell-note"><span id="upsellNoteLead">The card form opens in a new tab, straight to Gumroad —
+          this reading stays open behind it. On this device your chart returns with you.</span>
           Every reader is a K-Saju AI reader, not a human.<br>
           <b>Instant digital AI session · Final sale (no refunds; the session link is re-issued on any
           technical error).</b> AI Cultural &amp; Self-Reflection Guide: entertainment and traditional
@@ -426,7 +426,7 @@
         <p id="extendText">Same reader, same chart, same thread. The payment is taken by Gumroad in a
           new tab, and this page picks the reading up by itself once it is confirmed.</p>
         <div class="extend-actions">
-          <a class="btn btn-gold" id="extendBuy" href="#" target="_blank" rel="noopener" hidden>
+          <a class="btn btn-gold" id="extendBuy" href="{{ extend_checkout_url or '#' }}" target="_blank" rel="noopener"{% if extend_checkout_url %} data-ready="1"{% endif %} data-track="extend-checkout" hidden>
             Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
           <button class="btn btn-gold" id="extendStart" hidden>Start my {{ extend_minutes }} minutes</button>
           <button class="btn btn-ghost" id="extendFinish">Finish — write my report</button>
@@ -489,7 +489,6 @@
   };
 </script>
 <script src="/static/consult.js"></script>
-<script src="/static/checkout-modal.js" defer></script>
 <script src="/static/track.js"></script>
 </body>
 </html>

@@ -165,7 +165,7 @@
                    aria-label="Talk to {{ r.name }} by voice, free for one minute"><span aria-hidden="true">☎</span> Voice</a>
               </div>
               {% if checkout_url %}
-              <a class="roll-buy" href="{{ checkout_url }}" data-track="checkout"
+              <a class="roll-buy" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener"
                  aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">Full 5-min · {{ price }}</a>
               {% else %}
               <a class="roll-buy" href="#pricing" aria-label="See the full reading price">Full 5-min · {{ price }}</a>
@@ -183,7 +183,7 @@
       <a class="btn btn-ghost hero-entry" href="/demo?mode=chat" id="heroChat"><span aria-hidden="true">💬</span> Chat — free 1 min</a>
       <a class="btn btn-ghost hero-entry" href="/demo?mode=voice" id="heroVoice"><span aria-hidden="true">☎</span> Voice — free 1 min</a>
       {% if checkout_url %}
-      <a class="btn btn-ghost" href="{{ checkout_url }}" data-track="checkout">Book 5-min reading · {{ price }}</a>
+      <a class="btn btn-ghost" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book 5-min reading · {{ price }}</a>
       {% else %}
       <a class="btn btn-ghost" href="#pricing">Book 5-min reading · {{ price }}</a>
       {% endif %}
@@ -221,7 +221,7 @@
       </div>
       <div class="hero-buyline">
         {% if checkout_url %}
-        <a href="{{ checkout_url }}" data-track="checkout">Or skip the chart — book the full 5-minute reading · {{ price }}</a>
+        <a href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Or skip the chart — book the full 5-minute reading · {{ price }}</a>
         {% else %}
         <a href="#pricing">Or skip the chart — see the full 5-minute reading · {{ price }}</a>
         {% endif %}
@@ -252,7 +252,7 @@
       </ul>
       <div class="rp-actions">
         {% if checkout_url %}
-        <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout">Book my 5-minute reading · {{ price }}</a>
+        <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading · {{ price }}</a>
         {% else %}
         <a class="btn btn-gold" href="#pricing">See the full reading · {{ price }}</a>
         {% endif %}
@@ -336,7 +336,7 @@
             <b><span aria-hidden="true">☎</span> Voice</b><em>free 1 min · hear the reader</em>
           </a>
           {% if checkout_url %}
-          <a class="entry-buy" href="{{ checkout_url }}" data-track="checkout"
+          <a class="entry-buy" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener"
              aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">Full 5-min · {{ price }}</a>
           {% else %}
           <a class="entry-buy" href="#pricing" aria-label="See the full reading price">Full 5-min · {{ price }}</a>
@@ -383,7 +383,7 @@
       </div>
       <div class="offer-actions">
         {% if checkout_url %}
-        <a class="btn btn-gold offer-buy" href="{{ checkout_url }}" id="offerBuy" data-track="checkout">Book my 5-minute reading · {{ price }}</a>
+        <a class="btn btn-gold offer-buy" href="{{ checkout_url }}" id="offerBuy" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading · {{ price }}</a>
         {% else %}
         <button class="btn btn-gold offer-buy" disabled title="Checkout link not configured">Checkout not connected yet</button>
         {% endif %}
@@ -513,7 +513,7 @@
           </div>
           <div class="chart-cta">
             {% if checkout_url %}
-            <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout">Unlock Full 5-Min Voice Reading — {{ price }}</a>
+            <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Unlock Full 5-Min Voice Reading — {{ price }}</a>
             {% else %}
             <a class="btn btn-gold" href="#pricing">Unlock Full 5-Min Voice Reading — {{ price }}</a>
             {% endif %}
@@ -754,7 +754,7 @@
           <li>Stay longer if the question needs it: {{ price }} for each extra 5 minutes, paid only when you ask for it</li>
         </ul>
         {% if checkout_url %}
-        <a class="btn btn-gold" href="{{ checkout_url }}" style="width:100%" data-track="checkout">Book my 5-minute reading</a>
+        <a class="btn btn-gold" href="{{ checkout_url }}" style="width:100%" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading</a>
         {% else %}
         <button class="btn btn-gold" disabled style="width:100%" title="Checkout link not configured">Checkout not connected yet</button>
         <div class="notice">The owner still needs to paste the checkout link into
@@ -852,14 +852,13 @@
   <div class="mb-copy"><b>{{ price }}{% if launch_offer %} <s class="mb-was">{{ list_price }}</s>{% endif %}</b><span>{% if launch_offer %}Launch Special · {% endif %}AI guide · once · final sale</span></div>
   <a class="btn btn-ghost btn-sm" href="#chart">Free chart</a>
   {% if checkout_url %}
-  <a class="btn btn-gold btn-sm" href="{{ checkout_url }}" data-track="checkout">Book my reading</a>
+  <a class="btn btn-gold btn-sm" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book my reading</a>
   {% else %}
   <a class="btn btn-gold btn-sm" href="#pricing">See pricing</a>
   {% endif %}
 </div>
 
 <script src="/static/landing.js"></script>
-<script src="/static/checkout-modal.js" defer></script>
 <script src="/static/track.js"></script>
 </body>
 </html>
