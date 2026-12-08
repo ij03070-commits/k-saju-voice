@@ -210,13 +210,28 @@
   function setupChips() {
     const chips = Array.from(document.querySelectorAll(".chip[data-gender]"));
     chips.forEach((chip) => chip.addEventListener("click", () => {
-      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      // One answer, and a way back: a second tap on the chosen pill clears it.
+      const wasOn = chip.getAttribute("aria-pressed") === "true";
+      chips.forEach((c) =>
+        c.setAttribute("aria-pressed", String(c === chip && !wasOn)));
+    }));
+    const concerns = Array.from(document.querySelectorAll(".chip[data-concern]"));
+    concerns.forEach((chip) => chip.addEventListener("click", () => {
+      concerns.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
     }));
   }
 
   function selectedGender() {
     const active = document.querySelector(".chip[data-gender][aria-pressed='true']");
     return active ? active.dataset.gender : "unspecified";
+  }
+
+  /* The focus is one tap where the room offers chips, the old dropdown where it
+   * does not, and the 2027 year when neither was answered. */
+  function selectedConcern() {
+    const active = document.querySelector(".chip[data-concern][aria-pressed='true']");
+    if (active) return active.dataset.concern;
+    return valueOf("#concern") || "new_year";
   }
 
   /* The free demo folds most of the form away, so a field can be absent.
@@ -264,9 +279,20 @@
     if (saved.timeKnown === false && $("#timeKnown") && $("#birthTime")) {
       $("#timeKnown").checked = true; $("#birthTime").disabled = true;
     }
+    if (saved.timeKnown === true && $("#timeKnown") && $("#birthTime")) {
+      // A time given earlier is kept: the box is the only thing that hides it.
+      $("#timeKnown").checked = false; $("#birthTime").disabled = false;
+    }
     if (saved.gender) {
-      document.querySelectorAll(".chip[data-gender]").forEach((c) =>
+      document.querySelectorAll("[data-gender]").forEach((c) =>
         c.setAttribute("aria-pressed", String(c.dataset.gender === saved.gender)));
+    }
+    if (saved.concern) {
+      const chips = document.querySelectorAll(".chip[data-concern]");
+      if (chips.length) {
+        chips.forEach((c) =>
+          c.setAttribute("aria-pressed", String(c.dataset.concern === saved.concern)));
+      }
     }
     if ($("#calendar")) $("#calendar").dispatchEvent(new Event("change"));
   }
@@ -291,7 +317,7 @@
         minute: timeKnown ? minute : 0,
         gender: selectedGender(),
         tz_offset: Number(valueOf("#tz") || 9),
-        concern: valueOf("#concern") || "new_year"
+        concern: selectedConcern()
       }
     };
   }
@@ -1731,6 +1757,10 @@
     if (native && dateParts(prefill.dob)) native.value = prefill.dob;
     const concern = $("#concern");
     if (concern && prefill.concern) concern.value = prefill.concern;
+    if (prefill.gender) {
+      document.querySelectorAll(".chip[data-gender]").forEach((c) =>
+        c.setAttribute("aria-pressed", String(c.dataset.gender === prefill.gender)));
+    }
     const payload = readForm();
     if (!payload || fastStartProblem(payload)) return;
     const msg = $("#intakeMsg");

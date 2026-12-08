@@ -45,6 +45,8 @@
     if (reader) params.set("reader", reader);
     const date = carriedBirth();
     if (date) params.set("dob", date);
+    const gender = carriedGender();
+    if (gender && gender !== "unspecified") params.set("gender", gender);
     const query = params.toString();
     return query ? `/demo?${query}` : "/demo";
   }
@@ -283,26 +285,35 @@
     requestAnimationFrame(frame);
   }
 
-  function setupChips() {
-    // Each chip group (data-gender, data-concern) is single-choice.
-    document.querySelectorAll(".chip-row[role='group']").forEach((row) => {
-      const chips = Array.from(row.querySelectorAll(".chip"));
-      chips.forEach((chip) => {
-        chip.addEventListener("click", () => {
-          chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
-        });
+  /* One answer at a time. The gender pair can be cleared by tapping it again,
+   * so nobody has to find a “prefer not to say” pill to undo a stray tap. */
+  function wireChoice(chips, clearable) {
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const wasOn = chip.getAttribute("aria-pressed") === "true";
+        chips.forEach((c) =>
+          c.setAttribute("aria-pressed", String(c === chip && !(clearable && wasOn))));
       });
     });
   }
 
+  function setupChips() {
+    document.querySelectorAll("[role='group']").forEach((row) => {
+      const genders = Array.from(row.querySelectorAll("[data-gender]"));
+      if (genders.length) { wireChoice(genders, true); return; }
+      const concerns = Array.from(row.querySelectorAll(".chip[data-concern]"));
+      if (concerns.length) wireChoice(concerns, false);
+    });
+  }
+
   function selectedGender() {
-    const active = document.querySelector(".chip[data-gender][aria-pressed='true']");
+    const active = document.querySelector("[data-gender][aria-pressed='true']");
     return active ? active.dataset.gender : "unspecified";
   }
 
   function selectedConcern() {
     const active = document.querySelector(".chip[data-concern][aria-pressed='true']");
-    return active ? active.dataset.concern : "general";
+    return active ? active.dataset.concern : "new_year";
   }
 
   function setupCalendar() {
@@ -401,8 +412,22 @@
   }
 
   function hookConcern() {
-    const active = document.querySelector(".hook-topic[aria-pressed='true']");
+    const active = document.querySelector(".hook-topic[data-concern][aria-pressed='true']");
     return active ? active.dataset.concern : "new_year";
+  }
+
+  function hookGender() {
+    const active = document.querySelector(".hook-topic[data-gender][aria-pressed='true']");
+    return active ? active.dataset.gender : "unspecified";
+  }
+
+  /* The gender tapped on the first screen travels with the date, so the room
+   * never asks a second time. Unanswered means unspecified, not a guess. */
+  function carriedGender() {
+    const first = document.querySelector(".hook-topic[data-gender][aria-pressed='true']");
+    if (first) return first.dataset.gender;
+    const saved = rememberedBirth();
+    return saved && saved.gender ? saved.gender : "";
   }
 
   function prefillCheckRoom() {
@@ -431,15 +456,18 @@
 
   /* The room reads this key on arrival: date, focus and the rest of the intake
    * answered with what the visitor already told the first screen. */
-  function saveBirth(iso, concern) {
+  function saveBirth(iso, concern, gender) {
     const saved = rememberedBirth() || {};
     const payload = Object.assign({}, saved, {
       date: iso,
       concern,
+      gender: gender !== undefined ? gender : (saved.gender || "unspecified"),
       calendar: "solar",
       leap: false,
       tz: saved.tz !== undefined ? saved.tz : -new Date().getTimezoneOffset() / 60,
-      timeKnown: saved.timeKnown !== false,
+      // No hour was asked for, so none is invented: the chart is drawn from three
+      // pillars until the visitor opens the optional details and gives a time.
+      timeKnown: saved.timeKnown === true,
       time: saved.time || "12:00"
     });
     try { localStorage.setItem(BIRTH_KEY, JSON.stringify(payload)); } catch (e) { /* private mode */ }
@@ -486,13 +514,22 @@
       native.addEventListener("change", () => { if (native.value) field.value = native.value; });
     }
 
-    document.querySelectorAll(".hook-topic").forEach((button) => {
+    document.querySelectorAll(".hook-topic[data-concern]").forEach((button) => {
       button.addEventListener("click", () => {
-        document.querySelectorAll(".hook-topic").forEach((other) =>
+        document.querySelectorAll(".hook-topic[data-concern]").forEach((other) =>
           other.setAttribute("aria-pressed", String(other === button)));
         // Chosen but not yet submitted: the reader cards below still carry it.
         const date = carriedBirth();
-        if (date) saveBirth(date, button.dataset.concern);
+        if (date) saveBirth(date, button.dataset.concern, hookGender());
+      });
+    });
+
+    // Gender is answered in one tap and kept the same way — it holds no date of
+    // its own, so a choice made before the date is remembered with it later.
+    document.querySelectorAll(".hook-topic[data-gender]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const date = carriedBirth();
+        if (date) saveBirth(date, hookConcern(), hookGender());
       });
     });
 
@@ -505,6 +542,8 @@
       const msg = $("#hookMsg");
       if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
       const params = new URLSearchParams({ mode: "chat", dob: iso, concern });
+      const gender = hookGender();
+      if (gender !== "unspecified") params.set("gender", gender);
       const reader = savedReader();
       if (reader) params.set("reader", reader);
       window.location.href = `/demo?${params.toString()}`;
@@ -526,6 +565,10 @@
         const url = new URL(link.href, window.location.origin);
         if (!url.searchParams.get("dob")) url.searchParams.set("dob", date);
         if (!url.searchParams.get("concern")) url.searchParams.set("concern", hookConcern());
+        const gender = carriedGender();
+        if (gender && gender !== "unspecified" && !url.searchParams.get("gender")) {
+          url.searchParams.set("gender", gender);
+        }
         link.setAttribute("href", url.pathname + "?" + url.searchParams.toString());
       } catch (e) { /* a broken link still points at /demo */ }
     }, true);
@@ -560,14 +603,16 @@
       const nativePicker = $("#birthDateNative");
       if (nativePicker && dateParts(saved.date)) nativePicker.value = saved.date;
     }
-    if (saved.name) $("#name").value = saved.name;
+    if (saved.name && $("#name")) $("#name").value = saved.name;
     if (saved.time) $("#birthTime").value = saved.time;
     if (saved.calendar) $("#calendar").value = saved.calendar;
     if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
     if (saved.leap) $("#leap").checked = true;
     if (saved.timeKnown === false) { $("#timeKnown").checked = true; $("#birthTime").disabled = true; }
+    if (saved.timeKnown === true) { $("#timeKnown").checked = false; $("#birthTime").disabled = false; }
     if (saved.gender) {
-      document.querySelectorAll(".chip[data-gender]").forEach((c) =>
+      // Both the first screen's pair and the calculator's chips follow it.
+      document.querySelectorAll("[data-gender]").forEach((c) =>
         c.setAttribute("aria-pressed", String(c.dataset.gender === saved.gender)));
     }
     if (saved.concern) {
