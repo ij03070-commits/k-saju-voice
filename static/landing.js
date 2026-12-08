@@ -637,25 +637,30 @@
 
   const ELEMENT_CLASS = { Wood: "elem-wood", Fire: "elem-fire", Earth: "elem-earth", Metal: "elem-metal", Water: "elem-water" };
 
-  function pillarCard(label, pillar) {
+  function pillarCard(label, pillar, plain) {
     const card = document.createElement("div");
     card.className = "pillar-card";
+    const feel = plain && plain.feel
+      ? `<div class="feel" title="${plain.line || ""}">${plain.feel}</div>` : "";
     card.innerHTML = `
       <div class="lbl">${label}</div>
       <div class="ch">${pillar.hanja}</div>
       <div class="ro">${pillar.roman}</div>
-      <div class="ro ro-el">${pillar.element}</div>`;
+      <div class="ro ro-el">${pillar.element}</div>${feel}`;
     return card;
   }
 
   function render(data) {
     const chart = data.chart;
+    const plain = chart.plain || {};
+    const plainPillars = plain.pillars || {};
+    const plainElements = plain.elements || {};
     const grid = $("#chartPillars");
     grid.innerHTML = "";
     const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
     ["year", "month", "day", "hour"].forEach((key) => {
       if (chart.pillars[key]) {
-        const card = pillarCard(labels[key], chart.pillars[key]);
+        const card = pillarCard(labels[key], chart.pillars[key], plainPillars[key]);
         if (key === "day") card.classList.add("dm");
         grid.appendChild(card);
       }
@@ -669,9 +674,11 @@
     }
 
     const dm = chart.day_master;
+    const dayLine = (plain.day && plain.day.line) || "";
     $("#chartDayMaster").innerHTML =
       `Day master: <b>${dm.hanja} ${dm.roman}</b> — ${dm.yin_yang} ${dm.element}. ` +
-      `Strongest element: <b>${chart.dominant_element}</b> · season: <b>${chart.season}</b>.`;
+      `Strongest element: <b>${chart.dominant_element}</b> · season: <b>${chart.season}</b>.` +
+      (dayLine ? `<span class="dm-say">${dayLine}</span>` : "");
 
     const jeol = chart.month_jeol || {};
     $("#chartJeol").innerHTML =
@@ -699,13 +706,25 @@
     Object.keys(chart.elements).forEach((name) => {
       const count = chart.elements[name];
       const percent = chart.element_percent[name];
+      const say = plainElements[name];
       const row = document.createElement("div");
       row.className = "elem-row";
-      row.innerHTML = `<span>${name}</span>
+      row.innerHTML = `<span class="elem-name"${say ? ` title="${say.line || ""}"` : ""}>${name}` +
+        `${say ? `<small>${say.short}</small>` : ""}</span>
         <span class="elem-bar"><i class="${ELEMENT_CLASS[name]}" style="width:${Math.max(percent, 2)}%"></i></span>
         <span class="elem-val">${count} · ${percent}%</span>`;
       elements.appendChild(row);
     });
+
+    /* The one question the chart leaves them with, and the door it opens. */
+    const curiosity = plain.curiosity || {};
+    if (curiosity.question && curiosity.line) {
+      $("#curiosityQuestion").textContent = curiosity.question;
+      $("#curiosityLine").textContent = curiosity.line;
+      const door = $("#curiosityDemo");
+      if (door) door.href = demoHref(concern);
+      $("#chartCuriosity").hidden = false;
+    }
 
     const notes = [];
     if (chart.unknown_time) notes.push("Birth time unknown — the hour pillar is left out.");

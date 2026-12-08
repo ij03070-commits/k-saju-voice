@@ -405,10 +405,13 @@
     const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
     ["year", "month", "day", "hour"].forEach((key) => {
       const pillar = chart.pillars[key];
+      const plain = (chart.plain && chart.plain.pillars && chart.plain.pillars[key]) || null;
       const chip = document.createElement("div");
       chip.className = "chart-chip" + (key === "day" ? " dm" : "");
+      if (pillar && plain) chip.title = plain.line || plain.feel || "";
       chip.innerHTML = pillar
         ? `<span>${labels[key]}</span><b>${pillar.hanja}</b><span>${pillar.element}</span>`
+          + (plain && plain.feel ? `<span class="chip-feel">${plain.feel}</span>` : "")
         : `<span>${labels[key]}</span><b style="opacity:.35">?</b><span>unknown</span>`;
       strip.appendChild(chip);
     });

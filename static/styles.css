@@ -204,9 +204,15 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .chart-grid .pillar-card { padding: 14px 8px 12px; }
 .chart-grid .pillar-card .ch { font-size: 26px; }
 .chart-grid .pillar-card .ro { white-space: nowrap; font-size: 9.5px; letter-spacing: .02em; }
+.chart-grid .pillar-card .feel {
+  margin-top: 7px; font-size: 10px; line-height: 1.2; letter-spacing: .06em;
+  color: var(--gold); opacity: .9; text-transform: lowercase;
+}
 .dm-line { font-size: 14.5px; color: var(--text); margin: 0 0 14px; }
 .dm-line b { color: var(--gold); font-weight: 600; }
+.dm-say { display: block; margin-top: 6px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .elem-row { display: grid; grid-template-columns: 58px 1fr 58px; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); margin: 6px 0; }
+.elem-name small { display: block; font-size: 9.5px; line-height: 1.25; color: var(--muted-2); letter-spacing: .01em; }
 .elem-bar { height: 8px; background: rgba(31, 29, 26, 0.08); border-radius: 999px; overflow: hidden; }
 .elem-bar i { display: block; height: 100%; border-radius: 999px; }
 /* the class sits on the bar's inner element, so fill that element itself */
@@ -435,6 +441,9 @@ body.room { overflow: hidden; height: 100vh; height: 100dvh; display: flex; flex
 .chart-chip b { color: var(--gold); font-family: var(--serif); font-size: 17px; font-weight: 500; }
 .room-shell .chart-chip b { font-size: 14px; }
 .chart-chip.dm { border-color: var(--line); }
+/* the everyday word for the pillar, so a chip is not just a hanja */
+.chip-feel { color: var(--muted-2); font-style: italic; letter-spacing: .01em; }
+.chart-chip.dm .chip-feel { color: var(--gold); }
 
 /* the chat itself: reader on the left, you on the right, everything in one column */
 .chat {
@@ -613,6 +622,13 @@ body.room-extended .chat::before { margin-top: 0; }
 .pillar-table th { color: var(--muted-2); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
 .pillar-table td.hanja { font-family: var(--serif); font-size: 24px; color: var(--gold); }
 .pillar-table td.roman { color: var(--muted); font-size: 11.5px; letter-spacing: .05em; }
+/* the chart said the way a friend would say it */
+.plain-say {
+  font-size: 14px; line-height: 1.6; color: var(--text); margin: 0 0 16px;
+  padding: 12px 14px; border-left: 3px solid rgba(154, 107, 47, .5);
+  background: rgba(184, 134, 59, .07); border-radius: 0 10px 10px 0;
+}
+.elem-row span small { display: block; font-size: 9.5px; line-height: 1.2; color: var(--muted-2); }
 .report-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 26px 0 10px; }
 .email-form { display: flex; gap: 8px; max-width: 420px; margin: 12px auto 0; }
 .transcript-box { max-height: 360px; overflow-y: auto; }
@@ -1185,6 +1201,12 @@ body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   margin: 0 0 6px; letter-spacing: -.005em;
 }
 .hook-detail { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0; }
+/* the second card: the question that keeps the chart open */
+.chart-curiosity { margin-top: 14px; border-style: dashed; border-color: rgba(154, 107, 47, 0.35); }
+.curiosity-cta {
+  display: inline-block; margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--gold);
+  text-decoration: underline; text-underline-offset: 3px;
+}
 .chart-offer {
   margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line);
 }
