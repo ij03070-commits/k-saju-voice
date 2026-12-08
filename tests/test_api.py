@@ -426,7 +426,9 @@ def test_demo_room_copy_switches_the_cta_for_each_concern(client):
         assert phrase in script
     # The held-back answer is nudged into the last seconds of the free minute.
     assert "demoCueSent" in script
-    assert "hold back what they mean" in script
+    assert "almost everyone misses" in script          # the information gap, not a topic change
+    assert "the one habit to step out of" in script
+    assert "The pattern your minute stopped on" in script  # the card answers the cliffhanger
     assert "response.create" in script
 
 
@@ -440,7 +442,7 @@ def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
     assert "FREE ONE-MINUTE PREVIEW" in instructions
     assert "the first fifteen seconds" in instructions.lower()
     assert "the last fifteen seconds" in instructions.lower()
-    assert "what those months mean" in instructions
+    assert "the pattern behind it stays in the paid five minutes" in instructions
     # Trust is built on calculated facts, not generic New Year talk.
     assert "庚 (Geng), Yang Metal" in instructions
     assert "Direct Officer" in instructions and "六合" in instructions
@@ -455,6 +457,42 @@ def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
     # No fear as a sales lever.
     assert "Never say that something bad will happen" in instructions
     assert "disaster, accident, loss, illness" in instructions
+
+
+def test_demo_cliffhanger_names_a_pattern_it_never_reveals(birth_payload):
+    """The last seconds open an information gap: a pattern exists, its content stays paid."""
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
+    instructions = " ".join(prompts.build_demo_instructions(chart).split())
+    # Built from this chart, and from the question the visitor came in on.
+    assert "one very specific pattern around your career line in that window" in instructions
+    assert "almost everyone misses" in instructions
+    assert "that same cycle keeps repeating" in instructions
+    assert "The habit to step out of before that month opens is inside the full five minutes" in instructions
+    assert "tap it right below" in instructions
+    assert "pick up from this exact point" in instructions
+    # Two sentences, not a paragraph: the clock is what ends the minute.
+    assert "in two spoken sentences and no more" in instructions
+    # The tap line survives a tight clock; the pattern line is what gets cut.
+    assert "keep the second line whole and cut the first one short" in instructions
+    # The content stays held back, and the tease may not turn into a threat.
+    assert "may name only that such a pattern exists, never what it is" in instructions
+    assert "The held answer is the reason to stay, never a threat" in instructions
+
+
+def test_demo_cue_in_the_page_matches_the_prompt(client):
+    """The 20-second cue speaks the same cliffhanger the prompt sets up."""
+    script = client.get("/static/consult.js").text
+    import re
+    cue = " ".join(re.sub(r'"\s*\+\s*"', " ", script).split())
+    assert "one very specific pattern" in cue
+    assert "almost everyone misses" in cue and "the same cycle keeps repeating" in cue
+    assert "the one habit to step out of before that month opens" in cue.lower()
+    assert "tap it right below" in cue and "pick up from this exact point" in cue
+    assert "Do not say what the pattern or the habit is" in cue
+    assert "no fear, no promise" in cue
 
 
 def test_demo_opening_speaks_first_and_says_the_hook(birth_payload):
