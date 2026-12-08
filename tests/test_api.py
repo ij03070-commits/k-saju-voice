@@ -3448,3 +3448,15 @@ def test_the_gender_travels_from_the_first_screen_into_the_free_room(client):
 def test_an_unknown_gender_is_dropped_from_the_link(client):
     first = client.get("/demo?dob=1990-05-05&gender=robot", follow_redirects=False)
     assert "gender=" not in first.headers["location"]
+
+
+def test_the_fallback_report_is_written_for_a_chart_without_an_hour(birth_payload):
+    """If the model is down, the chart alone has to make a report — hour or no hour."""
+    import prompts
+    import saju
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(MINIMAL_BIRTH))
+    assert "hour" not in chart["pillars"]
+    report = prompts.fallback_report(chart, "", None)
+    assert report["headline"] and len(report["sections"]) >= 4
+    assert all(section["body"].strip() for section in report["sections"])
