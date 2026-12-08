@@ -764,7 +764,6 @@ with the dates as written here — never invent one.""".strip()
 TEN_GOD_HOOK_NOTE = {
     "편관": "the old name sounds harsher than the meaning",
     "겁재": "nothing is being stolen — it is money moving through other people's hands",
-    "편인": "nothing sinister — it means unconventional learning, and the need for rest",
 }
 
 HOOK_RELATIONS = (
