@@ -255,7 +255,7 @@ class BirthInput:
     month: int = 1
     day: int = 1
     leap: bool = False               # lunar leap month
-    time_known: bool = True
+    time_known: bool = False         # an unknown hour is left out, not filled with noon
     hour: Optional[int] = None
     minute: int = 0
     gender: str = "unspecified"      # "female" | "male" | "unspecified"
@@ -290,7 +290,14 @@ class BirthInput:
         if concern not in CONCERNS:
             concern = "general"
 
-        time_known = bool(data.get("time_known", True))
+        # No hour is invented: unless the caller says the time is known — or
+        # hands over an hour, which says it for them — the chart is drawn from
+        # three pillars. A date on its own is a complete answer now.
+        stated = data.get("time_known")
+        if stated is None:
+            time_known = data.get("hour") not in (None, "")
+        else:
+            time_known = bool(stated)
         hour = as_int("hour", 12 if time_known else None)
         minute = as_int("minute", 0) or 0
         if time_known:

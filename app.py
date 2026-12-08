@@ -193,15 +193,19 @@ def session_modalities(mode: str) -> list[str]:
 DOB_PATTERN = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 
 
-def prefill_birth(dob: str, concern: str) -> dict[str, str]:
+GENDERS = ("female", "male")
+
+
+def prefill_birth(dob: str, concern: str, gender: str = "") -> dict[str, str]:
     """The birth date typed on the first screen, carried into the free room.
 
-    The landing page's one field travels in the link as `dob`, so the demo can
-    open its chart without a second form. It is checked here, not trusted: a
-    real calendar date inside the engine's range leaves as the same ISO string,
-    and the focus topic only survives when it is one of the six the engine
-    knows. Anything else is dropped, so a stray query string can never reach the
-    page as an input value or as text.
+    The landing page's two answers travel in the link — `dob` and `gender` — so
+    the demo can open its chart without a second form. They are checked here,
+    not trusted: a real calendar date inside the engine's range leaves as the
+    same ISO string, the focus topic only survives when it is one of the six the
+    engine knows, and the gender only when it is one of the two the chart reads.
+    Anything else is dropped, so a stray query string can never reach the page
+    as an input value or as text. An unanswered gender is not guessed.
     """
     text = (dob or "").strip()
     match = DOB_PATTERN.match(text)
@@ -218,6 +222,9 @@ def prefill_birth(dob: str, concern: str) -> dict[str, str]:
     carried = {"dob": f"{year:04d}-{month:02d}-{day:02d}"}
     if picked in saju.CONCERNS:
         carried["concern"] = picked
+    who = (gender or "").strip().lower()
+    if who in GENDERS:
+        carried["gender"] = who
     return carried
 
 
@@ -958,7 +965,7 @@ def demo_limited(request: Request, *, title: str, body: str, detail: str,
 
 @app.get("/demo")
 async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
-               dob: str = "", concern: str = ""):
+               dob: str = "", concern: str = "", gender: str = ""):
     ip = client_ip(request)
     # A burst of taps in one hour: still a page, never the raw 429 a browser
     # would show as a broken site. The hourly window sits above the two caps,
@@ -1015,18 +1022,20 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
         suffix += f"&mode={mode.strip().lower()}"
     # The date of birth typed on the first screen: carried through the redirect
     # so the room can draw the chart and open by itself, no second form.
-    carried = prefill_birth(dob, concern)
+    carried = prefill_birth(dob, concern, gender)
     if carried.get("dob"):
         suffix += f"&dob={carried['dob']}"
         if carried.get("concern"):
             suffix += f"&concern={carried['concern']}"
+        if carried.get("gender"):
+            suffix += f"&gender={carried['gender']}"
     return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
 @app.get("/start", response_class=HTMLResponse)
 async def start_page(request: Request, background: BackgroundTasks,
                      token: str = "", reader: str = "", mode: str = "",
-                     dob: str = "", concern: str = ""):
+                     dob: str = "", concern: str = "", gender: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -1129,7 +1138,7 @@ async def start_page(request: Request, background: BackgroundTasks,
                                 if session["kind"] == "paid" else ""),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": [],
-        "prefill": prefill_birth(dob, concern) if session["kind"] == "demo" else {},
+        "prefill": prefill_birth(dob, concern, gender) if session["kind"] == "demo" else {},
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,
         "readers": readers.public_readers(),
@@ -1391,6 +1400,9 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     except saju.SajuError as exc:
         raise HTTPException(400, str(exc))
 
+    # The name is optional on every screen now. Nothing downstream addresses the
+    # seeker by it — the prompts greet the chart, and the report is theirs by
+    # session — so a nameless reading is simply recorded without one.
     name = str(payload.get("name") or "")[:60].strip()
     email = str(payload.get("email") or "")[:120].strip()
     max_seconds = DEMO_SECONDS if session["kind"] == "demo" else SESSION_SECONDS

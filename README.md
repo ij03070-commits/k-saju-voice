@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 273 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 285 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -356,7 +356,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 273 passed (live tests skipped)
+pytest                                   # 285 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -425,11 +425,14 @@ What is covered:
 
 ## What the intake asks for
 
-The landing calculator and the reading room both show, without opening anything: date of birth
-(typed or from the calendar), time of birth, **first name (optional)** and **gender**. Only email,
-lunar calendar and the birthplace time zone sit behind “Optional details”. A name typed on the
-landing page is kept in `localStorage` and prefilled in the room, so the reader already knows how to
-address the seeker.
+Everything the chart needs is two answers: the **date of birth** (typed or from the calendar) and,
+in one tap, the **gender** — never required, and clearable by tapping it again. The hero, the free
+chart calculator, the free room and the paid room all put those two in front of the button and fold
+the rest into one closed “Optional details” line: birth time, first name, solar or Korean lunar
+calendar, birthplace time zone, email, focus. The demo asks for the date alone and opens by itself
+when the landing page carries it; the date and the gender ride in the link (`?dob=…&gender=…`) and
+in `localStorage`, so the room never asks twice. No hour is invented: “I don't know my birth time”
+is the state the forms open in, and the chart is drawn from three pillars until someone gives one.
 
 ## Chat or voice: two doors on every card
 
