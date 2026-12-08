@@ -536,27 +536,30 @@
           instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
         }});
       }
-      /* The months are named in the opening; what they mean is the paid answer.
-         The last fifteen seconds hold that back rather than open new ground. Sent
-         only while the reader is silent: starting a response mid-sentence would
-         cut them off. */
+      /* The months are named in the opening; the pattern behind them is the paid answer.
+         The last seconds open a door instead of closing a topic: one specific thing just
+         caught the reader's eye and the clock runs out before it can be said. Sent only
+         while the reader is silent: starting a response mid-sentence would cut them off. */
       if (state.kind === "demo" && !state.demoCueSent && left <= 20 && left > 3 &&
           !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoCueSent = true;
         send({ type: "response.create", response: {
-          instructions: "The free minute is nearly over. The two 2027 months are already named; " +
-            "stop opening new ground and hold back what they mean, in two sentences at most: you can " +
-            "see what each month asks and what to do inside it, there is no room left to lay it out " +
-            "here, and the full five minutes open right where this minute ends with their chart kept. " +
-            "Do not give the practice, the ninety-day plan, a promise or any fear. Then stop talking."
+          instructions: "The free minute is nearly over. Do not open new ground — take one last look " +
+            "at their chart and leave a door open, in two sentences at most: one very specific pattern " +
+            "around their question that almost everyone misses and that explains why the same cycle " +
+            "keeps repeating. Then hold out the one habit to step out of before that month opens as " +
+            "being inside the full five minutes, and tell them to tap it right below — you will pick " +
+            "up from this exact point. Say the tap line even if the clock is tight; cut the pattern " +
+            "line short instead. Do not say what the pattern or the habit is, do not give the practice " +
+            "or the plan, no fear, no promise about how the month goes. Then stop talking."
         }});
       }
       if (state.kind === "demo") {
         const tease = $("#demoTease");
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
-          tease.textContent = `${left}s left · ${state.readerName}'s month plan — what each 2027 ` +
-            `month asks and what to do inside it — opens in the 5 full minutes`;
+          tease.textContent = `${left}s left · the pattern most charts miss, and the one habit to ` +
+            `step out of — ${state.readerName} opens them in the 5 full minutes`;
         }
       }
       if (left === 0) {
@@ -660,28 +663,34 @@
    * minutes, and the answer that was held back is the first thing they say. */
   const DEMO_OFFER = {
     new_year: {
-      title: "The month 2027 turns for you — and the one to step around — is one answer away.",
-      hook: "where your 2027 turns from preparation into movement, and the month not to force it"
+      title: "The pattern your minute stopped on, and the month 2027 turns for you, are one answer away.",
+      hook: "the pattern behind your 2027 turning point — why the same cycle keeps repeating — and " +
+        "the month not to force it"
     },
     love: {
-      title: "The month your love line turns in 2027 — and the one to step around — is one answer away.",
-      hook: "where your love line turns in 2027, and the month not to push a bond"
+      title: "The pattern your minute stopped on, and the month your love line turns in 2027, are one answer away.",
+      hook: "the pattern behind your love line, why the same cycle keeps repeating in it, and the " +
+        "month not to push a bond"
     },
     career: {
-      title: "The month your career line turns in 2027 — and the one to step around — is one answer away.",
-      hook: "where your career line turns in 2027, and the month not to make the big move"
+      title: "The pattern your minute stopped on, and the month your career line turns in 2027, are one answer away.",
+      hook: "the pattern behind your career line, why the same cycle keeps repeating in it, and the " +
+        "month not to make the big move"
     },
     wealth: {
-      title: "The month your money line turns in 2027 — and the one to step around — is one answer away.",
-      hook: "where your money line turns in 2027, and the month not to commit"
+      title: "The pattern your minute stopped on, and the month your money line turns in 2027, are one answer away.",
+      hook: "the pattern behind your money line, why the same cycle keeps repeating in it, and the " +
+        "month not to commit"
     },
     health: {
-      title: "The month your energy turns in 2027 — and the one to pace — is one answer away.",
-      hook: "where your energy turns in 2027, and the month to rest instead of push"
+      title: "The pattern your minute stopped on, and the month your energy turns in 2027, are one answer away.",
+      hook: "the pattern behind your energy line, why the same cycle keeps repeating in it, and the " +
+        "month to rest instead of push"
     },
     general: {
-      title: "The month your 2027 flow turns — and the one to step around — is one answer away.",
-      hook: "where your 2027 flow turns, and the month to step around"
+      title: "The pattern your minute stopped on, and the month your 2027 flow turns, are one answer away.",
+      hook: "the pattern behind your 2027 flow, why the same cycle keeps repeating in it, and the " +
+        "month to step around"
     }
   };
 
