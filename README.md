@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 263 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 273 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -138,13 +138,15 @@ buy buttons there instead.
    so. Copy the product's public link (Share → `https://yourstore.gumroad.com/l/xxxx`).
 2. **Point the buy buttons at it.** Put that link in `GUMROAD_CHECKOUT_URL`. Appending
    `?wanted=true` makes the link open the checkout form directly instead of the product page.
-   On the landing page and in the reading room, `static/checkout-modal.js` opens that same
-   checkout in a full-screen sheet on top of our page (`?wanted=true&overlay=true` in an
-   iframe), so the reader never leaves the site and lands on email + card in one tap. The
-   anchor keeps the plain `?wanted=true` href: with JavaScript off, a middle-click, or a
-   blocked frame, it still goes straight to Gumroad. `https://gumroad.com/js/gumroad.js` is
-   deliberately not loaded — its current overlay bundle navigates away instead of overlaying
-   when the link carries `?wanted=true`, and shows the product page first when it does not.
+   Every buy button is a plain anchor to that address with `target="_blank" rel="noopener"`:
+   the card form opens as Gumroad's own page in its own tab, one tap to the fields, and the
+   room (or landing page) stays behind it. Nothing is drawn over the page — the reading room's
+   payment watcher keeps polling in the tab that stayed open, and on a phone Gumroad's real page
+   gets the Apple Pay / Google Pay buttons its wallet needs, which an iframe does not
+   (`static/checkout-modal.js` did that until 2026-12-09 and was removed for that reason).
+   `https://gumroad.com/js/gumroad.js` is deliberately not loaded either — its current overlay
+   bundle navigates away instead of overlaying when the link carries `?wanted=true`, and shows
+   the product page first when it does not.
 3. **Register the Ping.** Copy this URL:
 
    ```
@@ -354,7 +356,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 263 passed (live tests skipped)
+pytest                                   # 273 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```

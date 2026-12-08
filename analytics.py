@@ -46,7 +46,7 @@ CHAT_MESSAGE = "chat_messages"         # one message typed into the room's box
 
 # The only names a browser may report through POST /api/track, and the route each
 # one is filed under. A whitelist, so nothing a visitor sends can become a row.
-TRACKABLE = {CHECKOUT_CLICK: "/", CHAT_MESSAGE: "/start"}
+TRACKABLE = {CHECKOUT_CLICK: "/", EXTEND_CHECKOUT_CLICK: "/start", CHAT_MESSAGE: "/start"}
 
 # Click-tracking has to be cheap to serve and impossible to inflate from one
 # connection beyond the per-connection ceiling the endpoint applies. A typed

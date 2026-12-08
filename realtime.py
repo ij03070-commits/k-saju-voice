@@ -23,6 +23,13 @@ REALTIME_VOICE = os.getenv("OPENAI_REALTIME_VOICE", "marin")
 TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
 REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
+# Spoken at 0.9× the model's own pace: a little slower, so an English reading of a
+# Korean chart lands on a listener who is hearing these words for the first time.
+# 0.25–1.5 is what the Realtime API accepts (audio.output.speed).
+OUTPUT_SPEED = float(os.getenv("OPENAI_REALTIME_SPEED", "0.9"))
+# How long the seeker may think before the reader answers: a breath, not a gap.
+# 700 ms cut people off mid-thought; 1100 ms lets them finish and is still quick.
+SILENCE_MS = int(os.getenv("OPENAI_REALTIME_SILENCE_MS", "1100"))
 
 
 class RealtimeError(RuntimeError):
@@ -64,14 +71,31 @@ def session_config(instructions: str, voice: Optional[str] = None,
                 "transcription": {"model": TRANSCRIBE_MODEL},
                 "turn_detection": {
                     "type": "server_vad",
-                    "silence_duration_ms": 700,
+                    "silence_duration_ms": SILENCE_MS,
                     "prefix_padding_ms": 300,
                     "create_response": True,
                     "interrupt_response": True,
                 },
             },
-            "output": {"voice": (voice or REALTIME_VOICE)},
+            "output": {"voice": (voice or REALTIME_VOICE), "speed": OUTPUT_SPEED},
         },
+    }
+
+
+def legacy_session_body(instructions: str, voice: str,
+                        modalities: Optional[list[str]] = None) -> dict[str, Any]:
+    """The pre-GA ``/v1/realtime/sessions`` body, used only if the GA endpoint
+    refuses. The same voice settings as ``session_config``: 0.9× pace and a 1.1 s
+    silence before the answer, so the two endpoints sound alike.
+    """
+    return {
+        "model": REALTIME_MODEL,
+        "voice": voice,
+        "speed": OUTPUT_SPEED,
+        "instructions": instructions,
+        "modalities": list(modalities or ["audio"]),
+        "input_audio_transcription": {"model": TRANSCRIBE_MODEL},
+        "turn_detection": {"type": "server_vad", "silence_duration_ms": SILENCE_MS},
     }
 
 
@@ -112,14 +136,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
             }
         first_error = f"{resp.status_code}: {resp.text[:300]}"
 
-        legacy = {
-            "model": REALTIME_MODEL,
-            "voice": chosen_voice,
-            "instructions": instructions,
-            "modalities": output,
-            "input_audio_transcription": {"model": TRANSCRIBE_MODEL},
-            "turn_detection": {"type": "server_vad", "silence_duration_ms": 700},
-        }
+        legacy = legacy_session_body(instructions, chosen_voice, output)
         resp = await client.post(f"{OPENAI_BASE}/realtime/sessions", headers=_headers(), json=legacy)
         if resp.status_code < 400:
             data = resp.json()

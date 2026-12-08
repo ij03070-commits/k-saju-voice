@@ -1052,8 +1052,10 @@ async def start_page(request: Request, background: BackgroundTasks,
         # minutes they paid for.
         if can_resume(session):
             left = remaining_seconds(session)
-            store.begin_segment(session["id"])
-            log.info("Session %s resumed for %s: %ss left of %ss",
+            # Looking at the room is not a session: no time is spent and no
+            # stretch of the clock is opened here. The segment starts when the
+            # buyer presses Voice or Chat and the room asks for its secret.
+            log.info("Session %s re-opened for %s: %ss left of %ss",
                      session["id"], client_ip(request), left, reading_budget(session))
             background.add_task(analytics.note, request.headers.get("user-agent", ""),
                                 analytics.VIEW, "/start")
@@ -1072,6 +1074,10 @@ async def start_page(request: Request, background: BackgroundTasks,
                 "can_extend": True,
                 "pending_extensions": 0,
                 "checkout_url": direct_checkout(resolve_checkout()["url"]),
+                # The continuation's card form, ready before the buyer asks for
+                # it: looking at the page must not cost a request, and one tap
+                # on the gold button opens Gumroad itself.
+                "extend_checkout_url": extension_checkout(session["id"]),
                 "concern_labels": saju.CONCERN_LABEL,
                 "turns": session.get("transcript") or [],
                 "chart": session.get("chart") or {},
@@ -1119,6 +1125,8 @@ async def start_page(request: Request, background: BackgroundTasks,
         "can_extend": session["kind"] == "paid",
         "pending_extensions": 0,
         "checkout_url": direct_checkout(resolve_checkout()["url"]),
+        "extend_checkout_url": (extension_checkout(session["id"])
+                                if session["kind"] == "paid" else ""),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": [],
         "prefill": prefill_birth(dob, concern) if session["kind"] == "demo" else {},
@@ -1189,6 +1197,7 @@ async def extend_page(request: Request, background: BackgroundTasks,
         "can_extend": True,
         "pending_extensions": pending,
         "extensions_used": used,
+        "extend_checkout_url": extension_checkout(session["id"]),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": session.get("transcript") or [],
         "chart": session.get("chart") or {},

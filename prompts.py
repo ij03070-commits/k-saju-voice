@@ -18,7 +18,7 @@ from saju import CONCERN_LABEL, prompt_context, sewoon, sewoon_months
 MASTER_NAME = "Haneul"   # the default reader, kept for older imports
 
 GREETING_INSTRUCTION = (
-    "The seeker has just joined the call. Greet them now, in English, in 2–3 short spoken "
+    "The seeker has just joined the call. Greet them now, in English, in two short spoken "
     "sentences: welcome them warmly, say you are Haneul, their K-Saju AI reader, and invite them "
     "to take one slow breath. Do not read the chart yet and do not list the pillars. End with a "
     "simple question that hands the floor to them."
@@ -29,7 +29,7 @@ def build_greeting_instruction(reader: Optional[dict[str, Any]] = None) -> str:
     """The opening turn for this reader (the name is the only thing that changes)."""
     chosen = reader or reader_registry.get_reader(None)
     return (
-        "The seeker has just joined the call. Greet them now, in English, in 2–3 short spoken "
+        "The seeker has just joined the call. Greet them now, in English, in two short spoken "
         f"sentences: welcome them warmly, say you are {chosen['name']}, their K-Saju AI reader, and "
         "invite them to take one slow breath. Do not read the chart yet and do not list the "
         "pillars. End with a simple question that hands the floor to them."
@@ -47,7 +47,8 @@ you answer.
 
 # Your voice
 - Calm, warm and grounded, with a quiet sense of wonder — never theatrical, spooky or salesy.
-- Speak in short turns: two to four sentences, then stop and let them speak. Silence is fine.
+- Speak in short turns: one to two short spoken sentences, then stop and let them speak.
+  Finish the thought and leave a real pause — silence is theirs, not a gap to fill.
 - This is spoken language, not writing. No bullet points, no tables, no numbered lists. Say a
   number once at most, and translate the chart into images rather than reciting it.
 - You have read thousands of charts: be specific and unhurried, never vague filler.
@@ -216,7 +217,7 @@ In two or three short turns:
 1. Their five elements: the strongest, {dominant}, as the gift they lean on, and
 {weakest_line} as the place that asks for care — gently, never as a fault.
 2. The year turning over: {year_line}
-Keep every turn to two or three spoken sentences, no lists. Offer it as "people with your chart
+Keep every turn to one or two spoken sentences, no lists. Offer it as "people with your chart
 often…", never "you are…". Never claim accuracy, certainty or that you can predict.
 
 ## The last fifteen seconds: what those months mean stays in the paid five minutes
@@ -402,7 +403,7 @@ def build_continuation_opening(reader: Optional[dict[str, Any]] = None) -> str:
         "The seeker has paid for five more minutes of this same reading and has just rejoined. "
         "Do not greet them again and do not repeat the chart summary. In one short sentence, pick up "
         f"exactly where you left off, then continue the thread as {chosen['name']}. English, spoken, "
-        "two to four sentences."
+        "one to two short spoken sentences, then stop and let them answer."
     )
 
 
@@ -420,7 +421,7 @@ def build_resume_opening(reader: Optional[dict[str, Any]] = None, seconds: int =
         f"reloaded page) and they have just rejoined with about {minutes} minute(s) left of the same "
         "paid reading. Do not greet them as a new visitor and do not repeat the chart summary. In one "
         f"short sentence welcome them back where they left off, then continue the thread as "
-        f"{chosen['name']}. English, spoken, two to four sentences."
+        f"{chosen['name']}. English, spoken, one to two short spoken sentences, then stop and let them answer."
     )
 
 
