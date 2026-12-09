@@ -161,3 +161,21 @@ def test_the_extension_carries_the_thread_and_the_temperature(birth_payload):
     opening = prompts.build_continuation_opening()
     assert "the thread you were holding when the time ran out" in opening
     assert "one to two short spoken sentences" in opening
+
+
+def test_the_timed_cues_carry_the_months_they_must_name(birth_payload):
+    """Step 2 and step 3 are sent with their own instructions, so they bring the facts."""
+    chart = chart_of(birth_payload)
+    notes = saju.pattern_notes(chart)
+    cues = prompts.demo_cues(chart)
+    step_two, step_three = cues["step2"], cues["step3"]
+    for month in (notes["opening"], notes["pacing"]):
+        assert month["hanja"] in step_two
+        assert prompts.human_date(month["starts"]) in step_two
+    assert "never swapping one for another" in step_two
+    assert "never invent a month" in step_two
+    assert "AI K-Saju reader" in step_two
+    assert prompts.month_name(notes["pacing"]) in step_three
+    assert "Name no other month" in step_three
+    assert "two 2027 date windows" in step_three
+    assert "never invent a month" in step_three

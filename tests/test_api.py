@@ -433,7 +433,7 @@ def test_demo_room_copy_switches_the_cta_for_each_concern(client):
     import re
     flat = " ".join(re.sub(r'"\s*\+\s*"', " ", script).split())
     assert "demoCueSent" in flat
-    assert "the exact one prescription that changes how that month lands" in flat
+    assert "the exact prescription that changes how the harder month lands" in flat
     assert "two 2027 date windows" in flat
     assert "the exact prescription for that month" in flat   # the card answers the cliffhanger
     assert "response.create" in flat
@@ -492,17 +492,33 @@ def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
     assert "Never compare yourself to another service by name" in instructions
 
 
-def test_demo_cue_in_the_page_matches_the_prompt(client):
-    """The step-three cue speaks the same cliffhanger the prompt sets up."""
+def test_the_room_sends_the_server_written_cues(client, app_module, birth_payload, monkeypatch):
+    """A cue with its own instructions loses the session's chart, so it carries the facts."""
     script = client.get("/static/consult.js").text
-    import re
-    cue = " ".join(re.sub(r'"\s*\+\s*"', " ", script).split())
-    assert "the exact one prescription that changes how that month lands" in cue
-    assert "two 2027 date windows" in cue and "not from general advice" in cue
-    assert "tap the button right below" in cue and "pick up from this exact point" in cue
-    assert "Do not say what the prescription is or when the windows fall" in cue
-    assert "No fear, no promise" in cue
-    assert "never compare yourself to another service by name" in cue
+    assert "function demoCue(step, fallback)" in script
+    assert "state.startData.cues" in script
+    assert 'demoCue("step2"' in script and 'demoCue("step3"' in script
+    flat = " ".join(script.split())
+    # The fallbacks still never let the reader invent a month or a promise.
+    assert "Promise no event and invent no month." in flat
+    assert "name no other month, no fear, no promise" in flat
+
+    seen = {}
+
+    async def capture(instructions, max_seconds=300, voice=None, modalities=None):
+        seen["instructions"] = instructions
+        return {"client_secret": "ek_test_123", "expires_at": 0, "model": "gpt-realtime-2.1",
+                "voice": voice or "marin", "ttl_seconds": max_seconds + 180}
+
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", capture)
+    token = demo_token(client)
+    response = start_session(client, token, birth_payload)
+    assert response.status_code == 200
+    cues = response.json()["cues"]
+    assert "Step two of the free minute" in cues["step2"]
+    assert "4 February 2027" in cues["step2"] and "6 June 2027" in cues["step2"]
+    assert "the month that asks the most of them" in cues["step3"]
 
 
 def test_demo_opening_speaks_step_one_and_keeps_the_months_for_step_two(birth_payload):
