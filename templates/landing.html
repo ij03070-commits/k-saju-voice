@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ brand }} — Authentic K-Saju, read aloud live in English</title>
-<meta name="description" content="Authentic K-Saju (Korean Four Pillars of Destiny): KASI-aligned minute-level solar terms and the Korean lunar calendar, read aloud in a five-minute live English voice conversation you can interrupt — plus a permanent written report. {{ price }} once, no subscription.">
+<title>{{ brand }} — Authentic K-Saju, and a warm friend for your 2027</title>
+<meta name="description" content="A warm Korean friend who reads your K-Saju (Korean Four Pillars): KASI-aligned minute-level solar terms, the Korean lunar calendar, a five-minute live English voice conversation you can interrupt, and a written report you keep. Where 2027 presses, and where it finally lets you breathe. The first minute is free.">
 <link rel="canonical" href="https://k-saju-voice.onrender.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ brand }}">
@@ -52,13 +52,12 @@
   <section class="hero hero-solo hero-reel hero-active">
    <div class="hero-band">
     <div class="hook" id="hook">
-      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · 1-minute live check</p>
-      <h1 class="hook-h1">When does your luck <em>turn</em> in 2027?</h1>
-      <p class="lead hook-sub">Enter your birth date. A K-Saju AI reader opens your 2027 Fire Goat
-        live, in English — <b>the first minute free</b>: the one pattern you already feel, then the
-        two months 2027 turns on. No signup, no card.</p>
-      <p class="hook-warm"><b>Your warm friend, looking ahead to a brighter future.</b> A reading here
-        is meant to console: you should leave lighter than you came.</p>
+      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · a warm 1-minute hello</p>
+      <h1 class="hook-h1">You have been carrying a lot <em>alone</em>.</h1>
+      <p class="lead hook-sub">Let a warm Korean friend sit with your 2027 — the month that presses,
+        and the month where you finally breathe again. <b>The first minute is free</b>, in English,
+        no signup, no card. You should leave lighter than you came.</p>
+      <p class="hook-warm">Your warm friend, looking ahead to a brighter future.</p>
 
       <form class="hook-form" id="hookForm" novalidate>
         <div class="hook-dob">
@@ -86,14 +85,14 @@
         </div>
 
         <div class="hook-topics" role="group" aria-label="What should the reader open first?">
-          <button type="button" class="hook-topic" data-concern="new_year" aria-pressed="true">2027 Warning</button>
-          <button type="button" class="hook-topic" data-concern="career" aria-pressed="false">Money &amp; Career</button>
-          <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; Marriage</button>
+          <button type="button" class="hook-topic" data-concern="new_year" aria-pressed="true">The year ahead</button>
+          <button type="button" class="hook-topic" data-concern="career" aria-pressed="false">Work &amp; money</button>
+          <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; people</button>
         </div>
 
         <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
-          <span class="hook-cta-main">Check My 2027 Turning Point</span>
-          <span class="hook-cta-sub">Free 1-min live reading · opens right away</span>
+          <span class="hook-cta-main">Sit with me for a minute — free</span>
+          <span class="hook-cta-sub">Warm 1-min live reading · opens right away</span>
         </button>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
           <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the full 5 minutes after · no subscription</div>
@@ -113,8 +112,10 @@
         <b class="hook-aside-head">In the free minute</b>
         <ol class="hook-aside-list">
           <li>Your four pillars, drawn from that one date — Korean manse-ryeok, KASI-aligned jeolgi.</li>
-          <li>First it names the one thing in your chart you already feel — about twenty seconds.</li>
-          <li>Then the two 2027 months that meet it: the one that tests you, and the one where your luck turns.</li>
+          <li>First it names the one thing in your chart you already feel — and says it kindly, in
+            about twenty seconds.</li>
+          <li>Then the two 2027 months that meet it: the one to pace, and the one where you breathe
+            again.</li>
           <li>It stops one breath before the exact move for that month — and the two 2027 date windows. Those are the five minutes.</li>
           <li>Then the full 5 minutes is {{ price }} — only if you want it.</li>
         </ol>
@@ -308,11 +309,12 @@
     <div class="section-head">
       <div>
         <div class="eyebrow">Meet your reader</div>
-        <h2>Meet Your 10 K-Saju AI Readers — 10 Distinct Voices</h2>
+        <h2>Ten Korean readers — ten voices to sit with</h2>
         <p>The same ten faces as the reel above, in full: each reader's tone, specialty and
           voice. Open a card with <b>💬 Chat</b> to type your question from the first second, or
           with <b>☎ Voice</b> to hear the reader answer aloud — either way the first minute is
-          free. Every reader is a K-Saju AI reader, and says so in the first few seconds.</p>
+          free, and every reader is kind before they are clever. Every reader is a K-Saju AI
+          reader, and says so in the first few seconds.</p>
       </div>
       <div class="reader-count">10 K-Saju AI readers<br><b>10 voices</b></div>
     </div>
@@ -382,10 +384,12 @@
     <div class="offer-card">
       <div class="offer-copy">
         <div class="eyebrow">The full reading · {{ price }} once · no subscription{% if launch_offer %} <span class="launch-badge">Launch Special</span>{% endif %}</div>
-        <h2>Ready for a full 5-minute K-Saju reading?</h2>
+        <h2>Five minutes with a warm friend who reads charts</h2>
         <p>Your private five-minute live English voice reading with
           <b id="offerReader">{{ default_reader.name }}</b> — the K-Saju AI reader you picked above —
-          plus a written report you keep. You can interrupt, push back and ask again.</p>
+          plus a written report you keep. You can interrupt, push back and ask again. It is not a
+          verdict about your life: it is a friend taking your side for five minutes, and leaving you
+          with the next step and a reason to expect the season to turn.</p>
         <ul class="offer-list">
           <li>5-minute live voice reading, built on your calculated K-Saju chart</li>
           <li>Written report with your chart, five elements, guidance and full transcript</li>
@@ -535,9 +539,9 @@
           </div>
           <div class="chart-cta">
             {% if checkout_url %}
-            <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Unlock Full 5-Min Voice Reading — {{ price }}</a>
+            <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Sit with me for five minutes — {{ price }}</a>
             {% else %}
-            <a class="btn btn-gold" href="#pricing">Unlock Full 5-Min Voice Reading — {{ price }}</a>
+            <a class="btn btn-gold" href="#pricing">Sit with me for five minutes — {{ price }}</a>
             {% endif %}
             <a class="btn btn-ghost" href="/demo" id="demoLink">Hear 1-Min Free Preview</a>
           </div>
@@ -752,6 +756,34 @@
 
       <div class="sheet-foot">Full transcript included · download as a file or email it to
         yourself · {{ brand }}</div>
+    </div>
+  </section>
+
+  <section class="block kind-saju" id="kind-saju">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">선한 사주 · kind saju</div>
+        <h2>We do not sell fear here</h2>
+        <p>Most fortune telling hands you a worry and then sells you the cure. This one is built the
+          other way round — the reason people come back on a hard day and send a friend the next.</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>No threats, ever</h3>
+        <p>A difficult month is named only together with what carries you through it. Never “bad
+          luck”, never a warning, never a reason to hurry.</p>
+      </div>
+      <div class="card">
+        <h3>Your heart first, then the chart</h3>
+        <p>The reader takes your side before it says anything clever: “you have carried this alone
+          for a long time.” The hit lands because it is kind, not because it scares.</p>
+      </div>
+      <div class="card">
+        <h3>A place to come back to</h3>
+        <p>When the next turning point comes — or on a hard day before it — come back and tell us how
+          it went. If one message is enough for now, that is enough too.</p>
+      </div>
     </div>
   </section>
 
