@@ -1563,6 +1563,9 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hook-h1 em { font-style: italic; color: var(--gold); }
 .hook .hook-sub { font-size: 15.5px; color: var(--muted); margin: 0 0 16px; max-width: 42em; }
 .hook .hook-sub b { color: var(--text); }
+.hook .hook-warm { font-family: Georgia, 'Times New Roman', serif; font-size: 14.5px; letter-spacing: .01em;
+  color: #e8c88a; margin: 0 0 16px; max-width: 42em; }
+@media (max-width: 640px) { .hook .hook-warm { font-size: 13.5px; margin-bottom: 12px; } }
 
 .hook-form { display: grid; gap: 10px; max-width: 34em; margin: 0 0 8px; }
 .hook-form .lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
