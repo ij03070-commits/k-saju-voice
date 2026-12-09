@@ -2824,7 +2824,7 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert 'id="hookCta"' in body
     assert "Check My 2027 Turning Point" in body
     assert "Free 1-min live reading" in body
-    assert "Which month of 2027" in body and "makes or breaks" in body
+    assert "When does your luck" in body and "turn" in body and "in 2027?" in body
 
 
 def test_the_first_screen_offers_the_three_2027_topics(client):
