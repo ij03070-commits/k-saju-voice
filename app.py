@@ -1461,8 +1461,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "chart": chart,
         "reader": readers.public_card(chosen),
         "hook": hook,
-        "opening": (prompts.build_demo_opening(chosen, hook) if claimed["kind"] == "demo"
-                    else prompts.build_greeting_instruction(chosen)),
+        "opening": (prompts.build_demo_opening(chosen, hook, chart) if claimed["kind"] == "demo"
+                    else prompts.build_greeting_instruction(chosen, chart)),
     })
 
 

@@ -732,6 +732,18 @@ def sewoon_months(year: int, chart: Optional[dict[str, Any]] = None) -> list[dic
         }
         if day_branch:
             item["day_relations"] = branch_relations(branch_hanja, day_branch)
+        if chart:
+            # What the month's own stem is to this Day Master, and whether the
+            # month supplies the element the chart is thin in or heaps more of
+            # the one it already carries — the honest version of "is this month
+            # a help or a weight?". Both are calculated, never chosen.
+            god_en, god_ko = ten_god(chart["day_master"]["stem"], stem_hanja)
+            thin = set(chart["missing_elements"]) | {chart["weakest_element"]}
+            heavy = chart["dominant_element"]
+            month_elements = {STEM_ELEMENT[stem_hanja], BRANCH_ELEMENT[branch_hanja]}
+            item["ten_god"] = {"english": god_en, "korean": god_ko}
+            item["supplies"] = sorted(month_elements & thin)
+            item["heaps"] = sorted(month_elements & {heavy}) if heavy not in thin else []
         months.append(item)
     return months
 
@@ -743,11 +755,22 @@ def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
     related = [month for month in months if month.get("day_relations")]
     if not day_branch or not related:
         return ""
-    lines = "\n".join(
-        f"  - {m['hanja']} ({m['roman']}) month, {m['starts']} → {m['ends']}: "
-        + "; ".join(m["day_relations"])
-        for m in related
-    )
+    def month_line(m: dict[str, Any]) -> str:
+        bits = [f"{m['hanja']} ({m['roman']}) month, {m['starts']} → {m['ends']}",
+                "; ".join(m["day_relations"])]
+        god = m.get("ten_god") or {}
+        if god:
+            bits.append(f"its stem {m['stem']} is {god['english']} ({god['korean']}) "
+                        "against their Day Master")
+        if m.get("supplies"):
+            bits.append("it supplies " + ", ".join(m["supplies"])
+                        + ", the element their chart is thin in")
+        if m.get("heaps"):
+            bits.append("it adds more " + ", ".join(m["heaps"])
+                        + ", which their chart already carries heavily")
+        return "  - " + " · ".join(bits)
+
+    lines = "\n".join(month_line(m) for m in related)
     return f"""
 ## THE {year} MONTH WINDOWS (month pillars, calculated — treat as fact)
 
@@ -756,8 +779,11 @@ readers read as the closest bond — and the date each one opens at its solar te
 {lines}
 
 A month with a six-combination or trine affinity reads as an opening; a month with a clash,
-harm or punishment reads as a window to pace rather than push. Name a month only from this list,
-with the dates as written here — never invent one.""".strip()
+harm or punishment reads as a window to pace rather than push. A month that supplies the element
+the chart is thin in leans the same way as a combination; one that heaps more of the element
+already dominating leans the way of a clash. Say what the month's ten god means in everyday
+English in the same breath as its name. Name a month only from this list, with the dates as
+written here — never invent one.""".strip()
 
 
 # Ten-god names that sound alarming in English before the meaning arrives.
@@ -1167,3 +1193,280 @@ def plain_chart(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         "elements": elements,
         "curiosity": curiosity_hook(chart, year),
     }
+
+
+# ---------------------------------------------------------------------------
+# The nerve the free minute hits first — calculated, never improvised
+# ---------------------------------------------------------------------------
+# A horoscope says what everyone is. A reading says the one thing this chart
+# already carries and the person has felt without ever naming. Everything below
+# is read off the pillars, the branches and the two year pillars just behind: an
+# inner friction (沖刑) between the chart's own branches, the temperature it was
+# born into (調候), the element that is either too loud or absent, and what 2025
+# and 2026 actually did against this chart. The free minute picks one of them
+# and says it plainly; none of it is invented for the moment.
+
+WINTER_BRANCHES = ("亥", "子", "丑")
+SUMMER_BRANCHES = ("巳", "午", "未")
+
+# Meetings that cost something. A six-combination or a trine is deliberately not
+# in this list: those are the openings, and mixing them in would make every
+# chart sound like it is at war with itself.
+HARD_KINDS = ("clash", "punishment", "harm", "same branch")
+KIND_WEIGHT = {"clash": 3, "punishment": 2, "harm": 1, "same branch": 1}
+
+# How each meeting feels from the inside, for the sentence that names it.
+RELATION_GLOSS = {
+    "clash": "a stretch of friction where old habits get shaken loose",
+    "six-combination": "two pieces clicking together, the way a key finds its lock",
+    "trine": "a door that only opens with a third piece",
+    "harm": "a small constant rubbing, the grain that catches",
+    "punishment": "the same knot tied a second time",
+    "same branch": "the same note struck twice, so it rings louder",
+}
+
+
+def climate(chart: dict[str, Any]) -> dict[str, Any]:
+    """調候 — the temperature the chart was born into, from its season and its Fire/Water.
+
+    Korean readers call this 한난조습. A chart born in the cold half of the year with
+    almost no Fire in it is a cool chart whatever its Day Master; one born into
+    summer heat with almost no Water is a dry one. It is the plainest thing a
+    stranger recognises about themselves — "I run on willpower", "I dry out under
+    pressure" — and it is read here only from the month branch and two element
+    counts, so nothing is guessed.
+    """
+    month_branch = chart["pillars"]["month"]["branch"]
+    fire = chart["elements"].get("Fire", 0)
+    water = chart["elements"].get("Water", 0)
+    season = chart["season"]
+    if month_branch in WINTER_BRANCHES and fire <= 1:
+        bias = "cool"
+        line = ("born in the cold half of the year with almost no Fire in the chart — someone who "
+                "runs on willpower where other people run on momentum, warms up slowly, and is "
+                "still standing after the weather has beaten everyone else")
+    elif month_branch in SUMMER_BRANCHES and water <= 1:
+        bias = "dry"
+        line = ("born into the hot half of the year with almost no Water in the chart — someone who "
+                "dries out under pressure: fast, capable, and the last to notice that they need to "
+                "stop and drink")
+    elif month_branch in SUMMER_BRANCHES and fire >= 3:
+        bias = "hot"
+        line = ("born into summer with Fire filling the chart — someone whose first answer is always "
+                "'more': more speed, more heat, more of whatever is already working")
+    elif month_branch in WINTER_BRANCHES and water >= 3:
+        bias = "cold"
+        line = ("born into winter with Water filling the chart — someone who takes in everything "
+                "around them and gives it back slowly, and who can sit in a long silence better "
+                "than most")
+    else:
+        bias = "temperate"
+        line = ("born into a mild season with heat and water roughly in balance — someone who reads "
+                "the temperature of a room quickly and rarely needs to be carried")
+    return {"bias": bias, "line": line, "season": season,
+            "month_branch": month_branch, "fire": fire, "water": water}
+
+
+def inner_frictions(chart: dict[str, Any]) -> list[dict[str, Any]]:
+    """沖刑 between the chart's own pillars, sharpest (closest to the Day) first.
+
+    The same meeting 2027 brings is often already sitting inside the chart — that
+    is what makes a reading feel like recognition rather than a forecast. Only
+    meetings that cost something are returned here.
+    """
+    weights = {"day": 3, "month": 2, "year": 1, "hour": 1}
+    keys = ("year", "month", "day", "hour")
+    found: list[dict[str, Any]] = []
+    for index, first in enumerate(keys):
+        for second in keys[index + 1:]:
+            a, b = chart["pillars"].get(first), chart["pillars"].get(second)
+            if not a or not b:
+                continue
+            relations = branch_relations(a["branch"], b["branch"])
+            kinds = [kind for kind in _relation_kinds(relations) if kind in HARD_KINDS]
+            if not kinds:
+                continue
+            found.append({
+                "pillars": (first, second),
+                "branches": (a["branch"], b["branch"]),
+                "relations": relations,
+                "kinds": kinds,
+                "score": weights.get(first, 0) + weights.get(second, 0),
+            })
+    found.sort(key=lambda item: item["score"], reverse=True)
+    return found
+
+
+def friction_line(item: dict[str, Any]) -> str:
+    """The one sentence for an inner friction, in pictures before terms."""
+    first, second = item["pillars"]
+    a, b = item["branches"]
+    glosses = [RELATION_GLOSS[kind] for kind in item["kinds"]]
+    said = " and ".join(glosses[:-1]) + ", and " + glosses[-1] if len(glosses) > 1 else glosses[0]
+    meeting = (f"the {a} in their {first} pillar and the {b} in their {second} "
+               + ("are the same character twice" if a == b else "sit against each other"))
+    return f"{meeting}: {said}"
+
+
+def recent_year(chart: dict[str, Any], year: int) -> dict[str, Any]:
+    """One of the years just behind, measured against this chart.
+
+    2025 乙巳 and 2026 丙午 are ordinary pillars of the 60-cycle, and the engine
+    reads them with the very same ten-god and branch-relation rules it uses for
+    2027 — so the free minute can say what the last two years have pressed on
+    without inventing a fact about the person's life.
+    """
+    stem_index, branch_index = (year - 4) % 10, (year - 4) % 12
+    stem, branch = STEMS[stem_index], BRANCHES[branch_index]
+    god_en, god_ko = ten_god(chart["day_master"]["stem"], stem)
+    element = STEM_ELEMENT[stem]
+    count = chart["elements"].get(element, 0)
+    percent = chart["element_percent"].get(element, 0)
+    if count == 0:
+        state = "missing"
+    elif percent >= 30:
+        state = "strong"
+    elif count == 1:
+        state = "thin"
+    else:
+        state = "present"
+    ipchun = _ipchun_utc(year).astimezone(KST)
+    return {
+        "year": year,
+        "stem": stem,
+        "branch": branch,
+        "hanja": stem + branch,
+        "korean": STEMS_KO[stem_index] + BRANCHES_KO[branch_index],
+        "roman": f"{STEMS_ROMAN[stem_index]} {BRANCHES_ROMAN[branch_index]}",
+        "animal": BRANCH_ANIMALS[branch_index],
+        "stem_element": element,
+        "branch_element": BRANCH_ELEMENT[branch],
+        "ten_god": {"english": god_en, "korean": god_ko, "meaning": TEN_GOD_MEANING[god_ko]},
+        "element_state": {"element": element, "count": count, "percent": percent, "state": state},
+        "branch_relations": {key: branch_relations(branch, pillar["branch"])
+                             for key, pillar in chart["pillars"].items()},
+        "starts": ipchun.strftime("%Y-%m-%d"),
+        "ipchun": ipchun.strftime("%Y-%m-%d %H:%M KST"),
+    }
+
+
+def recent_pressure(chart: dict[str, Any],
+                    years: tuple[int, ...] = (2025, 2026)) -> Optional[dict[str, Any]]:
+    """Which of the last two years actually pressed on this chart, and where.
+
+    Ranked by how close the branch it touches is to the self (day, then month)
+    and by how hard the meeting is (a clash over a mere repetition). ``None``
+    means neither year made a hard meeting — the caller then speaks from the
+    year's ten god and its element instead of inventing a clash.
+    """
+    weights = {"day": 3, "month": 2, "year": 1, "hour": 1}
+    best: Optional[dict[str, Any]] = None
+    for year in years:
+        info = recent_year(chart, year)
+        for key in ("day", "month", "year", "hour"):
+            if key not in chart["pillars"]:
+                continue
+            relations = info["branch_relations"].get(key) or []
+            kinds = [kind for kind in _relation_kinds(relations) if kind in HARD_KINDS]
+            if not kinds:
+                continue
+            score = weights.get(key, 0) * 10 + max(KIND_WEIGHT.get(kind, 0) for kind in kinds)
+            if best is None or score > best["score"]:
+                best = {"year": info, "pillar": key, "branch": chart["pillars"][key]["branch"],
+                        "relations": relations, "kinds": kinds, "score": score}
+    return best
+
+
+def recent_pressure_line(chart: dict[str, Any]) -> str:
+    """One sentence: what the last two years have pressed on, and where.
+
+    Built from the year pillar's ten-god relation to the Day Master and what its
+    branch does to one of the chart's own branches. It says what the year brings,
+    never what happened to the person.
+    """
+    hit = recent_pressure(chart)
+    if not hit:
+        info = recent_year(chart, 2026)
+        god = info["ten_god"]
+        state = info["element_state"]
+        carry = {
+            "missing": ("that element has no character anywhere in their chart, so the year keeps "
+                        "handing them something they do not hold"),
+            "thin": f"only {state['count']} of their characters are already {state['element']}",
+            "strong": (f"that element already fills {round(state['percent'])}% of their chart, so the "
+                       "year adds more of what is already loudest in them"),
+        }.get(state["state"],
+              f"{state['count']} of their characters are already {state['element']}")
+        return (f"2026 is {info['hanja']} ({info['roman']}, the {info['animal']}): its stem "
+                f"{info['stem']} is {god['english']} ({god['korean']}) against their Day Master — "
+                f"{god['meaning']} — and {carry}.")
+    info = hit["year"]
+    god = info["ten_god"]
+    said = " and ".join(RELATION_GLOSS[kind] for kind in hit["kinds"])
+    relations = "; ".join(hit["relations"])
+    return (f"Since Ipchun on {info['starts']} the year has been {info['hanja']} ({info['roman']}, the "
+            f"{info['animal']}): its stem {info['stem']} is {god['english']} ({god['korean']}) against "
+            f"their Day Master — {god['meaning']} — and its branch {info['branch']} sits on their "
+            f"{hit['pillar']} branch {hit['branch']} with {relations}: {said}.")
+
+
+def inner_patterns(chart: dict[str, Any]) -> list[dict[str, str]]:
+    """The plain-English hits the free minute can open on, sharpest first.
+
+    Each one is a thing a person can recognise in themselves in a single breath —
+    the friction already inside the chart, the temperature it was born into, the
+    note that is too loud or absent. The prompt picks one; the rest stay as
+    evidence in case the visitor asks.
+    """
+    hits: list[dict[str, str]] = []
+    frictions = inner_frictions(chart)
+    if frictions:
+        hits.append({"kind": "friction", "line": friction_line(frictions[0])})
+    hits.append({"kind": "climate", "line": climate(chart)["line"]})
+    dominant = chart["dominant_element"]
+    weakest = chart["weakest_element"]
+    missing = chart["missing_elements"]
+    percent = chart["element_percent"]
+    if missing:
+        hits.append({"kind": "element",
+                     "line": (f"{missing[0]} has no character at all in this chart — a room with the "
+                              "lamp off: not broken, just never lit, and the thing they keep "
+                              "borrowing from other people")})
+    elif percent.get(dominant, 0) >= 35:
+        hits.append({"kind": "element",
+                     "line": (f"{dominant} fills {round(percent[dominant])}% of the chart — one note "
+                              "played louder than the rest, which is where their gift and their blind "
+                              "spot sit in the same place")})
+    else:
+        hits.append({"kind": "element",
+                     "line": (f"{weakest} is the quietest note in the chart — the thing they give away "
+                              "first when a week gets hard")})
+    return hits
+
+
+def recent_context(chart: dict[str, Any], years: tuple[int, ...] = (2025, 2026)) -> str:
+    """The two years just behind, written out for the free minute's prompt."""
+    blocks: list[str] = []
+    for year in years:
+        info = recent_year(chart, year)
+        god = info["ten_god"]
+        state = info["element_state"]
+        lines = [f"  - {key} branch {chart['pillars'][key]['branch']}: "
+                 + ("; ".join(info["branch_relations"].get(key) or [])
+                    or "no combination, clash, harm or punishment")
+                 for key in ("year", "month", "day", "hour") if key in chart["pillars"]]
+        blocks.append(
+            f"{year} {info['hanja']} ({info['roman']}, the {info['animal']}) — from Ipchun "
+            f"{info['starts']}:\n"
+            f"  stem {info['stem']} is {god['english']} ({god['korean']}) against their Day Master — "
+            f"{god['meaning']}.\n"
+            f"  its {state['element']} finds {state['count']} of their characters ({state['state']}).\n"
+            + "\n".join(lines)
+        )
+    return f"""
+## THE TWO YEARS JUST BEHIND (calculated — treat as fact)
+
+{chr(10).join(blocks)}
+
+The pressure this chart has been under, in one sentence: {recent_pressure_line(chart)}
+""".strip()

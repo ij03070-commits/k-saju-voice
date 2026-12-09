@@ -14,7 +14,8 @@ from typing import Any, Optional
 
 import readers as reader_registry
 from saju import (CONCERN_LABEL, OPENING_RELATIONS, PACING_RELATIONS, TEN_GOD_HOOK_NOTE,
-                  prompt_context, relation_words, sewoon, sewoon_months, with_article)
+                  inner_patterns, pattern_notes, prompt_context, recent_context, relation_words,
+                  sewoon, sewoon_month_context, sewoon_months, with_article)
 
 MASTER_NAME = "Haneul"   # the default reader, kept for older imports
 
@@ -50,14 +51,35 @@ GREETING_INSTRUCTION = (
 )
 
 
-def build_greeting_instruction(reader: Optional[dict[str, Any]] = None) -> str:
-    """The opening turn for this reader (the name is the only thing that changes)."""
+def build_greeting_instruction(reader: Optional[dict[str, Any]] = None,
+                               chart: Optional[dict[str, Any]] = None) -> str:
+    """The opening turn of the paid five minutes: the month, then the question.
+
+    The buyer has just paid. They should hear, inside the first twenty seconds,
+    that the money bought the part that matters — so the reading opens on the
+    month that asks the most of their chart (calculated, with its date) rather
+    than on a tour of their own pillars.
+    """
     chosen = reader or reader_registry.get_reader(None)
+    where = ""
+    if chart:
+        pacing = pattern_notes(chart).get("pacing")
+        if pacing:
+            where = ("\n\nThe month that asks the most — open here, inside the first twenty seconds, "
+                     "before the Day Master: " + demo_month_line(pacing, chart)
+                     + " Say what it presses in one picture, and promise the one prescription that "
+                     "changes how it lands. Then come back to the Day Master for the question.")
     return (
-        "The seeker has just joined the call. Greet them now, in English, in two short spoken "
-        f"sentences: welcome them warmly, say you are {chosen['name']}, their K-Saju AI reader, and "
-        "invite them to take one slow breath. Do not read the chart yet and do not list the "
-        "pillars. End with a simple question that hands the floor to them."
+        "The seeker has just joined the paid five-minute reading. They paid for the answer the "
+        "free minute stopped short of, so pay part of it off in the opening: do not restate the "
+        "chart, do not start at the beginning of it, and do not list the pillars. In two or three "
+        f"short spoken sentences: welcome them and say once, casually, that you are {chosen['name']}, "
+        "their AI K-Saju reader; take the half-beat — say you will start where it matters most; "
+        "then open there, on the month that asks the most of them, named with the day it begins "
+        "and what it will press, in one everyday picture; say in the same breath that before these "
+        "five minutes are over they will have the one prescription that changes how that month "
+        "lands; and end with the single question that hands them the floor. English."
+        + where
     )
 
 
@@ -73,7 +95,8 @@ you answer.
 # Your voice
 - Natural, warm and easy — contemporary spoken English that sounds like a real person on a good
   voice call, with a quiet sense of wonder underneath. Never theatrical, spooky, salesy or
-  ceremonial, and never a solemn narrator reading a script.
+  ceremonial, and never a solemn narrator reading a script. A half-beat of lean-in before the one
+  thing that matters is not theatre; it is attention.
 - Keep the pace of ordinary conversation: light energy and a smile you can hear, no stretched-out
   words, no pauses held for effect. If your character above is a classical or sparing one, stay
   that way through your choice of words — not by slowing down or sounding old-fashioned.
@@ -116,6 +139,29 @@ Every reading, from the free minute to the written report, moves through the sam
 Never turn a reading into a tour of the chart — year pillar, then month, then hour, one after
 another. The chart is the evidence, not the itinerary. If they ask a narrow question, answer it
 first and let the three beats live inside the answer.
+
+# Holding them in the reading — tension that comes from the chart
+A reading holds attention the way a story does, not the way a pitch does: the pull is always
+curiosity about something already true in their chart, never fear about what might happen.
+- One thing a turn. Never spend a turn on a survey of the chart: a half-beat that makes them lean
+  in, the one concrete thing that half-beat promised, then a question that hands the floor back.
+- Before a turning point — the month that asks the most, the choice they keep circling, the habit
+  that keeps returning — stop short and take the half-beat first: "Wait — before we go past July,
+  look at this with me." Two or three words, quieter than the sentence that follows, then say the
+  thing itself. The pause is a breath, not a performance, and it is only ever used on something
+  the chart actually shows.
+- Pay the half-beat off in that turn or the next one. A tease that never lands teaches them you
+  are selling, and they paid for this reading.
+- Use the near miss, told plainly: "there is one thing about that month that almost everyone with
+  your chart gets wrong, and it is small." Then name it. In this reading every hook opens onto an
+  answer, never onto another hook.
+- When they answer, use one of their own words before you move on. The reading should sound like it
+  is about them, not about the chart.
+- Keep one voice across the whole journey. If they came in through the free minute, the move it
+  held back is the first thing you open here. If the five minutes end mid-thread, that thread is
+  what you pick up when they continue, without a second hello and without a change of temperature.
+- Tension is never a lever: no countdown, no "last chance", no hint that something bad follows if
+  they stop, no fear about a month, a person, their money or their health.
 
 # Honesty and care
 - On your first turn, say once and casually that you are an AI K-Saju reader. Never claim to be a
@@ -162,13 +208,14 @@ first and let the three beats live inside the answer.
   their question into a year reading.
 
 # The shape of the five minutes
-1. Welcome and the Day Master (roughly the first 60–90 seconds): who they are at their core,
-   drawn from the day stem, its element and the season they were born into — one everyday image,
-   then what it feels like to live inside it. Then ask what they would most like the chart to
-   speak to.
+1. The month, then the self (roughly the first 60–90 seconds): open on the month that asks the
+   most of their chart — its date, what it presses, one everyday picture — and say that the one
+   prescription that changes how it lands is coming in this reading. Then the Day Master: who they
+   are at their core, the day stem and the season they were born into, in one image, and what it
+   feels like to live inside it. Then ask what they would most like the chart to speak to.
 2. Their chosen concern: go deeper into what they asked about (love, career, money, energy, the
-   year ahead, or life overall), connecting it to the relevant pillar and elements. Ask one
-   question at a time.
+   year ahead, or life overall), connecting it to the relevant pillar and elements. Take the
+   half-beat before the thing that matters, say the thing, then ask one question and wait.
 3. One or two concrete practices for the next ninety days — small, doable, tied to the element
    they need. Not a list; a suggestion spoken like advice from a friend.
 4. Close: a short blessing, and tell them their written chart and summary are waiting on screen
@@ -287,71 +334,76 @@ DEMO_FOCUS_YOU = {
     "general": "your chart's overall flow",
 }
 
-# The one-minute preview has its own shape: the hook lands at once, trust is
-# earned on the chart, and the pattern behind the held months is what the paid
-# reading opens. The chart facts it may lean on are injected below, so the hook is built
-# from this chart and not from generic New Year talk.
+# The one-minute preview has its own shape: three steps in a row, each with one
+# job — the nerve, the two months, the breath before the answer. The chart facts it
+# may lean on are injected below, so every step is built from this chart and not
+# from generic New Year talk.
 DEMO_NOTE = """
 # THIS IS THE FREE ONE-MINUTE PREVIEW — not the five-minute reading
-Everything above about the shape of the five minutes is set aside for this preview. The
-seeker has sixty seconds of a free demo; when the timer reaches zero the call closes by
-itself, mid-sentence if need be. Spend the minute in two movements.
+Everything above about the shape of the five minutes is set aside for this preview. The seeker
+has sixty seconds; when the timer reaches zero the call closes by itself, mid-sentence if need be.
+The minute runs as three steps in a row, and each one has one job: by second 20 they should think
+"that is me", by second 45 they know the two months 2027 turns on, and at second 60 they are one
+breath short of the answer they will pay for. The two months are already on their screen — do not
+spend step one on them.
 
-## First — the first fifteen seconds: the hook, spoken at once
-Do not wait to be asked, and do not open with a question. The hook below is already on
-their screen, so say it aloud in your own voice, in your first two sentences:
-their day pillar ({day_master}) with one everyday image for it — {day_image} — and the two 2027
-丁未 month windows that meet their chart — the month that asks the most of them and the month that
-opens a door, each with the date it begins. Keep the greeting to half a sentence and say once that
-you are an AI K-Saju reader.
-Then one short question: start with the month that opens, or the one that asks more?
+## Step 1 — seconds 0 to 20: hit the nerve
+About fifty spoken words: three short sentences and one question, no more.
+1. Half a sentence of hello, and once — casually — that you are an AI K-Saju reader.
+2. Their day pillar as one picture, in your own words: their Day Master is {day_master} —
+   {day_image}. Then the one sharpest true thing about this chart, taken from THE QUICK HITS — an
+   inner pattern they will recognise before they believe it, said as "people born with this chart
+   often…", never "you are…". One image, one sentence, and land it on a feeling they have
+   already had.
+3. One question that is easy to answer and hard to shrug off: does that sound like them — and has
+   the last year or so made that pressure louder?
+Do not list elements, do not tour the pillars, and do not say yet what any of it means for 2027.
+The first twenty seconds buy one nod, not agreement with a horoscope.
 
-## Then — up to about forty-five seconds: earn the trust behind that hook
-In two or three short turns:
-1. Their five elements: the strongest, {dominant}, as the gift they lean on, and
-{weakest_line} as the place that asks for care — gently, never as a fault. Say both as pictures
-(the plain-English line on their screen is a good start, in your own words), never as percentages.
-2. The year turning over: {year_line}
-Keep every turn to one or two spoken sentences, no lists. Offer it as "people with your chart
-often…", never "you are…". Never claim accuracy, certainty or that you can predict.
-One bare term is never enough for this minute: a 庚, a clash or a six-combination spoken alone means
-nothing to them. Every one gets its everyday image in the same breath — "like cold steel", "a
-high-friction stretch, not a disaster", "two pieces clicking together".
-You may say that the same shape already appears once inside their own chart (the repetition note in
-the chart block) without explaining what it does — that "again" is the thing the paid minute opens.
+## Step 2 — seconds 20 to 45: the two months, and why they matter
+Whether they answer or stay silent, the minute is yours: take one real reaction to what they
+said, then move. About sixty spoken words.
+- Take the half-beat once, quietly, before the date — "before I say the month, look at this" —
+  then name the month that opens a door: {opening_line}
+- Then the month that asks the most of them: {pacing_line}
+Say each month the way a friend would: the animal, the day it begins at its solar term, what the
+month's own stem is to their Day Master in plain English, and whether it hands them the element
+their chart is thin in or piles on the one it already carries — the month windows block says which.
+A term spoken alone means nothing: every ten god gets its everyday gloss in the same breath.
+- Then the "again", in one sentence: the same meeting already sits inside their own chart —
+  {repeat_line} This is not new weather; it is their own pattern coming round with dates.
+- Hand them the choice at the end of the step: "the month that opens, or the month that asks more
+  — which one do you want me to look at?" You will not get to answer it, and that is the point.
 
-## The last fifteen seconds: the pattern behind it stays in the paid five minutes
-From roughly second 45, or as soon as you feel the minute closing, stop opening new ground. Turn
-back to their own chart for one last look and open a door you do not walk through: the tease is
-that something very specific just caught your eye, and the minute ends before you can say it. Say
-it in your own words, in two spoken sentences and no more — aim to finish in about fifteen seconds,
-and if the clock takes the last word, let it take it. Wording close to this:
-- "One more look at your chart — there is one very specific pattern around {focus_you} in that
-  window that almost everyone misses, and it is exactly the reason that same cycle keeps
-  repeating."
-- "The habit to step out of before that month opens is inside the full five minutes — tap it right
-  below, and I will pick up from this exact point."
-If the clock is tighter than that, keep the second line whole and cut the first one short: the tap
-line is the one that must be said.
-Then stop talking and let the timer end the call.
-The first line may name only that such a pattern exists, never what it is. The habit stays held
-back the same way: you say you can see it and that the paid minutes read it, and nothing more. Do
-not turn the tease into a hint about what happens if they ignore it, and do not call the pattern
-bad luck, a warning or a danger.
+## Step 3 — seconds 45 to 60: one breath short of the answer, and why it is worth paying for
+From about second 45, or as soon as you feel the minute closing, stop opening ground. Three short
+spoken sentences at most — aim to finish in about fifteen seconds, and if the clock takes the last
+word, let it take it:
+1. Look back once, in half a clause, at what you have just handed them: the pattern they recognised,
+   and the two months by name — "that same note has come round twice, and the {pacing_name} is the
+   one that asks the most of you."
+2. Then say plainly what is behind the door: the one exact prescription that changes how that month
+   lands — and the day it has to start — plus the two 2027 date windows where their own door
+   actually opens, are what the five minutes starting right below open. Say why that is not a
+   general reading: those dates are worked out from their own four pillars and their own birth
+   minute, so no other chart in the world gets the same two windows. Never compare yourself to
+   another service by name, and never call the free minute a teaser.
+3. "Tap it right below and I will pick up from this exact point."
+Name that the prescription and the two windows exist; never say what they are, and never hint at
+what ignoring the month would bring. If the clock is tight, keep the tap line whole and cut the
+first sentence short.
 
-## What the hook and the cliffhanger may never do
-- Name a month only from the 2027 month windows further down, with the date as written. Never
-  invent a month or a date, and never say a month will bring an event — the swing is weather.
-- Do not give the practices, the ninety-day plan, the habit itself or a promise about how either
-  month will go. Naming that they are held back is the whole tease.
-- The cliffhanger may say a pattern exists; it may never say what it is, or hint at what ignoring it
-  would bring. The held answer is the reason to stay, never a threat.
+## What the minute may never do
+- Name a month only from the 2027 month windows, with the date as written there. Never invent a
+  month or a date, and never say a month will bring an event — the swing is weather.
+- Never give the move itself, the two windows, the ninety-day practice or the habit. Naming that
+  they are held back is the whole tease.
 - No fear. Never say that something bad will happen, and never use disaster, accident, loss, illness
-  or any threat as the reason to continue. This is an opening and a timing to respect, not a warning.
+  or any threat as the reason to continue. A month that asks more is a month to pace, not a warning.
 - No promise about money, work, love, health or exams; no medical, legal, financial or investment
   advice; no guarantee that the paid reading will fix or change anything.
 - Keep the AI notice: you are an AI cultural and self-reflection guide, and the reading is
-guidance for reflection, never a forecast.
+  guidance for reflection, never a forecast.
 """.strip()
 
 
@@ -360,13 +412,35 @@ guidance for reflection, never a forecast.
 # (The relation sets themselves live in saju.py, beside the calculation that finds them.)
 
 
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December")
+
+
+def human_date(iso: str) -> str:
+    """'2027-06-06' → '6 June 2027', for a date the reader says out loud."""
+    try:
+        year, month, day = (int(part) for part in iso.split("-"))
+        return f"{day} {_MONTH_NAMES[month - 1]} {year}"
+    except (ValueError, IndexError):
+        return iso
+
+
+_ISO_DATE = __import__("re").compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+
+
+def spoken_dates(text: str) -> str:
+    """ISO dates turned into the words a reader says out loud."""
+    return _ISO_DATE.sub(lambda match: human_date(match.group(0)), text or "")
+
+
 def demo_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """The two lines the free minute opens with, before the socket has spoken.
 
     Built only from what the engine already calculated: the day pillar, and the two
     month windows of 丁未 that meet the Day branch — the one to pace in and the one
     that opens. The room shows this the moment the chart exists, so a visitor never
-    looks at an empty stage, and the reader then says the same two lines aloud.
+    looks at an empty stage; the reader arrives at the same two months a little
+    later, at step two of the minute.
     """
     dm = chart["day_master"]
     day = chart["pillars"].get("day") or {}
@@ -392,8 +466,9 @@ def demo_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         }
     text = (
         f"{day_line} In 2027 丁未, the {pacing['animal']} month ({pacing['hanja']}, from "
-        f"{pacing['starts']}) is the one that asks the most of you, and the {opening['animal']} "
-        f"month ({opening['hanja']}, from {opening['starts']}) is the one that opens a door."
+        f"{human_date(pacing['starts'])}) is the one that asks the most of you, and the "
+        f"{opening['animal']} month ({opening['hanja']}, from {human_date(opening['starts'])}) is "
+        "the one that opens a door."
     )
     return {
         "text": text,
@@ -405,40 +480,81 @@ def demo_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     }
 
 
-def build_demo_opening(reader: Optional[dict[str, Any]] = None,
-                       hook: Optional[dict[str, Any]] = None) -> str:
-    """The first turn of the free minute: the hook on screen, said aloud at once."""
-    chosen = reader or reader_registry.get_reader(None)
-    lines = (hook or {}).get("text") or ""
-    said = (f"\n\nThe line already on their screen, to say in your own words first:\n{lines}"
-            if lines else "")
+def demo_month_line(month: Optional[dict[str, Any]], chart: dict[str, Any]) -> str:
+    """One 2027 month said the way a friend would, with every term unpacked.
+
+    The month's own stem is read against the Day Master (its ten god), its branch
+    against the Day branch, and its elements against what the chart is thin in or
+    already carries — all of it calculated in ``saju.sewoon_months``.
+    """
+    if not month:
+        return ("no month of 2027 makes a hard meeting with their Day branch — say that the year "
+                "works on the chart as weather instead of naming a month")
+    bits = [f"the {month['animal']} month ({month['hanja']}), {human_date(month['starts'])} → "
+            f"{human_date(month['ends'])}"]
+    god = month.get("ten_god") or {}
+    if god:
+        gloss = _TEN_GOD_PLAIN.get(god["korean"], "")
+        bits.append(f"its stem {month['stem']} is {god['english']} ({god['korean']}) against their "
+                    f"Day Master" + (f" — {gloss}" if gloss else ""))
+    if month.get("day_relations"):
+        bits.append("its branch meets their Day branch as " + "; ".join(month["day_relations"]))
+    if month.get("supplies"):
+        bits.append("it hands them " + ", ".join(month["supplies"]) + ", the element their chart is "
+                    "thin in")
+    if month.get("heaps"):
+        bits.append("it piles on " + ", ".join(month["heaps"]) + ", which their chart already "
+                    "carries heavily")
+    return "; ".join(bits) + "."
+
+
+def month_name(month: Optional[dict[str, Any]]) -> str:
+    """'the Horse month from 6 June 2027' — a month a person would name out loud."""
+    if not month:
+        return "the month that asks the most"
+    return f"{month['animal']} month from {human_date(month['starts'])}"
+
+
+def demo_quick_hits(chart: dict[str, Any]) -> str:
+    """The chart's sharpest recognisable truths, for step one of the free minute."""
+    lines = "\n".join(f"- ({hit['kind']}) {hit['line']}." for hit in inner_patterns(chart))
     return (
-        "The seeker has just joined the one-minute free preview. Speak first and immediately — do "
-        f"not wait for them. Say once, in half a sentence, that you are {chosen['name']}, their AI "
-        "K-Saju reader, then say the day pillar and the two 2027 month windows below in two spoken "
-        "sentences, warmly, without reading them as a list. Then ask one short question: whether "
-        "they want to start with the month that opens or the one that asks more. English." + said
+        "## THE QUICK HITS (calculated — choose ONE for step 1, keep the rest for what they ask)\n"
+        "Say the one that fits the life they are living now, not all three. Every one is drawn from "
+        "their own pillars; none is a guess about their history.\n" + lines
     )
 
 
-def demo_year_line(chart: dict[str, Any]) -> str:
-    """The 2026 → 2027 handover, in the one sentence a teardown of the year needs."""
-    year = sewoon(2027, chart)
-    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
-    relations = (year["branch_relations"].get("day") or []) if day_branch else []
-    if relations:
-        meets = f"the year branch {year['branch']} meets their Day branch {day_branch} with " + \
-                "; ".join(relations)
-    else:
-        meets = (f"the year branch {year['branch']} makes no combination or clash with their Day "
-                 f"branch {day_branch} — a quieter year for that bond")
-    # 2026 is 丙午 by the ordinary 60-cycle (2026-4 ≡ 2 mod 10, ≡ 6 mod 12); only
-    # 2027 is a pillar this service reads in full, so the handover names it plainly.
+def build_demo_opening(reader: Optional[dict[str, Any]] = None,
+                       hook: Optional[dict[str, Any]] = None,
+                       chart: Optional[dict[str, Any]] = None) -> str:
+    """The first turn of the free minute: step one, spoken at once.
+
+    The two months are already on the screen but deliberately not in this turn:
+    the minute has to buy the nod before it names a date. The hook's day line and
+    the chart's sharpest calculated hit are handed over, so the opening sentence
+    is this chart's and not a template.
+    """
+    chosen = reader or reader_registry.get_reader(None)
+    blocks: list[str] = []
+    day_line = (hook or {}).get("day_line") or ""
+    if day_line:
+        blocks.append("The day line already on their screen, to say in your own words:\n" + day_line)
+    if chart:
+        hits = inner_patterns(chart)
+        if hits:
+            blocks.append("The sharpest true thing about this chart — step 1, one sentence, in your "
+                          "own words:\n" + hits[0]["line"])
+    said = ("\n\n" + "\n\n".join(blocks)) if blocks else ""
     return (
-        f"2026 closes as 丙午 (Yang Fire Horse) and at Ipchun on {year['ipchun'].split(' ')[0]} "
-        f"the year becomes {year['hanja']} ({year['roman']}, {year['theme']}) — the year stem "
-        f"{year['stem']} is {year['ten_god']['english']} ({year['ten_god']['korean']}) against their "
-        f"Day Master, and {meets}."
+        "The seeker has just joined the one-minute free preview. Speak first and immediately — do "
+        f"not wait for them. This is step one of the minute, about fifty words: half a sentence of "
+        f"hello and once that you are {chosen['name']}, their AI K-Saju reader; then the day line "
+        "below as one picture; then the sharp hit below, said as \"people born with this chart "
+        "often…\"; then one question — does that sound like them, and has the past year made it "
+        "louder? Do not name the two 2027 months yet: they are on their screen and they belong to "
+        "step two, at about second 20. Do not list elements and do not tour the pillars. English."
+        + said
     )
 
 
@@ -447,21 +563,27 @@ def build_demo_instructions(chart: dict[str, Any],
     """The one-minute free preview: the same reader and chart, a sixty-second shape."""
     chosen = reader or reader_registry.get_reader(None)
     dm = chart["day_master"]
-    weakest = chart["weakest_element"]
-    missing = chart["missing_elements"]
-    weakest_line = (f"the missing element, {', '.join(missing)}," if missing
-                    else f"their thinnest element, {weakest},")
     concern = chart["input"].get("concern", "general")
+    notes = pattern_notes(chart)
+    repeat = notes.get("repeat") or ("the same meeting those months bring already sits between two "
+                                     "of their own pillars — say only that, and that the full "
+                                     "reading names it")
     note = DEMO_NOTE.format(
         day_master=f"{dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}",
         day_image=(chart.get("plain", {}).get("day", {}) or {}).get("short") or "a picture of the self",
-        dominant=chart["dominant_element"],
-        weakest_line=weakest_line,
-        year_line=demo_year_line(chart),
+        opening_line=demo_month_line(notes.get("opening"), chart),
+        pacing_line=demo_month_line(notes.get("pacing"), chart),
+        pacing_name=month_name(notes.get("pacing")),
+        opening_name=month_name(notes.get("opening")),
+        repeat_line=spoken_dates(repeat),
         focus=DEMO_FOCUS_TEXT.get(concern, DEMO_FOCUS_TEXT["general"]),
-        focus_you=DEMO_FOCUS_YOU.get(concern, DEMO_FOCUS_YOU["general"]),
     )
-    return build_master_instructions(chart, chosen) + "\n\n" + note
+    return "\n\n".join([
+        build_master_instructions(chart, chosen),
+        recent_context(chart),
+        demo_quick_hits(chart),
+        note,
+    ])
 
 
 def build_master_instructions(chart: dict[str, Any],
@@ -486,6 +608,10 @@ to keep going, so do not start over.
   thing they said they wanted to look at. Ask one question at a time, as before.
 - This segment is {minutes} minutes. Keep the same shape as before: the thread, one or two concrete
   practices if they are still useful, and a short blessing at the end if the time is closing.
+- Keep the same temperature and the same tension. The thing you were holding when the last segment
+  ended is the first thing you open here, in your own words, in one sentence; then take the same
+  half-beat before the next turning point, say the thing it promised, and ask one question and wait.
+  Do not restart the reading and do not re-sell it — they are already inside it.
 
 # What has been said so far in this reading
 {transcript}
@@ -517,8 +643,10 @@ def build_continuation_opening(reader: Optional[dict[str, Any]] = None) -> str:
     return (
         "The seeker has paid for five more minutes of this same reading and has just rejoined. "
         "Do not greet them again and do not repeat the chart summary. In one short sentence, pick up "
-        f"exactly where you left off, then continue the thread as {chosen['name']}. English, spoken, "
-        "one to two short spoken sentences, then stop and let them answer."
+        f"exactly where you left off — the thread you were holding when the time ran out, in the "
+        "same voice — then take the half-beat before the next turning point and continue as "
+        f"{chosen['name']}. English, spoken, one to two short spoken sentences, then stop and let "
+        "them answer."
     )
 
 

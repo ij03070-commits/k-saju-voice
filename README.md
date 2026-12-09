@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 285 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 313 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -53,15 +53,25 @@ Features that matter for running it as a business:
   (`Start 1-Min Free Chat` / `Start 1-Min Free Voice`, whichever door the visitor arrived through,
   with the other one a tap below); name, email, birth time and gender stay folded away. When
   the cap is reached the page offers the free chart preview and the paid reading instead.
-- **The free minute as a cliffhanger** — the demo runs its own prompt (`prompts.build_demo_instructions`)
-  with a 60-second shape: the first ~40 seconds read the *day pillar*, the five elements and the
-  2026 丙午 → 2027 丁未 handover from the calculated chart, so the trust is earned on facts; the last
-  15 seconds hold back one answer — the month in 2027 where the flow turns and the window to step
-  around it — and say it is named in the paid five minutes. A timed cue (`demoCueSent`) fires it
-  once the reader falls silent, and the cliffhanger is barred from naming the month, from fear
-  (“disaster”, “accident”, illness) and from any promise. The month the paid reading names is not
-  improvised: `saju.sewoon_months()` builds the twelve 2027 month pillars from their solar terms,
-  and the chart block lists only the months that actually meet the seeker's Day branch.
+- **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
+  with a 60-second shape that mirrors the question on the first screen, *When does your luck turn
+  in 2027?*: **0–20 s** names the day pillar in one image and the sharpest true thing in the chart
+  (the inner 沖刑 it already carries, its 調候 temperature, or the element that is absent) and asks
+  “does that sound like you?”; **20–45 s** names the month that opens a door and the month that asks
+  the most, each with the day it begins, its ten god in plain English and whether it supplies the
+  element the chart is thin in or heaps more of the one it carries, then says the same meeting
+  already sits inside their own chart; **45–60 s** looks back once at the pattern and the month, then
+  says what the five minutes open — the exact prescription for that month and the day it has to
+  start, plus the two 2027 date windows, all worked out from their own four pillars — and points
+  at the paid reading. Two timed cues keep the pace for a visitor who only listens (`demoStepTwoSent` at ~20 s,
+  `demoCueSent` at ~45 s, both only while the reader is silent). Nothing in the minute is
+  improvised: `saju.inner_patterns()`, `saju.climate()`, `saju.recent_year()/recent_pressure()`
+  (2025 乙巳 and 2026 丙午 read by the same ten-god and branch rules) and `saju.sewoon_months()`
+  (the twelve 2027 month pillars from their solar terms, with each month's ten god and the element
+  it supplies) supply every fact, and the prompt is barred from naming a month outside those
+  windows, from fear (“disaster”, “accident”, illness) and from any promise. The paid five minutes
+  open on the same month (`prompts.build_greeting_instruction` takes the chart), so the buyer hears
+  the answer being paid off in the first twenty seconds instead of a tour of their own pillars.
 - **The demo's end card sells that one answer** — “🔓 Unlock Your Exact 2027 Turning-Point Month &
   Full Plan — $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money /
   energy / 2027), with the on-page Gumroad sheet, `checkout_click` tracking, the free 1-minute
@@ -356,7 +366,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 285 passed (live tests skipped)
+pytest                                   # 313 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -367,11 +377,14 @@ What is covered:
   lunar conversion incl. invalid leap months, time zones, unknown time, element percentages,
   cross-validation against `lunar-python`.
 - `tests/test_api.py` — landing (both payment providers), chart preview and validation, demo tokens,
-  single use, expiry, OpenAI-down handling (link preserved), the demo's cliffhanger prompt and its
+  single use, expiry, OpenAI-down handling (link preserved), the demo's three-step prompt and its
   start card, the calculated 2027 month windows, report creation + `.md` download, LLM
   failure fallback, email-not-configured path, Gumroad Ping (form + JSON, signature, URL secret,
   seller/product pinning, idempotency, refunds and disputes, refund-before-sale, test pings, `/thanks`),
   Lemon Squeezy webhook, health.
+- `tests/test_demo_steps.py` — the free minute's three steps against the calculation behind each:
+  2025/2026 read by the same engine, 調候 temperature, the chart's own 沖刑, each 2027 month's ten
+  god and the element it supplies, and the tension rules the paid reading and its continuation keep.
 - `tests/test_analytics.py` — the visit funnel (landing, room, chart, demo, paid start, checkout
   click, payment ping, extension click/ping), arrival sources (referrer host and utm_source folding,
   `direct`, our own pages ignored, no URL kept), crawler filtering, the beacon whitelist, that only a
@@ -474,7 +487,8 @@ The room itself is a conversation: the reader's profile photo, name, `AI reader`
 above each left-hand bubble, the visitor's words are the right-hand gold bubbles, the state waveform
 and remaining time live in a slim bar at the top, the four chart pillars ride under it, and the type
 box is fixed to the bottom in both modes. The one-minute end card now leads with the answer the
-minute withheld (see “The free minute as a cliffhanger” above), and every legal line rides with it.
+minute withheld — the move that changes the harder month and the two windows 2027 turns on (see
+“The free minute as three steps” above) — and every legal line rides with it.
 
 ## Launch price
 
