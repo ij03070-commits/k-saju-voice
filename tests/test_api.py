@@ -1613,8 +1613,8 @@ def test_reader_choice_sets_the_realtime_voice_and_prompt(client, app_module,
                                  "reader_id": "yuna", "birth": birth_payload})
     assert response.status_code == 200
     body = response.json()
-    assert captured["voice"] == "coral"                          # Yuna's own voice
-    assert body["voice"] == "coral"
+    assert captured["voice"] == "shimmer"                        # Yuna's own voice
+    assert body["voice"] == "shimmer"
     assert body["reader"]["id"] == "yuna" and body["reader"]["name"] == "Yuna"
     instructions = captured["instructions"]
     assert "Yuna" in instructions and "The Seoul Romance Reader" in instructions
@@ -1656,11 +1656,11 @@ def test_every_reader_gets_its_own_voice_and_persona(client, app_module,
         assert reader["persona_prompt"][:40] in instructions
 
 
-def test_unknown_reader_falls_back_to_haneul_and_marin(client, app_module,
+def test_unknown_reader_falls_back_to_haneul_and_coral(client, app_module,
                                                        birth_payload, monkeypatch):
     mock_secret(monkeypatch, app_module)
     body = start_session(client, demo_token(client), birth_payload).json()
-    assert body["voice"] == "marin"
+    assert body["voice"] == "coral"
     assert body["reader"]["id"] == "haneul"
     assert "Haneul" in body["opening"]
 
@@ -1669,7 +1669,7 @@ def test_unknown_reader_falls_back_to_haneul_and_marin(client, app_module,
                            json={"token": token, "reader_id": "nobody",
                                  "birth": birth_payload})
     assert response.status_code == 200
-    assert response.json()["voice"] == "marin"
+    assert response.json()["voice"] == "coral"
     assert response.json()["reader"]["id"] == "haneul"
 
 
