@@ -171,6 +171,28 @@
         friend at K-Fortune — looking ahead to a brighter future.</p>
     </section>
 
+    {% if card %}
+    <!-- the last thing the reader hands over: a card the visitor keeps. A gift,
+         never an offer — no price anywhere in it, and nothing on it that would
+         identify them. -->
+    <section class="keepsake" id="keepsake" data-keep-card="keepCardJson">
+      <p class="keep-eyebrow">A small keepsake from {{ reader.name }}</p>
+      <h2>One card, for the day you need it</h2>
+      <p class="keep-lede">{{ reader.name }} hands one card over at the end of every reading — your
+        day master, the month you breathe again, and a line to come back to when the year gets loud.
+        Nothing on it is private: no birth date, no hour, nothing you would mind a stranger seeing.</p>
+      <div class="keep-frame">
+        <canvas role="img" aria-label="Your 2027 keepsake card"></canvas>
+      </div>
+      <div class="keep-actions">
+        <button class="btn btn-gold" type="button" data-card-save>Keep the card</button>
+        <button class="btn btn-ghost" type="button" data-card-share hidden>Pass it on</button>
+      </div>
+      <p class="keep-note" data-card-note role="status" aria-live="polite">Yours to keep — and small
+        enough for the person who needs it more than you do today.</p>
+    </section>
+    {% endif %}
+
     <div style="height:40px"></div>
   </div>
 
@@ -225,6 +247,10 @@
   };
 </script>
 <script src="/static/extend-watch.js" defer></script>
+{% endif %}
+{% if card %}
+<script type="application/json" id="keepCardJson">{{ card|tojson }}</script>
+<script src="/static/share-card.js" defer></script>
 {% endif %}
 </body>
 </html>
