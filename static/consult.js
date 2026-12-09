@@ -30,6 +30,7 @@
     remaining: 0,
     nudgeSent: false,
     /* the free minute's held-back answer: one cue, sent when the reader is free */
+    demoStepTwoSent: false,
     demoCueSent: false,
     responding: false,
     finished: false,
@@ -562,33 +563,52 @@
       if (left <= 60 && state.maxSeconds > 90 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
         state.nudgeSent = true;
         send({ type: "response.create", response: {
-          instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic."
+          instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic, and do not spend the last minute selling — leave the thread open enough that you can pick it up if they continue."
         }});
       }
-      /* The months are named in the opening; the pattern behind them is the paid answer.
-         The last seconds open a door instead of closing a topic: one specific thing just
-         caught the reader's eye and the clock runs out before it can be said. Sent only
-         while the reader is silent: starting a response mid-sentence would cut them off. */
-      if (state.kind === "demo" && !state.demoCueSent && left <= 20 && left > 3 &&
+      /* Step two has to land on time even when the visitor only listens: the two
+         months are the point of the minute, and the timer keeps its pace. Sent
+         only while the reader is silent, so it never cuts them off. */
+      if (state.kind === "demo" && !state.demoStepTwoSent && state.maxSeconds >= 45 &&
+          left <= state.maxSeconds - 20 && left > 15 &&
+          !state.responding && state.dc && state.dc.readyState === "open") {
+        state.demoStepTwoSent = true;
+        send({ type: "response.create", response: {
+          instructions: "Step two of the free minute now, about sixty words. Take one real " +
+            "reaction to anything they said, then take the half-beat once — 'before I say the " +
+            "month, look at this' — and name the month that opens a door and the month that asks " +
+            "the most, each with the day it begins and what the month's own stem means in plain " +
+            "English. Then say in one sentence that the same meeting already sits inside their " +
+            "own chart. Finish by asking which of the two they want you to look at. Name no " +
+            "month outside the calculated windows, promise no event, and give no move or plan."
+        }});
+      }
+      /* Step two names the months; the move that changes the harder one, and the two windows
+         2027 really turns on, are the paid answer. Step three opens the door instead of closing
+         a topic: sent only while the reader is silent, because starting a response mid-sentence
+         would cut them off. */
+      if (state.kind === "demo" && !state.demoCueSent && left <= 15 && left > 3 &&
           !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoCueSent = true;
         send({ type: "response.create", response: {
-          instructions: "The free minute is nearly over. Do not open new ground — take one last look " +
-            "at their chart and leave a door open, in two sentences at most: one very specific pattern " +
-            "around their question that almost everyone misses and that explains why the same cycle " +
-            "keeps repeating. Then hold out the one habit to step out of before that month opens as " +
-            "being inside the full five minutes, and tell them to tap it right below — you will pick " +
-            "up from this exact point. Say the tap line even if the clock is tight; cut the pattern " +
-            "line short instead. Do not say what the pattern or the habit is, do not give the practice " +
-            "or the plan, no fear, no promise about how the month goes. Then stop talking."
+          instructions: "The free minute is nearly over. Step three now, and no new ground. In " +
+            "three short sentences: look back once at the pattern they recognised and name the " +
+            "month that asks the most, with its date; then say that the exact one prescription " +
+            "that changes how that month lands — the day it has to start — and the two 2027 date " +
+            "windows where their own door opens are opened in the five minutes right below, and " +
+            "that those dates come from their own four pillars and birth minute, not from general " +
+            "advice. Then tell them to tap the button right below and that you will pick up from " +
+            "this exact point. Do not say what the prescription is or when the windows fall. Keep " +
+            "the tap line whole even if the clock is tight. No fear, no promise about how the " +
+            "month goes, and never compare yourself to another service by name. Then stop talking."
         }});
       }
       if (state.kind === "demo") {
         const tease = $("#demoTease");
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
-          tease.textContent = `${left}s left · the pattern most charts miss, and the one habit to ` +
-            `step out of — ${state.readerName} opens them in the 5 full minutes`;
+          tease.textContent = `${left}s left · the exact prescription for that month, and the two ` +
+            `2027 date windows — ${state.readerName} opens them in the 5 full minutes`;
         }
       }
       if (left === 0) {
@@ -689,37 +709,37 @@
 
   /* The one-minute demo stops short of the reading on purpose. The reader who
    * was just speaking is the offer: same chart, same question, five more
-   * minutes, and the answer that was held back is the first thing they say. */
+   * minutes, and the move that was held back is the first thing they say. */
   const DEMO_OFFER = {
     new_year: {
-      title: "The pattern your minute stopped on, and the month 2027 turns for you, are one answer away.",
-      hook: "the pattern behind your 2027 turning point — why the same cycle keeps repeating — and " +
-        "the month not to force it"
+      title: "You have the month and the pattern — the exact prescription for that month, and the two 2027 date windows, are one answer away.",
+      hook: "the exact prescription that changes how the harder month lands, the day it has to " +
+        "start, and the two 2027 date windows — the obvious one is not the one that counts"
     },
     love: {
-      title: "The pattern your minute stopped on, and the month your love line turns in 2027, are one answer away.",
-      hook: "the pattern behind your love line, why the same cycle keeps repeating in it, and the " +
-        "month not to push a bond"
+      title: "You have the month your love line turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
+      hook: "the exact prescription that changes how that month lands in your love line, and the " +
+        "two 2027 date windows for that bond"
     },
     career: {
-      title: "The pattern your minute stopped on, and the month your career line turns in 2027, are one answer away.",
-      hook: "the pattern behind your career line, why the same cycle keeps repeating in it, and the " +
-        "month not to make the big move"
+      title: "You have the month your career line turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
+      hook: "the exact prescription that changes how that month lands in your career line, and the " +
+        "two 2027 date windows for that choice"
     },
     wealth: {
-      title: "The pattern your minute stopped on, and the month your money line turns in 2027, are one answer away.",
-      hook: "the pattern behind your money line, why the same cycle keeps repeating in it, and the " +
-        "month not to commit"
+      title: "You have the month your money line turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
+      hook: "the exact prescription that changes how that month lands in your money line, and the " +
+        "two 2027 date windows for it"
     },
     health: {
-      title: "The pattern your minute stopped on, and the month your energy turns in 2027, are one answer away.",
-      hook: "the pattern behind your energy line, why the same cycle keeps repeating in it, and the " +
-        "month to rest instead of push"
+      title: "You have the month your energy turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
+      hook: "the exact prescription that changes how that month lands in your energy, and the two " +
+        "2027 date windows — one of them is a window to rest instead of push"
     },
     general: {
-      title: "The pattern your minute stopped on, and the month your 2027 flow turns, are one answer away.",
-      hook: "the pattern behind your 2027 flow, why the same cycle keeps repeating in it, and the " +
-        "month to step around"
+      title: "You have the month your 2027 flow turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
+      hook: "the exact prescription that changes how the harder month lands, the day it has to " +
+        "start, and the two 2027 date windows — the obvious one is not the one that counts"
     }
   };
 
