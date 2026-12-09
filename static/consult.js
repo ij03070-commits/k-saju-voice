@@ -592,9 +592,9 @@
         send({ type: "response.create", response: {
           instructions: demoCue("step3", "The free minute is nearly over, and this is step three: " +
             "look back once at the pattern and the month that asks the most, then say that the " +
-            "exact prescription for that month and the two 2027 date windows are opened in the " +
+            "exact move for that month and the two 2027 date windows are opened in the " +
             "five minutes right below — computed from their own chart, not general advice — and " +
-            "tell them to tap the button right below. Say nothing about what the prescription is, " +
+            "tell them to tap the button right below. Say nothing about what the move is, " +
             "name no other month, no fear, no promise. Then stop talking.")
         }});
       }
@@ -602,7 +602,7 @@
         const tease = $("#demoTease");
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
-          tease.textContent = `${left}s left · the exact prescription for that month, and the two ` +
+          tease.textContent = `${left}s left · the exact move for that month, and the two ` +
             `2027 date windows — ${state.readerName} opens them in the 5 full minutes`;
         }
       }
@@ -707,33 +707,33 @@
    * minutes, and the move that was held back is the first thing they say. */
   const DEMO_OFFER = {
     new_year: {
-      title: "You have the month and the pattern — the exact prescription for that month, and the two 2027 date windows, are one answer away.",
-      hook: "the exact prescription that changes how the harder month lands, the day it has to " +
+      title: "You have the month and the pattern — the exact move for that month, and the two 2027 date windows, are one answer away.",
+      hook: "the exact move that changes how the harder month lands, the day it has to " +
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     },
     love: {
-      title: "You have the month your love line turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
-      hook: "the exact prescription that changes how that month lands in your love line, and the " +
+      title: "You have the month your love line turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      hook: "the exact move that changes how that month lands in your love line, and the " +
         "two 2027 date windows for that bond"
     },
     career: {
-      title: "You have the month your career line turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
-      hook: "the exact prescription that changes how that month lands in your career line, and the " +
+      title: "You have the month your career line turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      hook: "the exact move that changes how that month lands in your career line, and the " +
         "two 2027 date windows for that choice"
     },
     wealth: {
-      title: "You have the month your money line turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
-      hook: "the exact prescription that changes how that month lands in your money line, and the " +
+      title: "You have the month your money line turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      hook: "the exact move that changes how that month lands in your money line, and the " +
         "two 2027 date windows for it"
     },
     health: {
-      title: "You have the month your energy turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
-      hook: "the exact prescription that changes how that month lands in your energy, and the two " +
+      title: "You have the month your energy turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      hook: "the exact move that changes how that month lands in your energy, and the two " +
         "2027 date windows — one of them is a window to rest instead of push"
     },
     general: {
-      title: "You have the month your 2027 flow turns and the pattern — the exact prescription, and the two 2027 date windows, are one answer away.",
-      hook: "the exact prescription that changes how the harder month lands, the day it has to " +
+      title: "You have the month your 2027 flow turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      hook: "the exact move that changes how the harder month lands, the day it has to " +
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     }
   };
