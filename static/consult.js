@@ -573,14 +573,13 @@
           left <= state.maxSeconds - 20 && left > 15 &&
           !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoStepTwoSent = true;
+        /* The cue carries its own months and dates: a response with instructions of
+         * its own does not also get the session's chart block. */
         send({ type: "response.create", response: {
-          instructions: "Step two of the free minute now, about sixty words. Take one real " +
-            "reaction to anything they said, then take the half-beat once — 'before I say the " +
-            "month, look at this' — and name the month that opens a door and the month that asks " +
-            "the most, each with the day it begins and what the month's own stem means in plain " +
-            "English. Then say in one sentence that the same meeting already sits inside their " +
-            "own chart. Finish by asking which of the two they want you to look at. Name no " +
-            "month outside the calculated windows, promise no event, and give no move or plan."
+          instructions: demoCue("step2", "Step two of the free minute now, about sixty words: take " +
+            "the half-beat, name the month that opens a door and the month that asks the most with " +
+            "their dates, say the same meeting already sits inside their chart, then ask which of " +
+            "the two they want to look at first. Promise no event and invent no month.")
         }});
       }
       /* Step two names the months; the move that changes the harder one, and the two windows
@@ -591,16 +590,12 @@
           !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoCueSent = true;
         send({ type: "response.create", response: {
-          instructions: "The free minute is nearly over. Step three now, and no new ground. In " +
-            "three short sentences: look back once at the pattern they recognised and name the " +
-            "month that asks the most, with its date; then say that the exact one prescription " +
-            "that changes how that month lands — the day it has to start — and the two 2027 date " +
-            "windows where their own door opens are opened in the five minutes right below, and " +
-            "that those dates come from their own four pillars and birth minute, not from general " +
-            "advice. Then tell them to tap the button right below and that you will pick up from " +
-            "this exact point. Do not say what the prescription is or when the windows fall. Keep " +
-            "the tap line whole even if the clock is tight. No fear, no promise about how the " +
-            "month goes, and never compare yourself to another service by name. Then stop talking."
+          instructions: demoCue("step3", "The free minute is nearly over, and this is step three: " +
+            "look back once at the pattern and the month that asks the most, then say that the " +
+            "exact prescription for that month and the two 2027 date windows are opened in the " +
+            "five minutes right below — computed from their own chart, not general advice — and " +
+            "tell them to tap the button right below. Say nothing about what the prescription is, " +
+            "name no other month, no fear, no promise. Then stop talking.")
         }});
       }
       if (state.kind === "demo") {
@@ -742,6 +737,13 @@
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     }
   };
+
+  /* The timed cues are written on the server with this chart's months in them,
+     and fall back to the wording above only if the payload is old. */
+  function demoCue(step, fallback) {
+    const cues = (state.startData && state.startData.cues) || {};
+    return (typeof cues[step] === "string" && cues[step].trim()) || fallback;
+  }
 
   function demoConcern() {
     const chart = (state.startData && state.startData.chart) || {};
