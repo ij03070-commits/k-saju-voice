@@ -53,6 +53,7 @@ import prompts  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
 import saju  # noqa: E402
+import sharecard  # noqa: E402
 import store  # noqa: E402
 
 logging.basicConfig(
@@ -1090,6 +1091,7 @@ async def start_page(request: Request, background: BackgroundTasks,
                 "concern_labels": saju.CONCERN_LABEL,
                 "turns": session.get("transcript") or [],
                 "chart": session.get("chart") or {},
+                **card_context(session.get("chart") or {}),
                 "prefill": {},
                 "resume_birth": session.get("birth") or {},
                 "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
@@ -1210,6 +1212,7 @@ async def extend_page(request: Request, background: BackgroundTasks,
         "concern_labels": saju.CONCERN_LABEL,
         "turns": session.get("transcript") or [],
         "chart": session.get("chart") or {},
+        **card_context(session.get("chart") or {}),
         "reader": readers.public_card(chosen),
         "reader_pinned": True,
         "readers": readers.public_readers(),
@@ -1243,6 +1246,7 @@ async def report_page(request: Request, report_id: str):
         "brand": BRAND,
         "report": session["report"],
         "chart": chart,
+        **card_context(chart),
         "transcript": session.get("transcript") or [],
         "report_id": report_id,
         "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
@@ -1459,6 +1463,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "voice": secret["voice"],
         "max_seconds": max_seconds,
         "chart": chart,
+        # the card the reader hands over when the reading is done
+        **card_context(chart),
         "reader": readers.public_card(chosen),
         "hook": hook,
         # The room's timed cues carry their own facts: a response with its own
@@ -1740,6 +1746,17 @@ def public_base() -> str:
     """The service's own address, for links built without a request in hand."""
     return (PUBLIC_BASE_URL or os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
             or "https://k-saju-voice.onrender.com")
+
+
+def card_site() -> str:
+    """The address printed small at the foot of the keepsake card: host only."""
+    host = urlsplit(public_base()).netloc or public_base()
+    return host.replace("www.", "", 1)
+
+
+def card_context(chart: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """The keepsake card drawn from a chart, or none while there is no chart yet."""
+    return {"card": sharecard.build_card(chart, site=card_site()) if chart else None}
 
 
 def _attach_reading(report: dict[str, Any], turns: list[dict[str, Any]],

@@ -1,2 +1,3 @@
 -r requirements.txt
 pytest>=8,<10
+esprima>=4,<5   # syntax-checks static/*.js in tests/test_share_card.py
