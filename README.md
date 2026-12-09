@@ -72,6 +72,11 @@ Features that matter for running it as a business:
   windows, from fear (“disaster”, “accident”, illness) and from any promise. The paid five minutes
   open on the same month (`prompts.build_greeting_instruction` takes the chart), so the buyer hears
   the answer being paid off in the first twenty seconds instead of a tour of their own pillars.
+  The two timed cues are written on the server (`prompts.demo_cues`) and travel in the start
+  response as `cues.step2` / `cues.step3`: a Realtime `response.create` that carries its own
+  instructions does **not** also get the session's chart block, so a cue that only said “name the
+  two months” left the reader either refusing or inventing one. Each cue now carries the month,
+  its date, what its stem means and the line it may not cross.
 - **The demo's end card sells that one answer** — “🔓 Unlock Your Exact 2027 Turning-Point Month &
   Full Plan — $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money /
   energy / 2027), with the on-page Gumroad sheet, `checkout_click` tracking, the free 1-minute
@@ -487,8 +492,8 @@ The room itself is a conversation: the reader's profile photo, name, `AI reader`
 above each left-hand bubble, the visitor's words are the right-hand gold bubbles, the state waveform
 and remaining time live in a slim bar at the top, the four chart pillars ride under it, and the type
 box is fixed to the bottom in both modes. The one-minute end card now leads with the answer the
-minute withheld — the move that changes the harder month and the two windows 2027 turns on (see
-“The free minute as three steps” above) — and every legal line rides with it.
+minute withheld — the exact prescription for the month that asks the most and the two 2027 date
+windows (see “The free minute as three steps” above) — and every legal line rides with it.
 
 ## Launch price
 
