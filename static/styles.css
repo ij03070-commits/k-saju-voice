@@ -2102,3 +2102,84 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 @keyframes prep-pulse { 0%, 100% { opacity: .25; transform: scale(.8); }
   50% { opacity: 1; transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .prep-dot { animation: none; opacity: .8; } }
+
+/* --- the keepsake card: the one thing the reader hands over at the end ------
+ * After the last word, before the door: a card the visitor keeps. It is a gift
+ * and never an offer — no price, nothing that identifies them, drawn on their
+ * own device from their own chart. The tilt is deliberate: a card laid on the
+ * table, not a download button. */
+.keepsake {
+  position: relative; margin: 30px 0 8px; padding: 30px 24px 26px; text-align: center;
+  border: 1px solid rgba(154, 107, 47, 0.30); border-radius: 18px;
+  background:
+    radial-gradient(520px 220px at 50% -10%, rgba(184, 134, 59, 0.16), transparent 70%),
+    linear-gradient(180deg, #fffdf8, #f8f1e3);
+  box-shadow: 0 26px 54px -38px rgba(70, 55, 32, 0.6);
+}
+.keepsake .keep-eyebrow {
+  font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--gold);
+  margin: 0 0 6px; letter-spacing: .01em;
+}
+.keepsake h2 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(23px, 3.4vw, 28px);
+  line-height: 1.25; margin: 0 0 10px; color: var(--text);
+}
+.keepsake .keep-lede {
+  color: var(--muted); font-size: 14.5px; line-height: 1.6; max-width: 34em;
+  margin: 0 auto 22px;
+}
+.keep-frame {
+  width: min(318px, 74vw); margin: 0 auto 20px; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 24px 44px -26px rgba(52, 38, 18, 0.75), 0 0 0 1px rgba(154, 107, 47, 0.28);
+  transform: rotate(-1.1deg);
+  transition: transform .55s cubic-bezier(.2, .8, .2, 1);
+}
+.keep-frame:hover, .keep-frame:focus-within { transform: rotate(0deg); }
+.keep-frame canvas { display: block; width: 100%; height: auto; }
+.keep-in .keep-frame { animation: keep-lift .9s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes keep-lift {
+  from { opacity: 0; transform: rotate(-2.6deg) translateY(16px) scale(.985); }
+  to   { opacity: 1; transform: rotate(-1.1deg) translateY(0) scale(1); }
+}
+.keep-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.keep-actions .btn { min-width: 168px; justify-content: center; }
+.keep-note {
+  font-family: var(--serif); font-style: italic; font-size: 13.5px; color: var(--muted-2);
+  margin: 16px auto 0; max-width: 30em; line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .keep-in .keep-frame { animation: none; }
+  .keep-frame { transition: none; }
+}
+
+/* The same card, small, inside the end screens: handed over before the visitor
+   decides anything, so it cannot look like part of the offer. */
+.keep-strip {
+  display: flex; gap: 16px; align-items: center;
+  margin: 20px 0 6px; padding: 14px 16px; text-align: left;
+  border: 1px solid rgba(154, 107, 47, 0.28); border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf8, #f9f2e5);
+}
+.keep-strip .ks-frame {
+  flex: 0 0 88px; width: 88px; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 14px 24px -16px rgba(52, 38, 18, 0.8), 0 0 0 1px rgba(154, 107, 47, 0.25);
+  transform: rotate(-2deg);
+}
+.keep-strip .ks-frame canvas { display: block; width: 100%; height: auto; }
+.keep-strip .ks-copy { min-width: 0; }
+.keep-strip .ks-eyebrow {
+  font-family: var(--serif); font-style: italic; font-size: 14.5px; color: var(--gold);
+  margin: 0 0 4px;
+}
+.keep-strip .ks-body { font-size: 13.5px; line-height: 1.5; color: var(--muted); margin: 0 0 10px; }
+.keep-strip .ks-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.keep-strip .ks-note { font-family: var(--serif); font-style: italic; font-size: 12.5px;
+  color: var(--muted-2); margin: 8px 0 0; }
+@media (max-width: 520px) {
+  .keep-strip { gap: 12px; padding: 12px 13px; align-items: flex-start; }
+  .keep-strip .ks-frame { flex: 0 0 68px; width: 68px; }
+  .keep-strip .ks-body { font-size: 12.5px; margin-bottom: 8px; }
+  .keep-strip .ks-actions { flex-direction: column; align-items: stretch; }
+  .keep-strip .ks-actions .btn { font-size: 12.5px; padding: 8px 12px; width: 100%;
+    justify-content: center; text-align: center; }
+}

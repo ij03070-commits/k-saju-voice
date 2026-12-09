@@ -68,7 +68,9 @@
     beatTimer: null,
     exitArmed: false,
     /* the visitor pressed Home: the page is on its way out on purpose */
-    leavingHome: false
+    leavingHome: false,
+    /* the keepsake card, drawn from the chart on the server */
+    card: (window.KSAJU && window.KSAJU.card) || null
   };
 
   const READER_KEY = "ksaju.reader";
@@ -758,12 +760,37 @@
     // The offer is the only thing to read now; the transcript is kept for the report.
     ["#transcript", "#typeBox", "#demoTease", "#chartStrip"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     ["#roomBar", "#stageSub"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+    showKeepsake("#keepsakeDemo");
     const offer = DEMO_OFFER[demoConcern()] || DEMO_OFFER.general;
     const title = $("#upsellTitle");
     if (title) title.textContent = offer.title;
     const hook = $("#upsellHook");
     if (hook) hook.textContent = `${state.readerName} can see ${offer.hook}.`;
     panel.scrollIntoView({ block: "nearest" });
+  }
+
+  /* ---------- the keepsake card ---------- */
+
+  /* The card is built on the server from the same chart the reading used, so the
+   * image and the spoken reading cannot drift apart. It arrives with the start
+   * response, or with the page when the chart was already drawn. */
+  function keepCardData() {
+    if (state.card) return state.card;
+    const holder = document.getElementById("keepCardJson");
+    if (holder) {
+      try { state.card = JSON.parse(holder.textContent || "null"); } catch (e) { state.card = null; }
+    }
+    return state.card;
+  }
+
+  /* Handed over only when the panel it belongs to is on screen — a gift that
+   * appears before the reading has finished is not a gift. */
+  function showKeepsake(selector) {
+    const root = $(selector);
+    const card = keepCardData();
+    if (!root || !card || !window.KSShareCard) return;
+    window.KSShareCard.mount(root, card, { shareTitle: "My 2027 card" });
+    root.classList.add("keep-in");
   }
 
   function showStage() {
@@ -791,6 +818,7 @@
     refreshExtensionButtons();
     if (withCountdown !== false) startAutoFinish(180);
     prepareCheckoutLink();
+    showKeepsake("#keepsakeExtend");
     panel.scrollIntoView({ block: "nearest" });
   }
 
@@ -1219,6 +1247,8 @@
         if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
         state.startData = data;
         state.opening = data.opening || "";
+        /* the card the reader will hand over when the minute is done */
+        if (data.card) state.card = data.card;
         if (data.reader && data.reader.name) {
           state.readerId = data.reader.id;
           state.readerName = data.reader.name;
