@@ -170,9 +170,10 @@ def test_the_free_minute_keeps_its_cliffhanger_and_gains_the_rule(birth_payload)
 
     text = " ".join(prompts.build_demo_instructions(chart_of(birth_payload)).split())
     assert "# The plain-English rule" in text
-    assert "One bare term is never enough" in text
-    assert "the pattern behind it stays in the paid five minutes" in text
-    assert "The habit to step out of before that month opens is inside the full five minutes" in text
+    assert "A term spoken alone means nothing" in text
+    assert "every ten god gets its everyday gloss in the same breath" in text
+    assert "one breath short of the answer" in text
+    assert "Tap it right below and I will pick up from this exact point" in text
     assert "FREE ONE-MINUTE PREVIEW" in text
 
 

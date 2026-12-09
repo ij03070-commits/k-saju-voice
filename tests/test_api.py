@@ -403,13 +403,17 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     page = client.get(f"/start?token={token}")
     body = page.text
     assert 'id="demoPanel"' in body
-    # The card sells what the free minute held back — the plan inside the two
-    # months it named — at the launch price, on a sample of the report.
+    # The card sells what the free minute held back — the move that changes the
+    # harder month, and the two windows 2027 turns on — at the launch price, on a
+    # sample of the report.
     assert "Unlock Your 2027 Month Plan &amp; Written Report — $4.99" in body
     assert 'class="upsell-sample"' in body
     assert "未 month · 丁未" in body and "子 month · 壬子" in body
     assert "(Launch Special, was $7.99)" in body
-    assert "the window to step" in body
+    flat = " ".join(body.split())
+    assert "the prescription, the two date windows" in flat
+    assert "the exact prescription for the month that asks the most" in flat.lower()
+    assert "the two date windows 2027 actually opens" in flat.lower()
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
     assert "Keep my free 1-minute report instead" in body
     assert "still has your chart and the thread" in body
@@ -421,35 +425,43 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
 def test_demo_room_copy_switches_the_cta_for_each_concern(client):
     """The panel names the thread the visitor actually came in on."""
     script = client.get("/static/consult.js").text
-    for phrase in ("love line turns in 2027", "career line turns in 2027",
-                   "money line turns in 2027", "month 2027 turns for you"):
-        assert phrase in script
+    lowered = script.lower()
+    for phrase in ("the month your love line turns", "the month your career line turns",
+                   "the month your money line turns", "the month your 2027 flow turns"):
+        assert phrase in lowered
     # The held-back answer is nudged into the last seconds of the free minute.
-    assert "demoCueSent" in script
-    assert "almost everyone misses" in script          # the information gap, not a topic change
-    assert "the one habit to step out of" in script
-    assert "The pattern your minute stopped on" in script  # the card answers the cliffhanger
-    assert "response.create" in script
+    import re
+    flat = " ".join(re.sub(r'"\s*\+\s*"', " ", script).split())
+    assert "demoCueSent" in flat
+    assert "the exact one prescription that changes how that month lands" in flat
+    assert "two 2027 date windows" in flat
+    assert "the exact prescription for that month" in flat   # the card answers the cliffhanger
+    assert "response.create" in flat
 
 
-def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
-    """The minute opens on the two 2027 months and holds back what they mean."""
+def test_demo_prompt_runs_the_minute_in_three_steps(birth_payload):
+    """Step 1 hits the nerve, step 2 names the months, step 3 stops one breath short."""
     import prompts
     import saju
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = prompts.build_demo_instructions(chart)
     assert "FREE ONE-MINUTE PREVIEW" in instructions
-    assert "the first fifteen seconds" in instructions.lower()
-    assert "the last fifteen seconds" in instructions.lower()
-    assert "the pattern behind it stays in the paid five minutes" in instructions
+    # The three steps, each with the second it belongs to.
+    assert "Step 1 — seconds 0 to 20: hit the nerve" in instructions
+    assert "Step 2 — seconds 20 to 45: the two months, and why they matter" in instructions
+    assert "Step 3 — seconds 45 to 60: one breath short of the answer" in instructions
+    # Step one is a nod about this chart, not a tour of the pillars.
+    assert "THE QUICK HITS" in instructions
+    assert "does that sound like them" in instructions
+    assert "Do not list elements, do not tour the pillars" in instructions
+    # The months arrive in step two, from the calculated windows only.
+    assert "2027 MONTH WINDOWS" in instructions
+    assert "Name a month only from the 2027 month windows" in instructions
+    assert "its stem" in instructions and "against their Day Master" in instructions
     # Trust is built on calculated facts, not generic New Year talk.
     assert "庚 (Geng), Yang Metal" in instructions
     assert "Direct Officer" in instructions and "六合" in instructions
-    assert "2027 MONTH WINDOWS" in instructions          # the windows it must name
-    assert "Name a month only from the 2027 month windows" in instructions
-    assert "Do not give the practices" in instructions
-    assert "2027 Fire Goat" not in instructions or "丁未" in instructions
     # The legal guard the paid reading keeps applies to the free minute too.
     assert "not a licensed" in instructions
     assert "Never say the reading is \"accurate\"" in instructions
@@ -459,60 +471,62 @@ def test_demo_prompt_reframes_the_minute_as_a_cliffhanger(birth_payload):
     assert "disaster, accident, loss, illness" in instructions
 
 
-def test_demo_cliffhanger_names_a_pattern_it_never_reveals(birth_payload):
-    """The last seconds open an information gap: a pattern exists, its content stays paid."""
+def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
+    """The last seconds open an information gap: it exists, its content stays paid."""
     import prompts
     import saju
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = " ".join(prompts.build_demo_instructions(chart).split())
-    # Built from this chart, and from the question the visitor came in on.
-    assert "one very specific pattern around your career line in that window" in instructions
-    assert "almost everyone misses" in instructions
-    assert "that same cycle keeps repeating" in instructions
-    assert "The habit to step out of before that month opens is inside the full five minutes" in instructions
-    assert "tap it right below" in instructions
-    assert "pick up from this exact point" in instructions
-    # Two sentences, not a paragraph: the clock is what ends the minute.
-    assert "in two spoken sentences and no more" in instructions
-    # The tap line survives a tight clock; the pattern line is what gets cut.
-    assert "keep the second line whole and cut the first one short" in instructions
+    assert "the one exact prescription that changes how that month lands" in instructions
+    assert "the two 2027 date windows where their own door actually opens" in instructions
+    assert "worked out from their own four pillars and their own birth minute" in instructions
+    assert "Tap it right below and I will pick up from this exact point" in instructions
+    # Three sentences, not a paragraph: the clock is what ends the minute.
+    assert "Three short spoken sentences at most" in instructions
+    # The tap line survives a tight clock; the first sentence is what gets cut.
+    assert "keep the tap line whole and cut the first" in instructions
     # The content stays held back, and the tease may not turn into a threat.
-    assert "may name only that such a pattern exists, never what it is" in instructions
-    assert "The held answer is the reason to stay, never a threat" in instructions
+    assert "never say what they are" in instructions
+    assert "never hint at what ignoring the month would bring" in instructions
+    assert "Never compare yourself to another service by name" in instructions
 
 
 def test_demo_cue_in_the_page_matches_the_prompt(client):
-    """The 20-second cue speaks the same cliffhanger the prompt sets up."""
+    """The step-three cue speaks the same cliffhanger the prompt sets up."""
     script = client.get("/static/consult.js").text
     import re
     cue = " ".join(re.sub(r'"\s*\+\s*"', " ", script).split())
-    assert "one very specific pattern" in cue
-    assert "almost everyone misses" in cue and "the same cycle keeps repeating" in cue
-    assert "the one habit to step out of before that month opens" in cue.lower()
-    assert "tap it right below" in cue and "pick up from this exact point" in cue
-    assert "Do not say what the pattern or the habit is" in cue
-    assert "no fear, no promise" in cue
+    assert "the exact one prescription that changes how that month lands" in cue
+    assert "two 2027 date windows" in cue and "not from general advice" in cue
+    assert "tap the button right below" in cue and "pick up from this exact point" in cue
+    assert "Do not say what the prescription is or when the windows fall" in cue
+    assert "No fear, no promise" in cue
+    assert "never compare yourself to another service by name" in cue
 
 
-def test_demo_opening_speaks_first_and_says_the_hook(birth_payload):
-    """The reader talks before the visitor does, and the hook is already written."""
+def test_demo_opening_speaks_step_one_and_keeps_the_months_for_step_two(birth_payload):
+    """The reader talks before the visitor does, and does not spend step one on dates."""
     import prompts
     import saju
 
     opening = prompts.build_demo_opening()
     assert opening.startswith("The seeker has just joined")
     assert "Speak first and immediately" in opening
-    assert "day pillar and the two 2027 month windows" in opening
+    assert "step one of the minute" in opening
+    assert "Do not name the two 2027 months yet" in opening
 
     chart = saju.build_chart(saju.BirthInput.from_dict(birth_payload))
     hook = prompts.demo_hook(chart)
-    opening = prompts.build_demo_opening(None, hook)
-    assert hook["text"] in opening                      # the screen and the voice agree
+    opening = prompts.build_demo_opening(None, hook, chart)
+    assert hook["day_line"] in opening                  # the screen and the voice agree
+    assert prompts.inner_patterns(chart)[0]["line"] in opening   # the hit is this chart's
+    # The months are on the screen but not in the opening: they belong to step two.
+    assert "2027 丁未, the" not in opening
 
 
-def test_demo_start_hands_the_realtime_model_the_cliffhanger_prompt(client, app_module,
-                                                                  birth_payload, monkeypatch):
+def test_demo_start_hands_the_realtime_model_the_three_step_prompt(client, app_module,
+                                                                 birth_payload, monkeypatch):
     """The session the browser opens really carries the demo instructions."""
     seen = {}
 
@@ -529,10 +543,12 @@ def test_demo_start_hands_the_realtime_model_the_cliffhanger_prompt(client, app_
     assert response.status_code == 200
     assert seen["max_seconds"] == 60
     assert "FREE ONE-MINUTE PREVIEW" in seen["instructions"]
+    assert "Step 2 — seconds 20 to 45" in seen["instructions"]
+    assert "THE TWO YEARS JUST BEHIND" in seen["instructions"]
     assert response.json()["opening"].startswith("The seeker has just joined")
-    assert "day pillar" in response.json()["opening"]
+    assert "step one of the minute" in response.json()["opening"]
     hook = response.json()["hook"]
-    assert hook and hook["text"] and hook["text"] in response.json()["opening"]
+    assert hook and hook["day_line"] and hook["day_line"] in response.json()["opening"]
 
 
 def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
@@ -2927,7 +2943,9 @@ def test_the_free_minute_opens_on_the_two_2027_months(birth_payload):
                for word in ("clash", "harm", "punishment", "same branch"))
     assert any(word in rel for rel in opens["day_relations"]
                for word in ("six-combination", "trine"))
-    assert pace["starts"] in hook["text"] and opens["starts"] in hook["text"]
+    # The screen card keeps the ISO window; the spoken line says the date a person would.
+    assert prompts.human_date(pace["starts"]) in hook["text"]
+    assert prompts.human_date(opens["starts"]) in hook["text"]
     # Months come from the calculated windows, never invented.
     windows = {m["hanja"]: m["starts"] for m in saju.sewoon_months(2027, chart)}
     assert windows[pace["hanja"]] == pace["starts"] and windows[opens["hanja"]] == opens["starts"]
