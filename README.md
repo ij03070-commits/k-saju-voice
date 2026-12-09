@@ -416,7 +416,7 @@ What is covered:
 `GET /health` example (secrets are never included):
 
 ```json
-{"status":"ok","openai_configured":true,"model":"gpt-realtime-2.1","voice":"marin",
+{"status":"ok","openai_configured":true,"model":"gpt-realtime-2.1","voice":"coral",
  "email":"off","payment_provider":"gumroad","checkout_configured":true,
  "gumroad":{"ping_path":"/api/webhook/gumroad","verification":"signature",
             "seller_pinned":true,"product_pinned":true,"test_pings_mint":false},

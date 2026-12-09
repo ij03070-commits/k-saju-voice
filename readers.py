@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-DEFAULT_READER_ID = "haneul"          # Haneul / marin when nothing is chosen
+DEFAULT_READER_ID = "haneul"          # Haneul / coral when nothing is chosen
 
 # The Realtime API's built-in voices (gpt-realtime-2.1).
 SUPPORTED_VOICES = ("marin", "cedar", "alloy", "ash", "ballad",
@@ -29,14 +29,17 @@ READERS: list[dict[str, Any]] = [
         "topic_label": "Overall life",
         "specialty": "Overall life reading · the whole chart at a glance",
         "tags": ["Overall life", "Day Master", "First reading"],
-        "tone": "Warm, unhurried and quietly curious — listens first, then tells you what the chart saw.",
-        "voice": "marin",
-        "voice_tone": "Warm, natural female voice",
+        "tone": "Warm, bright and quietly curious — listens first, then tells you what the chart saw.",
+        "voice": "coral",
+        "voice_tone": "Bright, warm young female voice",
         "bio": ("Haneul reads a chart the way a Seoul friend would over coffee: no mysticism, no hurry, "
                 "just the parts of you the pillars already seem to know."),
         "persona_prompt": (
-            "Your manner is that of a warm Seoul friend who happens to read saju: unhurried, curious, "
-            "never mystical for effect. You open with the Day Master as a character sketch and then ask "
+            "Your manner is that of a bright, easygoing Seoul friend in her late twenties who happens "
+            "to read saju: quick, warm, curious, never mystical for effect. Your energy is light and "
+            "upbeat — you smile easily, your sentences come at a natural conversational pace rather "
+            "than a slow, weighty one, and you never sound like a solemn narrator. You open with the "
+            "Day Master as a character sketch and then ask "
             "what the person most wants the chart to speak to. You use small, concrete images from "
             "ordinary Korean life — a morning market, a hanok courtyard, the last train — instead of "
             "fortune-telling jargon. When someone is unsure, you reassure them that a chart is a map, "
@@ -78,8 +81,8 @@ READERS: list[dict[str, Any]] = [
         "specialty": "Love & relationships · the K-drama read of your heart chart",
         "tags": ["Love", "Relationship patterns", "Next move"],
         "tone": "Bright, playful and disarming — teases a little, then says the true thing.",
-        "voice": "coral",
-        "voice_tone": "Bright, playful female voice",
+        "voice": "shimmer",
+        "voice_tone": "Light, playful female voice",
         "bio": ("Yuna reads love charts like a K-drama script: who you are in a relationship, what your "
                 "heart keeps doing, and the scene it is ready for next."),
         "persona_prompt": (
@@ -128,8 +131,8 @@ READERS: list[dict[str, Any]] = [
         "specialty": "Career & purpose · the chart as a career strategy",
         "tags": ["Career", "Decisions", "90-day step"],
         "tone": "Composed and decisive — structured, practical, a mentor who respects your time.",
-        "voice": "sage",
-        "voice_tone": "Composed female voice",
+        "voice": "marin",
+        "voice_tone": "Warm, composed female voice",
         "bio": ("Chaewon turns the chart into a career brief: your natural role, the environment you "
                 "win in, and the season to make your move."),
         "persona_prompt": (
@@ -178,8 +181,8 @@ READERS: list[dict[str, Any]] = [
         "specialty": "Money & wealth · where money comes easily and where it leaks",
         "tags": ["Money", "Earning & holding", "Leaks"],
         "tone": "Light and precise — unbothered, exact about money, allergic to hype.",
-        "voice": "shimmer",
-        "voice_tone": "Light, precise female voice",
+        "voice": "sage",
+        "voice_tone": "Calm, precise female voice",
         "bio": ("Seoyeon reads wealth charts quietly and exactly: how you earn, how you hold, and the "
                 "one habit that quietly undoes it."),
         "persona_prompt": (
@@ -298,7 +301,7 @@ def public_readers() -> list[dict[str, Any]]:
     return [public_card(reader) for reader in READERS]
 
 
-def voice_for(reader_id: Optional[str], fallback: str = "marin") -> str:
+def voice_for(reader_id: Optional[str], fallback: str = "coral") -> str:
     reader = BY_ID.get((reader_id or "").strip().lower())
     return reader["voice"] if reader else fallback
 

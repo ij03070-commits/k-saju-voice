@@ -19,7 +19,7 @@ log = logging.getLogger("ksaju.realtime")
 
 OPENAI_BASE = os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1").rstrip("/")
 REALTIME_MODEL = os.getenv("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1")
-REALTIME_VOICE = os.getenv("OPENAI_REALTIME_VOICE", "marin")
+REALTIME_VOICE = os.getenv("OPENAI_REALTIME_VOICE", "coral")
 TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
 REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
