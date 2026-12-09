@@ -28,6 +28,46 @@ import httpx
 
 log = logging.getLogger("ksaju.mail")
 
+# What every email about a reading ends on. The service sells consolation, not a
+# verdict, so the last word is a warm one even in an automated mail.
+CONSOLATION = (
+    "A last word before you go. You have carried a lot on your own, and most of it without "
+    "anyone thanking you for it. Whatever this reading touched, none of it was yours to blame: "
+    "seasons turn, and you turn with them. Put a little of it down tonight — you have done "
+    "enough for one day. When the next turning point comes, or on a hard day before it, come "
+    "back and tell us how it went, and we will pick it up from where you left it."
+)
+
+# The line the whole service is built on; it signs off every reading mail.
+BRAND_LINE = "Your warm friend at K-Fortune — looking ahead to a brighter future."
+
+# The difference, said once in the mail: kind saju, never fear sold for money.
+KIND_LINE = ("K-Fortune is 선한 사주 — kind saju. We never sell fear: no bad luck, no pressure to "
+             "buy anything else. If this message is enough, that is enough.")
+
+# The letter the report mail ends on. Not a summary — the one thing a reader
+# would write on a card the person keeps.
+LETTER = (
+    "Dear {name},\n\n"
+    "If you read nothing else again, read this one. You have been brave in a quiet way that nobody "
+    "stood up and clapped for, and the tiredness you feel is not a flaw in you — it is what carrying "
+    "something looks like from the inside. Whatever the chart said today, the year ahead is not a "
+    "verdict on you; it is weather, and you already know how to walk in weather.\n\n"
+    "So tonight: put a little of it down, eat something warm, and let someone look after you for "
+    "once. You do not have to be strong in this one.\n\n"
+    "When the season turns — or on a day it feels too heavy — come back and tell us how it went. "
+    "There is a friend here who remembers the shape of your year.\n\n"
+    "— Your warm friend at K-Fortune, looking ahead to a brighter future"
+)
+
+
+def consolation_letter(chart: dict | None = None) -> str:
+    """The letter at the end of a report mail, addressed to the person if we know them."""
+    name = ""
+    if isinstance(chart, dict):
+        name = str((chart.get("input") or {}).get("name") or "").strip()
+    return LETTER.format(name=name or "friend")
+
 
 def _cfg() -> dict[str, Any]:
     """Current settings, read from the environment on every call."""
@@ -228,7 +268,8 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
         lines += [note, ""]
     for section in report.get("sections", []):
         lines += [section["heading"].upper(), section["body"], ""]
-    lines += [f"Full report: {url}", "",
+    lines += [CONSOLATION, "", BRAND_LINE, KIND_LINE, "", consolation_letter(chart), "",
+              f"Full report: {url}", "",
               "For guidance and reflection only — not medical, legal or financial advice."]
     text = "\n".join(lines)
     body = ""
@@ -241,6 +282,18 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
         f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0">{section["body"]}</p>'
         for section in report.get("sections", [])
     )
+    # The report is consolation before it is information: the email ends on the
+    # warm word, not on the link.
+    body += (f'<p style="margin:26px 0 0;padding:14px 16px;border-left:2px solid #e8c88a;'
+             f'background:#191b22;color:#e6e8ef;line-height:1.7;font-size:15px">'
+             f'{CONSOLATION}</p>')
+    body += (f'<p style="margin:10px 0 0;color:#e8c88a;font-family:Georgia,serif;font-size:14px">'
+             f'{BRAND_LINE}</p>')
+    body += (f'<p style="margin:10px 0 0;color:#9aa0b4;line-height:1.6;font-size:13px">{KIND_LINE}</p>')
+    letter = "".join(f'<p style="margin:0 0 10px">{para}</p>' if para.strip()
+                     else "" for para in consolation_letter(chart).split("\n\n"))
+    body += (f'<div style="margin:26px 0 0;padding:18px;border:1px solid #2a2d38;border-radius:12px;'
+             f'background:#14161c;color:#e6e8ef;line-height:1.75;font-size:15px">{letter}</div>')
     body += (f'<p style="margin:28px 0 0"><a href="{url}" style="color:#e8c88a">'
              f'Open the full report with your chart and transcript →</a></p>')
     html = _shell(brand, "K-FORTUNE · KOREAN SAJU", report.get("headline", ""),

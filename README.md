@@ -5,6 +5,17 @@ an international audience: the visitor enters their birth details, the service c
 chart, and an AI saju master reads it aloud in English over a five-minute WebRTC voice session —
 then hands over a written report.
 
+It is built as consolation before it is built as a product — **“Your warm friend, looking ahead to a
+brighter future.”** The front page opens on *“You have been carrying a lot alone”* rather than on a
+money hook, the free minute takes the visitor's side before it hits the nerve, and the paid five
+minutes, the continuation, the report page and the emailed report all end on the same warm word: the
+weight they carried alone is named, the hard season is called the season turning and not their fault,
+and the door is left open for the next turning point. Nothing here sells fear: the reading
+is **선한 사주** — kind saju — with no threats, no upgrade pressure and no charm to buy, and the
+landing page says so in its own section. The measure the prompt is held to is whether a visitor
+would send a friend here on that friend's worst day. The report mail ends on a short letter
+to the person themselves (`notify.consolation_letter`), not on a summary.
+
 No phone numbers, no app install, no international call charges. One FastAPI service, one SQLite
 file, one OpenAI key.
 
@@ -37,7 +48,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 314 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 343 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -54,14 +65,17 @@ Features that matter for running it as a business:
   with the other one a tap below); name, email, birth time and gender stay folded away. When
   the cap is reached the page offers the free chart preview and the paid reading instead.
 - **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
-  with a 60-second shape that mirrors the question on the first screen, *When does your luck turn
-  in 2027?*: **0–20 s** names the day pillar in one image and the sharpest true thing in the chart
-  (the inner 沖刑 it already carries, its 調候 temperature, or the element that is absent) and asks
-  “does that sound like you?”; **20–45 s** names the month that opens a door and the month that asks
-  the most, each with the day it begins, its ten god in plain English and whether it supplies the
-  element the chart is thin in or heaps more of the one it carries, then says the same meeting
-  already sits inside their own chart; **45–60 s** looks back once at the pattern and the month, then
-  says what the five minutes open — the exact prescription for that month and the day it has to
+  with a 60-second shape that mirrors the question on the first screen, *You have been carrying a lot
+  alone*: **0–20 s** opens as the warm friend the brand promises — glad they came, on their side
+  — then names the day pillar in one image and the sharpest true thing in the chart (the inner 沖刑
+  it already carries, its 調候 temperature, or the element that is absent) as something they have
+  carried rather than a fault, and asks “does that sound like you?”; **20–45 s** names the month
+  that opens a door and the month that asks the most, each with the day it begins, its ten god in
+  plain English and whether it supplies the element the chart is thin in or heaps more of the one it
+  carries, says the harder month with no fear in it — a season to pace, with “pace that one and the
+  other is where you breathe again” — then says the same meeting already sits inside their own
+  chart; **45–60 s** looks back once at the pattern and the month, then
+  says what the five minutes open — the exact move for that month and the day it has to
   start, plus the two 2027 date windows, all worked out from their own four pillars — and points
   at the paid reading. Two timed cues keep the pace for a visitor who only listens (`demoStepTwoSent` at ~20 s,
   `demoCueSent` at ~45 s, both only while the reader is silent). Nothing in the minute is
@@ -81,6 +95,35 @@ Features that matter for running it as a business:
   Full Plan — $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money /
   energy / 2027), with the on-page Gumroad sheet, `checkout_click` tracking, the free 1-minute
   report as the alternative and every legal line unchanged.
+- **The paid five minutes — 정 and 한, a mirror, and a line worth repeating** — the buyer's
+  reading is written in a Korean register rather than an analyst's: 정 (jeong), the regard that
+  grows from sitting with someone a while, and room for 한 (han), the weight carried quietly. The
+  prompt (`prompts.MASTER_INSTRUCTIONS`) honours the years someone held things together without
+  being thanked, speaks to the energy rather than to events (기운을 눌러주거나 틔워주는 — steady an
+  over-full energy, open a shut one), offers the old comfort of the small toll paid early only as
+  comfort and never as a warning, treats a relationship's knot (인연의 결) as something to name and
+  never as grounds to cut someone off, and allows exactly one glossed Korean word in a reading.
+  The hit is built to be open where it has to be: **The mirror, not the map** — the chart gives
+  the inner weather, the seeker supplies the story, so the reader names how a month will feel
+  inside (“the tiredness that is not about sleep”) and never the event, the person, the amount or
+  the outcome; two possibilities in a turn, and the one the seeker picks is the reading. The shape
+  of the five minutes carries a mirror beat of its own and closes on **a line they will repeat** —
+  one sentence short enough to text to a friend — then a two-sentence blessing, then the report,
+  once. No referral ask, no discount, no second offer: the ending is not a pitch. And it has to
+  console before it is right (**위안**): the weight carried alone is named without being asked for
+  (“you have carried this on your own for a long time”), a hard season is said with the breath on
+  the other side of it in the same breath (“this is not something you did wrong — it is the season
+  turning, and seasons turn”), the fault is taken away (“you were not late — you were carrying
+  something”), rest is permission and not failure, and the measure of the five minutes is that the
+  buyer ends quieter and lighter than they arrived. The paid prompt
+  also receives the same calculated material the free minute had (`saju.recent_context`,
+  `prompts.demo_quick_hits`), handed over once in each room. The word “prescription” is gone from
+  the prompts and the pages — it reads as medical advice — and the service says **move**. One identity runs through every surface — **“Your warm friend,
+  looking ahead to a brighter future.”** — the free minute from its first sentence, the paid
+  five minutes, the continuation, the landing sub-copy, the report page and the emailed report
+  all end on the same consolation (`notify.CONSOLATION` + `notify.BRAND_LINE`): the weight they
+  carried alone is named, the hard season is called the season turning and not their fault, and
+  the door is left warm for the next turning point.
 - **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
   printable as PDF, emailable.
 - **The report arrives even when the buyer leaves** — a finished reading is mailed to the address
@@ -371,7 +414,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 314 passed (live tests skipped)
+pytest                                   # 343 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -394,6 +437,12 @@ What is covered:
   click, payment ping, extension click/ping), arrival sources (referrer host and utm_source folding,
   `direct`, our own pages ignored, no URL kept), crawler filtering, the beacon whitelist, that only a
   counter is stored, that a broken counter leaves the page working, and the token-guarded `/stats`.
+- `tests/test_korean_warmth.py` — the paid five minutes keep their Korean register (정·한, the
+  energy that is steadied or opened, 인연의 결, one glossed Korean word), stay a mirror rather than
+  a map (inner weather named, no event/person/amount/outcome), console rather than frighten (위안:
+  the weight named, the season turning and not their fault, rest allowed, relief at the close),
+  close on a line worth repeating with no referral ask, and carry the calculated hits and the two
+  years behind; “prescription” appears in no prompt, template or page.
 - `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
   Realtime API, asserting audio deltas and a transcript come back.
 - `scripts/check_webrtc.py` — performs the same WebRTC handshake the browser does (offer → SDP to
@@ -492,7 +541,7 @@ The room itself is a conversation: the reader's profile photo, name, `AI reader`
 above each left-hand bubble, the visitor's words are the right-hand gold bubbles, the state waveform
 and remaining time live in a slim bar at the top, the four chart pillars ride under it, and the type
 box is fixed to the bottom in both modes. The one-minute end card now leads with the answer the
-minute withheld — the exact prescription for the month that asks the most and the two 2027 date
+minute withheld — the exact move for the month that asks the most and the two 2027 date
 windows (see “The free minute as three steps” above) — and every legal line rides with it.
 
 ## Launch price
