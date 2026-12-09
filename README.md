@@ -37,7 +37,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Tests | `tests/` | 313 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| Tests | `tests/` | 314 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -371,7 +371,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 313 passed (live tests skipped)
+pytest                                   # 314 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
