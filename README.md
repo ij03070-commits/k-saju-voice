@@ -91,10 +91,11 @@ Features that matter for running it as a business:
   instructions does **not** also get the session's chart block, so a cue that only said “name the
   two months” left the reader either refusing or inventing one. Each cue now carries the month,
   its date, what its stem means and the line it may not cross.
-- **The demo's end card sells that one answer** — “🔓 Unlock Your Exact 2027 Turning-Point Month &
-  Full Plan — $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money /
-  energy / 2027), with the on-page Gumroad sheet, `checkout_click` tracking, the free 1-minute
-  report as the alternative and every legal line unchanged.
+- **The demo's end card offers that one answer, warmly** — “Stay for the full five minutes —
+  $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money / energy /
+  2027) with “five warm minutes away” instead of “one answer away”, the on-page Gumroad sheet,
+  `checkout_click` tracking, the free 1-minute report as the alternative and every legal line
+  unchanged.
 - **The paid five minutes — 정 and 한, a mirror, and a line worth repeating** — the buyer's
   reading is written in a Korean register rather than an analyst's: 정 (jeong), the regard that
   grows from sitting with someone a while, and room for 한 (han), the weight carried quietly. The
