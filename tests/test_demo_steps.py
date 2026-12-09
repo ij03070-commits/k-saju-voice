@@ -139,7 +139,7 @@ def test_the_paid_reading_opens_on_the_month_and_the_promise(birth_payload):
     opening = prompts.build_greeting_instruction(None, chart)
     assert "inside the first twenty seconds" in opening
     assert "before the Day Master" in opening
-    assert "the one prescription that changes how that month lands" in opening
+    assert "the one move that changes how that month lands" in opening
     assert "hands them the floor" in opening
     # The month is the calculated one, with the date a person would say.
     pacing = saju.pattern_notes(chart)["pacing"]

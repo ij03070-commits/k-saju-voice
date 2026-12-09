@@ -91,7 +91,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'value="lunar"' in body                       # Korean lunar input
     assert 'id="email"' not in body                     # no email wall before the chart
     assert "Hear 1-Min Free Preview" in body
-    assert "Unlock Full 5-Min Voice Reading — $4.99" in body
+    assert "Sit with me for five minutes — $4.99" in body
     for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
         assert f'>{topic}</button>' in body, topic        # Focus / Topic chips
     assert 'id="chartFocus"' in body
@@ -311,7 +311,7 @@ def test_chart_actions_appear_below_the_result(client, app_module, monkeypatch):
     assert 'class="chart-cta"' in body
     assert 'id="chartHook"' in body
     assert "Hear 1-Min Free Preview" in body
-    assert "Unlock Full 5-Min Voice Reading" in body
+    assert "Sit with me for five minutes" in body
     assert "https://kfortune.gumroad.com/l/ksaju" in body
 
 
@@ -406,13 +406,13 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     # The card sells what the free minute held back — the move that changes the
     # harder month, and the two windows 2027 turns on — at the launch price, on a
     # sample of the report.
-    assert "Unlock Your 2027 Month Plan &amp; Written Report — $4.99" in body
+    assert "Stay for the full five minutes — $4.99" in body
     assert 'class="upsell-sample"' in body
     assert "未 month · 丁未" in body and "子 month · 壬子" in body
     assert "(Launch Special, was $7.99)" in body
     flat = " ".join(body.split())
-    assert "the prescription, the two date windows" in flat
-    assert "the exact prescription for the month that asks the most" in flat.lower()
+    assert "the move, the two date windows" in flat
+    assert "the exact move for the month that asks the most" in flat.lower()
     assert "the two date windows 2027 actually opens" in flat.lower()
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
     assert "Keep my free 1-minute report instead" in body
@@ -433,9 +433,9 @@ def test_demo_room_copy_switches_the_cta_for_each_concern(client):
     import re
     flat = " ".join(re.sub(r'"\s*\+\s*"', " ", script).split())
     assert "demoCueSent" in flat
-    assert "the exact prescription that changes how the harder month lands" in flat
+    assert "the exact move that changes how the harder month lands" in flat
     assert "two 2027 date windows" in flat
-    assert "the exact prescription for that month" in flat   # the card answers the cliffhanger
+    assert "the exact move for that month" in flat   # the card answers the cliffhanger
     assert "response.create" in flat
 
 
@@ -448,7 +448,7 @@ def test_demo_prompt_runs_the_minute_in_three_steps(birth_payload):
     instructions = prompts.build_demo_instructions(chart)
     assert "FREE ONE-MINUTE PREVIEW" in instructions
     # The three steps, each with the second it belongs to.
-    assert "Step 1 — seconds 0 to 20: hit the nerve" in instructions
+    assert "Step 1 — seconds 0 to 20: warm first, then the nerve" in instructions
     assert "Step 2 — seconds 20 to 45: the two months, and why they matter" in instructions
     assert "Step 3 — seconds 45 to 60: one breath short of the answer" in instructions
     # Step one is a nod about this chart, not a tour of the pillars.
@@ -478,7 +478,7 @@ def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = " ".join(prompts.build_demo_instructions(chart).split())
-    assert "the one exact prescription that changes how that month lands" in instructions
+    assert "the one exact move that changes how that month lands" in instructions
     assert "the two 2027 date windows where their own door actually opens" in instructions
     assert "worked out from their own four pillars and their own birth minute" in instructions
     assert "Tap it right below and I will pick up from this exact point" in instructions
@@ -1585,7 +1585,7 @@ def test_the_lineup_covers_the_five_topics_two_by_two(client):
 
 def test_landing_shows_all_ten_readers_with_an_ai_badge(client):
     body = client.get("/").text
-    assert "Meet Your 10 K-Saju AI Readers — 10 Distinct Voices" in body
+    assert "Ten Korean readers — ten voices to sit with" in body
     for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
                       "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
         assert f'data-reader="{reader_id}"' in body, reader_id
@@ -1876,7 +1876,7 @@ def test_paid_cta_sits_between_the_lineup_and_the_free_chart(client):
     assert 'id="reader-offer"' in body
     assert body.index('id="readers"') < body.index('id="reader-offer"')
     assert body.index('id="reader-offer"') < body.index('id="chartForm"')
-    assert "Ready for a full 5-minute K-Saju reading?" in body
+    assert "Five minutes with a warm friend who reads charts" in body
     assert 'id="offerReader"' in body and 'id="offerDemo"' in body
     # The existing pricing section is untouched.
     assert 'id="pricing"' in body and "One reading, one price" in body
@@ -2854,17 +2854,17 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert hook < body.index('id="readers"')
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
-    assert "Check My 2027 Turning Point" in body
-    assert "Free 1-min live reading" in body
-    assert "When does your luck" in body and "turn" in body and "in 2027?" in body
+    assert "Sit with me for a minute — free" in body
+    assert "Warm 1-min live reading" in body
+    assert "You have been carrying a lot" in body and "alone" in body
 
 
 def test_the_first_screen_offers_the_three_2027_topics(client):
     body = client.get("/").text
     topics = body[body.index('class="hook-topics"'):body.index('id="hookCta"')]
-    assert '>2027 Warning</button>' in topics
-    assert '>Money &amp; Career</button>' in topics
-    assert '>Love &amp; Marriage</button>' in topics
+    assert '>The year ahead</button>' in topics
+    assert '>Work &amp; money</button>' in topics
+    assert '>Love &amp; people</button>' in topics
     for concern in ("new_year", "career", "love"):
         assert f'data-concern="{concern}"' in topics
 
