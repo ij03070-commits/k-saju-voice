@@ -586,6 +586,43 @@ def build_demo_instructions(chart: dict[str, Any],
     ])
 
 
+def demo_cues(chart: dict[str, Any], reader: Optional[dict[str, Any]] = None) -> dict[str, str]:
+    """The two timed cues the room sends at ~20 s and ~45 s, facts included.
+
+    A Realtime ``response.create`` may carry its own ``instructions``, and those
+    replace the session's for that turn — so a cue that only says "name the two
+    months" leaves the reader without the chart, and it either refuses or invents
+    a month. Every cue here is self-contained: the month, the day it begins, what
+    its stem means, and the line the minute may not cross.
+    """
+    chosen = reader or reader_registry.get_reader(None)
+    notes = pattern_notes(chart)
+    pacing, opening = notes.get("pacing"), notes.get("opening")
+    guard = (f"You are {chosen['name']}, an AI K-Saju reader. Never promise an event, never give "
+             "medical, legal or financial advice, and never invent a month or a date.")
+    step_two = (
+        f"{guard}\n\nStep two of the free minute, about sixty words. Take one real reaction to "
+        "anything they said, then take the half-beat once — 'before I say the month, look at this' — "
+        "and name these two months exactly as given, never swapping one for another:\n"
+        f"- The month that opens a door: {demo_month_line(opening, chart)}\n"
+        f"- The month that asks the most: {demo_month_line(pacing, chart)}\n"
+        "Say each the way a friend would: the animal, the day it begins, and what its stem means in "
+        "plain everyday English. Then say in one sentence that the same meeting already sits inside "
+        "their own chart. Finish by asking which of the two they want you to look at."
+    )
+    step_three = (
+        f"{guard}\n\nStep three, the last seconds of the free minute, and no new ground. In three "
+        "short spoken sentences: look back once at the pattern they recognised, and name "
+        f"{month_name(pacing)} as the month that asks the most of them; then say that the exact one "
+        "prescription that changes how that month lands — the day it has to start — and the two 2027 "
+        "date windows where their own door opens are opened in the five minutes right below, and that "
+        "those dates come out of their own four pillars and own birth minute, not general advice. "
+        "Then tell them to tap the button right below and that you will pick up from this exact "
+        "point. Name no other month, do not say what the prescription is, and then stop talking."
+    )
+    return {"step2": step_two, "step3": step_three}
+
+
 def build_master_instructions(chart: dict[str, Any],
                               reader: Optional[dict[str, Any]] = None) -> str:
     chosen = reader or reader_registry.get_reader(None)

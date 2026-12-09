@@ -1461,6 +1461,9 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "chart": chart,
         "reader": readers.public_card(chosen),
         "hook": hook,
+        # The room's timed cues carry their own facts: a response with its own
+        # instructions does not also get the session's chart block.
+        "cues": (prompts.demo_cues(chart, chosen) if claimed["kind"] == "demo" else {}),
         "opening": (prompts.build_demo_opening(chosen, hook, chart) if claimed["kind"] == "demo"
                     else prompts.build_greeting_instruction(chosen, chart)),
     })
