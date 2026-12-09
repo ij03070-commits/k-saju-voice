@@ -707,32 +707,32 @@
    * minutes, and the move that was held back is the first thing they say. */
   const DEMO_OFFER = {
     new_year: {
-      title: "You have the month and the pattern — the exact move for that month, and the two 2027 date windows, are one answer away.",
+      title: "Here is the month and the pattern — the exact move for that month, and the two 2027 date windows, are five warm minutes away.",
       hook: "the exact move that changes how the harder month lands, the day it has to " +
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     },
     love: {
-      title: "You have the month your love line turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      title: "Here is the month your love line turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your love line, and the " +
         "two 2027 date windows for that bond"
     },
     career: {
-      title: "You have the month your career line turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      title: "Here is the month your career line turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your career line, and the " +
         "two 2027 date windows for that choice"
     },
     wealth: {
-      title: "You have the month your money line turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      title: "Here is the month your money line turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your money line, and the " +
         "two 2027 date windows for it"
     },
     health: {
-      title: "You have the month your energy turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      title: "Here is the month your energy turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your energy, and the two " +
         "2027 date windows — one of them is a window to rest instead of push"
     },
     general: {
-      title: "You have the month your 2027 flow turns and the pattern — the exact move, and the two 2027 date windows, are one answer away.",
+      title: "Here is the month your 2027 flow turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
       hook: "the exact move that changes how the harder month lands, the day it has to " +
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     }
