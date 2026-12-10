@@ -1340,6 +1340,21 @@
     return hit / a.length >= 0.6;
   }
 
+  /* A sound that is not a question: a cough, a door, a breath, the tail of the
+   * seeker's own thinking-out-loud. The recognizer hands back one filler — "아",
+   * "음", "uh" — and the room used to take it as a turn: the answer was cut and a
+   * model call spent on nothing. Only a word that is nothing but filler is
+   * dropped here; "네", "왜?" and every real answer still count. */
+  const FILLER_WORDS = new Set([
+    "아", "어", "음", "으", "에", "오", "uh", "um", "uhm", "hmm", "hm", "mm", "mmm",
+    "ah", "eh", "er", "erm", "oh"
+  ]);
+
+  function isJustNoise(heard) {
+    const clean = String(heard || "").toLowerCase().replace(/[.\u2026,!?~\s]+/g, "");
+    return clean.length > 0 && FILLER_WORDS.has(clean);
+  }
+
   async function voiceTurn(mode, extra) {
     const response = await fetch("/api/consult/voice-turn", {
       method: "POST",
@@ -1538,6 +1553,12 @@
         if (state.speaking && looksLikeEcho(heard, state.speakingText)) {
           state.echoHeard += 1;
           if (state.echoHeard < 3) resumeSpeaking();
+          break;
+        }
+        // A breath or a cough is not the seeker taking the floor: the answer
+        // carries on from where it paused, and no turn is spent on it.
+        if (isJustNoise(heard)) {
+          if (state.speaking && state.bargeAt) resumeSpeaking();
           break;
         }
         state.seekerSpoke = true;
