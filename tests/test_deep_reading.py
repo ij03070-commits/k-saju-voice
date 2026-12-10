@@ -113,7 +113,7 @@ def test_a_chart_without_a_gender_gets_both_gates_and_is_never_asked():
     assert saju.daewoon_direction(chart) == "undetermined"
     text = saju.daewoon_context(chart)
     assert "forward (woman)" in text and "backward (man)" in text
-    assert "never ask" in text
+    assert "never leave it unsaid" in text
     # 癸 is a Yin year: the woman's gate opens with 乙卯 from the month pillar.
     assert "6–15 乙卯 편재" in text
     # The decade the seeker is living in must be on the list even when it is late,

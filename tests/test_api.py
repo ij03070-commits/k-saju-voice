@@ -595,7 +595,7 @@ def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
     assert any("沖" in item for item in clash["day_relations"])
     block = saju.sewoon_month_context(chart)
     assert "THE 2027 MONTH WINDOWS" in block and "2027-07-07" in block
-    assert "Name one only from this" in block
+    assert "Name one only, with its dates" in block
     # And it is part of every chart block the readers see.
     assert "THE 2027 MONTH WINDOWS" in saju.prompt_context(chart)
 

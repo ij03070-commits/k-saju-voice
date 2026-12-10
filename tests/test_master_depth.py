@@ -72,7 +72,7 @@ def test_the_chart_block_carries_the_natal_ten_gods_meetings_and_temperature(bir
     for stem in ("year", "month", "hour"):
         assert f"{stem} " in saju.prompt_context(chart)
     # 合 · 沖 · 刑 · 害 inside the seeker's own pillars.
-    assert "Meetings inside the chart (branch relations, calculated)" in block
+    assert "Meetings inside the chart (branch relations)" in block
     assert "the same branch again (伏吟)" in block
     # 調候 — the temperature they were born into, with the counts behind it.
     assert "Temperature it was born into (調候, 한난조습)" in block
