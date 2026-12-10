@@ -5,8 +5,8 @@ The owner opened the live service, typed in Korean, and got English back — "�
 but the moment the seeker writes or speaks Korean it answers in warm, plain
 Korean and stays there. The rules were `English only: never answer in Korean`;
 these tests hold the new rule, in every prompt that is spoken or typed, and the
-shape it must keep in Korean: the same two or three easy sentences, the chart in
-everyday words, no hanja or ten-god names read aloud.
+shape it must keep in Korean: two or three easy sentences, the ordinary Korean a
+reader speaks, the chart's own term and number, never 당신.
 """
 
 from __future__ import annotations
@@ -69,12 +69,12 @@ def test_the_paid_reading_answers_in_the_language_it_is_asked_in(birth_payload):
     assert "once they use Korean" in text
     assert "plain Korean 존댓말" in text
     assert "until they switch back" in text
-    # The Korean answer keeps the plain-speaking rule: the chart in everyday
-    # Korean from their own day image, no code read aloud, no stiff pronoun, no
-    # second hello.
+    # The Korean answer keeps the plain-speaking rule: two or three easy
+    # sentences, the term as a Korean reader says it with its number, no stiff
+    # pronoun, no second hello.
     assert "two or three easy sentences" in text
-    assert "everyday Korean from their day image" in text
-    assert "never hanja, ten-god names or 합·충·삼합 aloud" in text
+    assert "경금(庚), 정관, 합" in text
+    assert "화 3개, 수 0개" in text
     assert "never 당신" in text
     assert "never a second introduction" in text
     # The example answer is not a phrase to lift: the Korean rule points at this
@@ -144,7 +144,7 @@ def test_a_korean_question_goes_to_the_text_model_carrying_the_korean_rule(
     # ...with the rule that lets it answer in Korean, and nothing forbidding it.
     assert "Their language is yours" in box["instructions"]
     assert "English only" not in box["instructions"]
-    assert len(box["instructions"]) <= 7200
+    assert len(box["instructions"]) <= 7600
     # The typed room shows what the model returned, untranslated.
     assert turn.json()["reply"].startswith("올해 하반기는")
 

@@ -80,19 +80,19 @@ def test_the_chart_block_carries_the_natal_ten_gods_meetings_and_temperature(bir
 
 
 def test_the_reader_is_told_to_answer_from_the_evidence_and_the_dates(birth_payload):
-    """The chart is evidence the reader reads, not a code it recites.
+    """The chart is evidence the reader reads — and shows, one mark and one figure.
 
-    The four-part checklist (원국, 작용, 시기, 한 수) is gone: the reader picks the
-    one or two facts that answer the question, says a date only when time is what
-    is being asked about, and never reads the chart's codes out loud.
+    The four-part checklist (원국, 작용, 시기, 한 수) is gone: the reader names the
+    one or two things that answer the question and one real number or date from
+    the chart, then says what they mean in the same breath.
     """
     chart = chart_of(birth_payload)
     text = flat(prompts.build_master_instructions(chart))
     assert "# Every turn: 원국, 작용, 시기, 한 수" not in text
     # The chart rides with the rules, and the rules say how to read it.
     assert "# The chart is your private note" in text
-    assert "Never read its codes out loud" in text
-    assert "no ten-god name" in text
+    assert "one or two of its marks and one of its numbers" in text
+    assert "정관 a duty" in text
     # The seeker's own calculated facts arrive with the instructions.
     assert chart["day_master"]["hanja"] in text
     pacing = saju.pattern_notes(chart)["pacing"]

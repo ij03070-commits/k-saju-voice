@@ -25,24 +25,40 @@ def flat(text: str) -> str:
 def test_the_prompt_says_what_a_good_answer_sounds_like(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "# What good sounds like" in text
-    # The bad one is the failure the owner heard: a cryptic compressed report.
-    bad = '"Your 庚 metal has fire all around it and no water. In 丁未 July 7 it peaks. Hand one task over."'
+    # The bad one is the failure the owner named: a plain explanation with no
+    # chart in it — no keyword, no figure, nothing a reader would have to look at.
+    bad = '"You are decisive and direct, and the pressure has been building lately, so take your time before you decide."'
     assert bad in text
-    # The good one says the same facts in sentences a person would say.
-    assert "strong fire energy pushing you to decide fast" in text
-    assert "after July 7, 2027" in text
-    assert "protect your evenings and let one thing wait" in text
+    # The good one carries the chart's own proof: the day master, the element
+    # count, and the month window with its dates, in one breath.
+    assert "庚 metal on the day" in text
+    assert "Fire 3 and Water 0" in text
+    assert "7 July 2027 (丁未, to 8 August)" in text
 
 
-def test_the_readers_own_notes_are_never_read_out_loud(birth_payload):
+def test_the_readers_notes_come_out_as_one_mark_one_number_and_their_meaning(birth_payload):
+    """The founder: "too plain — no keywords, no numbers, not a saju expert".
+
+    The old rule banned every code from the voice. The reading now shows the
+    chart off: one or two of its marks and one of its numbers, said with what
+    they mean, in the same two or three sentences.
+    """
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "# The chart is your private note" in text
-    assert "Never read its codes out loud" in text
-    for code in ("no 庚 or 丁未", "no ten-god name", "no 합·충·형·해"):
-        assert code in text, code
-    # Each code is shown turning into the plain thing a person would say.
-    assert '"mostly metal: steady, decisive, a little blunt" for "庚 metal"' in text
-    assert '"too much fire and not enough water" for "no water"' in text
+    assert "Every answer carries one or two of its marks and one of its numbers" in text
+    # The marks are named, Korean term and plain meaning together.
+    for mark in ("庚 metal, 경금", "정관 a duty", "재성 money", "식상 what you make",
+                 "합 a meeting", "충 a clash"):
+        assert mark in text, mark
+    # The numbers are the chart's own, in the two shapes it carries.
+    assert '"Fire 3, Water 0"' in text
+    assert '"7 July to 8 August 2027"' in text
+    # One or two, never a list, and the term still turns into a feeling.
+    assert "never listed like a report" in text
+    assert "a third mark turns a reading into a report" in text
+    assert "a term turns at once into a picture and a feeling" in text
+    # Nothing in the prompt tells the reader to hide the chart any more.
+    assert "Never read its codes out loud" not in text
 
 
 def test_no_turn_is_a_four_part_checklist_any_more(birth_payload):
