@@ -2129,7 +2129,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   margin: 0 auto 22px;
 }
 .talisman-frame {
-  width: min(312px, 74vw); margin: 0 auto 20px; border-radius: 6px; overflow: hidden;
+  width: min(288px, 70vw); margin: 0 auto 20px; border-radius: 6px; overflow: hidden;
   box-shadow: 0 26px 46px -26px rgba(74, 50, 22, 0.62), 0 0 0 1px rgba(140, 28, 18, 0.22);
   transform: rotate(-1.1deg);
   transition: transform .55s cubic-bezier(.2, .8, .2, 1);
@@ -2195,7 +2195,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   background: linear-gradient(180deg, #fdf6e6, #f5ead4);
 }
 .talisman-strip .ts-frame {
-  flex: 0 0 90px; width: 90px; border-radius: 4px; overflow: hidden;
+  flex: 0 0 78px; width: 78px; border-radius: 4px; overflow: hidden;
   box-shadow: 0 14px 24px -16px rgba(74, 50, 22, 0.75), 0 0 0 1px rgba(140, 28, 18, 0.2);
   transform: rotate(-2.5deg);
 }
@@ -2216,10 +2216,113 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .talisman-promise { padding: 16px; gap: 12px; }
   .talisman-promise .tp-seal { flex-basis: 42px; width: 42px; height: 42px; font-size: 23px; }
   .talisman-strip { gap: 12px; padding: 12px 13px; align-items: flex-start; }
-  .talisman-strip .ts-frame { flex: 0 0 70px; width: 70px; }
+  .talisman-strip .ts-frame { flex: 0 0 64px; width: 64px; }
   .talisman-strip .ts-body { font-size: 12.5px; margin-bottom: 8px; }
   .talisman-strip .ts-actions { flex-direction: column; align-items: stretch; }
   .talisman-strip .ts-actions .btn {
     font-size: 12.5px; padding: 8px 12px; width: 100%; justify-content: center; text-align: center;
   }
+}
+
+/* ==========================================================================
+   The 2027 talisman on the first screen: the gift the paid five minutes end
+   on. A dark stage, the charm itself at phone size, and the promise said once.
+   The image is drawn in the browser (static/talisman.js) from the sample chart,
+   so the visitor sees the real thing and can keep nothing of it yet.
+   ========================================================================== */
+.hook-gift {
+  position: relative; z-index: 1;
+  display: flex; gap: 11px; align-items: flex-start;
+  margin: 13px 0 0; padding: 11px 13px; border-radius: 12px;
+  border: 1px solid rgba(230, 201, 155, 0.28);
+  background: linear-gradient(180deg, rgba(255, 240, 214, 0.07), rgba(255, 240, 214, 0.02));
+  font-size: 12.5px; line-height: 1.55; color: #cdc3b2; text-align: left;
+}
+.hook-gift b { color: #f6e3b8; font-weight: 600; }
+.hook-gift em { font-style: normal; color: #e8cfa4; }
+.hook-gift .hanja-inline { color: #ffb08a; font-weight: 600; }
+.hook-gift-seal {
+  flex: 0 0 30px; width: 30px; height: 30px; border-radius: 5px;
+  background: linear-gradient(180deg, #c23425, #94190f);
+  color: #f8efdb; display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 17px; line-height: 1;
+  transform: rotate(-3.5deg);
+  box-shadow: 0 10px 18px -12px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(248, 239, 219, 0.36);
+}
+
+.talisman-preview {
+  display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 36px; align-items: center; padding: 46px 0 14px;
+}
+.tp-eyebrow {
+  font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--gold); font-weight: 700;
+}
+.tp-eyebrow .hanja-inline { letter-spacing: .08em; text-transform: none; font-size: 12px; }
+.talisman-preview h2 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 32px);
+  margin: 8px 0 10px; letter-spacing: -.01em;
+}
+.talisman-preview p { color: var(--muted); font-size: 15px; margin: 0 0 12px; max-width: 40em; }
+.talisman-preview .hanja-inline { color: #8c1c12; font-weight: 600; }
+.tp-list { list-style: none; margin: 2px 0 18px; padding: 0; display: grid; gap: 8px; }
+.tp-list li { position: relative; padding-left: 22px; font-size: 13.5px; color: var(--muted); }
+.tp-list li::before { content: "◆"; position: absolute; left: 0; top: 0; color: var(--gold); font-size: 10px; }
+.tp-list b { color: var(--text); font-weight: 600; }
+.tp-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.tp-fine { font-size: 11.5px; color: var(--muted-2); margin: 12px 0 0; max-width: 40em; }
+
+.tp-stage {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  padding: 26px 18px 18px; border-radius: 24px; overflow: hidden;
+  border: 1px solid rgba(230, 201, 155, 0.26);
+  background:
+    radial-gradient(110% 80% at 50% -6%, rgba(255, 138, 92, 0.20), transparent 60%),
+    radial-gradient(80% 70% at 4% 104%, rgba(230, 201, 155, 0.10), transparent 62%),
+    linear-gradient(168deg, #0d1526 0%, #080b14 55%, #140b09 100%);
+  box-shadow: 0 32px 64px -40px rgba(6, 8, 14, 0.85), inset 0 1px 0 rgba(255, 240, 214, 0.06);
+}
+.tp-stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 7px);
+}
+.tp-phone {
+  position: relative; z-index: 1; margin: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.tp-screen {
+  position: relative; width: min(256px, 56vw); aspect-ratio: 9 / 16;
+  border-radius: 26px; overflow: hidden; background: #f2e5c6;
+  transform: rotate(-1.4deg);
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+  box-shadow:
+    0 26px 52px -26px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(240, 217, 168, 0.45),
+    0 0 0 7px rgba(18, 14, 11, 0.94),
+    0 0 0 8px rgba(240, 217, 168, 0.20);
+}
+.tp-screen:hover, .tp-screen:focus-within { transform: rotate(0deg); }
+.tp-screen canvas { display: block; width: 100%; height: auto; }
+.tp-clock {
+  position: absolute; top: 7.4%; left: 50%; transform: translateX(-50%);
+  font-family: var(--serif); font-size: 25px; letter-spacing: .02em;
+  color: rgba(60, 36, 24, 0.40); pointer-events: none;
+}
+.tp-phone figcaption {
+  display: flex; flex-wrap: wrap; gap: 7px 9px; align-items: center; justify-content: center;
+  font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a99d88;
+  text-align: center;
+}
+.tp-chip {
+  color: #e8cfa4; border: 1px solid rgba(230, 201, 155, 0.32); border-radius: 999px;
+  padding: 2px 8px; letter-spacing: .06em;
+}
+@media (max-width: 900px) {
+  .talisman-preview { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 34px; }
+  .tp-stage { order: -1; padding: 22px 14px 16px; }
+}
+@media (max-width: 520px) {
+  .tp-screen { width: min(232px, 62vw); }
+  .tp-clock { font-size: 21px; }
+  .hook-gift { font-size: 12px; }
 }
