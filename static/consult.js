@@ -1531,7 +1531,7 @@
         endLiveMaster(event.text || state.liveText || "");
         break;
       case "conversation.item.input_audio_transcription.completed": {
-        const heard = " ".join(String(event.transcript || "").split());
+        const heard = String(event.transcript || "").trim().replace(/\s+/g, " ");
         if (!heard) break;
         // The reader's own voice coming back through the microphone is not the
         // seeker speaking: the voice is held while the recognizer settles it.
@@ -1688,6 +1688,12 @@
     }
     const answer = await sdpResponse.text();
     await pc.setRemoteDescription({ type: "answer", sdp: answer });
+    // The room does not wait on a channel event to open. The clock, the greeting
+    // and every answer come over HTTP now, so a data channel that is late (or
+    // kept shut by a network that drops SCTP) must not leave the room silent with
+    // a dead clock. Both calls are idempotent; the channel's own open is earlier
+    // when it works, and this is what catches it when it does not.
+    setTimeout(() => { markConnected(); greet(); }, 1200);
   }
 
   function showReconnect() {
