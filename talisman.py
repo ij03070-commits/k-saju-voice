@@ -34,6 +34,27 @@ LEGAL_LINE = "AI K-Saju · for reflection, not advice"
 # The service's own address, when the request does not carry one.
 DEFAULT_SITE = "k-saju-voice.onrender.com"
 
+# The five sheets a Day Master can be given. A Korean 부적 is cut for an element
+# before it is cut for a person, and the painting carries that: pine-green at the
+# edge for Wood, ember light for Fire, the mountain's ochre for Earth, night ink
+# for Water, and for Metal the clean gold sheet the service was born with.
+# Wood, Fire, Earth and Water are their own painting (assets/talisman-element-*.webp,
+# mounted by tools/make_element_arts.py) — the browser picks the one the chart asks for.
+ELEMENT_ART = {
+    "wood": "/static/talisman-art-wood.webp",
+    "fire": "/static/talisman-art-fire.webp",
+    "earth": "/static/talisman-art-earth.webp",
+    "metal": "/static/talisman-art.webp",
+    "water": "/static/talisman-art-water.webp",
+}
+DEFAULT_ART = ELEMENT_ART["metal"]
+
+def element_art(element: Optional[str]) -> str:
+    """The sheet for a Day Master's element, and the clean gold one if unknown."""
+    key = str(element or "").strip().lower()
+    return ELEMENT_ART.get(key, DEFAULT_ART)
+
+
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
                "July", "August", "September", "October", "November", "December")
 
@@ -156,6 +177,9 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
         "glyph": master.get("hanja") or stem,
         "roman": master.get("roman") or "",
         "element": f"{master.get('yin_yang') or ''} {master.get('element') or ''}".strip(),
+        # The sheet this chart's charm is printed on: one of the five elements.
+        "element_art": element_art(master.get("element")),
+        "element_key": str(master.get("element") or "").strip().lower(),
         "title": _title(image),
         "trait": trait,
         # The month the chart opens in.

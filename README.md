@@ -48,7 +48,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_art.py` | The 부적 a paid reading ends on: cinnabar on golden paper (괴황지), the Big Dipper above and a painted charm below, with the Day Master pressed into a red seal — composed once as an art asset, then sealed and lettered in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
+| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_art.py`, `tools/make_element_arts.py` | The 부적 a paid reading ends on: cinnabar on golden paper (괴황지), the Big Dipper above and a painted charm below, with the Day Master pressed into a red seal — one of five element sheets, sealed and lettered in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
 | Tests | `tests/` | 358 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
@@ -650,6 +650,18 @@ seal (낙관) at the foot of the right-hand column. The painting and the paper a
 (`assets/bujeok-source.png` composed by `tools/make_talisman_art.py`); the seal and the English
 small print are drawn as a 1080×1920 PNG in the buyer's own browser, so nothing leaves the device
 and the image is theirs to keep or pass on.
+
+- **Five sheets, one for each element.** A Korean charm is cut for an element before it is cut for
+  a person, so the painting under the seal is the buyer's own: 木 Wood (`talisman-art-wood.webp`, new
+  green and pine at the edge), 火 Fire (`talisman-art-fire.webp`, ember-warm gold),
+  土 Earth (`talisman-art-earth.webp`, heavy ochre), 水 Water (`talisman-art-water.webp`, night ink
+  along the frame) and 金 Metal (`talisman-art.webp`, the clean gold sheet the service began with).
+  The four new paintings are `assets/talisman-element-*.webp`, mounted to 1080×1920 by
+  `tools/make_element_arts.py`, which also brings the foot of every sheet to the same printed gold
+  (solved per painting, feathered away from the border) so the gold small print reads on all five.
+  `talisman.ELEMENT_ART` names the sheet, `build_talisman` carries it as `element_art` (a locked
+  preview carries it too — the paper is not the paid part), and `static/talisman.js` loads, draws
+  and falls back to the element's own tone on it.
 
 - **Paid only, and it is the offer's last line.** The free minute is *promised* it — “Stay for the
   full five minutes and ⟨reader⟩ cuts you a 2027 Korean lucky talisman (부적 · bujeok) from your own
