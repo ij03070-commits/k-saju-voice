@@ -44,20 +44,20 @@
 
   /* Where the charm keeps its parts on the sheet. */
   var L = {
-    sealX: 862,          // the Day Master's seal, at the foot of the right column
-    sealY: 1304,
-    sealSize: 120,
-    dividerY: 1436,
-    identityY: 1482,
-    labelY: 1518,
-    monthY: 1574,
-    datesY: 1606,
-    lineY: 1646,
-    lineLead: 34,
-    elementsY: 1752,
-    brandY: 1802,
-    siteY: 1822,
-    legalY: 1841
+    sealX: 895,          // the Day Master's seal, pressed at the foot of the column
+    sealY: 1210,
+    sealSize: 152,
+    dividerY: 1502,
+    identityY: 1540,
+    monthY: 1588,
+    datesY: 1616,
+    labelY: 1646,
+    lineY: 1682,
+    lineLead: 30,
+    elementsY: 1774,
+    brandY: 1808,
+    siteY: 1828,
+    legalY: 1846
   };
 
   /* ---------- small helpers ---------- */
@@ -298,6 +298,35 @@
     ctx.restore();
   }
 
+  /* ---------- the year at the head ---------- */
+
+  /* A printed charm carries its year at the head of the sheet. Here it is one
+   * quiet line — 丁未年 between two foil rules — set above the charm, clear of
+   * the lock-screen clock that a phone lays over this part of the picture. */
+  function headMark(ctx, data) {
+    var centre = W / 2;
+    var label = (data.year_hanja || "") + "\u5e74";
+    if (!data.year_hanja) return;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(150,34,18,0.58)";
+    ctx.font = hanjaFont(21, 600);
+    var span = tracked(ctx, label, centre, 106, 10, "center");
+    var gap = span / 2 + 26;
+    ctx.strokeStyle = "rgba(142,98,28,0.42)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(centre - 252, 98);
+    ctx.lineTo(centre - gap, 98);
+    ctx.moveTo(centre + gap, 98);
+    ctx.lineTo(centre + 252, 98);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(142,98,28,0.5)";
+    diamond(ctx, centre - 260, 98, 3);
+    diamond(ctx, centre + 260, 98, 3);
+    ctx.restore();
+  }
+
   /* ---------- the small print ---------- */
 
   /* The rule between the charm and its small print. */
@@ -354,13 +383,13 @@
     ctx.font = serif(21, false);
     tracked(ctx, say.join("   ·   "), centre, L.identityY, 6.4, "center");
 
-    ctx.fillStyle = "rgba(96,58,28,0.68)";
-    ctx.font = serif(14, false);
-    tracked(ctx, String(data.breath_label || "The month you breathe again").toUpperCase(),
-            centre, L.labelY, 6.6, "center");
+    ctx.fillStyle = "rgba(96,58,28,0.72)";
+    ctx.font = serif(17, true);
+    ctx.fillText(String(data.breath_label || "The month you breathe again").toLowerCase(),
+                 centre, L.labelY);
 
     ctx.fillStyle = RED_DEEP;
-    ctx.font = serif(47, false);
+    ctx.font = serif(42, false);
     ctx.fillText(data.breath || "", centre, L.monthY);
 
     ctx.fillStyle = "rgba(84,54,30,0.72)";
@@ -368,7 +397,7 @@
     tracked(ctx, data.breath_dates || "", centre, L.datesY, 3.2, "center");
 
     ctx.fillStyle = "rgba(58,36,24,0.92)";
-    paragraph(ctx, data.line || "", centre, L.lineY, 782, 27, L.lineLead, 3, function (size) {
+    paragraph(ctx, data.line || "", centre, L.lineY, 830, 26, L.lineLead, 3, function (size) {
       return serif(size, true);
     });
 
@@ -407,7 +436,8 @@
      * foot of the charm's right-hand column. */
     seal(ctx, L.sealX, L.sealY, L.sealSize, data.glyph || "", rand);
 
-    /* What the charm is, in English, kept quiet at the foot. */
+    /* The year at the head, and what the charm is in English at the foot. */
+    headMark(ctx, data);
     smallPrint(ctx, data);
   }
 

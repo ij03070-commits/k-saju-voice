@@ -2248,8 +2248,8 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   color: #a2957f;
 }
 .hook-gift-art {
-  flex: 0 0 84px; width: 84px; aspect-ratio: 9 / 16; display: block;
-  border-radius: 5px; overflow: hidden; transform: none;
+  flex: 0 0 92px; width: 92px; aspect-ratio: 9 / 16; display: block;
+  border-radius: 4px; overflow: hidden; transform: none;
   background: #efb70e;
   box-shadow: 0 16px 26px -16px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(232, 204, 160, 0.42);
   transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s cubic-bezier(.2, .8, .2, 1);
@@ -2285,7 +2285,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 
 .tp-stage {
   position: relative; display: flex; align-items: center; justify-content: center;
-  padding: 26px 18px 18px; border-radius: 24px; overflow: hidden;
+  padding: 14px 10px 12px; border-radius: 24px; overflow: hidden;
   border: 1px solid rgba(230, 201, 155, 0.26);
   background:
     radial-gradient(110% 80% at 50% -6%, rgba(255, 138, 92, 0.20), transparent 60%),
@@ -2302,15 +2302,15 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
 .tp-screen {
-  position: relative; width: min(302px, 62vw); aspect-ratio: 9 / 16;
-  border-radius: 26px; overflow: hidden; background: #f2e5c6;
+  position: relative; width: min(336px, 68vw); aspect-ratio: 9 / 16;
+  border-radius: 18px; overflow: hidden; background: #f2e5c6;
   transform: none;
   transition: transform .6s cubic-bezier(.2, .8, .2, 1);
   box-shadow:
     0 26px 52px -26px rgba(0, 0, 0, 0.92),
     0 0 0 1px rgba(240, 217, 168, 0.45),
-    0 0 0 7px rgba(18, 14, 11, 0.94),
-    0 0 0 8px rgba(240, 217, 168, 0.20);
+    0 0 0 4px rgba(18, 14, 11, 0.94),
+    0 0 0 5px rgba(240, 217, 168, 0.20);
 }
 .tp-screen:hover, .tp-screen:focus-within { transform: translateY(-3px); }
 .tp-screen canvas { display: block; width: 100%; height: auto; }
@@ -2333,8 +2333,8 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .tp-stage { order: -1; padding: 22px 14px 16px; }
 }
 @media (max-width: 520px) {
-  .tp-screen { width: min(268px, 66vw); }
+  .tp-screen { width: min(292px, 74vw); }
   .tp-clock { font-size: 21px; }
   .hook-gift { font-size: 12px; }
-  .hook-gift-art { flex-basis: 66px; width: 66px; }
+  .hook-gift-art { flex-basis: 72px; width: 72px; }
 }
