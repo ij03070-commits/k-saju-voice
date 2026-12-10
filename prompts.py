@@ -399,6 +399,19 @@ Once they ask, the minute is theirs: one sentence, then wait.
 - No fear, no promise about money, work, love, health or exams, no comparison to another service, never call this a teaser. An AI cultural guide for reflection, never a forecast.
 """.strip()
 
+# The free minute has sixty seconds and three steps to reach: an answer that runs
+# like the paid reading's three sentences eats the whole preview and the offer
+# behind it never gets said. The longer shape above is the paid reading's, so this
+# note is put last, where the answer is written — a deeper model follows the shape
+# it read most recently.
+DEMO_TURN_NOTE = (
+    "\n\n# The free minute's length\n"
+    "This is the sixty-second preview and the clock is still running: every spoken turn is ONE "
+    "sentence, twenty-five words at most, then stop and let them answer. Say the one thing this "
+    "chart makes true about their question and hand the floor back; the full reading of the chart "
+    "belongs to the five minutes that follow."
+)
+
 
 # A month that meets the Day branch as a combination is an opening; one that meets it as a
 # clash, harm or punishment asks for pacing. The instant hook names exactly one of each.
