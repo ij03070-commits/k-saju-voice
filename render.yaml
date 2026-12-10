@@ -17,6 +17,14 @@ services:
         sync: false
       - key: OPENAI_REALTIME_MODEL
         value: gpt-realtime-2.1
+      # The voice brain: the Realtime session transcribes, gpt-4.1 writes the
+      # answer, gpt-4o-mini-tts says it in the reader's own voice.
+      - key: OPENAI_VOICE_BRAIN_MODEL
+        value: gpt-4.1
+      - key: OPENAI_TTS_MODEL
+        value: gpt-4o-mini-tts
+      - key: OPENAI_TTS_SPEED
+        value: "0.92"
       - key: OPENAI_REALTIME_VOICE
         value: coral
       - key: OPENAI_REALTIME_SPEED
