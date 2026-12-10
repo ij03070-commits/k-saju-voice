@@ -486,8 +486,8 @@ def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
     assert "the two 2027 date windows where their own door actually opens" in instructions
     assert "worked out from their own four pillars and their own birth minute" in instructions
     assert "Tap it right below and I will pick up from this exact point" in instructions
-    # Three sentences, not a paragraph: the clock is what ends the minute.
-    assert "Three short spoken sentences at most" in instructions
+    # Two sentences, not a paragraph: the clock is what ends the minute.
+    assert "Two short spoken sentences at most" in instructions
     # The tap line survives a tight clock; the first sentence is what gets cut.
     assert "keep the tap line whole and cut the first" in instructions
     # The content stays held back, and the tease may not turn into a threat.
@@ -2841,7 +2841,7 @@ def test_the_room_starts_by_itself_only_for_the_free_minute(client):
     asked for by typing a date on the landing page; a paid room waits for a
     press. Both facts live in two lines of static/consult.js."""
     js = client.get("/static/consult.js").text
-    assert 'if (state.mode === "extend" || state.kind !== "demo") return;' in js
+    assert 'if (state.kind !== "demo" && !state.testMode) return;' in js
     assert "if (KS.token) setupModeSheet();" in js
 
 
@@ -3352,21 +3352,21 @@ def test_the_session_config_can_be_made_text_only(app_module):
 
 
 def test_the_reader_speaks_slowly_and_waits_for_a_breath(app_module):
-    """0.9× pace and 1.1 s of silence: a visitor thinking in English is not
+    """0.8× pace and 1.1 s of silence: a visitor thinking in English is not
     talked over and the reading does not rush. Both are GA Realtime fields —
     `audio.output.speed` (0.25–1.5) and `turn_detection.silence_duration_ms`."""
     config = app_module.realtime.session_config("hi", "marin")
-    assert config["audio"]["output"]["speed"] == 0.9
+    assert config["audio"]["output"]["speed"] == 0.8
     assert config["audio"]["output"]["voice"] == "marin"
     assert config["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 1100
     assert config["audio"]["input"]["turn_detection"]["prefix_padding_ms"] == 300
     quiet = app_module.realtime.session_config("hi", "marin", ["text"])
-    assert quiet["audio"]["output"]["speed"] == 0.9
+    assert quiet["audio"]["output"]["speed"] == 0.8
 
 
 def test_the_legacy_endpoint_sounds_the_same(app_module):
     body = app_module.realtime.legacy_session_body("hi", "cedar")
-    assert body["speed"] == 0.9
+    assert body["speed"] == 0.8
     assert body["turn_detection"]["silence_duration_ms"] == 1100
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 
@@ -3376,7 +3376,10 @@ def test_every_turn_asks_for_one_or_two_short_sentences(app_module, birth_payloa
     slower voice and the longer silence are there to support."""
     chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
     instructions = app_module.prompts.build_master_instructions(chart)
-    assert "one to two short spoken sentences" in instructions
+    flat = " ".join(instructions.split())
+    assert "one or two short spoken sentences" in flat
+    # The length is a number, not a mood: twenty to thirty-five words a turn.
+    assert "about twenty to thirty-five words" in flat
     assert "two to four sentences" not in instructions
     assert "one to two short spoken sentences" in app_module.prompts.build_continuation_opening()
     assert "one to two short spoken sentences" in app_module.prompts.build_resume_opening(None, 120)
