@@ -414,14 +414,22 @@
           </div>
         </div>
 
-        <ul class="upsell-list">
-          <li>The exact move for the month that asks the most — and the day it has to start</li>
-          <li>The two date windows 2027 actually opens for your chart — and why the cycle repeats</li>
-          <li>5 minutes instead of 1 — the reading, not the trailer</li>
-          <li>Same reader, same chart, same question — nothing to re-enter</li>
-          <li>Written report with your chart and transcript, yours to keep</li>
-          <li>One payment of {{ price }} · no subscription, no card kept on file</li>
+        <!-- what the one payment is: three things, not a longer call -->
+        <ul class="upsell-list upsell-set">
+          <li><span class="us-n">1</span><span><b>Your 5-minute 1:1 reading</b> with {{ reader.name }} —
+            the exact move for the month that asks the most, the two 2027 date windows your chart
+            opens, and the days you breathe again. Same reader, same chart, same question.</span></li>
+          <li><span class="us-n">2</span><span><b>Your Full Saju Summary Report</b> — the whole chart in
+            writing, even the parts five minutes could not reach: four pillars, core nature, five
+            elements, work, money, love and health, 2027 in full, the months to breathe and the months
+            to pace, ninety days of practice and a warm letter. On screen and emailed to you.</span></li>
+          <li><span class="us-n">3</span><span><b>Your Personal 2027 Korean 부적</b> — the charm above,
+            unsealed and cut 9:16 for your lock screen: your day master in the red seal, the month you
+            breathe again beneath it.</span></li>
         </ul>
+        <p class="upsell-set-note">Even if five minutes goes by fast, you leave with your full chart
+          summary and your personal 2027 부적 — all three in one {{ price }} set. No subscription, no
+          card kept on file.</p>
         <div class="upsell-actions">
           {% if launch_offer %}
           <div class="launch-line"><span class="launch-badge">Launch Special</span><s class="price-was">{{ list_price }}</s><b>{{ price }}</b></div>

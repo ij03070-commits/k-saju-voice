@@ -90,25 +90,33 @@
           <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; people</button>
         </div>
 
-        <p class="hook-gift">
+        <!-- The set, on the first screen: three things for one price, with the charm
+             itself beside them so the promise is something they can see. -->
+        <div class="hook-gift">
           <a class="hook-gift-art" href="#talisman-preview" data-talisman="talismanSampleJson"
-             aria-label="See the 2027 talisman your five minutes end on">
+             aria-label="See the 2027 talisman your set ends on">
             <canvas role="img" aria-label="Sample 2027 Korean lucky talisman, 부적"></canvas>
           </a>
-          <span class="hook-gift-copy">
-            <span>Finish the five minutes and your <b>2027 Korean lucky talisman</b>
-              (<span class="hanja-inline">부적</span>) is yours — your day master pressed into it in
-              cinnabar, and <em>made for your phone</em>: save it to your camera roll and keep it on
-              your lock screen all year.</span>
-            <span class="hook-gift-meta">9:16 · 1080 × 1920 · yours with the five minutes</span>
-          </span>
-        </p>
+          <div class="hook-gift-copy">
+            <div class="hook-set-head"><b>{{ price }}</b> · the complete set — all three</div>
+            <ul class="hook-set-list">
+              <li><span class="hs-n">1</span><span><b>5-min reading</b> — live voice or chat with your
+                chosen reader</span></li>
+              <li><span class="hs-n">2</span><span><b>Full Saju Summary</b> — your whole chart in
+                writing, even when five minutes isn't enough</span></li>
+              <li><span class="hs-n">3</span><span><b>Your 2027 Korean 부적</b> — the 9:16 lock-screen
+                charm, sealed to your chart</span></li>
+            </ul>
+            <div class="hook-set-note">Even if five minutes goes by fast, you leave with your full
+              chart summary and your personal 2027 부적 — all three in one {{ price }} set.</div>
+          </div>
+        </div>
         <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
           <span class="hook-cta-main">Sit with me for a minute — free</span>
           <span class="hook-cta-sub">Warm 1-min live reading · opens right away</span>
         </button>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
-          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the full 5 minutes after · no subscription</div>
+          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}all three parts · no subscription</div>
         <div class="form-msg" id="hookMsg" role="status"></div>
       </form>
 
@@ -130,8 +138,9 @@
           <li>Then the two 2027 months that meet it: the one to pace, and the one where you breathe
             again.</li>
           <li>It stops one breath before the exact move for that month — and the two 2027 date windows. Those are the five minutes.</li>
-          <li>Then the full 5 minutes is {{ price }} — only if you want it. And they end with a
-            <b>2027 Korean lucky talisman</b> (부적), cut from your own chart: a gift to keep.</li>
+          <li>Then the full 5 minutes is {{ price }} — only if you want it. One set, three parts:
+            the reading, the <b>full saju summary report</b> (complete even if five minutes isn't
+            enough), and your <b>2027 Korean lucky talisman</b> (부적), cut from your own chart.</li>
         </ol>
         <span class="hook-aside-note">Every reader is an AI reader and says so in the first seconds.
           No signup, no card, no email.</span>
@@ -267,16 +276,22 @@
 
   <section class="report-preview" id="report-sample">
     <div class="rp-copy">
-      <div class="rp-eyebrow">What {{ price }} leaves you with</div>
-      <h2>The 2027 丁未 report, written for your chart</h2>
-      <p>Not a generic New Year PDF. Your four pillars, the two 2027 months that meet them, what each
-        one asks of you, the window to step around — and one practice to carry for ninety days.</p>
-      <ul class="rp-list">
-        <li><b>Your chart, read aloud first</b> — day master, elements, the season you were born into</li>
-        <li><b>The month plan</b> — the 丁未 month that presses and the one that opens, with dates</li>
-        <li><b>One practice</b> for the next ninety days, drawn from the element you need</li>
-        <li><b>Yours to keep</b> — download it as a file or have it emailed</li>
+      <div class="rp-eyebrow">One payment of {{ price }} · three parts, all of them yours</div>
+      <h2>The complete set, written for your chart</h2>
+      <p>Not a five-minute call and a generic PDF. One set holds the reading itself, the full saju
+        summary that keeps what five minutes could not, and a 2027 부적 cut from the same chart.</p>
+      <ul class="rp-list rp-list-set">
+        <li><span class="rp-n">1</span><span><b>Your 5-minute reading</b> — live voice or chat with the
+          reader you choose, written down afterwards in your own words and theirs</span></li>
+        <li><span class="rp-n">2</span><span><b>Your Full Saju Summary Report</b> — four pillars, core
+          nature, five elements, work, money, love and health, 2027 in full with the months to breathe
+          and the months to pace, ninety days of practice and a warm letter. Complete even when five
+          minutes isn't enough, on screen and emailed to you</span></li>
+        <li><span class="rp-n">3</span><span><b>Your Personal 2027 부적</b> — the 9:16 lock-screen charm,
+          your day master in its seal, sealed until the five minutes are done</span></li>
       </ul>
+      <p class="rp-reassure">Even if five minutes goes by fast, you leave with your full chart summary
+        and your personal 2027 부적 — all three in one {{ price }} set.</p>
       <div class="rp-actions">
         {% if checkout_url %}
         <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading · {{ price }}</a>
@@ -889,18 +904,24 @@
     </div>
     <div class="price-grid">
       <div class="price-card">
-        <div class="eyebrow">5-minute live voice reading + written report</div>
+        <div class="eyebrow">The complete set · 3 parts, one price</div>
         <div class="amount">{{ price }}</div>
         {% if launch_offer %}<div class="launch-line"><s class="price-was">{{ list_price }}</s><span class="launch-badge">Launch Special</span></div>{% endif %}
         <div class="per">one time · no subscription</div>
-        <ul class="price-list">
-          <li>A five-minute live English voice reading, built on your calculated K-Saju chart</li>
-          <li>You can interrupt, ask questions, and steer the reading</li>
-          <li>Written report: chart, five elements, guidance, full transcript</li>
-          <li>Download as a file or have it emailed to you — keep it forever</li>
-          <li>Private one-time link — nothing to install, no app, no phone call</li>
+        <ul class="price-list price-list-set">
+          <li><b>1. Your 5-minute 1:1 reading</b> — live voice or chat with your chosen Korean guide,
+            built on your calculated K-Saju chart. Interrupt, ask, steer it.</li>
+          <li><b>2. Your Full Saju Summary Report</b> — even if five minutes isn't enough, you still get
+            the whole chart in writing: four pillars, core nature, five elements, work, money, love and
+            health, 2027 in full, the months to breathe and the months to pace, ninety days of practice
+            and a warm letter. On screen and emailed to you.</li>
+          <li><b>3. Your Personal 2027 Korean 부적</b> — your sealed 9:16 lock-screen charm, cut from
+            your chart alone: your day master in the red seal, the month you breathe again beneath it.</li>
+          <li>Keep everything: the report downloads as a file, the charm saves to your camera roll</li>
           <li>Stay longer if the question needs it: {{ price }} for each extra 5 minutes, paid only when you ask for it</li>
         </ul>
+        <p class="rp-reassure">Even if five minutes goes by fast, you leave with your full chart summary
+          and your personal 2027 부적 — all three in one {{ price }} set.</p>
         {% if checkout_url %}
         <a class="btn btn-gold" href="{{ checkout_url }}" style="width:100%" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading</a>
         {% else %}
