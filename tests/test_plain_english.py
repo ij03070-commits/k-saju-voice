@@ -154,7 +154,7 @@ def test_the_reader_is_told_the_metaphor_rule(birth_payload):
     import prompts
 
     text = prompts.build_master_instructions(chart_of(birth_payload))
-    assert "# Plain English, and the person" in text
+    assert "# The chart is your private note" in text
     assert "cold steel" in text                              # the worked example
     assert "turns at once into a picture and a feeling" in text
     assert "does that sound like you" not in text            # said of the picture, not scripted
