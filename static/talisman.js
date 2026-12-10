@@ -28,8 +28,30 @@
   var W = 1080;
   var H = 1920;
 
-  /* The sheet: the painted charm, its paper and its printed frame. */
-  var PAPER_SRC = "/static/talisman-art.webp";
+  /* The sheets: five paintings, one for each element a Day Master can be made
+   * of. A Korean charm is cut for an element before it is cut for a person, so
+   * the painting under the seal is the buyer's own — pine-green at the edge for
+   * Wood, ember light for Fire, the mountain's ochre for Earth, night ink for
+   * Water, and the clean gold sheet the service was born with for Metal. The
+   * server names the sheet in `element_art`; this map is only the fallback. */
+  var ART = {
+    wood: "/static/talisman-art-wood.webp",
+    fire: "/static/talisman-art-fire.webp",
+    earth: "/static/talisman-art-earth.webp",
+    metal: "/static/talisman-art.webp",
+    water: "/static/talisman-art-water.webp"
+  };
+
+  /* The plain paper each sheet falls back to when its painting cannot be
+   * fetched: [light, deep] of the same element, so even the fallback is that
+   * person's sheet and not a generic one. */
+  var TONES = {
+    wood: ["#f7ecc8", "#e3c257"],
+    fire: ["#fbe0a8", "#d98b0c"],
+    earth: ["#f0dcae", "#c69111"],
+    metal: ["#f6c42a", "#d99b06"],
+    water: ["#f5e3b4", "#d5a112"]
+  };
 
   var PAPER = "#efb70e";
   var PAPER_LIGHT = "#f6e0b4";
@@ -161,31 +183,54 @@
 
   /* ---------- the sheet ---------- */
 
-  var base = null;
-  var baseState = 0;           // 0 = loading, 1 = ready, -1 = gave up
+  var bases = {};              // src → { state: 0 loading | 1 ready | -1 gave up, img }
   var mounted = [];
 
-  function loadBase() {
-    if (baseState !== 0 || base) return;
-    if (typeof Image === "undefined") { baseState = -1; return; }
+  /* Which sheet this chart is printed on: the one the server named, else the
+   * one its element names, else the clean gold sheet. */
+  function artOf(data) {
+    if (data && data.element_art) return data.element_art;
+    var said = String((data && data.element) || "").toLowerCase();
+    for (var name in ART) {
+      if (ART.hasOwnProperty(name) && said.indexOf(name) !== -1) return ART[name];
+    }
+    return ART.metal;
+  }
+
+  function toneOf(data) {
+    var said = String((data && data.element) || "").toLowerCase();
+    for (var name in TONES) {
+      if (TONES.hasOwnProperty(name) && said.indexOf(name) !== -1) return TONES[name];
+    }
+    return TONES.metal;
+  }
+
+  function loadBase(src) {
+    var entry = bases[src];
+    if (entry) return entry;
+    entry = bases[src] = { state: 0, img: null };
+    if (typeof Image === "undefined") { entry.state = -1; return entry; }
     var img = new Image();
     img.decoding = "async";
     img.onload = function () {
-      base = img;
-      baseState = 1;
-      for (var i = 0; i < mounted.length; i += 1) drawInto(mounted[i]);
+      entry.img = img;
+      entry.state = 1;
+      for (var i = 0; i < mounted.length; i += 1) {
+        if (artOf(mounted[i].data) === src) drawInto(mounted[i]);
+      }
     };
-    img.onerror = function () { baseState = -1; };
-    img.src = PAPER_SRC;
+    img.onerror = function () { entry.state = -1; };
+    img.src = src;
+    return entry;
   }
 
-  /* If the asset cannot be fetched, the sheet is still a sheet: plain golden
-   * paper, a red rule and a gold hairline, drawn here instead. */
-  function fallbackPaper(ctx) {
+  /* If the asset cannot be fetched, the sheet is still a sheet: the element's
+   * own paper, a red rule and a gold hairline, drawn here instead. */
+  function fallbackPaper(ctx, tone) {
     var paper = ctx.createRadialGradient(W / 2, 760, 80, W / 2, 900, 1180);
-    paper.addColorStop(0, "#f6c42a");
+    paper.addColorStop(0, tone[0]);
     paper.addColorStop(0.55, PAPER);
-    paper.addColorStop(1, "#d99b06");
+    paper.addColorStop(1, tone[1]);
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
 
@@ -587,10 +632,11 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
 
-    if (baseState === 1 && base) {
-      ctx.drawImage(base, 0, 0, W, H);
+    var sheet = loadBase(artOf(data));
+    if (sheet.state === 1 && sheet.img) {
+      ctx.drawImage(sheet.img, 0, 0, W, H);
     } else {
-      fallbackPaper(ctx);
+      fallbackPaper(ctx, toneOf(data));
     }
 
     /* The chart's own mark: the Day Master, cut into a seal and pressed at the
@@ -619,7 +665,7 @@
 
   function render(canvas, talisman) {
     if (!canvas) return null;
-    loadBase();
+    loadBase(artOf(talisman));
     var entry = { canvas: canvas, data: talisman };
     var found = false;
     for (var i = 0; i < mounted.length; i += 1) {
@@ -742,7 +788,6 @@
       try { talisman = JSON.parse(source.textContent || "null"); } catch (error) { talisman = null; }
       mount(root, talisman);
     }
-    loadBase();
   }
 
   window.KSTalisman = { draw: draw, render: render, mount: mount, size: { w: W, h: H } };
