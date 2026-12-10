@@ -9,7 +9,11 @@ A fully unattended, browser-based Korean saju (Four Pillars) reading:
                                            ▼
                           one-time private link (/start?token=...)
                                            │
-                     chart calculated ─▶ OpenAI Realtime (WebRTC, English voice)
+                     chart calculated ─▶ Realtime (ears + transcript)
+                                           │
+                                  gpt-4.1 (the master's answer)
+                                           │
+                          gpt-4o-mini-tts (the reader's own voice)
                                            │
                                    written report (/report/<id>)
 
@@ -19,6 +23,7 @@ Run locally:  uvicorn app:app --reload --port 8000
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -338,6 +343,13 @@ MIN_RESUME_SECONDS = 10
 CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "16"))
 # Seconds of grace on the free minute, so a question typed at second 59 lands.
 CHAT_DEMO_GRACE = int(os.getenv("CHAT_DEMO_GRACE", "60"))
+# A spoken turn is one model call and one speech call, where a typed turn is one
+# model call: the faucet gets a slightly larger bucket, still far above what a
+# five-minute reading can spend.
+VOICE_TURN_LIMIT_PER_HOUR = int(os.getenv("VOICE_TURN_LIMIT_PER_HOUR", "360"))
+SPEAK_LIMIT_PER_HOUR = int(os.getenv("SPEAK_LIMIT_PER_HOUR", "600"))
+# One turn's recording, if a browser sends it instead of its transcript.
+MAX_TURN_AUDIO_BYTES = int(os.getenv("MAX_TURN_AUDIO_BYTES", str(8 * 1024 * 1024)))
 READING_COOKIE = "kf_reading"
 READING_COOKIE_DAYS = 30
 
@@ -1617,7 +1629,8 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
                                                            minutes=max(1, round(left / 60)))
     try:
         secret = await realtime.create_client_secret(instructions, left, voice=chosen["voice"],
-                                                     modalities=session_modalities(mode))
+                                                     modalities=session_modalities(mode),
+                                                     create_response=False)
     except realtime.RealtimeError as exc:
         log.error("Realtime resume failed: %s", exc)
         raise HTTPException(503, "The voice service is temporarily unavailable. Your remaining "
@@ -1708,7 +1721,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         try:
             secret = await realtime.create_client_secret(instructions, max_seconds,
                                                          voice=chosen["voice"],
-                                                         modalities=session_modalities(mode))
+                                                         modalities=session_modalities(mode),
+                                                         create_response=False)
         except realtime.RealtimeError as exc:
             log.error("Realtime session creation failed: %s", exc)
             raise HTTPException(503, "The voice service is temporarily unavailable. Please try again "
@@ -1895,7 +1909,8 @@ async def api_consult_extend_claim(request: Request):
         try:
             secret = await realtime.create_client_secret(instructions, EXTEND_SECONDS,
                                                          voice=chosen["voice"],
-                                                         modalities=session_modalities(mode))
+                                                         modalities=session_modalities(mode),
+                                                         create_response=False)
         except realtime.RealtimeError as exc:
             log.error("Extension session creation failed: %s", exc)
             raise HTTPException(503, "The voice service is temporarily unavailable. Your extension was "
@@ -2002,6 +2017,202 @@ async def api_consult_chat(request: Request):
              len(answer["text"]), left)
     return JSONResponse({"reply": answer["text"], "model": answer["model"],
                          "remaining_sec": left, "turns": len(turns)})
+
+
+@app.post("/api/consult/voice-turn")
+async def api_consult_voice_turn(request: Request):
+    """One spoken turn of a reading, answered by the master's text model.
+
+    The room's ears are the Realtime session: it hears the seeker, finds the end
+    of the turn and transcribes it, and the browser sends that transcript here.
+    The answer is written by ``gpt-4.1`` from the same master's prompt the typed
+    room uses — the whole chart, the ten gods, the 격국/용신, the 대운 and the 2027
+    months — and is spoken afterwards by ``/api/consult/speak``, word for word, so
+    the bubble on screen, the voice in the ear and the written report are one text.
+
+    ``mode`` says what the turn is:
+
+    * ``answer`` — the seeker asked something (``message``, or ``audio`` which is
+      transcribed here first)
+    * ``opening`` — the first line of the reading (``directive`` is the opening
+      instruction the room already holds, with this chart's facts in it)
+    * ``cue`` — a timed line of the free minute (``directive`` is the cue, computed
+      with this chart's two months)
+
+    The turns are written back to the session, so the report a paid reading earns
+    is built from exactly what was said, spoken or typed.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+
+    session = _session_for(payload, request)
+    if not session:
+        raise HTTPException(404, "This reading could not be found.")
+    if store.is_expired(session):
+        raise HTTPException(410, "This reading link has expired.")
+    if not session.get("chart"):
+        raise HTTPException(409, "Start the reading first.")
+    if session.get("report_id") and not (session.get("extensions") or 0):
+        raise HTTPException(409, "This reading is already complete.")
+    if rate_limited(f"voice-turn:{client_ip(request)}", limit=VOICE_TURN_LIMIT_PER_HOUR,
+                    window_sec=3600):
+        raise HTTPException(429, "Too many turns. Please wait a moment.")
+    if not realtime.configured():
+        raise HTTPException(503, "The reading service is not configured yet (missing API key).")
+
+    left = chat_remaining_seconds(session)
+    if left <= 0:
+        raise HTTPException(410, "The minutes for this reading are used up.")
+
+    mode = str(payload.get("mode") or "answer").strip().lower()
+    if mode not in ("answer", "opening", "cue"):
+        mode = "answer"
+    directive = " ".join(str(payload.get("directive") or "").split())[:6000]
+    message = " ".join(str(payload.get("message") or "").split())[:1200]
+
+    # A browser that could not transcribe its own turn sends the recording: the
+    # same turn, caught here instead, so the room never loses the question.
+    utterance = ""
+    if not message:
+        raw = _decode_audio(payload)
+        if raw:
+            try:
+                heard = await realtime.transcribe_audio(raw, *_audio_hint(payload))
+            except realtime.RealtimeError as exc:
+                log.warning("Turn transcription failed for session %s: %s", session["id"], exc)
+                raise HTTPException(503, "I could not hear that turn — say it once more, please.")
+            message = heard["text"][:1200]
+            utterance = message
+    if mode == "answer" and not message:
+        raise HTTPException(400, "Ask the reader something first.")
+
+    turns = _clean_turns(payload.get("turns")) or (session.get("transcript") or [])
+    if message and (not turns or turns[-1].get("text") != message or turns[-1].get("role") != "seeker"):
+        turns.append({"role": "seeker", "text": message, "at": ""})
+
+    instructions = _voice_brain_instructions(session, turns)
+    if directive:
+        instructions += "\n\n# This turn\n" + directive
+    if mode == "answer":
+        messages = chat_messages(turns)
+    elif turns:
+        messages = chat_messages(turns)
+    else:
+        messages = [{"role": "user", "content": "(The seeker has just joined and is listening. Speak now.)"}]
+
+    try:
+        answer = await realtime.chat_reply(instructions, messages)
+    except realtime.RealtimeError as exc:
+        log.error("Voice turn failed for session %s: %s", session["id"], exc)
+        raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
+                                 "try again in a moment.")
+    turns.append({"role": "master", "text": answer["text"], "at": ""})
+    store.save_turns(session["id"], turns)
+    log.info("Voice turn %s (%s, %s, %s chars, %ss left)", session["id"], mode, answer["model"],
+             len(answer["text"]), left)
+    return JSONResponse({
+        "reply": answer["text"],
+        "model": answer["model"],
+        "mode": mode,
+        "index": len(turns) - 1,
+        "remaining_sec": left,
+        "turns": len(turns),
+        "utterance": utterance,
+        "speak_voice": readers.get_reader(session.get("reader_id") or "")["voice"],
+    })
+
+
+def _decode_audio(payload: dict[str, Any]) -> Optional[bytes]:
+    """The turn's recording from a base64 field, or None when there is none."""
+    raw = payload.get("audio")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    if raw.startswith("data:") and "," in raw:
+        raw = raw.split(",", 1)[1]
+    try:
+        audio = base64.b64decode(raw, validate=False)
+    except Exception:  # noqa: BLE001 - a broken recording is an empty turn
+        return None
+    if len(audio) > MAX_TURN_AUDIO_BYTES:
+        raise HTTPException(413, "That recording is too long for one turn.")
+    return audio or None
+
+
+def _audio_hint(payload: dict[str, Any]) -> tuple[str, str]:
+    """A filename and content type for the recording, from what the browser said."""
+    kind = str(payload.get("audio_format") or "webm").strip().lower()
+    table = {"webm": ("turn.webm", "audio/webm"), "ogg": ("turn.ogg", "audio/ogg"),
+             "mp4": ("turn.mp4", "audio/mp4"), "m4a": ("turn.m4a", "audio/mp4"),
+             "wav": ("turn.wav", "audio/wav"), "mp3": ("turn.mp3", "audio/mpeg")}
+    return table.get(kind, table["webm"])
+
+
+def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any]]) -> str:
+    """The master's prompt for this turn: which room, which chart, how much so far."""
+    chart = session.get("chart") or {}
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    if session.get("kind") == "demo":
+        return prompts.build_demo_instructions(chart, chosen)
+    if (session.get("extensions") or 0) > 0:
+        minutes = max(1, round(reading_budget(session) / 60))
+        return prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes)
+    return prompts.build_master_instructions(chart, chosen)
+
+
+@app.post("/api/consult/speak")
+async def api_consult_speak(request: Request):
+    """The master's last turn, read aloud — exactly the text on screen.
+
+    Nothing is taken from the request but which turn to say: the words come from
+    the session's own transcript, so the speech endpoint cannot be used as a free
+    text-to-speech proxy, and the audio can never drift from the written record.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+    session = _session_for(payload, request)
+    if not session:
+        raise HTTPException(404, "This reading could not be found.")
+    if store.is_expired(session):
+        raise HTTPException(410, "This reading link has expired.")
+    if rate_limited(f"speak:{client_ip(request)}", limit=SPEAK_LIMIT_PER_HOUR, window_sec=3600):
+        raise HTTPException(429, "Too many requests. Please wait a moment.")
+    if not realtime.configured():
+        raise HTTPException(503, "The reading service is not configured yet (missing API key).")
+
+    turns = session.get("transcript") or []
+    try:
+        index = int(payload.get("index")) if payload.get("index") is not None else len(turns) - 1
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Unknown turn.")
+    if index < 0 or index >= len(turns):
+        raise HTTPException(404, "That turn is not in this reading.")
+    turn = turns[index]
+    if turn.get("role") != "master":
+        raise HTTPException(400, "Only the reader's own words are spoken.")
+    text = str(turn.get("text") or "").strip()
+    if not text:
+        raise HTTPException(404, "That turn has nothing to say.")
+
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    try:
+        speech = await realtime.speak(text, chosen["voice"])
+    except realtime.RealtimeError as exc:
+        log.error("Speech failed for session %s: %s", session["id"], exc)
+        raise HTTPException(503, "The reader's voice is unavailable just now.")
+    log.info("Spoken turn %s[%s] (%s, %s, %s bytes)", session["id"], index, speech["model"],
+             speech["voice"], speech["bytes"])
+    return Response(
+        content=speech["audio"],
+        media_type={"mp3": "audio/mpeg", "opus": "audio/ogg", "aac": "audio/aac",
+                    "flac": "audio/flac", "wav": "audio/wav",
+                    "pcm": "audio/L16"}.get(speech["format"], "audio/mpeg"),
+        headers={"Cache-Control": "no-store", "X-TTS-Model": speech["model"],
+                 "X-Voice": speech["voice"], "X-Turn": str(index)},
+    )
 
 
 @app.post("/api/consult/beat")
@@ -2728,6 +2939,17 @@ async def health():
         "model": realtime.REALTIME_MODEL,
         "voice": realtime.REALTIME_VOICE,
         "voice_speed": realtime.OUTPUT_SPEED,
+        # The voice room's brain: the Realtime session hears and transcribes (its
+        # own answer is off), gpt-4.1 writes, the speech model says it exactly.
+        "voice_brain": {
+            "answer_model": realtime.VOICE_BRAIN_MODEL,
+            "stt_model": realtime.TRANSCRIBE_MODEL,
+            "tts_model": realtime.TTS_MODEL,
+            "tts_format": realtime.TTS_FORMAT,
+            "tts_speed": realtime.TTS_SPEED,
+            "realtime_answers_on_its_own": False,
+            "endpoints": {"turn": "/api/consult/voice-turn", "speak": "/api/consult/speak"},
+        },
         "report_model": realtime.REPORT_MODEL,
         "email": notify.mode(),
         "email_delivery": notify.status(),
