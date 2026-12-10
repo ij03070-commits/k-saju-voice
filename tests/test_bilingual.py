@@ -70,10 +70,12 @@ def test_the_paid_reading_answers_in_the_language_it_is_asked_in(birth_payload):
     assert "plain Korean 존댓말" in text
     assert "until they switch back" in text
     # The Korean answer keeps the plain-speaking rule: the chart in everyday
-    # Korean, and no code read aloud.
+    # Korean, no code read aloud, no stiff pronoun, no second hello.
     assert "same two or three easy sentences" in text
     assert "everyday Korean" in text
-    assert "never hanja or ten-god names aloud" in text
+    assert "never hanja, ten-god names or 합·충·삼합 aloud" in text
+    assert 'never "당신"' in text
+    assert "never a second introduction" in text
     # And the everyday language of the reading is unchanged.
     assert "two or three complete sentences, 40 to 70 words" in text
 
