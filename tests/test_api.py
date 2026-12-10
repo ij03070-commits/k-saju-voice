@@ -413,7 +413,11 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     flat = " ".join(body.split())
     assert "the move, the two date windows" in flat
     assert "the exact move for the month that asks the most" in flat.lower()
-    assert "the two date windows 2027 actually opens" in flat.lower()
+    assert "the two 2027 date windows your chart opens" in flat.lower()
+    # The one payment is sold as the three-part set, not as a longer call.
+    assert "Your Full Saju Summary Report" in flat
+    assert "Your Personal 2027 Korean 부적" in flat
+    assert "all three in one $4.99 set" in flat
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
     assert "Keep my free 1-minute report instead" in body
     assert "still has your chart and the thread" in body
@@ -2985,7 +2989,9 @@ def test_the_report_sample_shows_what_the_reading_leaves_behind(client):
     """The $4.99 is justified with a page from the report, not with a review."""
     body = client.get("/").text
     assert 'id="report-sample"' in body
-    assert "The 2027 丁未 report, written for your chart" in body
+    assert "The complete set, written for your chart" in body
+    assert "Your Full Saju Summary Report" in body
+    assert "all three in one $4.99 set" in body
     assert "未 month · 丁未" in body and "子 month · 壬子" in body
     assert "Sample · Mina's chart" in body
     assert body.index('id="report-sample"') < body.index('id="readers"')

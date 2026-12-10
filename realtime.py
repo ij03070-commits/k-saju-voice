@@ -232,6 +232,7 @@ async def generate_report(chart: dict[str, Any], transcript: str,
     body = {
         "model": REPORT_MODEL,
         "temperature": 0.8,
+        "max_tokens": 2600,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": build_report_system(reader)},

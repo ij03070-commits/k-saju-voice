@@ -16,13 +16,75 @@
     <nav class="topnav"><a href="/">New reading</a></nav>
   </header>
 
+{% macro chart_card() %}
+<div class="report-card">
+          <h3>Your four pillars, as calculated</h3>
+          <table class="pillar-table">
+            <thead>
+              <tr><th>Year</th><th>Month</th><th>Day</th><th>Hour</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                {% for key in ['year', 'month', 'day', 'hour'] %}
+                  {% set pillar = chart.pillars.get(key) if chart and chart.pillars else none %}
+                  {% if pillar %}
+                    <td class="hanja">{{ pillar.hanja }}</td>
+                  {% else %}
+                    <td class="hanja" style="opacity:.3">?</td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+              <tr>
+                {% for key in ['year', 'month', 'day', 'hour'] %}
+                  {% set pillar = chart.pillars.get(key) if chart and chart.pillars else none %}
+                  <td class="roman">{{ pillar.roman if pillar else 'unknown' }}</td>
+                {% endfor %}
+              </tr>
+              <tr>
+                {% for key in ['year', 'month', 'day', 'hour'] %}
+                  {% set pillar = chart.pillars.get(key) if chart and chart.pillars else none %}
+                  <td class="roman">{{ pillar.element if pillar else '—' }}</td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+
+          {% if chart and chart.day_master %}
+          <p style="color:var(--muted);font-size:14px;margin:0 0 14px">
+            <b style="color:var(--gold)">Day master {{ chart.day_master.hanja }} {{ chart.day_master.roman }}</b>
+            — {{ chart.day_master.yin_yang }} {{ chart.day_master.element }}, born in the
+            {{ chart.season|lower }} season. Solar {{ chart.solar_date }} · {{ chart.input.tz_label }}.
+          </p>
+          {% endif %}
+
+          {% if chart and chart.plain and chart.plain.day %}
+          <p class="plain-say">{{ chart.plain.day.line }}</p>
+          {% endif %}
+
+          {% if chart and chart.elements %}
+            {% for name, count in chart.elements.items() %}
+            <div class="elem-row">
+              <span>{{ name }}{% if chart.plain and chart.plain.elements and chart.plain.elements[name] %}<small>{{ chart.plain.elements[name].short }}</small>{% endif %}</span>
+              <span class="elem-bar"><i class="elem-{{ name|lower }}" style="width:{{ [chart.element_percent.get(name, 0), 2]|max }}%"></i></span>
+              <span style="text-align:right">{{ count }} · {{ chart.element_percent.get(name, 0) }}%</span>
+            </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if chart and chart.boundary_note %}
+          <div class="chart-note">{{ chart.boundary_note }}</div>
+          {% endif %}
+        </div>
+{% endmacro %}
+
   <section class="report-head">
-    <div class="eyebrow">Your saju report</div>
+    <div class="eyebrow">Your {{ price }} reading · one set, three parts</div>
     <h1>{{ report.headline or 'Your Four Pillars' }}</h1>
     <p class="summary">{{ report.summary }}</p>
     {% if report.cut_short %}
-    <p class="cut-short">This reading ended before its minutes did, so the report is written from
-      your chart and the part of the conversation that was recorded.</p>
+    <p class="cut-short">This reading ended before its minutes did, so Part 1 is written from the part
+      of the conversation that was recorded — and Part 2 is the full saju summary, complete exactly
+      as it would have been.</p>
     {% endif %}
     <div class="reader-line" style="margin:14px 0 0">
       <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
@@ -30,154 +92,99 @@
         <span class="ai-tag">K-Saju · AI Reader</span></span>
     </div>
     <div class="report-meta">{{ created }} · Korean Saju (사주팔자) · {{ reader.name }}, K-Saju AI reader</div>
+
+    <ol class="set-strip" aria-label="What this reading includes">
+      <li><span class="ss-n">1</span><span class="ss-t"><b>Your 5-minute reading</b><em>written down</em></span></li>
+      <li><span class="ss-n">2</span><span class="ss-t"><b>Full Saju Summary</b><em>your whole chart</em></span></li>
+      <li><span class="ss-n">3</span><span class="ss-t"><b>Your 2027 부적</b><em>9:16 for your phone</em></span></li>
+    </ol>
   </section>
 
   <div class="report-body">
 
-    <div class="report-card">
-      <h2>Your Four Pillars</h2>
-      <table class="pillar-table">
-        <thead>
-          <tr><th>Year</th><th>Month</th><th>Day</th><th>Hour</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            {% for key in ['year', 'month', 'day', 'hour'] %}
-              {% set pillar = chart.pillars.get(key) if chart and chart.pillars else none %}
-              {% if pillar %}
-                <td class="hanja">{{ pillar.hanja }}</td>
-              {% else %}
-                <td class="hanja" style="opacity:.3">?</td>
-              {% endif %}
-            {% endfor %}
-          </tr>
-          <tr>
-            {% for key in ['year', 'month', 'day', 'hour'] %}
-              {% set pillar = chart.pillars.get(key) if chart and chart.pillars else none %}
-              <td class="roman">{{ pillar.roman if pillar else 'unknown' }}</td>
-            {% endfor %}
-          </tr>
-          <tr>
-            {% for key in ['year', 'month', 'day', 'hour'] %}
-              {% set pillar = chart.pillars.get(key) if chart and chart.pillars else none %}
-              <td class="roman">{{ pillar.element if pillar else '—' }}</td>
-            {% endfor %}
-          </tr>
-        </tbody>
-      </table>
+    {% if report.parts %}
+      {% for part in report.parts %}
+      <section class="report-part" id="part-{{ part.key }}">
+        <div class="rp-part-head">
+          <div class="rp-part-eyebrow">{{ part.label }}</div>
+          <h2 class="rp-part-title">{{ part.title }}</h2>
+          <p class="rp-part-lede">{{ part.lede }}</p>
+        </div>
 
-      {% if chart and chart.day_master %}
-      <p style="color:var(--muted);font-size:14px;margin:0 0 14px">
-        <b style="color:var(--gold)">Day master {{ chart.day_master.hanja }} {{ chart.day_master.roman }}</b>
-        — {{ chart.day_master.yin_yang }} {{ chart.day_master.element }}, born in the
-        {{ chart.season|lower }} season. Solar {{ chart.solar_date }} · {{ chart.input.tz_label }}.
-      </p>
-      {% endif %}
+        {% if part.key == 'saju' %}
+        {{ chart_card() }}
+        {% endif %}
 
-      {% if chart and chart.plain and chart.plain.day %}
-      <p class="plain-say">{{ chart.plain.day.line }}</p>
-      {% endif %}
-
-      {% if chart and chart.elements %}
-        {% for name, count in chart.elements.items() %}
-        <div class="elem-row">
-          <span>{{ name }}{% if chart.plain and chart.plain.elements and chart.plain.elements[name] %}<small>{{ chart.plain.elements[name].short }}</small>{% endif %}</span>
-          <span class="elem-bar"><i class="elem-{{ name|lower }}" style="width:{{ [chart.element_percent.get(name, 0), 2]|max }}%"></i></span>
-          <span style="text-align:right">{{ count }} · {{ chart.element_percent.get(name, 0) }}%</span>
+        {% for section in part.sections %}
+        <div class="report-card">
+          <h3>{{ section.heading }}</h3>
+          {% for para in section.body.split('\n\n') %}
+            {% if para.strip() %}<p>{{ para }}</p>{% endif %}
+          {% endfor %}
         </div>
         {% endfor %}
-      {% endif %}
+      </section>
+      {% endfor %}
 
-      {% if chart and chart.boundary_note %}
-      <div class="chart-note">{{ chart.boundary_note }}</div>
+      {% if not paid %}
+      <!-- The free minute's report is Part 1. Part 2 is what the five minutes buy, so
+           its writing is not in this page at all — the headings are named, the text
+           is not sent, and no devtools can open it. -->
+      <section class="report-part" id="part-saju-locked">
+        <div class="rp-part-head">
+          <div class="rp-part-eyebrow">Part 2 of 3 · with the five minutes</div>
+          <h2 class="rp-part-title">Your Full Saju Summary</h2>
+          <p class="rp-part-lede">Your whole chart in writing, whether or not five minutes is
+            enough — four pillars, core nature, five elements, work, money, love and health, 2027 in
+            full, the months to breathe and the months to pace, ninety days of practice, and a warm
+            letter. It comes with the full reading, and it is complete even when the call was not.</p>
+        </div>
+        {{ chart_card() }}
+        <div class="report-card lock-card">
+          <h3>Waiting for you inside the full reading</h3>
+          <p>{{ lock_headings|join(' · ') }}</p>
+          {% if checkout_url %}
+          <p style="margin-top:16px"><a class="btn btn-gold" href="{{ checkout_url }}" target="_blank" rel="noopener">Sit the full five minutes — {{ price }}</a></p>
+          {% else %}
+          <p style="margin-top:16px"><a class="btn btn-gold" href="/#pricing">Sit the full five minutes — {{ price }}</a></p>
+          {% endif %}
+          <p class="chart-note" style="margin-top:12px">One set, one payment: the 5-minute reading,
+            the full saju summary and your own 2027 부적.</p>
+        </div>
+      </section>
       {% endif %}
-    </div>
-
-    {% for section in report.sections %}
-    <div class="report-card">
-      <h2>{{ section.heading }}</h2>
-      <p>{{ section.body }}</p>
-    </div>
-    {% endfor %}
+    {% else %}
+      {# a report written before the set was split into parts: shown as it was #}
+      {% for section in report.sections %}
+      <div class="report-card">
+        <h3>{{ section.heading }}</h3>
+        {% for para in section.body.split('\n\n') %}
+          {% if para.strip() %}<p>{{ para }}</p>{% endif %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    {% endif %}
 
     {% if report.generated_by == 'fallback' %}
     <div class="chart-note" style="text-align:center">This report was assembled directly from your
-      chart because the writing model was unavailable at the time.</div>
+      chart because the writing model was unavailable at the time — every section of the set is still
+      here.</div>
     {% endif %}
 
-    <div class="report-actions">
-      <a class="btn btn-gold" href="/report/{{ report_id }}.md" download>Download report (.md)</a>
-      <button class="btn btn-ghost" onclick="window.print()">Print / save as PDF</button>
-      <a class="btn btn-ghost" href="/">New reading</a>
-    </div>
-
-    {% if can_extend %}
-    <div class="report-card extend-card" style="text-align:center">
-      <h2>{% if pending_extensions %}Your 5 extra minutes are ready{% else %}Not finished with the question?{% endif %}</h2>
-      {% if pending_extensions %}
-      <p>Five more minutes are already paid for this reading. Open them and {{ reader.name }}
-        carries on from exactly where you stopped — same chart, nothing more to pay.</p>
-      <div style="margin-top:16px">
-        <a class="btn btn-gold" href="/extend?token={{ token }}">Continue my reading</a>
+    <section class="report-part" id="part-talisman">
+      <div class="rp-part-head">
+        <div class="rp-part-eyebrow">Part 3 of 3</div>
+        <h2 class="rp-part-title">Your Personal 2027 Korean <span class="hanja-inline">부적</span></h2>
+        <p class="rp-part-lede">Your charm, cut 9:16 from this same chart: your day master in the red
+          seal, the month you breathe again beneath it, and one line for the year.</p>
       </div>
-      {% else %}
-      <p>You can keep talking to {{ reader.name }} for {{ extend_minutes }} more minutes —
-        {{ extend_price }} each time, as many times as you like. Same chart, and everything you have
-        already said is carried over.</p>
-      <div style="margin-top:16px">
-        <a class="btn btn-gold" id="extendBuy" href="{{ extend_checkout or extend_url }}"{% if extend_checkout %} target="_blank" rel="noopener"{% endif %}>Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
-      </div>
-      {% if extend_checkout %}
-      <p class="chart-note" id="payWatch" role="status" style="margin-top:12px" hidden></p>
-      {% endif %}
-      {% endif %}
-      {% if extensions_used %}
-      <div class="chart-note" style="margin-top:10px">This reading has been continued
-        {{ extensions_used }} time{{ '' if extensions_used == 1 else 's' }}.</div>
-      {% endif %}
-    </div>
-    {% endif %}
-
-    <form class="email-form" id="emailForm">
-      <input type="email" id="emailInput" placeholder="Email me a copy" value="{{ email }}" maxlength="120">
-      <button class="btn btn-ghost btn-sm" type="submit" id="emailBtn">Send</button>
-    </form>
-    <div class="chart-note" id="emailMsg" style="text-align:center">{% if email_status.startswith('sent') %}Sent — check your inbox.{% elif email_status.startswith('failed') %}The last send did not go through — try again.{% else %}{{ email_status }}{% endif %}</div>
-
-    {% if transcript %}
-    <details class="report-card" style="margin-top:26px">
-      <summary style="cursor:pointer;color:var(--muted);font-size:14px">
-        Transcript of the reading ({{ transcript|length }} turns)
-      </summary>
-      <div class="transcript-box" style="margin-top:14px">
-        {% for turn in transcript %}
-        <div class="turn {{ 'seeker' if turn.role == 'seeker' else 'master' }}">
-          <div class="who">{{ 'You' if turn.role == 'seeker' else 'Master ' ~ reader.name }}</div>
-          <div class="txt">{{ turn.text }}</div>
-        </div>
-        {% endfor %}
-      </div>
-    </details>
-    {% endif %}
-
-    <section class="report-card warm-close" style="margin-top:26px">
-      <div class="warm-lead" style="font-family:Georgia,serif;font-size:18px;margin-bottom:10px">A last word before you go</div>
-      <p>You have carried a lot on your own, and most of it without anyone thanking you for it.
-        Whatever this reading touched, none of it was yours to blame — seasons turn, and you turn
-        with them. Put a little of it down tonight.</p>
-      <p>When the next turning point comes, or on a hard day before it, come back and tell us how it
-        went, and we will pick it up from where you left it.</p>
-      <p class="warm-brand" style="margin-top:14px;color:var(--gold, #b8912f);font-weight:600">Your warm
-        friend at K-Fortune — looking ahead to a brighter future.</p>
-    </section>
 
     {% if talisman %}
     <!-- the last thing the paid reading hands over: a 2027 talisman, made from
          this chart. A gift, never an offer — no price anywhere in it, and nothing
          on it that would identify them. -->
     <section class="talisman" id="talisman" data-talisman="talismanJson">
-      <p class="talisman-eyebrow">A seal from {{ reader.name }}, for 2027</p>
-      <h2>Your 2027 Korean lucky talisman</h2>
+      <h2 class="sr-only">Your 2027 Korean lucky talisman</h2>
       <p class="talisman-lede">부적 · bujeok — the paper charm a Korean keeps for the year ahead:
         cinnabar on golden paper, the Big Dipper above and the charm's own seals below.
         {{ reader.name }} pressed your day master into its red seal, with the month you breathe again
@@ -212,6 +219,73 @@
         <a class="btn btn-gold" href="/#pricing">Sit the five minutes — {{ price }}</a>
       </div>
     </section>
+    {% endif %}
+    </section>
+
+    <div class="report-actions">
+      <a class="btn btn-gold" href="/report/{{ report_id }}.md" download>Download report (.md)</a>
+      <button class="btn btn-ghost" onclick="window.print()">Print / save as PDF</button>
+      <a class="btn btn-ghost" href="/">New reading</a>
+    </div>
+
+    {% if can_extend %}
+    <div class="report-card extend-card" style="text-align:center">
+      <h3>{% if pending_extensions %}Your 5 extra minutes are ready{% else %}Not finished with the question?{% endif %}</h3>
+      {% if pending_extensions %}
+      <p>Five more minutes are already paid for this reading. Open them and {{ reader.name }}
+        carries on from exactly where you stopped — same chart, nothing more to pay.</p>
+      <div style="margin-top:16px">
+        <a class="btn btn-gold" href="/extend?token={{ token }}">Continue my reading</a>
+      </div>
+      {% else %}
+      <p>You can keep talking to {{ reader.name }} for {{ extend_minutes }} more minutes —
+        {{ extend_price }} each time, as many times as you like. Same chart, and everything you have
+        already said is carried over.</p>
+      <div style="margin-top:16px">
+        <a class="btn btn-gold" id="extendBuy" href="{{ extend_checkout or extend_url }}"{% if extend_checkout %} target="_blank" rel="noopener"{% endif %}>Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
+      </div>
+      {% if extend_checkout %}
+      <p class="chart-note" id="payWatch" role="status" style="margin-top:12px" hidden></p>
+      {% endif %}
+      {% endif %}
+      {% if extensions_used %}
+      <div class="chart-note" style="margin-top:10px">This reading has been continued
+        {{ extensions_used }} time{{ '' if extensions_used == 1 else 's' }}.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <form class="email-form" id="emailForm">
+      <input type="email" id="emailInput" placeholder="Email me a copy" value="{{ email }}" maxlength="120">
+      <button class="btn btn-ghost btn-sm" type="submit" id="emailBtn">Send</button>
+    </form>
+    <div class="chart-note" id="emailMsg" style="text-align:center">{% if email_status.startswith('sent') %}Sent — check your inbox.{% elif email_status.startswith('failed') %}The last send did not go through — try again.{% else %}{{ email_status }}{% endif %}</div>
+
+    <section class="report-card warm-close" style="margin-top:26px">
+      <div class="warm-lead" style="font-family:Georgia,serif;font-size:18px;margin-bottom:10px">A last word before you go</div>
+      <p>You have carried a lot on your own, and most of it without anyone thanking you for it.
+        Whatever this reading touched, none of it was yours to blame — seasons turn, and you turn
+        with them. Put a little of it down tonight.</p>
+      <p>When the next turning point comes, or on a hard day before it, come back and tell us how it
+        went, and we will pick it up from where you left it.</p>
+      <p class="warm-brand" style="margin-top:14px;color:var(--gold, #b8912f);font-weight:600">Your warm
+        friend at K-Fortune — looking ahead to a brighter future.</p>
+    </section>
+
+    {% if transcript %}
+    <details class="report-card" style="margin-top:26px">
+      <summary style="cursor:pointer;color:var(--muted);font-size:14px">
+        Transcript of the reading ({{ transcript|length }} turns)
+      </summary>
+      <div class="transcript-box" style="margin-top:14px">
+        {% for turn in transcript %}
+        <div class="turn {{ 'seeker' if turn.role == 'seeker' else 'master' }}">
+          <div class="who">{{ 'You' if turn.role == 'seeker' else 'Master ' ~ reader.name }}</div>
+          <div class="txt">{{ turn.text }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
     {% endif %}
 
     <div style="height:40px"></div>

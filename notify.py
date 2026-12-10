@@ -259,29 +259,103 @@ def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
                                              "For guidance and reflection only.")
 
 
+def _talisman_lines(talisman: dict | None) -> list[str]:
+    """The charm, said in the mail the way it is drawn on the sheet."""
+    made = talisman or {}
+    glyph = made.get("glyph") or ""
+    roman = made.get("roman") or ""
+    breath = made.get("breath") or ""
+    dates = made.get("breath_dates") or ""
+    line = made.get("line") or ""
+    said = []
+    if glyph:
+        said.append(f"Your day master {glyph} {roman} is pressed into its red seal, and the month "
+                    f"you breathe again is written beneath it"
+                    + (f": {breath}, {dates}." if breath and dates else "."))
+    else:
+        said.append("Your day master is pressed into its red seal, and the month you breathe again "
+                    "is written beneath it.")
+    if line:
+        said.append(line)
+    said.append("It is drawn at 1080 x 1920, cut 9:16 for a phone lock screen, made for this chart "
+                "alone, and nothing on it identifies you.")
+    return said
+
+
 def report_email(chart: dict, report: dict, url: str, brand: str = "",
-                 note: str = "") -> tuple[str, str, str]:
+                 note: str = "", talisman: dict | None = None) -> tuple[str, str, str]:
+    """The written set in one mail: Part 1, Part 2, and the charm that is Part 3."""
     brand = brand or _cfg()["brand"]
     subject = f"Your {brand} saju report — {report.get('headline', 'Four Pillars reading')}"
+    parts = [part for part in (report.get("parts") or []) if part.get("sections")]
+    charm_lines = _talisman_lines(talisman)
     lines = [report.get("headline", ""), "", report.get("summary", ""), ""]
     if note:
         lines += [note, ""]
-    for section in report.get("sections", []):
-        lines += [section["heading"].upper(), section["body"], ""]
+    if parts:
+        lines += ["Your reading is one set of three, and all of it is here: the five minutes written "
+                  "down (Part 1), the full saju summary (Part 2), and your personal 2027 부적 "
+                  "(Part 3).", ""]
+    if parts:
+        for part in parts:
+            lines += [f"PART {part.get('number', '')} OF 3 - {str(part.get('title', '')).upper()}",
+                      part.get("lede", ""), ""]
+            for section in part.get("sections") or []:
+                lines += [section["heading"].upper(), section["body"], ""]
+    else:
+        for section in report.get("sections", []):
+            lines += [section["heading"].upper(), section["body"], ""]
+    lines += ["PART 3 OF 3 - YOUR PERSONAL 2027 KOREAN 부적", *charm_lines, "",
+              f"Open the report page to keep it on your phone: {url}#talisman", ""]
     lines += [CONSOLATION, "", BRAND_LINE, KIND_LINE, "", consolation_letter(chart), "",
               f"Full report: {url}", "",
               "For guidance and reflection only — not medical, legal or financial advice."]
     text = "\n".join(lines)
+
+    def part_html(part: dict) -> str:
+        heads = "".join(
+            f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
+            f'margin:22px 0 8px">{section["heading"]}</h2>'
+            + "".join(f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px">{para}</p>'
+                      for para in str(section["body"]).split("\n\n") if para.strip())
+            for section in part.get("sections") or []
+        )
+        return (f'<div style="margin:30px 0 0;padding-top:16px;border-top:1px solid #2a3150">'
+                f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+                f'PART {part.get("number", "")} OF 3</div>'
+                f'<h1 style="font-family:Georgia,serif;font-weight:500;font-size:23px;'
+                f'margin:6px 0 6px">{part.get("title", "")}</h1>'
+                f'<p style="color:#9aa0b4;line-height:1.6;font-size:13.5px;margin:0 0 4px">'
+                f'{part.get("lede", "")}</p>{heads}</div>')
+
     body = ""
     if note:
         body += (f'<p style="color:#b9bdcb;line-height:1.6;font-size:14px;margin:0 0 10px;'
                  f'border-left:2px solid #e8c88a;padding-left:12px">{note}</p>')
-    body += "".join(
-        f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
-        f'margin:24px 0 8px">{section["heading"]}</h2>'
-        f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0">{section["body"]}</p>'
-        for section in report.get("sections", [])
-    )
+    if parts:
+        body += ('<p style="color:#c8cbd9;line-height:1.6;font-size:14px">Your reading is one set of '
+                 'three, and all of it is here: the five minutes written down, the full saju summary, '
+                 'and your personal 2027 부적.</p>')
+        body += "".join(part_html(part) for part in parts)
+    else:
+        body += "".join(
+            f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
+            f'margin:24px 0 8px">{section["heading"]}</h2>'
+            f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0">{section["body"]}</p>'
+            for section in report.get("sections", [])
+        )
+    charm = "".join(f'<p style="color:#e6e8ef;line-height:1.7;font-size:14px;margin:0 0 8px">{para}</p>'
+                    for para in charm_lines)
+    body += (f'<div style="margin:30px 0 0;padding:18px;border:1px solid #6b5527;border-radius:12px;'
+             f'background:linear-gradient(180deg,#201a11,#151a2b)">'
+             f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+             f'PART 3 OF 3</div>'
+             f'<h1 style="font-family:Georgia,serif;font-weight:500;font-size:23px;margin:6px 0 8px">'
+             f'Your Personal 2027 Korean 부적</h1>{charm}'
+             f'<p style="margin:14px 0 0"><a href="{url}#talisman" style="display:inline-block;'
+             f'background:#e8c88a;color:#141728;text-decoration:none;padding:11px 18px;'
+             f'border-radius:999px;font-weight:600;font-size:14px">Open my 부적 and save it</a></p>'
+             f'</div>')
     # The report is consolation before it is information: the email ends on the
     # warm word, not on the link.
     body += (f'<p style="margin:26px 0 0;padding:14px 16px;border-left:2px solid #e8c88a;'

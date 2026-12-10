@@ -1249,6 +1249,11 @@ async def report_page(request: Request, report_id: str):
         "brand": BRAND,
         "report": session["report"],
         "chart": chart,
+        "paid": session["kind"] == "paid",
+        "report_parts": prompts.REPORT_PARTS,
+        "checkout_url": direct_checkout(resolve_checkout()["url"]),
+        "lock_headings": [spec["heading"] for spec in prompts.REPORT_SECTIONS
+                          if spec["part"] == "saju" and spec.get("heading")],
         **talisman_context(chart, paid=session["kind"] == "paid"),
         "price": PRICE_LABEL,
         "transcript": session.get("transcript") or [],
@@ -1725,11 +1730,8 @@ async def api_consult_finish(request: Request):
     chosen = readers.get_reader(session.get("reader_id") or "")
     transcript = prompts.transcript_text(turns, chosen)
 
-    report: Optional[dict[str, Any]] = None
-    if chart:
-        report = await realtime.generate_report(chart, transcript, chosen)
-    if not report and chart:
-        report = prompts.fallback_report(chart, transcript, chosen)
+    report = await compose_report(chart, transcript, chosen,
+                                 paid=session.get("kind") == "paid")
     if not report:
         raise HTTPException(500, "The report could not be generated for this session.")
 
@@ -1777,6 +1779,25 @@ def talisman_context(chart: Optional[dict[str, Any]], *, paid: bool) -> dict[str
     return {"talisman": made, "talisman_preview": preview, "paid": bool(paid and chart)}
 
 
+async def compose_report(chart: dict[str, Any], transcript: str, chosen: dict[str, Any], *,
+                         paid: bool = True) -> Optional[dict[str, Any]]:
+    """The written half of the set, whole: both parts, every promised section.
+
+    The model writes it; the chart fills anything it left out (a short call, a
+    silent transcript, a skipped heading), so Part 2 is complete even when the five
+    minutes were not. A free minute's report is Part 1 only: the full saju summary
+    and the charm are what the paid set unlocks, and they are never sent to it.
+    """
+    if not chart:
+        return None
+    parts = ("reading", "saju") if paid else ("reading",)
+    written = await realtime.generate_report(chart, transcript, chosen)
+    if written:
+        return prompts.complete_report(written, chart, transcript, chosen, parts=parts)
+    return prompts.complete_report({}, chart, transcript, chosen, parts=parts,
+                                   generated_by="fallback")
+
+
 def _attach_reading(report: dict[str, Any], turns: list[dict[str, Any]],
                     chosen: dict[str, Any], *, cut_short: bool = False) -> dict[str, Any]:
     """Everything the report page and the report mail need from the session."""
@@ -1818,7 +1839,9 @@ async def deliver_report_email(session_id: str, *, base: str = "") -> str:
             " your chart and the part of the conversation that was recorded."
             if (session.get("report") or {}).get("cut_short") else "")
     subject, text, html = notify.report_email(session.get("chart") or {}, session["report"], url,
-                                              BRAND, note=note)
+                                              BRAND, note=note,
+                                              talisman=talisman.build_talisman(
+                                                  session.get("chart") or {}, site=talisman_site()))
     try:
         status = await notify.send(to, subject, text, html)
     except Exception as exc:  # the mailer must never break a finish or a sweep
@@ -1848,9 +1871,7 @@ async def write_up_abandoned_reading(session: dict[str, Any]) -> Optional[str]:
     turns = session.get("transcript") or []
     chosen = readers.get_reader(session.get("reader_id") or "")
     transcript = prompts.transcript_text(turns, chosen)
-    report = await realtime.generate_report(chart, transcript, chosen)
-    if not report:
-        report = prompts.fallback_report(chart, transcript, chosen)
+    report = await compose_report(chart, transcript, chosen, paid=True)
     if not report:
         return None
     _attach_reading(report, turns, chosen, cut_short=True)
@@ -1924,19 +1945,10 @@ async def _report_sweeper() -> None:
 # Report delivery
 # ---------------------------------------------------------------------------
 
-def report_markdown(session: dict[str, Any]) -> str:
-    report = session.get("report") or {}
-    chart = session.get("chart") or {}
-    chosen = readers.get_reader(session.get("reader_id") or "")
+def _chart_table_markdown(chart: dict[str, Any]) -> list[str]:
     p = chart.get("pillars", {})
     dm = chart.get("day_master", {})
     lines = [
-        f"# {report.get('headline', 'Your saju reading')}",
-        "",
-        report.get("summary", ""),
-        "",
-        "## Your Four Pillars",
-        "",
         "| Pillar | Chart | Element | Meaning |",
         "| --- | --- | --- | --- |",
     ]
@@ -1958,8 +1970,57 @@ def report_markdown(session: dict[str, Any]) -> str:
         ),
         "",
     ]
-    for section in report.get("sections", []):
-        lines += [f"## {section['heading']}", "", section["body"], ""]
+    return lines
+
+
+def report_markdown(session: dict[str, Any]) -> str:
+    """The written set as one file: Part 1, Part 2, and where Part 3 is kept."""
+    report = session.get("report") or {}
+    chart = session.get("chart") or {}
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    lines = [
+        f"# {report.get('headline', 'Your saju reading')}",
+        "",
+        report.get("summary", ""),
+        "",
+    ]
+    paid = session.get("kind") == "paid"
+    parts = [part for part in (report.get("parts") or []) if part.get("sections")]
+    if parts:
+        lines += ["Your reading is one set of three: the five minutes written down (Part 1), the full "
+                  "saju summary (Part 2), and your personal 2027 부적 (Part 3 — keep it from the report "
+                  "page; it is drawn 9:16 for a phone lock screen).", ""]
+        for part in parts:
+            lines += [f"# {part.get('number', '')}. {part.get('title', '')} — {part.get('label', '')}",
+                      "", part.get("lede", ""), ""]
+            if part.get("key") == "saju":
+                lines += _chart_table_markdown(chart)
+            for section in part.get("sections") or []:
+                lines += [f"## {section['heading']}", "", section["body"], ""]
+        if "saju" not in {part.get("key") for part in parts}:
+            lines += ["## Your Four Pillars", ""] + _chart_table_markdown(chart)
+            lines += ["## Part 2 — Your Full Saju Summary", "",
+                      "Your whole chart in writing — four pillars, core nature, five elements, work, "
+                      "money, love and health, 2027 in full, the months to breathe and the months to "
+                      "pace, ninety days of practice and a warm letter — comes with the full "
+                      "five-minute reading.", ""]
+        if paid:
+            lines += ["# 3. Your Personal 2027 Korean 부적 — Part 3 of 3", "",
+                      "부적 · bujeok, the paper charm a Korean keeps for the year ahead. Yours is cut "
+                      "from this chart: your day master in the red seal, the month you breathe again "
+                      "beneath it, one warm line for the year, at 1080 × 1920 (9:16) for your lock "
+                      "screen. Open the report page and press “Keep my talisman” to save it to your "
+                      "phone.", ""]
+        else:
+            lines += ["# 3. Your Personal 2027 Korean 부적 — Part 3 of 3", "",
+                      "Your charm is cut from this same chart and comes with the full five-minute "
+                      "reading: your day master in the red seal, the month you breathe again beneath "
+                      "it, at 1080 × 1920 (9:16) for your lock screen.", ""]
+    else:
+        lines += ["## Your Four Pillars", ""]
+        lines += _chart_table_markdown(chart)
+        for section in report.get("sections", []):
+            lines += [f"## {section['heading']}", "", section["body"], ""]
     turns = session.get("transcript") or []
     if turns:
         lines += ["## Transcript", ""]

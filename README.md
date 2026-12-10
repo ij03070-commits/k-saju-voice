@@ -126,6 +126,15 @@ Features that matter for running it as a business:
   all end on the same consolation (`notify.CONSOLATION` + `notify.BRAND_LINE`): the weight they
   carried alone is named, the hard season is called the season turning and not their fault, and
   the door is left warm for the next turning point.
+- **The $4.99 set, three parts** — the one payment is sold and delivered as a set: **(1) the
+  five-minute live reading**, written down afterwards as *Part 1 — What We Talked About*;
+  **(2) the Full Saju Summary Report**, *Part 2* — four pillars, core nature, five elements, work,
+  money, love and health, 2027 in full with the months to breathe and to pace, ninety days of
+  practice and a warm letter — complete even when the call was short, because every section the
+  model leaves out is written from the chart (`prompts.complete_report`, headings fixed in
+  `prompts.REPORT_SECTIONS`); **(3) the personal 2027 부적**, *Part 3*, drawn 9:16 from the same
+  chart. The same three parts are on the report page, in the emailed report, and in the `.md`
+  download. The free minute's report is Part 1 only: Part 2 and Part 3 are never sent to it.
 - **Written report** — generated from the chart *and* the real transcript, downloadable as Markdown,
   printable as PDF, emailable.
 - **The report arrives even when the buyer leaves** — a finished reading is mailed to the address
@@ -416,7 +425,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 365 passed (live tests skipped)
+pytest                                   # 376 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -445,6 +454,12 @@ What is covered:
   the weight named, the season turning and not their fault, rest allowed, relief at the close),
   close on a line worth repeating with no referral ask, and carry the calculated hits and the two
   years behind; “prescription” appears in no prompt, template or page.
+- `tests/test_three_part_set.py` — the set holds: the fallback report carries both written parts and
+  every fixed heading; a model that writes two sections still yields the whole summary; the year
+  section has an Ipchun minute and two halves; the concern section appears only when the concern is
+  not the year; the free minute gets Part 1 only and the paid text never reaches its page; the
+  report page, the mail and the `.md` all show the three parts, and the mail carries the charm's
+  month and line.
 - `tests/test_talisman.py` — the talisman is drawn only from the chart the reading used (glyph, Day
   Master's picture, the calculated opening month and its dates, the two seals), carries no birth
   date, hour, pillar or name, and warns about nothing; a chart with no 2027 opening still gets a
