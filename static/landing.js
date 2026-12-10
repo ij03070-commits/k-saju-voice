@@ -44,7 +44,11 @@
     if (concern) params.set("concern", concern);
     if (reader) params.set("reader", reader);
     const date = carriedBirth();
-    if (date) params.set("dob", date);
+    if (date) {
+      params.set("dob", date);
+      const extras = carriedExtras(date);
+      Object.keys(extras).forEach((key) => params.set(key, extras[key]));
+    }
     const gender = carriedGender();
     if (gender && gender !== "unspecified") params.set("gender", gender);
     const query = params.toString();
@@ -318,20 +322,36 @@
 
   function setupCalendar() {
     const calendar = $("#calendar");
+    if (!calendar) return;
     const hint = $("#leapHint");
     const label = $("#dateLabel");
+    const chips = Array.from(document.querySelectorAll(".chip[data-calendar]"));
     const sync = () => {
       const lunar = calendar.value === "lunar";
-      hint.hidden = !lunar;
-      label.textContent = lunar ? "Lunar date of birth" : "Date of birth";
+      if (hint) hint.hidden = !lunar;
+      if (label) label.textContent = lunar ? "Lunar date of birth" : "Date of birth";
+      chips.forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.calendar === calendar.value)));
     };
+    // Solar and lunar are one tap apart, in the open beside the date: a lunar
+    // birthday read as solar draws the wrong chart.
+    chips.forEach((chip) => chip.addEventListener("click", () => {
+      calendar.value = chip.dataset.calendar || "solar";
+      calendar.dispatchEvent(new Event("change"));
+    }));
     calendar.addEventListener("change", sync);
     sync();
 
     const time = $("#birthTime");
-    $("#timeKnown").addEventListener("change", (event) => {
-      time.disabled = event.target.checked;
-    });
+    const unknown = $("#timeKnown");
+    if (time && unknown) {
+      // The box is the only thing that turns the hour off. An empty hour is
+      // unknown on its own, so no noon is ever invented for it.
+      unknown.addEventListener("change", () => {
+        time.disabled = unknown.checked;
+        if (unknown.checked) time.value = "";
+      });
+    }
   }
 
   /* ---------- date of birth: typed digits or a calendar ---------- */
@@ -398,6 +418,39 @@
     try { return JSON.parse(localStorage.getItem(BIRTH_KEY) || "null"); } catch (e) { return null; }
   }
 
+  /* The calendar and the hour remembered for this exact date. A chart
+   * calculated as lunar, or with a born hour, hands both to the free room so
+   * the minute it opens is the same chart — never a solar reading of a lunar
+   * birthday. */
+  function carriedExtras(date) {
+    // The calculator's own answers for that date win while its form is open;
+    // otherwise the entry this device remembers for that same date is used.
+    const field = $("#birthDate");
+    const formDate = field ? isoFromDateText(field.value) : "";
+    if (formDate && formDate === date && $("#calendar")) {
+      const extras = {};
+      if ($("#calendar").value === "lunar") {
+        extras.calendar = "lunar";
+        if ($("#leap") && $("#leap").checked) extras.leap = "1";
+      }
+      const timeField = $("#birthTime");
+      const unknown = $("#timeKnown");
+      const time = timeField && timeField.value && !(unknown && unknown.checked)
+        ? timeField.value : "";
+      if (time) extras.birth_time = time;
+      return extras;
+    }
+    const saved = rememberedBirth();
+    if (!saved || saved.date !== date) return {};
+    const extras = {};
+    if (saved.calendar === "lunar") {
+      extras.calendar = "lunar";
+      if (saved.leap === true) extras.leap = "1";
+    }
+    if (saved.timeKnown === true && saved.time) extras.birth_time = saved.time;
+    return extras;
+  }
+
   /* The date typed up top, or the one this device remembers from an earlier visit.
    * Every door to the free room uses it, so a card tapped lower down starts the
    * same chart the first screen would have drawn. */
@@ -458,17 +511,21 @@
    * answered with what the visitor already told the first screen. */
   function saveBirth(iso, concern, gender) {
     const saved = rememberedBirth() || {};
+    // A different date is a different chart: the calendar and hour remembered
+    // for the old one are not carried over to it.
+    const sameDate = saved.date === iso;
     const payload = Object.assign({}, saved, {
       date: iso,
       concern,
       gender: gender !== undefined ? gender : (saved.gender || "unspecified"),
-      calendar: "solar",
-      leap: false,
+      calendar: sameDate ? (saved.calendar || "solar") : "solar",
+      leap: sameDate && saved.leap === true,
       tz: saved.tz !== undefined ? saved.tz : -new Date().getTimezoneOffset() / 60,
-      // No hour was asked for, so none is invented: the chart is drawn from three
-      // pillars until the visitor opens the optional details and gives a time.
-      timeKnown: saved.timeKnown === true,
-      time: saved.time || "12:00"
+      // No hour was asked for on this screen, so a remembered one is kept and
+      // nothing is invented: the chart is drawn from three pillars until one
+      // is given in the open fields below.
+      timeKnown: sameDate && saved.timeKnown === true,
+      time: sameDate ? (saved.time || "") : ""
     });
     try { localStorage.setItem(BIRTH_KEY, JSON.stringify(payload)); } catch (e) { /* private mode */ }
   }
@@ -538,12 +595,14 @@
       const iso = prefillCheckRoom();
       if (!iso) return;
       const concern = hookConcern();
+      const extras = carriedExtras(iso);
       saveBirth(iso, concern);
       const msg = $("#hookMsg");
       if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
       const params = new URLSearchParams({ mode: "chat", dob: iso, concern });
       const gender = hookGender();
       if (gender !== "unspecified") params.set("gender", gender);
+      Object.keys(extras).forEach((key) => params.set(key, extras[key]));
       const reader = savedReader();
       if (reader) params.set("reader", reader);
       window.location.href = `/demo?${params.toString()}`;
@@ -564,6 +623,10 @@
       try {
         const url = new URL(link.href, window.location.origin);
         if (!url.searchParams.get("dob")) url.searchParams.set("dob", date);
+        const extras = carriedExtras(date);
+        Object.keys(extras).forEach((key) => {
+          if (!url.searchParams.get(key)) url.searchParams.set(key, extras[key]);
+        });
         if (!url.searchParams.get("concern")) url.searchParams.set("concern", hookConcern());
         const gender = carriedGender();
         if (gender && gender !== "unspecified" && !url.searchParams.get("gender")) {
@@ -578,11 +641,15 @@
     const parts = dateParts(isoFromDateText($("#birthDate").value));
     if (!parts) return null;
     const { year, month, day } = parts;
-    const timeKnown = !$("#timeKnown").checked;
-    const timeValue = $("#birthTime").value || "12:00";
-    const [hour, minute] = timeValue.split(":").map(Number);
+    const timeField = $("#birthTime");
+    const unknownField = $("#timeKnown");
+    const timeValue = timeField ? timeField.value : "";
+    // A time counts only when the field holds one and the visitor did not say
+    // they don't know it: an untouched form leaves the hour pillar out.
+    const timeKnown = !(unknownField && unknownField.checked) && timeValue !== "";
+    const [hour, minute] = timeKnown ? timeValue.split(":").map(Number) : [null, 0];
     return {
-      calendar: $("#calendar").value,
+      calendar: ($("#calendar") && $("#calendar").value) || "solar",
       year, month, day,
       leap: $("#leap").checked && $("#calendar").value === "lunar",
       time_known: timeKnown,

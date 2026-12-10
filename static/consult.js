@@ -267,15 +267,32 @@
   function setupCalendar() {
     const calendar = $("#calendar");
     if (!calendar) return;
+    const chips = Array.from(document.querySelectorAll(".chip[data-calendar]"));
+    const hint = $("#leapHint");
+    const label = $("#dateLabel");
     const sync = () => {
       const lunar = calendar.value === "lunar";
-      $("#leapHint").hidden = !lunar;
-      $("#dateLabel").textContent = lunar ? "Lunar date of birth" : "Date of birth";
+      if (hint) hint.hidden = !lunar;
+      if (label) label.textContent = lunar ? "Lunar date of birth" : "Date of birth";
+      chips.forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.calendar === calendar.value)));
     };
+    // The calendar and the hour are in the open, right under the date: one tap
+    // for solar or lunar, and the hour typed in — or left empty, which is unknown.
+    chips.forEach((chip) => chip.addEventListener("click", () => {
+      calendar.value = chip.dataset.calendar || "solar";
+      calendar.dispatchEvent(new Event("change"));
+    }));
     calendar.addEventListener("change", sync);
     sync();
+    const time = $("#birthTime");
     const timeKnown = $("#timeKnown");
-    if (timeKnown) timeKnown.addEventListener("change", (e) => { $("#birthTime").disabled = e.target.checked; });
+    if (time && timeKnown) {
+      timeKnown.addEventListener("change", () => {
+        time.disabled = timeKnown.checked;
+        if (timeKnown.checked) time.value = "";
+      });
+    }
   }
 
   function restore() {
@@ -319,9 +336,11 @@
     const parts = dateParts(isoFromDateText($("#birthDate").value));
     if (!parts) return null;
     const { year, month, day } = parts;
-    const timeKnown = !checkedOf("#timeKnown");
-    const timeValue = valueOf("#birthTime") || "12:00";
-    const [hour, minute] = timeValue.split(":").map(Number);
+    const timeValue = valueOf("#birthTime");
+    // An empty hour, or the box saying the hour is unknown, leaves the fourth
+    // pillar out — no noon is put in its place.
+    const timeKnown = !checkedOf("#timeKnown") && timeValue !== "";
+    const [hour, minute] = timeKnown ? timeValue.split(":").map(Number) : [null, 0];
     return {
       name: valueOf("#name").trim(),
       email: valueOf("#email").trim(),
@@ -2059,6 +2078,18 @@
     $("#birthDate").value = prefill.dob;
     const native = $("#birthDateNative");
     if (native && dateParts(prefill.dob)) native.value = prefill.dob;
+    // The calendar and the hour ride the link too, so a lunar birthday or a
+    // known hour typed on the landing page is not lost on the way in.
+    if (prefill.calendar && $("#calendar")) {
+      $("#calendar").value = prefill.calendar;
+      $("#calendar").dispatchEvent(new Event("change"));
+      if (prefill.leap && $("#leap")) $("#leap").checked = true;
+    }
+    if (prefill.birth_time && $("#birthTime")) {
+      $("#birthTime").value = prefill.birth_time;
+      $("#birthTime").disabled = false;
+      if ($("#timeKnown")) $("#timeKnown").checked = false;
+    }
     const concern = $("#concern");
     if (concern && prefill.concern) concern.value = prefill.concern;
     if (prefill.gender) {

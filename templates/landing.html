@@ -551,6 +551,28 @@
           </div>
         </div>
 
+        <!-- Solar or lunar, and the hour: asked in the open, right under the date,
+             because a lunar birthday read as solar draws the wrong chart, and the
+             hour is the fourth pillar. Empty hour = unknown, never noon. -->
+        <div class="row birth-extra">
+          <div class="field">
+            <label class="lbl" id="calendarLbl">Calendar</label>
+            <div class="chip-row" role="group" aria-labelledby="calendarLbl">
+              <button type="button" class="chip" data-calendar="solar" aria-pressed="true">Solar · 양력</button>
+              <button type="button" class="chip" data-calendar="lunar" aria-pressed="false">Lunar · 음력</button>
+            </div>
+            <input type="hidden" id="calendar" name="calendar" value="solar">
+            <div class="hint" id="leapHint" hidden>
+              <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="birthTime">Birth time <span class="opt">(optional)</span></label>
+            <input type="time" id="birthTime" name="birthTime">
+            <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
+          </div>
+        </div>
+
         <div class="field">
           <label class="lbl">Gender <span class="opt">(optional)</span></label>
           <div class="chip-row" role="group" aria-label="Gender">
@@ -563,33 +585,17 @@
         <span class="form-msg" id="chartMsg" role="status"></span>
 
         <details class="optional-fields">
-          <summary>Optional details — birth time, calendar, time zone, name, focus</summary>
+          <summary>Optional details — first name, time zone, focus</summary>
           <div class="optional-body">
             <div class="row">
-              <div class="field">
-                <label class="lbl" for="birthTime">Time of birth</label>
-                <input type="time" id="birthTime" name="birthTime" value="12:00" disabled>
-                <label class="checkline"><input type="checkbox" id="timeKnown" checked> I don't know my birth time</label>
-              </div>
-              <div class="field">
-                <label class="lbl" for="tz">Birthplace time zone</label>
-                <select id="tz" name="tz"></select>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="field">
-                <label class="lbl" for="calendar">Calendar</label>
-                <select id="calendar" name="calendar">
-                  <option value="solar">Solar (Gregorian)</option>
-                  <option value="lunar">Lunar (Korean 음력)</option>
-                </select>
-                <label class="checkline" id="leapHint" hidden><input type="checkbox" id="leap"> Leap month (윤달)</label>
-              </div>
               <div class="field">
                 <label class="lbl" for="name">First name <span class="opt">(optional)</span></label>
                 <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?"
                        autocomplete="given-name">
+              </div>
+              <div class="field">
+                <label class="lbl" for="tz">Birthplace time zone</label>
+                <select id="tz" name="tz"></select>
               </div>
             </div>
 

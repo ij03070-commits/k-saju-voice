@@ -88,7 +88,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert "Calculate My Free Chart" in body
     assert 'id="chartResult"' in body
     assert 'id="timeKnown"' in body                      # birth time may be unknown
-    assert 'value="lunar"' in body                       # Korean lunar input
+    assert 'data-calendar="lunar"' in body                # Korean lunar input, in the open
     assert 'id="email"' not in body                     # no email wall before the chart
     assert "Hear 1-Min Free Preview" in body
     assert "Sit with me for five minutes — $4.99" in body
@@ -1960,28 +1960,31 @@ def paid_token(client, app_module, email="mina@example.com") -> str:
                                            order_id="sale_intake_" + uuid.uuid4().hex[:8])["token"]
 
 
-def test_consult_intake_keeps_only_the_essentials_visible(client, app_module):
-    """The paid room asks the date, one tap of gender and one tap of focus. The
-    hour, the first name, the address and the calendar are answers a buyer can
-    skip, so they live inside one closed <details> block with their ids intact."""
+def test_consult_intake_asks_the_calendar_and_the_hour_in_the_open(client, app_module):
+    """The paid room asks the date and, right under it, solar or lunar and the
+    born hour: a lunar birthday read as solar draws the wrong chart. The first
+    name, the address and the time zone are answers a buyer can skip, so they
+    stay inside one closed <details> block with their ids intact."""
     token = paid_token(client, app_module)
     page = client.get(f"/start?token={token}").text
 
     head = page.index('<details class="optional-fields">')
     body = page.index('</details>', head)
     folded = page[head:body]
-    for essential in ('id="birthDate"', 'data-gender="female"', 'data-gender="male"',
+    for essential in ('id="birthDate"', 'id="calendar"', 'data-calendar="solar"',
+                      'data-calendar="lunar"', 'id="birthTime"', 'id="timeKnown"',
+                      'data-gender="female"', 'data-gender="male"',
                       'data-concern="new_year"'):
         assert essential in page, essential
         assert page.index(essential) < head, essential
     assert page.index('id="beginBtn"') > head          # the button closes the screen
-    for field_id in ('id="email"', 'id="calendar"', 'id="tz"', 'id="leap"',
-                     'id="name"', 'id="birthTime"'):
+    for field_id in ('id="email"', 'id="tz"', 'id="name"'):
         assert field_id in folded, field_id
-    assert "Optional details — birth time, first name, email, lunar calendar, time zone" in page
+    assert "Optional details — first name, email, time zone" in page
     assert "<details class=\"optional-fields\" open" not in page      # closed by default
-    # No hour is invented: the folded time field opens as "I don't know".
-    assert 'id="timeKnown" checked' in folded
+    # No hour is invented: the time field opens empty and its "unknown" box off.
+    assert 'id="birthTime" value=' not in page
+    assert 'id="timeKnown" checked' not in page
 
 
 def test_consult_intake_still_starts_a_reading_with_defaults(client, app_module,
@@ -1990,7 +1993,7 @@ def test_consult_intake_still_starts_a_reading_with_defaults(client, app_module,
     mock_secret(monkeypatch, app_module)
     populated = app_module.store.create_session(kind="demo")["token"]
     page = client.get(f"/start?token={populated}").text
-    assert "Solar (Gregorian)" in page
+    assert "Solar · 양력" in page and "Lunar · 음력" in page
     assert "<select id=\"tz\">" in page
 
     token = app_module.store.create_session(kind="demo")["token"]
@@ -2026,13 +2029,15 @@ def test_free_demo_asks_for_a_date_and_an_optional_gender(client):
     assert page.index('data-gender="female"') < fold
     assert page.index('data-gender="male"') < fold
     assert 'class="opt"' in page and "optional" in page
-    # Name, birth time and focus are folded away, not asked.
-    assert page.index('</details>', fold) > page.index('id="birthTime"', fold)
-    for folded_id in ('id="name"', 'id="birthTime"', 'id="concern"'):
+    # The calendar and the hour are in the open, and only the name, the focus
+    # and the time zone are folded away.
+    assert page.index('data-calendar="lunar"') < fold
+    assert page.index('id="birthTime"') < fold
+    for folded_id in ('id="name"', 'id="concern"', 'id="tz"'):
         assert page.index(folded_id) > fold, folded_id
     assert "<details class=\"optional-fields\" open" not in page
     assert 'id="email"' not in page                      # never asked in the demo
-    assert "Optional: birth time, first name, focus" in page
+    assert "Optional: first name, focus, time zone" in page
 
     # What was there before is still there: the reader rail, the AI disclosure,
     # the one-minute promise and the full legal notice.
@@ -2077,7 +2082,7 @@ def test_the_demo_intake_and_the_paid_intake_are_different_screens(client, app_m
                                         order_id="sale_" + uuid.uuid4().hex[:8])["token"])).text
     assert 'class="intake intake-fast"' in demo and 'class="intake intake-fast"' not in paid
     assert 'id="email"' in paid                       # a paid reading keeps the report address
-    assert "Optional details — birth time, first name, email, lunar calendar, time zone" in paid
+    assert "Optional details — first name, email, time zone" in paid
     assert 'id="entryChoice"' in paid and 'id="entryChoice"' not in demo
 
 
@@ -3430,15 +3435,17 @@ def slice_between(body, start_marker, end_marker):
     return body[start:body.index(end_marker, start)]
 
 
-def test_the_free_chart_asks_for_a_date_and_a_gender_only(client):
-    """Everything else — time, calendar, zone, name, focus — is behind the fold."""
+def test_the_free_chart_asks_for_the_date_calendar_and_hour_in_the_open(client):
+    """The date, solar or lunar, and the born hour sit in the open; the name,
+    the zone and the focus are behind the fold."""
     form = slice_between(client.get("/").text, 'id="chartForm"', "</form>")
     head = form[:form.index('<details class="optional-fields">')]
     assert 'id="birthDate"' in head
+    assert 'data-calendar="solar"' in head and 'data-calendar="lunar"' in head
+    assert 'id="birthTime"' in head and 'id="timeKnown"' in head
     assert 'data-gender="female"' in head and 'data-gender="male"' in head
     assert 'id="chartBtn"' in head
-    for folded in ('id="birthTime"', 'id="name"', 'id="calendar"', 'id="tz"',
-                   'data-concern="love"', 'id="timeKnown"'):
+    for folded in ('id="name"', 'id="tz"', 'data-concern="love"'):
         assert folded in form, folded
         assert folded not in head, folded
 
@@ -3450,22 +3457,27 @@ def test_the_first_screen_carries_the_gender_with_the_date(client):
     assert 'id="birthTime"' not in form and 'id="name"' not in form
 
 
-def test_no_hour_is_invented_when_the_time_is_not_asked(client):
+def test_no_hour_is_invented_when_the_time_is_left_empty(client):
     body = client.get("/").text
-    # "I don't know my birth time" is the state the forms open in.
-    assert 'id="timeKnown" checked' in body
-    assert 'value="12:00" disabled' in body
+    # The hour is asked in the open, but it opens empty and the "I don't know"
+    # box opens off, so an untouched form still draws three pillars.
+    assert 'id="birthTime"' in body
+    assert 'id="timeKnown" checked' not in body
+    assert 'value="12:00" disabled' not in body
+    script = client.get("/static/landing.js").text
+    assert 'timeKnown ? timeValue.split(":").map(Number) : [null, 0]' in script
 
 
-def test_the_free_room_asks_for_the_date_and_a_gender_only(client):
+def test_the_free_room_asks_for_the_date_calendar_and_hour_in_the_open(client):
     token = demo_token(client)
     body = client.get(f"/start?token={token}").text
     intake = slice_between(body, 'id="intake"', 'id="room"')
     head = intake[:intake.index('<details class="optional-fields">')]
     assert 'id="birthDate"' in head
+    assert 'data-calendar="lunar"' in head and 'id="birthTime"' in head
     assert 'data-gender="female"' in head and 'data-gender="male"' in head
     assert "Start 1-Min Free" in head
-    for folded in ('id="birthTime"', 'id="name"', 'id="calendar"', 'id="tz"', 'id="concern"'):
+    for folded in ('id="name"', 'id="tz"', 'id="concern"'):
         assert folded in intake and folded not in head, folded
 
 
