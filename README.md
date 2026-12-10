@@ -1,4 +1,4 @@
-# K-Fortune · K-Saju English AI voice reading
+# K-Saju · Korean Fortune & Destiny — an English AI voice reading
 
 A fully unattended, browser-based Korean **saju (사주팔자 / Four Pillars of Destiny)** reading for
 an international audience: the visitor enters their birth details, the service calculates the real
@@ -360,7 +360,7 @@ a restart):
     const body = JSON.parse(e.postData.contents);
     if (body.secret !== 'PASTE_THE_SAME_SECRET') return ContentService.createTextOutput('no');
     MailApp.sendEmail({to: body.to, subject: body.subject, body: body.text,
-                       htmlBody: body.html, name: 'K-Fortune'});
+                       htmlBody: body.html, name: 'K-Saju'});
     return ContentService.createTextOutput('ok');
   }
   ```

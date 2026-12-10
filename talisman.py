@@ -169,7 +169,7 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
     sewoon = saju.sewoon(year) if year in saju.SEWOON_YEARS else {}
     return {
         "brand": BRAND_LINE,
-        "eyebrow": "K·FORTUNE",
+        "eyebrow": "K·SAJU",
         "year": str(year),
         "year_hanja": sewoon.get("hanja") or "",
         # The Day Master, as the picture rather than the technicality — the

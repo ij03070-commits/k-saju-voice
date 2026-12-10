@@ -1,6 +1,6 @@
 """
-K-Fortune · K-Saju English AI voice reading service
-===================================================
+K-Saju · Korean Fortune & Destiny — English AI voice reading service
+=====================================================================
 
 A fully unattended, browser-based Korean saju (Four Pillars) reading:
 
@@ -62,7 +62,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("ksaju")
 
-BRAND = os.getenv("BRAND_NAME", "K-Fortune")
+BRAND = os.getenv("BRAND_NAME", "K-Saju")
 PRICE_LABEL = os.getenv("PRICE_LABEL", "$4.99")
 # The regular price this launch price is measured against. When it differs from
 # PRICE_LABEL the page shows the struck-through regular price and a "Launch
@@ -616,7 +616,7 @@ async def lifespan(_: FastAPI):
     # swept; anything older is left to its buyer (and out of the mail).
     watched_since = store.begin_report_watch()
     log.info("=" * 70)
-    log.info("%s · K-Saju voice service", BRAND)
+    log.info("%s · Korean Fortune & Destiny voice service", BRAND)
     log.info("  model %s / voice %s / report %s",
              realtime.REALTIME_MODEL, realtime.REALTIME_VOICE, realtime.REPORT_MODEL)
     log.info("  openai key: %s | email: %s | lemon webhook secret: %s",
@@ -651,7 +651,8 @@ async def lifespan(_: FastAPI):
                 await sweeper
 
 
-app = FastAPI(title=f"{BRAND} — K-Saju voice reading", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title=f"{BRAND} — Korean Fortune & Destiny voice reading", version="1.0.0",
+              lifespan=lifespan)
 # The reader portraits are WebP; a slim image can ship without the system mime table,
 # which would serve them as application/octet-stream.
 mimetypes.add_type("image/webp", ".webp")
@@ -2368,7 +2369,7 @@ def report_markdown(session: dict[str, Any]) -> str:
         "---",
         "For guidance and reflection only — not medical, legal, financial or professional advice.",
         f"Read by {chosen['name']} ({chosen['hangul']}) · {chosen['title']} · K-Saju AI reader",
-        f"{BRAND} · Korean Saju (사주팔자) · generated {session.get('ended_at', '')}",
+        f"{BRAND} · Korean Fortune & Destiny (사주팔자) · generated {session.get('ended_at', '')}",
     ]
     return "\n".join(lines)
 

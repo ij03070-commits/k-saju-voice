@@ -1,4 +1,4 @@
-"""The ten K-Fortune AI saju readers: persona, specialty and Realtime voice.
+"""The ten K-Saju AI saju readers: persona, specialty and Realtime voice.
 
 Every reader is an *AI* saju reader and says so; nothing here pretends to be a
 human fortune teller. Each one gets a different OpenAI Realtime voice, so a
