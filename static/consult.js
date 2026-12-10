@@ -25,6 +25,11 @@
     turns: [],
     liveEl: null,
     liveText: "",
+    /* the answer is typed into the bubble from this queue (see pushLiveMaster) */
+    liveQueue: "",
+    liveShown: "",
+    liveFinal: null,
+    liveTimer: null,
     startedAt: 0,
     timerId: null,
     remaining: 0,
@@ -49,6 +54,8 @@
     liveDots: null,
     readerId: (window.KSAJU && window.KSAJU.reader) || "haneul",
     readerName: (window.KSAJU && window.KSAJU.readerName) || "Haneul",
+    /* the owner's own test reading: free, repeatable, and kept out of the counts */
+    testMode: !!(window.KSAJU && window.KSAJU.testMode),
     /* paid continuation */
     mode: KS.mode || "start",
     kind: KS.kind || "",
@@ -509,39 +516,107 @@
     state.liveEl = txt;
     state.liveDots = dots;
     state.liveText = "";
+    state.liveQueue = "";
+    state.liveShown = "";
+    state.liveFinal = null;
     scrollChat();
+  }
+
+  /* The answer is not dumped into the bubble: it is typed out at the speed a
+   * person reads. Deltas arrive in bursts (a chat turn often lands in one),
+   * so they go into a queue and a 25 ms tick lets one letter at a time out —
+   * about forty letters a second, the pace of someone talking rather than a
+   * wall of text appearing. A long queue drains a little faster so the room
+   * never falls behind the reader's own voice on a voice call. */
+  const LIVE_TICK_MS = 25;
+
+  function stopLiveTyping() {
+    if (state.liveTimer) {
+      clearInterval(state.liveTimer);
+      state.liveTimer = null;
+    }
+  }
+
+  function liveStep() {
+    if (!state.liveEl) { stopLiveTyping(); return; }
+    if (state.liveQueue) {
+      const size = state.liveQueue.length > 220 ? 3 : (state.liveQueue.length > 90 ? 2 : 1);
+      state.liveShown += state.liveQueue.slice(0, size);
+      state.liveQueue = state.liveQueue.slice(size);
+      state.liveEl.textContent = state.liveShown;
+      scrollChat();
+    }
+    if (!state.liveQueue) {
+      stopLiveTyping();
+      if (state.liveFinal !== null) finishLiveMaster();
+    }
+  }
+
+  function startLiveTyping() {
+    if (state.liveTimer) return;
+    state.liveTimer = setInterval(liveStep, LIVE_TICK_MS);
   }
 
   function pushLiveMaster(delta) {
     beginLiveMaster();
     if (state.liveDots) { state.liveDots.remove(); state.liveDots = null; }
     state.liveText += delta;
-    state.liveEl.textContent = state.liveText;
-    scrollChat();
+    state.liveQueue += delta;
+    startLiveTyping();
   }
 
-  function endLiveMaster(finalText) {
-    const text = (finalText !== undefined && finalText !== null && finalText !== "")
-      ? finalText : state.liveText;
-    const clean = (text || "").trim();
-    if (!state.liveEl) {
-      if (clean) addTurn("master", clean);
-      return;
-    }
-    // The streaming bubble becomes the finished turn — appending another one
-    // would print every answer twice.
+  /* The turn is done being received; the last letters may still be in the
+   * queue. The bubble keeps its .live class and the turn is only recorded once
+   * the queue is empty, so the text finishes on screen at reading speed even
+   * when the model sent all of it at once. */
+  function finishLiveMaster() {
+    const clean = (state.liveFinal !== null ? state.liveFinal : state.liveText || "").trim();
     const node = state.liveEl;
-    const wrap = node.closest(".turn");
+    const wrap = node ? node.closest(".turn") : null;
+    stopLiveTyping();
     state.liveEl = null;
+    state.liveQueue = "";
+    state.liveShown = "";
+    state.liveFinal = null;
     state.liveText = "";
     if (state.liveDots) { state.liveDots.remove(); state.liveDots = null; }
     if (wrap) wrap.classList.remove("live");
+    if (!node) { if (clean) addTurn("master", clean); return; }
     if (!clean) { if (wrap) wrap.remove(); return; }
     node.textContent = clean;
     const last = state.turns[state.turns.length - 1];
     if (!(last && last.role === "master" && last.text === clean)) {
       state.turns.push({ role: "master", text: clean, at: sayTime() });
     }
+  }
+
+  function endLiveMaster(finalText) {
+    if (!state.liveEl) {
+      const clean = ((finalText !== undefined && finalText !== null && finalText !== "")
+        ? finalText : state.liveText || "").trim();
+      if (clean) addTurn("master", clean);
+      return;
+    }
+    const text = (finalText !== undefined && finalText !== null && finalText !== "")
+      ? finalText : state.liveText;
+    state.liveFinal = (text || "").trim();
+    // The streamed text is the answer already received: never re-type it, and
+    // never cut it short. What is left in the queue is shown first.
+    if (state.liveQueue) { startLiveTyping(); return; }
+    finishLiveMaster();
+  }
+
+  /* A new turn, or the visitor talking over the reader, means the last bubble
+   * is finished now: whatever is still waiting in the queue goes up at once and
+   * the turn is recorded, so two answers never share one bubble. */
+  function flushLiveMaster() {
+    if (!state.liveEl) return;
+    if (state.liveQueue) {
+      state.liveShown += state.liveQueue;
+      state.liveQueue = "";
+      state.liveEl.textContent = state.liveShown;
+    }
+    finishLiveMaster();
   }
 
   function startTimer(seconds) {
@@ -580,7 +655,8 @@
         /* The cue carries its own months and dates: a response with instructions of
          * its own does not also get the session's chart block. */
         send({ type: "response.create", response: {
-          instructions: demoCue("step2", "Step two of the free minute now, about sixty words: take " +
+          instructions: demoCue("step2", "Step two of the free minute now, about twenty-five words — " +
+            "two short sentences max: take " +
             "the half-beat, name the month that opens a door and the month that asks the most with " +
             "their dates, say the same meeting already sits inside their chart, then ask which of " +
             "the two they want to look at first. Promise no event and invent no month.")
@@ -1062,12 +1138,13 @@
         addTurn("seeker", event.transcript || "");
         break;
       case "input_audio_buffer.speech_started":
-        if (state.liveEl) { endLiveMaster(state.liveText); }
+        if (state.liveEl) { flushLiveMaster(); }
         setStatus("listening", "I'm listening…");
         break;
       case "output_audio_buffer.started":
       case "response.created":
         // An empty bubble with three dots: the reader is thinking/starting to speak.
+        if (state.liveEl) flushLiveMaster();
         state.responding = true;
         beginLiveMaster();
         setStatus("speaking");
@@ -1630,6 +1707,7 @@
   /* One anonymous tick per message actually sent: the word "chat_messages" and
    * nothing else — no text, no length, no address. A lost tick costs a count. */
   function countChatMessage() {
+    if (state.testMode) return;   // a test reading is not a visitor
     try {
       const body = JSON.stringify({ event: "chat_messages" });
       if (navigator.sendBeacon) {
@@ -1828,7 +1906,8 @@
   function prefillRoom() {
     const prefill = (window.KSAJU && window.KSAJU.prefill) || {};
     if (!prefill.dob || !$("#birthDate") || !$("#intakeForm")) return;
-    if (state.mode === "extend" || state.kind !== "demo") return;
+    if (state.mode === "extend") return;
+    if (state.kind !== "demo" && !state.testMode) return;
     $("#birthDate").value = prefill.dob;
     const native = $("#birthDateNative");
     if (native && dateParts(prefill.dob)) native.value = prefill.dob;
@@ -1840,6 +1919,9 @@
     }
     const payload = readForm();
     if (!payload || fastStartProblem(payload)) return;
+    // An owner test reading fills the form and waits for its button: a clock
+    // must not start while the owner is still looking at the page.
+    if (state.testMode) return;
     const msg = $("#intakeMsg");
     if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
     startReading(payload, chosenEntryMode() === "voice");
