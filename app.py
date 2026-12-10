@@ -238,6 +238,37 @@ DEMO_DAILY_CAP = int(os.getenv("DEMO_DAILY_CAP") or os.getenv("DEMO_DAILY_LIMIT"
 DEMO_IP_DAILY_CAP = int(os.getenv("DEMO_IP_DAILY_CAP") or "2")
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()
 
+# ---------------------------------------------------------------------------
+# The operator's own free test readings (`/admin/free-test`)
+#
+# The owner tests the paid five minutes and the free minute as often as they
+# like, free, and the visitors' numbers stay clean: a test reading is a real
+# session, only marked `is_test`, and every counter and the report sweeper skip
+# it. The way in is ADMIN_TOKEN in the link; the first visit also leaves an
+# HttpOnly cookie derived from the token, so this browser can mint another test
+# later without carrying the token in the link again.
+# ---------------------------------------------------------------------------
+OWNER_COOKIE = "kf_owner"
+OWNER_COOKIE_DAYS = 30
+OWNER_TEST_TTL_DAYS = 7
+OWNER_TEST_KINDS = {"paid": "paid", "demo": "demo", "full": "paid", "minute": "demo"}
+# The chart a test link opens on when the link names no date: a plain sample, so
+# testing costs no typing. Any `dob=` in the link still wins.
+OWNER_TEST_BIRTH = {"dob": "1990-05-05", "concern": "new_year"}
+
+
+def owner_cookie_value() -> str:
+    """A cookie value derived from ADMIN_TOKEN — never the token itself."""
+    return hmac.new(ADMIN_TOKEN.encode("utf-8"), b"kf-owner-v1", hashlib.sha256).hexdigest()[:40]
+
+
+def is_owner(request: Request) -> bool:
+    """Whether this browser was let in with the admin token before."""
+    if not ADMIN_TOKEN:
+        return False
+    supplied = (request.cookies.get(OWNER_COOKIE) or "").strip()
+    return bool(supplied) and hmac.compare_digest(supplied, owner_cookie_value())
+
 
 def minutes_label(seconds: int) -> float:
     """1 for 60s, 5 for 300s — so copy reads “1-minute”, never “1.0-minute”."""
@@ -1036,6 +1067,64 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
+@app.get("/r/{token}")
+async def short_link(token: str):
+    """The same private link, short enough to keep as a bookmark: /r/<token>."""
+    return RedirectResponse(f"/start?token={token}", status_code=303)
+
+
+@app.get("/admin/free-test")
+async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
+                          reader: str = "", mode: str = "", dob: str = "",
+                          concern: str = "", gender: str = ""):
+    """Mint a free test reading for the owner — the same rooms, no payment.
+
+    `/admin/free-test?token=<ADMIN_TOKEN>&kind=paid|demo`. `paid` is the real
+    five minutes, ending in the whole written report and the charm; `demo` is
+    the free minute. Both are ordinary sessions marked as tests: they are never
+    counted in the day's demo caps, the visit counters or the sales numbers, and
+    the report sweeper neither writes one up nor mails it. Each visit mints a
+    fresh link, so testing again is opening the link again.
+    """
+    if not ADMIN_TOKEN:
+        raise HTTPException(404, "Not found.")
+    supplied = (token or "").strip() or (request.headers.get("x-admin-token") or "").strip()
+    allowed = False
+    if supplied:
+        if not hmac.compare_digest(supplied, ADMIN_TOKEN):
+            log.info("Owner test refused for %s: wrong token", client_ip(request))
+            raise HTTPException(404, "Not found.")
+        allowed = True
+    elif is_owner(request):
+        allowed = True
+    if not allowed:
+        raise HTTPException(404, "Not found.")
+
+    chosen_kind = OWNER_TEST_KINDS.get((kind or "").strip().lower(), "paid")
+    session = store.create_session(kind=chosen_kind, ttl=timedelta(days=OWNER_TEST_TTL_DAYS),
+                                   is_test=True)
+    log.info("Owner test session %s minted (%s) for %s", session["id"], chosen_kind,
+             client_ip(request))
+    query: dict[str, str] = {"token": session["token"]}
+    chosen_id = (reader or "").strip().lower()
+    if readers.is_known(chosen_id):
+        query["reader"] = chosen_id
+    picked_mode = (mode or "").strip().lower()
+    if picked_mode in ENTRY_MODES:
+        query["mode"] = picked_mode
+    carried = prefill_birth(dob, concern, gender)
+    if not carried.get("dob"):
+        carried = dict(OWNER_TEST_BIRTH)
+    query.update(carried)
+    response = RedirectResponse(f"/start?{urlencode(query)}", status_code=303)
+    # The cookie is the browser's own pass for the next test, so the token does
+    # not have to stay in a bookmark or be typed again. HttpOnly: no page, no
+    # script, and no shared screenshot of the room holds it.
+    response.set_cookie(OWNER_COOKIE, owner_cookie_value(), max_age=OWNER_COOKIE_DAYS * 86400,
+                        path="/", httponly=True, samesite="lax", secure=cookie_secure(request))
+    return response
+
+
 @app.get("/start", response_class=HTMLResponse)
 async def start_page(request: Request, background: BackgroundTasks,
                      token: str = "", reader: str = "", mode: str = "",
@@ -1070,8 +1159,9 @@ async def start_page(request: Request, background: BackgroundTasks,
             # buyer presses Voice or Chat and the room asks for its secret.
             log.info("Session %s re-opened for %s: %ss left of %ss",
                      session["id"], client_ip(request), left, reading_budget(session))
-            background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                                analytics.VIEW, "/start")
+            if not session.get("is_test"):
+                background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                                    analytics.VIEW, "/start")
             return remember_reading(templates.TemplateResponse(request, "consult.html", {
                 "brand": BRAND,
                 "token": session["token"],
@@ -1097,6 +1187,7 @@ async def start_page(request: Request, background: BackgroundTasks,
                 **talisman_context(session.get("chart") or {}, paid=True),
                 "prefill": {},
                 "resume_birth": session.get("birth") or {},
+                "test_mode": bool(session.get("is_test")),
                 "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
                 "reader_pinned": True,
                 "readers": readers.public_readers(),
@@ -1122,8 +1213,10 @@ async def start_page(request: Request, background: BackgroundTasks,
     if not pinned:
         chosen_id = session.get("reader_id") or readers.DEFAULT_READER_ID
     # The consultation room itself was opened (the /consult screen of this app).
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.VIEW, "/start")
+    is_test = bool(session.get("is_test"))
+    if not is_test:
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.VIEW, "/start")
     return remember_reading(templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
@@ -1143,7 +1236,11 @@ async def start_page(request: Request, background: BackgroundTasks,
                                 if session["kind"] == "paid" else ""),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": [],
-        "prefill": prefill_birth(dob, concern, gender) if session["kind"] == "demo" else {},
+        # A test reading opens with its sample date already in the form: the
+        # owner taps once instead of typing a birth date for every try.
+        "prefill": (prefill_birth(dob, concern, gender)
+                    if (session["kind"] == "demo" or is_test) else {}),
+        "test_mode": is_test,
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,
         "readers": readers.public_readers(),
@@ -1457,15 +1554,18 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         raise HTTPException(409, "This reading has already started. Each link works once.")
 
     store.save_birth(claimed["id"], birth.__dict__, chart, name, email, reader_id=chosen["id"])
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.PAID_START if claimed["kind"] == "paid" else analytics.DEMO_PLAY,
-                        "/start")
-    # Which door the reading was opened through: the choice made in the intake,
-    # sent by the room itself. An unreadable or missing value counts as voice,
-    # which is the room's default.
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.CHAT_START if mode == "chat" else analytics.VOICE_START,
-                        "/start")
+    # A test reading the owner minted for themselves is a real room and a real
+    # OpenAI session, but it is not a visitor: nothing it does is counted.
+    if not claimed.get("is_test"):
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.PAID_START if claimed["kind"] == "paid"
+                            else analytics.DEMO_PLAY, "/start")
+        # Which door the reading was opened through: the choice made in the intake,
+        # sent by the room itself. An unreadable or missing value counts as voice,
+        # which is the room's default.
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.CHAT_START if mode == "chat" else analytics.VOICE_START,
+                            "/start")
     log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
              max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
     return JSONResponse({
@@ -2390,6 +2490,7 @@ async def health():
         "openai_configured": realtime.configured(),
         "model": realtime.REALTIME_MODEL,
         "voice": realtime.REALTIME_VOICE,
+        "voice_speed": realtime.OUTPUT_SPEED,
         "report_model": realtime.REPORT_MODEL,
         "email": notify.mode(),
         "email_delivery": notify.status(),
@@ -2451,6 +2552,10 @@ async def health():
                  "sewoon": [saju.sewoon(2027)["hanja"]]},
         "readers": readers.summary(),
         "sessions": store.stats(),
+        # The owner's own free test links (`/admin/free-test?token=…`): off until
+        # ADMIN_TOKEN is set on the deployment.
+        "owner_test": {"path": "/admin/free-test", "configured": bool(ADMIN_TOKEN),
+                       "kinds": ["paid", "demo"], "session_days": OWNER_TEST_TTL_DAYS},
         # Anonymous visit counters for today and the last week; a read failure
         # here must never fail the health check Render restarts on.
         "analytics": _analytics_or_empty(),

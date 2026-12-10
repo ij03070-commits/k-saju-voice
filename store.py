@@ -127,6 +127,10 @@ MIGRATIONS = {
     "report_emailed_at": "ALTER TABLE sessions ADD COLUMN report_emailed_at TEXT",
     "report_email_attempts":
         "ALTER TABLE sessions ADD COLUMN report_email_attempts INTEGER NOT NULL DEFAULT 0",
+    # Owner-only test readings (`/admin/free-test`): real sessions the operator
+    # mints for themselves, free and repeatable. They are kept out of the visit
+    # and sales numbers and the report sweeper leaves them alone.
+    "is_test": "ALTER TABLE sessions ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0",
 }
 
 # The sweeper's floor, written once by the first boot that has the sweeper.
@@ -231,6 +235,7 @@ def create_session(
     currency: str = "",
     token: Optional[str] = None,
     ttl: Optional[timedelta] = None,
+    is_test: bool = False,
 ) -> dict[str, Any]:
     session_id = new_id("ses")
     token = token or new_token()
@@ -241,10 +246,10 @@ def create_session(
     with _connect() as conn:
         conn.execute(
             """INSERT INTO sessions (id, token, kind, status, created_at, expires_at,
-                                     order_id, amount_cents, currency, email)
-               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                                     order_id, amount_cents, currency, email, is_test)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
             (session_id, token, kind, "issued", iso(created), iso(expires),
-             order_id, amount_cents, currency, email),
+             order_id, amount_cents, currency, email, 1 if is_test else 0),
         )
     return get(session_id) or {}
 
@@ -599,6 +604,7 @@ def abandoned_paid_sessions(*, idle_seconds: int = 600, watch_since: Optional[st
         rows = conn.execute(
             "SELECT * FROM sessions "
             "WHERE kind='paid' AND status='started' "
+            "AND COALESCE(is_test,0)=0 "
             "AND (report_id IS NULL OR trim(report_id)='') "
             "AND chart_json IS NOT NULL AND trim(chart_json) != '' "
             "AND COALESCE(last_seen_at, started_at, created_at) <= ? "
@@ -625,6 +631,7 @@ def sessions_waiting_for_report_email(*, watch_since: Optional[str] = None,
         rows = conn.execute(
             "SELECT * FROM sessions "
             "WHERE kind='paid' AND status='completed' "
+            "AND COALESCE(is_test,0)=0 "
             "AND report_id IS NOT NULL AND trim(report_id) != '' "
             "AND report_json IS NOT NULL AND trim(report_json) != '' "
             "AND (report_emailed_at IS NULL OR trim(report_emailed_at)='') "
