@@ -3380,18 +3380,21 @@ def test_the_legacy_endpoint_sounds_the_same(app_module):
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 
 
-def test_every_turn_is_one_short_sentence(app_module, birth_payload):
-    """One short sentence a turn, then the floor is theirs — the tempo the slower
-    voice and the longer silence are there to support."""
+def test_every_answer_is_two_or_three_sentences_of_chart(app_module, birth_payload):
+    """Two or three sentences a turn, thirty-five to fifty-five words — long enough for
+    a master's answer (evidence, meaning, timing, move) and short enough to hand the
+    floor back. The slower voice and the longer silence support exactly this tempo."""
     chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
-    assert "ONE short spoken sentence" in flat
-    # The length is a number, not a mood: ten to fifteen words a turn.
-    assert "ten to fifteen words" in flat
-    # The one second sentence allowed is the reassurance, never more reading.
-    assert "only for the warm reassurance" in flat
-    assert "two to four sentences" not in instructions
+    # The length is a number, not a mood.
+    assert "Two or three sentences a turn, thirty-five to fifty-five words" in flat
+    # The old ten-word clip and the fixed two-piece turn are gone from the paid reading.
+    assert "ten to fifteen words" not in flat
+    assert "The turn has exactly two pieces" not in flat
+    assert "only for the warm reassurance" not in flat
+    # No tour of the chart, and the floor comes back after the answer.
+    assert "The chart is the evidence, not the itinerary" in flat
     assert "one to two short spoken sentences" in app_module.prompts.build_continuation_opening()
     assert "one to two short spoken sentences" in app_module.prompts.build_resume_opening(None, 120)
 

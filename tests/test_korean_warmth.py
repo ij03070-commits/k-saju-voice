@@ -339,17 +339,25 @@ def test_the_free_minute_opens_like_a_friend(birth_payload):
     # The harder month is never a threat: the good one is on the other side of it.
     assert "Say the harder month without a shred of fear" in text
     assert "is where you breathe again" in text
-    # The close leaves them steadied, never warned.
-    assert "you are fine, this is weather" in text
+    # The close leaves them steadied, never warned — and without a fixed comfort formula.
+    assert "No fixed comfort line" in text
 
 
-def test_a_turn_is_the_answer_and_one_warm_line(birth_payload):
-    """The pattern the owner asked for: answer from the chart, then steady them."""
+def test_a_turn_is_the_master_s_reading_of_this_chart(birth_payload):
+    """The pattern the owner asked for: the chart's evidence and its timing, then the
+    one move — and never a reassurance line glued onto the end of every answer."""
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
-    assert "# Answer what they ask — nothing more" in text
-    assert "The turn has exactly two pieces" in text
-    assert "the chart's answer, in one short sentence" in text
-    assert "don't worry, you are okay" in text
+    assert "# Answer what they ask — and only what they ask" in text
+    # The old per-turn formula is gone, lock, stock and closing line.
+    assert "The turn has exactly two pieces" not in text
+    assert "don't worry, you are okay" not in text
+    assert "this is a season, not a verdict" not in text
+    assert "Never end a turn with a formula" in text
+    # In its place: the master's four moves, in order.
+    assert "# The master's reading — 원국, 시기, 한 수" in text
+    for move in ("원국", "작용", "시기", "한 수"):
+        assert move in text, move
+    assert "Name the character, name the element, name the date, give the one move" in text
     assert "Never volunteer an extra reading" in text
 
 
@@ -358,7 +366,7 @@ def test_the_free_minute_opening_and_cues_speak_the_same_way(birth_payload):
     assert "glad they came" in opening
     cues = prompts.demo_cues(chart_of(birth_payload))
     assert "no fear in it at all" in cues["step2"]
-    assert "you are okay, this is a season" in cues["step3"]
+    assert "No fixed comfort line" in cues["step3"]
 
 
 # ---------------------------------------------------------------------------
