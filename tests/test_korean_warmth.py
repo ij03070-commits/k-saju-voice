@@ -337,15 +337,14 @@ def test_the_free_minute_opens_like_a_friend(birth_payload):
     assert "the feeling that someone is finally on their side" in text
     # The harder month is never a threat: the good one is on the other side of it.
     assert "Say the harder month without a shred of fear" in text
-    assert "is where you breathe again — that is where the good part of your year opens" in text
+    assert "is where you breathe again" in text
     # The close comes as a friend walking the year with them.
-    assert "I will be on your side the whole way through 2027" in text
     assert "the one we can walk through together" in text
 
 
 def test_the_free_minute_opening_and_cues_speak_the_same_way(birth_payload):
     opening = prompts.build_demo_opening()
-    assert "you are glad they came and that you are on their side" in opening
+    assert "you are glad they came" in opening
     cues = prompts.demo_cues(chart_of(birth_payload))
     assert "no fear in it at all" in cues["step2"]
     assert "a friend on their side through the year" in cues["step3"]

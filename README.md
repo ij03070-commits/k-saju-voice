@@ -480,6 +480,8 @@ What is covered:
 | POST | `/api/chart` | The same calculation under its original path, kept for older pages and clients |
 | POST | `/api/track` | One anonymous visit counter: `{event:"checkout_click"}` from the buy button → 204, always |
 | GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
+| GET | `/r/<token>` | The same private link, short enough to keep as a bookmark |
+| GET | `/admin/free-test?token=` | **Owner only.** Mint a free test reading (`kind=paid` five minutes + report + charm, or `kind=demo` the free minute) and open it; never counted, never capped |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
 | GET | `/privacy` | Privacy policy — what is collected (birth details, voice, email, demo IP), who processes it, how to delete |
 | GET | `/terms` | Terms of service — reflection-not-advice, 18+, $4.99 via Gumroad, delivery, refunds, acceptable use |
@@ -692,6 +694,32 @@ and the image is theirs to keep or pass on.
 - No price anywhere in it. “Keep my talisman” downloads `k-fortune-2027-talisman.png`; “Pass it on”
   opens the phone's own share sheet with the file attached when the browser supports it, and is
   hidden on the browsers that do not (the download is still there).
+
+## The owner's own free test readings
+
+The operator tests the service the way a customer meets it — free, and as often as they like —
+without touching a card and without moving a single number a visitor made.
+
+```
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=paid     # the real five minutes, the report, the charm
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo     # the free one-minute preview
+```
+
+- Both kinds are real sessions (the same room, the same OpenAI Realtime session, the same report and
+  talisman at the end of the paid one), minted `is_test`: they are **never** counted as `view`,
+  `paid_start`, `demo_start`, `demo_play`, `voice_start` or `chat_start`, never touch the day's demo
+  caps or the per-network cap, never appear in `/stats`, and the report sweeper neither writes one
+  up nor mails it. So the funnel and the sales numbers stay exactly as a real visitor left them.
+- Every visit mints a fresh link, so testing again is opening the link again. The first visit also
+  leaves an HttpOnly `kf_owner` cookie whose value is derived from `ADMIN_TOKEN` (never the token
+  itself), so this browser can mint the next test from `/admin/free-test` alone. A wrong or missing
+  token is a plain `404` — the path does not advertise itself.
+- The room opens with a sample birth date already in the form (`?dob=1990-05-05`, or any
+  `dob=YYYY-MM-DD&concern=…&gender=…` you add) and **waits for the button**: a clock never starts
+  while you are still reading the page.
+
+`ADMIN_TOKEN` must be set in the Render dashboard (Environment). Until it is, the path answers 503 on
+`/stats` and 404 here; `/health` → `owner_test.configured` says which.
 
 ## Visit metering (anonymous)
 
