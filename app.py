@@ -574,6 +574,9 @@ async def landing(request: Request, background: BackgroundTasks):
         "default_reader": readers.public_card(readers.get_reader(None)),
         "webhook_ready": bool(WEBHOOK_SECRET or GUMROAD_SIGNATURE_SECRET or GUMROAD_PING_SECRET
                               or GUMROAD_SELLER_ID or GUMROAD_PRODUCT_ID),
+        # The charm the five minutes end on, shown on the first screen as the sample
+        # chart's own talisman — promised, not handed over: no file leaves the page.
+        "talisman_sample": talisman.sample_talisman(talisman_site()),
         "commit": COMMIT,
     })
 

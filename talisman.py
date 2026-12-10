@@ -40,6 +40,12 @@ DEFAULT_SITE = "k-saju-voice.onrender.com"
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
                "July", "August", "September", "October", "November", "December")
 
+# The person on the sample report the landing page shows, so that the charm
+# previewed there is the charm that sample chart actually makes.
+SAMPLE_BIRTH = {"calendar": "solar", "year": 1990, "month": 5, "day": 5,
+                "time_known": True, "hour": 14, "minute": 30,
+                "gender": "female", "concern": "new_year"}
+
 # The one sentence the talisman is really for. Each is built from a calculated
 # fact (the opening month, the Day Master's own picture) and ends on the same
 # relief the reading ends on: it was the season, and it was not their fault.
@@ -165,3 +171,16 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
         "legal": LEGAL_LINE,
         "site": site,
     }
+
+
+def sample_talisman(site: str = DEFAULT_SITE) -> Optional[dict[str, Any]]:
+    """The charm on the landing page: the sample chart's own talisman, not a mock-up.
+
+    Same person as the sample report beside it, so a visitor comparing the two sees
+    one chart, read twice.
+    """
+    try:
+        chart = saju.build_chart(saju.BirthInput.from_dict(dict(SAMPLE_BIRTH)))
+    except (KeyError, ValueError, saju.SajuError):
+        return None
+    return build_talisman(chart, site=site)
