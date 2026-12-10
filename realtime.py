@@ -24,10 +24,12 @@ TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe"
 REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 # The typed reading answers with a full text model, not the low-latency Realtime
 # one: a chat turn has seconds to spare, and the deeper reasoning is the whole
-# point of it. gpt-4o reads the compressed master's rules and the chart and
-# writes the answer; the voice room keeps gpt-realtime for speech.
-CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o")
-CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "420"))
+# point of it. gpt-4.1 reads the master's rules and the whole chart (원국·십신·
+# 격국·용신·대운·조후) and writes the answer; the voice room keeps gpt-realtime
+# for speech. The ceiling leaves room for the master's three to five sentences in
+# either language — a Korean turn of 300 characters is close to 600 tokens.
+CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4.1")
+CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "900"))
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
 # Spoken at 0.92× the model's own pace: just under natural speed, so a first-time
 # listener still catches every word, but brisk enough to sound young and awake.

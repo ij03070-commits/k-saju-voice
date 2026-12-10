@@ -52,7 +52,7 @@ def test_no_prompt_asks_for_a_reassurance_after_every_answer():
 def test_the_paid_reading_is_two_or_three_sentences_of_chart(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "ten to fifteen words" not in text
-    assert "two or three complete sentences, 40 to 70 words" in text
+    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
     # The free minute keeps its own sixty-second shape: one sentence a turn.
     demo = flat(prompts.build_demo_instructions(chart_of(birth_payload)))
     assert "One sentence a turn" in demo
@@ -67,12 +67,12 @@ def test_the_chart_block_carries_the_natal_ten_gods_meetings_and_temperature(bir
     chart = chart_of(birth_payload)
     block = flat(saju.prompt_context(chart))
     # 십신 — every pillar's stem against the Day Master, by name.
-    assert "Ten gods against the Day Master (十神, calculated)" in block
+    assert "Ten gods (十神, calculated)" in block
     assert "Friend (비견)" in block      # this chart's year and month stems repeat the Day stem
     for stem in ("year", "month", "hour"):
         assert f"{stem} " in saju.prompt_context(chart)
     # 合 · 沖 · 刑 · 害 inside the seeker's own pillars.
-    assert "Meetings already inside the chart (branch relations, calculated)" in block
+    assert "Meetings inside the chart (branch relations, calculated)" in block
     assert "the same branch again (伏吟)" in block
     # 調候 — the temperature they were born into, with the counts behind it.
     assert "Temperature it was born into (調候, 한난조습)" in block
@@ -106,9 +106,17 @@ def test_the_year_pillar_and_its_months_arrive_with_their_dates(birth_payload):
     text = flat(prompts.build_master_instructions(chart))
     assert "THE 2027 YEAR PILLAR" in text and "丁未" in text
     assert "THE 2027 MONTH WINDOWS" in text
-    for month in saju.sewoon_months(2027, chart):
-        if month.get("day_relations"):
-            assert month["starts"] in saju.prompt_context(chart)
+    # The two months that answer a timing question — the one that opens and the
+    # one that asks for pacing — are always in the block, with their dates. The
+    # list is capped, because a chart can meet its Day branch in most of a year.
+    context = saju.prompt_context(chart)
+    notes = saju.pattern_notes(chart)
+    for month in (notes["pacing"], notes["opening"]):
+        if month:
+            assert month["starts"] in context
+    listed = [m for m in saju.sewoon_months(2027, chart)
+              if m.get("day_relations") and m["starts"] in context]
+    assert 0 < len(listed) <= 4
     # The demo's own block is lean: it carries what sixty seconds can say.
     demo = saju.prompt_context(chart, demo=True)
     assert "THE QUICK HITS" in demo

@@ -66,13 +66,13 @@ def test_the_paid_reading_answers_in_the_language_it_is_asked_in(birth_payload):
     text = flat(prompts.build_master_instructions(chart))
     # English is still the default; Korean is opened, not merely tolerated.
     assert "Their language is yours: English by default" in text
-    assert "once they use Korean" in text
+    assert "once they speak or write Korean" in text
     assert "plain Korean 존댓말" in text
     assert "until they switch back" in text
     # The Korean answer keeps the plain-speaking rule: two or three easy
     # sentences, the term as a Korean reader says it with its number, no stiff
     # pronoun, no second hello.
-    assert "two or three easy sentences" in text
+    assert "three to five easy sentences" in text
     assert "경금(庚), 정관, 합" in text
     assert "화 3개, 수 0개" in text
     assert "never 당신" in text
@@ -81,7 +81,7 @@ def test_the_paid_reading_answers_in_the_language_it_is_asked_in(birth_payload):
     # chart's own day image, never at a worked example.
     assert "차가운 강철" not in text.split("# What good sounds like")[0]
     # And the everyday language of the reading is unchanged.
-    assert "two or three complete sentences, 40 to 70 words" in text
+    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
 
 
 def test_the_free_minute_follows_the_seeker_too(birth_payload):
@@ -144,7 +144,7 @@ def test_a_korean_question_goes_to_the_text_model_carrying_the_korean_rule(
     # ...with the rule that lets it answer in Korean, and nothing forbidding it.
     assert "Their language is yours" in box["instructions"]
     assert "English only" not in box["instructions"]
-    assert len(box["instructions"]) <= 7600
+    assert len(box["instructions"]) <= 8500
     # The typed room shows what the model returned, untranslated.
     assert turn.json()["reply"].startswith("올해 하반기는")
 

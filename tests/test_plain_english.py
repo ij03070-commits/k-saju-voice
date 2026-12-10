@@ -161,7 +161,7 @@ def test_the_reader_is_told_the_metaphor_rule(birth_payload):
     assert "Could they nod before they could argue?" in text
     assert "The chart is the evidence, not the itinerary" in text
     # The chart block hands over the day's image to build on.
-    assert "Day image on their screen" in text
+    assert "## Day image" in text
     assert chart_of(birth_payload)["plain"]["day"]["line"] in text
 
 
@@ -172,7 +172,7 @@ def test_the_free_minute_keeps_its_cliffhanger_and_gains_the_rule(birth_payload)
     assert "ONE sentence, ten to fifteen words" in text
     assert "Keep the dates; drop the gloss first" in text
     assert "one breath short" in text
-    assert "in the five minutes right below" in text
+    assert "in the five minutes below" in text
     assert "FREE ONE-MINUTE PREVIEW" in text
 
 
