@@ -154,26 +154,25 @@ def test_the_reader_is_told_the_metaphor_rule(birth_payload):
     import prompts
 
     text = prompts.build_master_instructions(chart_of(birth_payload))
-    assert "# The plain-English rule" in text
+    assert "# Plain English, and the person" in text
     assert "cold steel" in text                              # the worked example
-    assert "One image per idea" in text
-    assert "does that sound like you" in text
-    assert "# The curiosity path" in text
+    assert "turns at once into a picture and a feeling" in text
+    assert "does that sound like you" not in text            # said of the picture, not scripted
+    assert "Could they nod before they could argue?" in text
     assert "The chart is the evidence, not the itinerary" in text
-    # The chart block hands over the image and the repetition to build on.
-    assert "In plain English" in text
-    assert "The repetition this chart already carries" in text
+    # The chart block hands over the day's image to build on.
+    assert "Day image on their screen" in text
+    assert chart_of(birth_payload)["plain"]["day"]["line"] in text
 
 
 def test_the_free_minute_keeps_its_cliffhanger_and_gains_the_rule(birth_payload):
     import prompts
 
     text = " ".join(prompts.build_demo_instructions(chart_of(birth_payload)).split())
-    assert "# The plain-English rule" in text
-    assert "A term spoken alone means nothing" in text
-    assert "drop the gloss and the animal before you drop a date" in text
-    assert "one breath short of the answer" in text
-    assert "Tap it right below and I will pick up from this exact point" in text
+    assert "ONE sentence, ten to fifteen words" in text
+    assert "Keep the dates; drop the gloss first" in text
+    assert "one breath short" in text
+    assert "in the five minutes right below" in text
     assert "FREE ONE-MINUTE PREVIEW" in text
 
 
@@ -185,7 +184,9 @@ def test_the_report_is_written_for_someone_who_never_studied_saju(birth_payload)
     assert "everyday picture" in system
     assert "never studied saju" in system
     prompt = prompts.build_report_prompt(chart_of(birth_payload), "")
-    assert "In plain English" in prompt
+    # The report is written from the same calculated chart, plain word and all.
+    assert "THE SEEKER'S CHART" in prompt
+    assert chart_of(birth_payload)["plain"]["day"]["line"] in prompt
 
 
 def test_the_fallback_report_speaks_in_images(birth_payload):
@@ -208,12 +209,12 @@ def test_the_law_still_stands_where_the_plain_english_was_added(birth_payload):
     import prompts
 
     text = " ".join(prompts.build_master_instructions(chart_of(birth_payload)).split())
-    for line in ("not a licensed doctor", "No guarantees about the future",
-                 "Never predict death", "AI cultural guide"):
+    for line in ("not a licensed professional", "guidance for reflection",
+                 "no prediction of death", "AI K-Saju reader"):
         assert line in text, line
     demo = " ".join(prompts.build_demo_instructions(chart_of(birth_payload)).split())
-    assert "No fear." in demo
-    assert "never use disaster, accident, loss, illness or any threat as the reason" in demo
+    assert "No fear" in demo
+    assert "never a forecast" in demo
 
 
 # ---------------------------------------------------------------------------

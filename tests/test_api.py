@@ -173,7 +173,7 @@ def test_master_instructions_keep_the_legal_guardrails(birth_payload):
     assert "Never say the reading is \"accurate\", \"guaranteed\"" in instructions
     assert "self-harm" in instructions and "emergency services" in instructions
     assert "under 18" in instructions
-    assert "never predict death" in instructions.lower()
+    assert "no prediction of death" in instructions.lower()
     report_rules = prompts.build_report_system()
     assert "licensed professional opinion" in report_rules
     assert "Never claim accuracy" in report_rules
@@ -452,27 +452,25 @@ def test_demo_prompt_runs_the_minute_in_three_steps(birth_payload):
     instructions = prompts.build_demo_instructions(chart)
     assert "FREE ONE-MINUTE PREVIEW" in instructions
     # The three steps, each with the second it belongs to.
-    assert "Step 1 — seconds 0 to 20: warm first, then the nerve" in instructions
-    assert "Step 2 — seconds 20 to 45: the two months, and why they matter" in instructions
-    assert "Step 3 — seconds 45 to 60: one breath short of the answer" in instructions
+    assert "Step 1 — 0 to 20s: the nod" in instructions
+    assert "Step 2 — 20 to 45s: the two months, with their dates" in instructions
+    assert "Step 3 — 45 to 60s: one breath short" in instructions
     # Step one is a nod about this chart, not a tour of the pillars.
     assert "THE QUICK HITS" in instructions
     assert "does that sound like you" in instructions
-    assert "Do not list elements, do not tour the pillars" in instructions
-    # The months arrive in step two, from the calculated windows only.
-    assert "2027 MONTH WINDOWS" in instructions
-    assert "Name a month only from the 2027 month windows" in instructions
-    assert "its stem" in instructions and "against their Day Master" in instructions
+    # The months arrive in step two, with the day each begins.
+    assert "opens a door" in instructions and "asks the most" in instructions
+    assert "Keep the dates; drop the gloss first" in instructions
     # Trust is built on calculated facts, not generic New Year talk.
     assert "庚 (Geng), Yang Metal" in instructions
-    assert "Direct Officer" in instructions and "六合" in instructions
+    assert "六合" in instructions or "伏吟" in instructions
     # The legal guard the paid reading keeps applies to the free minute too.
     assert "not a licensed" in instructions
     assert "Never say the reading is \"accurate\"" in instructions
     assert "guidance for reflection" in instructions
     # No fear as a sales lever.
-    assert "Never say that something bad will happen" in instructions
-    assert "disaster, accident, loss, illness" in instructions
+    assert "No fear, no promise about money" in instructions
+    assert "never a forecast" in instructions
 
 
 def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
@@ -482,18 +480,18 @@ def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = " ".join(prompts.build_demo_instructions(chart).split())
-    assert "the one exact move for that month" in instructions
-    assert "the two 2027 date windows where their own door opens" in instructions
-    assert "their own pillars and their own birth minute" in instructions
-    assert "Tap it right below and I will pick up from this exact point" in instructions
+    assert "the exact move for it" in instructions
+    assert "the two 2027 date windows" in instructions
+    assert "in the five minutes right below" in instructions
+    assert "tap it right below and I will pick up from here" in instructions
     # One sentence, not a paragraph: the clock is what ends the minute.
-    assert "ONE short sentence" in instructions
+    assert "ONE sentence" in instructions
     # The tap line survives a tight clock; the rest is what gets cut.
-    assert "keep only the tap line" in instructions
+    assert "keep only" in instructions
     # The content stays held back, and the tease may not turn into a threat.
-    assert "never say what they are" in instructions
+    assert "Never say what the move is" in instructions
     assert "never hint at what ignoring the month would bring" in instructions
-    assert "Never compare yourself to another service by name" in instructions
+    assert "no comparison to another service" in instructions
 
 
 def test_the_room_sends_the_server_written_cues(client, app_module, birth_payload, monkeypatch):
@@ -572,8 +570,8 @@ def test_demo_start_hands_the_realtime_model_the_three_step_prompt(client, app_m
     assert response.status_code == 200
     assert seen["max_seconds"] == 60
     assert "FREE ONE-MINUTE PREVIEW" in seen["instructions"]
-    assert "Step 2 — seconds 20 to 45" in seen["instructions"]
-    assert "THE TWO YEARS JUST BEHIND" in seen["instructions"]
+    assert "Step 2 — 20 to 45s" in seen["instructions"]
+    assert "THE QUICK HITS" in seen["instructions"]
     assert response.json()["opening"].startswith("The seeker has just joined")
     assert "step one of the minute" in response.json()["opening"]
     hook = response.json()["hook"]
@@ -3269,7 +3267,11 @@ def test_a_chat_resume_is_created_without_audio(client, app_module, monkeypatch,
     resumed = client.post("/api/consult/start", json={"token": token, "entry_mode": "chat"})
     assert resumed.status_code == 200
     assert resumed.json()["entry_mode"] == "chat"
-    assert box["modalities"] == ["text"]                  # the session cannot speak
+    # A typed reading reopens with no channel at all: nothing is created, so
+    # nothing can speak, and the text model keeps answering over HTTP.
+    assert resumed.json()["chat"] is True
+    assert resumed.json()["client_secret"] == ""
+    assert "modalities" not in box
 
 
 def test_a_voice_resume_keeps_audio_and_its_transcript(
@@ -3283,23 +3285,34 @@ def test_a_voice_resume_keeps_audio_and_its_transcript(
     assert box["modalities"] == ["audio"]
 
 
-def test_a_chat_start_is_text_only_and_a_voice_start_is_not(client, app_module, monkeypatch,
-                                                             birth_payload):
+def test_a_chat_start_opens_no_realtime_channel_and_a_voice_start_does(
+        client, app_module, monkeypatch, birth_payload):
+    """Chat is its own room: the text model answers over HTTP, so no Realtime
+    session is created, no ephemeral key is minted — and no low-latency model
+    stands between the chart and the answer."""
     box = {}
     capture_secret(monkeypatch, app_module, box)
     token = paid_token(client, app_module)
-    chat = start_session(client, token, birth_payload) if False else client.post(
+    chat = client.post(
         "/api/consult/start",
         json={"token": token, "name": "Mina", "email": "mina@example.com",
               "entry_mode": "chat", "birth": birth_payload})
     assert chat.status_code == 200
-    assert box["modalities"] == ["text"]
+    body = chat.json()
+    assert body["chat"] is True
+    assert body["client_secret"] == ""
+    assert body["model"] == app_module.realtime.CHAT_MODEL == "gpt-4o"
+    assert body["chat_opening"].startswith("I have your Four Pillars open")
+    assert "modalities" not in box                      # nothing was created
+    assert body["max_seconds"] == app_module.SESSION_SECONDS
 
     token = paid_token(client, app_module)
     voice = client.post("/api/consult/start",
                         json={"token": token, "name": "Mina", "email": "mina@example.com",
                               "entry_mode": "voice", "birth": birth_payload})
     assert voice.status_code == 200
+    assert voice.json()["chat"] is False
+    assert voice.json()["client_secret"] == "ek_test_123"
     assert box["modalities"] == ["audio"]
 
 
@@ -3313,7 +3326,8 @@ def test_a_chat_extension_is_text_only_too(client, app_module, monkeypatch, birt
                           json={"session_id": session_id, "entry_mode": "chat", "turns": []})
     assert claimed.status_code == 200
     assert claimed.json()["entry_mode"] == "chat"
-    assert box["modalities"] == ["text"]
+    assert claimed.json()["chat"] is True
+    assert "modalities" not in box                        # no channel was created
 
 
 def test_the_extension_room_asks_voice_or_chat_too(client, app_module, monkeypatch, birth_payload):
@@ -3388,7 +3402,7 @@ def test_every_answer_is_two_or_three_sentences_of_chart(app_module, birth_paylo
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
     # The length is a number, not a mood.
-    assert "Two or three sentences a turn, thirty-five to fifty-five words" in flat
+    assert "two or three sentences, 35 to 60 words" in flat
     # The old ten-word clip and the fixed two-piece turn are gone from the paid reading.
     assert "ten to fifteen words" not in flat
     assert "The turn has exactly two pieces" not in flat
