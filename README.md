@@ -546,8 +546,9 @@ month windows that meet the Day branch with the date each one opens. The instruc
 these per answer — 원국, 작용, 시기, 한 수 — and for the month's date whenever the question has a date
 in it.
 
-The pace matches: the voice is `OPENAI_REALTIME_SPEED=0.72` (both the GA session and the legacy
-body), and a chat answer is typed into its bubble one letter every 50 ms — about twenty characters
+The pace matches: the voice is `OPENAI_REALTIME_SPEED=0.92` (both the GA session and the legacy
+body) — a bright, young `coral` at just under natural speed, brisk enough that the reading does not
+drag — and a chat answer is typed into its bubble one letter every 50 ms — about twenty characters
 a second — instead of appearing in one frame.
 
 The prompt is short on purpose. It used to be 41,352 characters — 7,743 words — and its first line

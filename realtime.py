@@ -29,12 +29,13 @@ REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o")
 CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "420"))
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
-# Spoken at 0.72× the model's own pace: slow enough that an English reading of a
-# Korean chart lands on a listener hearing these words for the first time, and
-# slow enough to carry the two-or-three-sentence answers the prompts ask for — a
-# master's evidence, timing and one move — without rushing them. 0.25–1.5 is what
-# the Realtime API accepts (audio.output.speed).
-OUTPUT_SPEED = float(os.getenv("OPENAI_REALTIME_SPEED", "0.72"))
+# Spoken at 0.92× the model's own pace: just under natural speed, so a first-time
+# listener still catches every word, but brisk enough to sound young and awake.
+# 0.72 dragged each sentence out and made the reader sound old and tired; the
+# answers are two or three sentences (a master's evidence, timing and one move)
+# and need no extra lengthening. 0.25–1.5 is what the Realtime API accepts
+# (audio.output.speed).
+OUTPUT_SPEED = float(os.getenv("OPENAI_REALTIME_SPEED", "0.92"))
 # How long the seeker may think before the reader answers: a breath, not a gap.
 # 700 ms cut people off mid-thought; 1100 ms lets them finish and is still quick.
 SILENCE_MS = int(os.getenv("OPENAI_REALTIME_SILENCE_MS", "1100"))
@@ -93,7 +94,7 @@ def session_config(instructions: str, voice: Optional[str] = None,
 def legacy_session_body(instructions: str, voice: str,
                         modalities: Optional[list[str]] = None) -> dict[str, Any]:
     """The pre-GA ``/v1/realtime/sessions`` body, used only if the GA endpoint
-    refuses. The same voice settings as ``session_config``: 0.72× pace and a 1.1 s
+    refuses. The same voice settings as ``session_config``: 0.92× pace and a 1.1 s
     silence before the answer, so the two endpoints sound alike.
     """
     return {
