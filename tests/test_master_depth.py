@@ -91,7 +91,7 @@ def test_the_reader_is_told_to_answer_from_the_evidence_and_the_dates(birth_payl
     assert "# Every turn: 원국, 작용, 시기, 한 수" not in text
     # The chart rides with the rules, and the rules say how to read it.
     assert "# The chart is your private note" in text
-    assert "one or two of its marks and one of its numbers" in text
+    assert "one or two of its marks and quotes one of its figures" in text
     assert "정관 a duty" in text
     # The seeker's own calculated facts arrive with the instructions.
     assert chart["day_master"]["hanja"] in text
