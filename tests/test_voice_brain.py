@@ -219,6 +219,10 @@ def test_a_demo_room_gets_the_free_minute_prompt(client, app_module, monkeypatch
     assert "FREE ONE-MINUTE PREVIEW" in box["instructions"]
     assert "Step two of the free minute now." in box["instructions"]
     assert "THE 2027 MONTH WINDOWS" not in box["instructions"]
+    # Sixty seconds cannot hold the paid reading's three sentences: the length
+    # note is put last, where the answer is written.
+    assert "The free minute's length" in box["instructions"]
+    assert box["instructions"].rstrip().endswith("belongs to the five minutes that follow.")
 
 
 def test_a_later_block_carries_the_thread(app_module, birth_payload):
@@ -370,6 +374,28 @@ def test_the_browser_asks_the_text_and_speech_models_and_plays_one_file(client):
     switch = script[script.index("async function switchMode("):]
     switch = switch[:switch.index("async function upgradeToVoice(")]
     assert "stopSpeaking(true)" in switch
+
+
+def test_a_transcript_is_normalised_in_javascript_not_in_python(client):
+    """The turn that arrives from the Realtime ear is cleaned with JS.
+
+    ``" ".join(x.split())`` is Python: in the browser it threw on every
+    ``input_audio_transcription.completed``, so a seeker who spoke was never heard
+    (the founder heard exactly that on the live room). The line is pinned, and
+    every shipped script is scanned for the same class of mistake.
+    """
+    script = client.get("/static/consult.js").text
+    assert '" ".join(' not in script
+    assert ".trim().replace(/\\s+/g, \" \")" in script
+    for name in ("consult.js", "landing.js", "talisman.js", "track.js", "extend-watch.js"):
+        body = client.get("/static/" + name).text
+        assert '" ".join(' not in body, name
+        assert ".strip()" not in body and ".split())" not in body, name
+    # The handler still hands the recognised words to an answer.
+    handler = script[script.index('case "conversation.item.input_audio_transcription.completed"'):]
+    handler = handler[:handler.index("case \"input_audio_buffer.speech_started\"")]
+    assert "addTurn(\"seeker\", heard)" in handler
+    assert "voiceAnswer(heard)" in handler
 
 
 def test_the_room_falls_back_to_the_realtime_voice_when_the_text_model_is_down(client):
