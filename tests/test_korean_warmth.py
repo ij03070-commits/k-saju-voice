@@ -151,18 +151,20 @@ def test_the_guardrails_survive_the_compression(birth_payload):
 
 
 def test_the_prompt_is_short_enough_for_the_model_to_hold(birth_payload):
-    """7,700 words buried the chart; the whole prompt now fits under 7,000 chars.
+    """7,700 words buried the chart; the whole prompt now fits under 7,200 chars.
 
     The plain-spoken rules add a few hundred characters to the compressed prompt
-    and the calculated chart block is unchanged, so the ceiling moved with them -
-    still a seventh of the length that made the model answer like a drone.
+    (the example of a good answer, the ban on reading the chart's codes out loud,
+    the ban on repeating the last answer) and the calculated chart block is
+    unchanged, so the ceiling moved with them - still about a sixth of the length
+    that made the model answer like a drone.
     """
     for concern in ("love", "career", "wealth", "health", "new_year", "general"):
         chart = chart_of(birth_payload, concern=concern)
         paid = prompts.build_master_instructions(chart)
         demo = prompts.build_demo_instructions(chart)
-        assert len(paid) <= 7000, (concern, len(paid))
-        assert len(demo) <= 7000, (concern, len(demo))
+        assert len(paid) <= 7200, (concern, len(paid))
+        assert len(demo) <= 7200, (concern, len(demo))
     # The chart itself is the largest block: more than a third of the prompt.
     chart = chart_of(birth_payload)
     paid = prompts.build_master_instructions(chart)
