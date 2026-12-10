@@ -647,7 +647,7 @@ and the image is theirs to keep or pass on.
   English small print at the foot: the Day Master's picture (`GENG · YANG METAL · COLD STEEL`), the
   2027 month the chart opens in with its calculated dates, one warm sentence, the five elements
   (木 火 土 金 水) with the chart's own marked, the brand line and the address. The charm is 9:16
-  (1080×1920) on purpose: the top fifth of the sheet is kept quiet for a phone's lock-screen clock,
+  (1080×1920) on purpose: the head of the sheet is kept quiet for a phone's lock-screen clock,
   so it can be saved to the camera roll and kept there.
   The landing page shows the sample chart's own charm beside the promise (the same drawing, no
   file to keep); the free minute and the free report are promised it, and only a paid reading is
