@@ -15,6 +15,8 @@ pins both halves: the new name on the pages, the old addresses untouched.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import notify
 
 
@@ -41,6 +43,9 @@ def test_the_pages_carry_the_wordmark_the_name_and_the_subtitle(client):
     # The title is the first thing a search result shows: one name, no duplicate.
     assert "<title>K-Saju — Korean Fortune &amp; Destiny" in home
     assert "Authentic K-Saju, and a warm friend" not in home
+    # The brand is the name now, so a template that appends "K-Saju" to it
+    # would print the name twice in one line.
+    assert "K-Saju · K-Saju" not in home and "K-Saju — 2027 Fire Goat (丁未) K-Saju" not in home
 
     for path in ("/terms", "/privacy", "/retrieve"):
         body = client.get(path).text
@@ -83,3 +88,10 @@ def test_the_charm_is_labelled_with_the_new_name(birth_payload):
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload)))
     charm = talisman.build_talisman(chart)
     assert charm["eyebrow"] == "K·SAJU"
+
+
+def test_the_charm_saves_under_the_new_name():
+    """The file name on the bought charm is read by the buyer, in their camera roll."""
+    script = (Path(__file__).resolve().parent.parent / "static/talisman.js").read_text(encoding="utf-8")
+    assert '"k-saju-" + year' in script
+    assert "k-fortune-" not in script
