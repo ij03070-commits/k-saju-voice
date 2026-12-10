@@ -226,7 +226,7 @@ def test_the_report_mail_carries_all_three_parts(birth_payload):
     report = prompts.fallback_report(chart, "Seeker: Will I move jobs this year?")
     made = talisman.build_talisman(chart, site="example.test")
     subject, text, html = notify.report_email(chart, report, "https://example.test/report/rep_1",
-                                              "K-Fortune", talisman=made)
+                                              "K-Saju", talisman=made)
     assert "PART 1 OF 3" in text and "PART 2 OF 3" in text and "PART 3 OF 3" in text
     assert "WHAT WE TALKED ABOUT" in text
     assert "YOUR FIVE ELEMENTS" in text

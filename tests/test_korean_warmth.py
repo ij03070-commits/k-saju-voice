@@ -234,7 +234,7 @@ def test_the_report_email_ends_on_the_warm_word_and_the_brand_line():
 
     _, text, html = notify.report_email(
         {}, {"headline": "Quiet steel", "summary": "A chart of quiet steel", "sections": []},
-        "https://k-saju-voice.onrender.com/report/abc", "K-Fortune")
+        "https://k-saju-voice.onrender.com/report/abc", "K-Saju")
     assert notify.CONSOLATION in text and notify.CONSOLATION in html
     assert notify.BRAND_LINE in text and notify.BRAND_LINE in html
     # The consolation comes before the link, and the legal line stays in the mail.
@@ -260,7 +260,7 @@ def test_the_report_mail_says_what_kind_of_service_this_is():
     import notify
 
     _, text, _ = notify.report_email({}, {"headline": "h", "summary": "s", "sections": []},
-                                     "https://k-saju-voice.onrender.com/report/x", "K-Fortune")
+                                     "https://k-saju-voice.onrender.com/report/x", "K-Saju")
     assert notify.KIND_LINE in text
     assert "kind saju" in text and "never sell fear" in text
 
@@ -279,7 +279,7 @@ def test_the_report_mail_ends_on_a_letter_to_the_person():
     _, text, html = notify.report_email(
         {"input": {"name": "Mina"}},
         {"headline": "h", "summary": "s", "sections": []},
-        "https://k-saju-voice.onrender.com/report/x", "K-Fortune")
+        "https://k-saju-voice.onrender.com/report/x", "K-Saju")
     assert "Dear Mina," in text and "Dear Mina," in html
     assert "the tiredness you feel is not a flaw in you" in text
     assert "the year ahead is not a verdict on you; it is weather" in text
@@ -288,5 +288,5 @@ def test_the_report_mail_ends_on_a_letter_to_the_person():
     # The letter is the last thing before the link, and a nameless buyer is still addressed.
     assert text.index("Dear Mina,") < text.index("Full report:")
     _, nameless, _ = notify.report_email({}, {"headline": "h", "summary": "s", "sections": []},
-                                         "https://x/report/y", "K-Fortune")
+                                         "https://x/report/y", "K-Saju")
     assert "Dear friend," in nameless
