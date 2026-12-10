@@ -52,7 +52,7 @@ def test_no_prompt_asks_for_a_reassurance_after_every_answer():
 def test_the_paid_reading_is_two_or_three_sentences_of_chart(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "ten to fifteen words" not in text
-    assert "at most three sentences, 35 to 60 words" in text
+    assert "two or three complete sentences, 40 to 70 words" in text
     # The free minute keeps its own sixty-second shape: one sentence a turn.
     demo = flat(prompts.build_demo_instructions(chart_of(birth_payload)))
     assert "One sentence a turn" in demo
@@ -80,20 +80,25 @@ def test_the_chart_block_carries_the_natal_ten_gods_meetings_and_temperature(bir
 
 
 def test_the_reader_is_told_to_answer_from_the_evidence_and_the_dates(birth_payload):
+    """The chart is evidence the reader reads, not a code it recites.
+
+    The four-part checklist (원국, 작용, 시기, 한 수) is gone: the reader picks the
+    one or two facts that answer the question, says a date only when time is what
+    is being asked about, and never reads the chart's codes out loud.
+    """
     chart = chart_of(birth_payload)
     text = flat(prompts.build_master_instructions(chart))
-    assert "# Every turn: 원국, 작용, 시기, 한 수" in text
-    for move in ("원국", "작용", "시기", "한 수"):
-        assert move in text, move
-    # The evidence the first move draws on is the chart that rides with the rules.
-    assert "the Day Master and its season" in text
-    assert "a ten god" in text and "the temperature" in text
+    assert "# Every turn: 원국, 작용, 시기, 한 수" not in text
+    # The chart rides with the rules, and the rules say how to read it.
+    assert "# The chart is your private note" in text
+    assert "Never read its codes out loud" in text
+    assert "no ten-god name" in text
     # The seeker's own calculated facts arrive with the instructions.
     assert chart["day_master"]["hanja"] in text
     pacing = saju.pattern_notes(chart)["pacing"]
     assert pacing["starts"] in text
     # And the answer must land on one concrete move, never a list of them.
-    assert "One move: never a list" in text
+    assert "one thing, never a list" in text
 
 
 def test_the_year_pillar_and_its_months_arrive_with_their_dates(birth_payload):

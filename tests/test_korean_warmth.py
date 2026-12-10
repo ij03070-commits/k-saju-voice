@@ -61,40 +61,51 @@ def test_the_light_seoul_friend_and_the_old_images_are_gone():
         assert len(persona) < 260, reader["id"]
 
 
-def test_the_paid_reading_is_a_master_s_four_moves(birth_payload):
+def test_the_paid_reading_speaks_plainly_not_a_four_part_report(birth_payload):
+    """The owner read a gpt-4o answer and said: "I have no idea what this means."
+
+    The cause was a forced checklist - 원국, 작용, 시기, 한 수 in every turn - which
+    turned a conversation into a compressed report. The reading now asks for the
+    one or two facts that answer the question, in whole sentences a person would
+    say out loud.
+    """
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
-    assert "# Every turn: 원국, 작용, 시기, 한 수" in text
+    # The four-part checklist and its headings are gone.
+    assert "# Every turn: 원국, 작용, 시기, 한 수" not in text
     for move in ("원국", "작용", "시기", "한 수"):
-        assert move in text, move
-    # Two or three sentences, then the floor goes back.
-    assert "at most three sentences, 35 to 60 words" in text
+        assert move not in text, move
+    # Two or three whole sentences, then the floor goes back.
+    assert "two or three complete sentences, 40 to 70 words" in text
+    assert "plain spoken prose" in text
     # The evidence comes from the chart, the timing from the calculated months.
-    assert "the Day Master and its season" in text
-    assert "the 2027 month from the chart below" in text
-    assert "Never invent or move a date" in text and "a month brings weather, never an event" in text
-    assert "One move: never a list, never a purchase" in text
+    assert "what they are made of, what is short, what the next stretch does to it" in text
+    assert "Never invent or move one" in text and "a month brings weather, never an event" in text
+    assert "one thing, never a list, never a purchase" in text
     # And it is not a tour of the pillars.
     assert "The chart is the evidence, not the itinerary" in text
 
 
-def test_the_reading_is_read_in_the_korean_register(birth_payload):
+def test_the_reading_is_warm_without_naming_korean_ideas_at_the_person(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
-    assert "Korean register" in text
-    assert "정, the regard that grows from sitting with someone" in text
-    assert "한, the weight carried quietly" in text
-    # The years someone carried quietly are what a Korean reading honours.
+    assert "# Warmth" in text
+    assert "Honour what they carried" in text
+    # The years someone carried quietly are what a reading honours.
     assert "you have been the one everybody leans on" in text
     # A hard month is named with the breath after it, in the same breath.
     assert "never end a turn on the heavy part" in text
-    assert "put the breath after it in the same breath" in text
+    assert "the breath comes after it, in the same breath" in text
     # Comfort is once, earned, and never a formula.
     assert "Comfort is not a formula" in text
     assert "once, where this chart earned it" in text
+    # The Korean register is how the reading treats them, not a word to say at them.
+    for term in ("정, the regard", "한, the weight carried quietly"):
+        assert term not in text, term
+    assert "한 수" not in text
 
 
 def test_the_reader_is_told_the_plain_english_rule(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
-    assert "# Plain English, and the person" in text
+    assert "# The chart is your private note" in text
     assert "cold steel" in text                       # the worked example
     assert "turns at once into a picture and a feeling" in text
     assert "Could they nod before they could argue?" in text
@@ -111,7 +122,7 @@ def test_the_close_lifts_the_weight_and_is_never_a_pitch(birth_payload):
     assert "one line short enough to text a friend" in close
     assert "two-sentence blessing" in close
     # The report line is said once, plainly, with no price and no second offer.
-    assert "say once that the written report is waiting on screen" in close
+    assert "say once, plainly, that the written report is waiting on screen" in close
     assert "price" not in close.lower() and "discount" not in close.lower()
     # If the clock takes the ending, the blessing is the last word.
     assert "the blessing is the last thing they hear" in close
@@ -122,7 +133,7 @@ def test_the_reader_will_not_sell_fear_or_ask_for_a_share(birth_payload):
     assert "Never sell fear" in text
     assert "no dangerous month" in text and "no countdown" in text and "no upsell" in text
     assert "no hint that stopping is unsafe" in text
-    assert "if this is enough, that is a good outcome" in text
+    assert "this is enough, that is a good outcome" in text
     # Recognition is never a lever, and the reader never asks to be passed on.
     assert "never ask them to share, review or pay" in text
 
@@ -140,13 +151,18 @@ def test_the_guardrails_survive_the_compression(birth_payload):
 
 
 def test_the_prompt_is_short_enough_for_the_model_to_hold(birth_payload):
-    """7,700 words buried the chart; the whole prompt now fits under 6,500 chars."""
+    """7,700 words buried the chart; the whole prompt now fits under 7,000 chars.
+
+    The plain-spoken rules add a few hundred characters to the compressed prompt
+    and the calculated chart block is unchanged, so the ceiling moved with them -
+    still a seventh of the length that made the model answer like a drone.
+    """
     for concern in ("love", "career", "wealth", "health", "new_year", "general"):
         chart = chart_of(birth_payload, concern=concern)
         paid = prompts.build_master_instructions(chart)
         demo = prompts.build_demo_instructions(chart)
-        assert len(paid) <= 6500, (concern, len(paid))
-        assert len(demo) <= 6500, (concern, len(demo))
+        assert len(paid) <= 7000, (concern, len(paid))
+        assert len(demo) <= 7000, (concern, len(demo))
     # The chart itself is the largest block: more than a third of the prompt.
     chart = chart_of(birth_payload)
     paid = prompts.build_master_instructions(chart)

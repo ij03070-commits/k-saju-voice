@@ -66,9 +66,10 @@ def test_a_typed_turn_is_answered_by_the_text_model(
     assert box["model"] is None                      # the caller left it at the default
     assert box["messages"][-1] == {"role": "user", "content": "What about my career?"}
     # The prompt is the compressed master's, with this seeker's chart in it.
-    assert "Every turn: 원국, 작용, 시기, 한 수" in box["instructions"]
+    assert "two or three complete sentences, 40 to 70 words" in box["instructions"]
+    assert "plain spoken prose" in box["instructions"]
     assert "THE SEEKER'S CHART" in box["instructions"]
-    assert len(box["instructions"]) <= 6500
+    assert len(box["instructions"]) <= 7000
     # The turns are kept for the report the paid reading earns.
     saved = app_module.store.get(session_id)["transcript"]
     assert [item["role"] for item in saved] == ["master", "seeker", "master"]

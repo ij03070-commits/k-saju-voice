@@ -3302,7 +3302,10 @@ def test_a_chat_start_opens_no_realtime_channel_and_a_voice_start_does(
     assert body["chat"] is True
     assert body["client_secret"] == ""
     assert body["model"] == app_module.realtime.CHAT_MODEL == "gpt-4o"
-    assert body["chat_opening"].startswith("I have your Four Pillars open")
+    # The first line a buyer reads is a plain picture and who is reading, no hanja.
+    assert body["chat_opening"].startswith("Hi, I'm Haneul, your AI K-Saju reader")
+    assert "your day reads like" in body["chat_opening"]
+    assert "庚" not in body["chat_opening"]
     assert "modalities" not in box                      # nothing was created
     assert body["max_seconds"] == app_module.SESSION_SECONDS
 
@@ -3395,14 +3398,16 @@ def test_the_legacy_endpoint_sounds_the_same(app_module):
 
 
 def test_every_answer_is_two_or_three_sentences_of_chart(app_module, birth_payload):
-    """Two or three sentences a turn, thirty-five to fifty-five words — long enough for
-    a master's answer (evidence, meaning, timing, move) and short enough to hand the
-    floor back. The slower voice and the longer silence support exactly this tempo."""
+    """Two or three complete sentences a turn, forty to seventy words — long enough to
+    say the one thing that answers the question and short enough to hand the floor
+    back. The sentences have to be whole ones: the owner could not follow the
+    compressed shorthand that came before this."""
     chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
-    # The length is a number, not a mood.
-    assert "at most three sentences, 35 to 60 words" in flat
+    # The length is a number, not a mood — and the answer is prose, not a report.
+    assert "two or three complete sentences, 40 to 70 words" in flat
+    assert "plain spoken prose" in flat
     # The old ten-word clip and the fixed two-piece turn are gone from the paid reading.
     assert "ten to fifteen words" not in flat
     assert "The turn has exactly two pieces" not in flat
