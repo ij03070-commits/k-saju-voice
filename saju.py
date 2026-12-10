@@ -881,6 +881,33 @@ def prompt_context(chart: dict[str, Any]) -> str:
         else "unknown (hour pillar omitted — do not invent one; speak to the three pillars you have)"
     )
 
+    # The master's worksheet: what each pillar's stem is to the self (十神), every meeting
+    # the chart already holds inside itself (合·沖·刑·害), and the temperature it was born
+    # into (調候). All calculated; the prompt asks for one or two of them an answer, with the
+    # meaning said in the same breath as the term.
+    gods = []
+    for key in ("year", "month", "day", "hour"):
+        pillar = p.get(key)
+        if not pillar:
+            continue
+        if key == "day":
+            gods.append(f"  - day {pillar['stem']}: the self — the Day Master itself")
+            continue
+        english, korean = ten_god(dm["stem"], pillar["stem"])
+        gods.append(f"  - {key} {pillar['stem']}: {english} ({korean})")
+    meetings = []
+    order = ("year", "month", "day", "hour")
+    for index, first in enumerate(order):
+        for second in order[index + 1:]:
+            a, b = p.get(first), p.get(second)
+            if not a or not b:
+                continue
+            found = branch_relations(a["branch"], b["branch"])
+            if found:
+                meetings.append(f"  - {first} {a['branch']} and {second} {b['branch']}: "
+                                + "; ".join(found))
+    warmth = climate(chart)
+
     return f"""
 # THE SEEKER'S CHART (calculated — treat these characters as fact)
 
@@ -904,6 +931,12 @@ Dominant element: {chart['dominant_element']} · Weakest: {chart['weakest_elemen
 Solar term that opened this month: {chart['month_jeol']['english']} ({chart['month_jeol']['name']})
 {('Boundary note: ' + chart['boundary_note']) if chart['boundary_note'] else ''}
 
+Ten gods against the Day Master (十神, calculated):
+{chr(10).join(gods)}
+Meetings already inside the chart (branch relations, calculated):
+{chr(10).join(meetings) if meetings else '  - none — the chart itself holds no combination, clash, harm or punishment'}
+The temperature it was born into (調候, 한난조습): {warmth['line']} — Fire {warmth['fire']}, Water {warmth['water']} of its characters.
+
 {sewoon_context(chart)}
 
 {sewoon_month_context(chart)}
@@ -914,6 +947,13 @@ Solar term that opened this month: {chart['month_jeol']['english']} ({chart['mon
   missing element gently as a place to give care, never as a defect.
 - Connect the month (career/environment) and hour (later life/private hopes) only
   as far as it serves their question.
+- The ten gods above say who stands beside them, what they put out and what presses
+  them; the meetings say where their own chart is already in accord or at war; the
+  temperature says how they run when it is hard. Those three are the master's
+  evidence — say one or two, term first, meaning in the same breath.
+- Then the four moves, in order and inside two or three sentences: 원국 (what the
+  chart is), 작용 (what it is doing in their life now), 시기 (the month and its date),
+  한 수 (one small move).
 - If the 2027 year pillar block is present, use it: name the year (丁未, the Fire Goat) and
   the ten-god relation it makes to their Day Master, and what its branch does to theirs.
 

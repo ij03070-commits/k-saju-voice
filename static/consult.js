@@ -644,7 +644,7 @@
       if (left <= 60 && state.maxSeconds > 90 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
         state.nudgeSent = true;
         send({ type: "response.create", response: {
-          instructions: "About one minute remains in this segment. From here one short sentence a turn: say the one thing that matters now, then stop and let them answer. Do not start a new topic, and do not spend the last minute selling."
+          instructions: "About one minute remains in this segment. From here keep it to two or three sentences a turn: the chart's evidence, the one thing that matters now, and the move — then stop and let them answer. Do not start a new topic, and do not spend the last minute selling."
         }});
       }
       /* Step two has to land on time even when the visitor only listens: the two

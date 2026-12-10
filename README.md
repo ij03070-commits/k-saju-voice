@@ -526,16 +526,25 @@ when the landing page carries it; the date and the gender ride in the link (`?do
 in `localStorage`, so the room never asks twice. No hour is invented: “I don't know my birth time”
 is the state the forms open in, and the chart is drawn from three pillars until someone gives one.
 
-## One sentence a turn
+## Three sentences, then the floor
 
-The reader is a chat partner, not a narrator. `prompts.py` holds the rule at the top of the master
-instructions: **one short spoken sentence, ten to fifteen words, then stop and wait** — with one
-exception, the warm reassurance that follows an answer ("don't worry, you are okay"). A turn is
-therefore the chart's answer in one sentence plus, at most, one steadying line; nothing else is
-volunteered, and the next month, element or practice waits until it is asked for. The payment
-opening is one sentence and an open door ("what would you like to know?"), and the free minute's
-timed cues only fire while the visitor has said nothing at all (`state.seekerSpoke`): once they
-speak, the minute answers their question instead of keeping the clock's schedule.
+The reader is a master, not a narrator. `prompts.py` holds the rule at the top of the master
+instructions: **two or three spoken sentences, about thirty-five to fifty-five words — the chart's
+evidence, what it is doing in their life, the date it turns, and one move — then stop and wait**.
+There is no fixed reassurance sentence tacked onto an answer: comfort is said once, where the chart
+earns it, in the reader's own words. Nothing else is volunteered, and the next month, element or
+practice waits until it is asked for. The payment opening is one clean sentence and an open door
+("what would you like to know?"), the free minute keeps its own one-sentence-a-turn shape, and the
+free minute's timed cues only fire while the visitor has said nothing at all (`state.seekerSpoke`):
+once they speak, the minute answers their question instead of keeping the clock's schedule.
+
+What the reader is handed to be that specific: `saju.prompt_context` writes out the four pillars,
+the Day Master, the element counts and what is missing, each pillar's **ten god** against the Day
+Master (十神), every meeting already inside the chart (合·沖·刑·害), the temperature it was born into
+(調候, 한난조습), the 2027 丁未 year pillar with what its stem and branch do to theirs, and the 2027
+month windows that meet the Day branch with the date each one opens. The instructions ask for one of
+these per answer — 원국, 작용, 시기, 한 수 — and for the month's date whenever the question has a date
+in it.
 
 The pace matches: the voice is `OPENAI_REALTIME_SPEED=0.72` (both the GA session and the legacy
 body), and a chat answer is typed into its bubble one letter every 50 ms — about twenty characters

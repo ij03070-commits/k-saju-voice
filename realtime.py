@@ -25,8 +25,9 @@ REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
 # Spoken at 0.72× the model's own pace: slow enough that an English reading of a
 # Korean chart lands on a listener hearing these words for the first time, and
-# slow enough to leave a breath between the one short sentence turns the prompts
-# ask for. 0.25–1.5 is what the Realtime API accepts (audio.output.speed).
+# slow enough to carry the two-or-three-sentence answers the prompts ask for — a
+# master's evidence, timing and one move — without rushing them. 0.25–1.5 is what
+# the Realtime API accepts (audio.output.speed).
 OUTPUT_SPEED = float(os.getenv("OPENAI_REALTIME_SPEED", "0.72"))
 # How long the seeker may think before the reader answers: a breath, not a gap.
 # 700 ms cut people off mid-thought; 1100 ms lets them finish and is still quick.
