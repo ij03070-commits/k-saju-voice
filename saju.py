@@ -802,7 +802,7 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
     time_text = (
         f"{input_info['hour']:02d}:{input_info['minute']:02d} local"
         if chart["unknown_time"] is False
-        else "local time unknown — speak to the three pillars you have"
+        else "time unknown"
     )
 
     pillars = []
@@ -810,7 +810,7 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
         item = p.get(key)
         pillars.append(f"{key} {item['hanja']} {item['stem_element']} / {item['branch_element']}, "
                        f"{item['animal']}" if item
-                       else f"{key} unknown (never invent an hour pillar)")
+                       else f"{key} unknown")
     gods = []
     for key in ("year", "month", "day", "hour"):
         pillar = p.get(key)
@@ -844,9 +844,9 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
 {input_info['name'] or 'no name given'} · {input_info['gender'] if input_info['gender'] != 'unspecified' else 'gender not given'} · born {chart['solar_date']} {time_text}, {input_info['tz_label']}
 Four Pillars: {chart['four_pillars']} ({sum(1 for k in ('year','month','day','hour') if k in p)} of 4) — day master {dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}, season {chart['season']}
 Elements: {' · '.join(f'{name} {elements[name]}' for name in ELEMENTS)} · dominant {chart['dominant_element']} · missing {', '.join(chart['missing_elements']) or 'none'}
-## THE QUICK HITS (calculated — pick one to recognise them by)
+## THE QUICK HITS (pick one)
 {hits}
-## The day image already on their screen
+## Day image
 {(plain.get('day') or {}).get('line', '')}
 """.strip()
 
@@ -1446,9 +1446,9 @@ def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
     return f"""
 ## THE {year} MONTH WINDOWS (month pillars, calculated — treat as fact)
 
-Months of {year} that meet their Day branch {day_branch}, with the day each opens (KST). A
-combination or trine opens; a clash, harm or punishment asks for pacing. Name a month only from
-this list, with the dates as written, and never invent one.
+Months of {year} meeting their Day branch {day_branch}, with the day each opens (KST): a
+combination or trine opens, a clash, harm or punishment asks for pacing. Name one only from this
+list, with its date as written.
 {lines}""".strip()
 
 

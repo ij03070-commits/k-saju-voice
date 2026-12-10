@@ -67,7 +67,7 @@ def test_the_paid_reading_is_a_master_s_four_moves(birth_payload):
     for move in ("원국", "작용", "시기", "한 수"):
         assert move in text, move
     # Two or three sentences, then the floor goes back.
-    assert "two or three sentences, 35 to 60 words" in text
+    assert "at most three sentences, 35 to 60 words" in text
     # The evidence comes from the chart, the timing from the calculated months.
     assert "the Day Master and its season" in text
     assert "the 2027 month from the chart below" in text
@@ -111,7 +111,7 @@ def test_the_close_lifts_the_weight_and_is_never_a_pitch(birth_payload):
     assert "one line short enough to text a friend" in close
     assert "two-sentence blessing" in close
     # The report line is said once, plainly, with no price and no second offer.
-    assert "Say once, plainly, that the written report is waiting on screen" in close
+    assert "say once that the written report is waiting on screen" in close
     assert "price" not in close.lower() and "discount" not in close.lower()
     # If the clock takes the ending, the blessing is the last word.
     assert "the blessing is the last thing they hear" in close
@@ -122,7 +122,7 @@ def test_the_reader_will_not_sell_fear_or_ask_for_a_share(birth_payload):
     assert "Never sell fear" in text
     assert "no dangerous month" in text and "no countdown" in text and "no upsell" in text
     assert "no hint that stopping is unsafe" in text
-    assert "if these minutes are enough, that is a good outcome" in text
+    assert "if this is enough, that is a good outcome" in text
     # Recognition is never a lever, and the reader never asks to be passed on.
     assert "never ask them to share, review or pay" in text
 
