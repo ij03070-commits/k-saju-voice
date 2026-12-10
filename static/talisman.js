@@ -706,7 +706,7 @@
 
   function fileName(talisman) {
     var year = (talisman && talisman.year) || "2027";
-    return "k-fortune-" + year + "-talisman-lockscreen.png";
+    return "k-saju-" + year + "-talisman-lockscreen.png";
   }
 
   /* ---------- wiring ---------- */
