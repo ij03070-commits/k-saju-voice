@@ -66,16 +66,20 @@ def test_the_paid_reading_answers_in_the_language_it_is_asked_in(birth_payload):
     text = flat(prompts.build_master_instructions(chart))
     # English is still the default; Korean is opened, not merely tolerated.
     assert "Their language is yours: English by default" in text
-    assert "once they say anything in Korean" in text
+    assert "once they use Korean" in text
     assert "plain Korean 존댓말" in text
     assert "until they switch back" in text
     # The Korean answer keeps the plain-speaking rule: the chart in everyday
-    # Korean, no code read aloud, no stiff pronoun, no second hello.
-    assert "same two or three easy sentences" in text
-    assert "everyday Korean" in text
+    # Korean from their own day image, no code read aloud, no stiff pronoun, no
+    # second hello.
+    assert "two or three easy sentences" in text
+    assert "everyday Korean from their day image" in text
     assert "never hanja, ten-god names or 합·충·삼합 aloud" in text
-    assert 'never "당신"' in text
+    assert "never 당신" in text
     assert "never a second introduction" in text
+    # The example answer is not a phrase to lift: the Korean rule points at this
+    # chart's own day image, never at a worked example.
+    assert "차가운 강철" not in text.split("# What good sounds like")[0]
     # And the everyday language of the reading is unchanged.
     assert "two or three complete sentences, 40 to 70 words" in text
 
