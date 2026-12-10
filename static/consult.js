@@ -69,8 +69,8 @@
     exitArmed: false,
     /* the visitor pressed Home: the page is on its way out on purpose */
     leavingHome: false,
-    /* the keepsake card, drawn from the chart on the server */
-    card: (window.KSAJU && window.KSAJU.card) || null
+    /* the 2027 talisman, drawn from the chart on the server (paid readings) */
+    talisman: (window.KSAJU && window.KSAJU.talisman) || null
   };
 
   const READER_KEY = "ksaju.reader";
@@ -760,7 +760,6 @@
     // The offer is the only thing to read now; the transcript is kept for the report.
     ["#transcript", "#typeBox", "#demoTease", "#chartStrip"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     ["#roomBar", "#stageSub"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
-    showKeepsake("#keepsakeDemo");
     const offer = DEMO_OFFER[demoConcern()] || DEMO_OFFER.general;
     const title = $("#upsellTitle");
     if (title) title.textContent = offer.title;
@@ -769,28 +768,27 @@
     panel.scrollIntoView({ block: "nearest" });
   }
 
-  /* ---------- the keepsake card ---------- */
+  /* ---------- the 2027 talisman ---------- */
 
-  /* The card is built on the server from the same chart the reading used, so the
-   * image and the spoken reading cannot drift apart. It arrives with the start
-   * response, or with the page when the chart was already drawn. */
-  function keepCardData() {
-    if (state.card) return state.card;
-    const holder = document.getElementById("keepCardJson");
+  /* It is built on the server from the same chart the reading used, so the image
+   * and the spoken reading cannot drift apart — and only for a paid reading: the
+   * free minute gets the promise in its own panel, never the file. */
+  function talismanData() {
+    if (state.talisman) return state.talisman;
+    const holder = document.getElementById("talismanJson");
     if (holder) {
-      try { state.card = JSON.parse(holder.textContent || "null"); } catch (e) { state.card = null; }
+      try { state.talisman = JSON.parse(holder.textContent || "null"); } catch (e) { state.talisman = null; }
     }
-    return state.card;
+    return state.talisman;
   }
 
-  /* Handed over only when the panel it belongs to is on screen — a gift that
-   * appears before the reading has finished is not a gift. */
-  function showKeepsake(selector) {
+  /* Handed over when the five minutes are done and the panel is on screen. */
+  function showTalisman(selector) {
     const root = $(selector);
-    const card = keepCardData();
-    if (!root || !card || !window.KSShareCard) return;
-    window.KSShareCard.mount(root, card, { shareTitle: "My 2027 card" });
-    root.classList.add("keep-in");
+    const talisman = talismanData();
+    if (!root || !talisman || !window.KSTalisman) return;
+    window.KSTalisman.mount(root, talisman, { shareTitle: "My 2027 talisman" });
+    root.classList.add("talisman-in");
   }
 
   function showStage() {
@@ -818,7 +816,7 @@
     refreshExtensionButtons();
     if (withCountdown !== false) startAutoFinish(180);
     prepareCheckoutLink();
-    showKeepsake("#keepsakeExtend");
+    showTalisman("#talismanExtend");
     panel.scrollIntoView({ block: "nearest" });
   }
 
@@ -1247,8 +1245,8 @@
         if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
         state.startData = data;
         state.opening = data.opening || "";
-        /* the card the reader will hand over when the minute is done */
-        if (data.card) state.card = data.card;
+        /* the talisman only a paid reading earns arrives with the start reply */
+        if (data.talisman) state.talisman = data.talisman;
         if (data.reader && data.reader.name) {
           state.readerId = data.reader.id;
           state.readerName = data.reader.name;
