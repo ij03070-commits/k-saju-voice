@@ -39,10 +39,10 @@ CONSOLATION = (
 )
 
 # The line the whole service is built on; it signs off every reading mail.
-BRAND_LINE = "Your warm friend at K-Fortune — looking ahead to a brighter future."
+BRAND_LINE = "Your warm friend at K-Saju — looking ahead to a brighter future."
 
 # The difference, said once in the mail: kind saju, never fear sold for money.
-KIND_LINE = ("K-Fortune is 선한 사주 — kind saju. We never sell fear: no bad luck, no pressure to "
+KIND_LINE = ("K-Saju is 선한 사주 — kind saju. We never sell fear: no bad luck, no pressure to "
              "buy anything else. If this message is enough, that is enough.")
 
 # The letter the report mail ends on. Not a summary — the one thing a reader
@@ -57,7 +57,7 @@ LETTER = (
     "once. You do not have to be strong in this one.\n\n"
     "When the season turns — or on a day it feels too heavy — come back and tell us how it went. "
     "There is a friend here who remembers the shape of your year.\n\n"
-    "— Your warm friend at K-Fortune, looking ahead to a brighter future"
+    "— Your warm friend at K-Saju, looking ahead to a brighter future"
 )
 
 
@@ -85,7 +85,7 @@ def _cfg() -> dict[str, Any]:
         "from": os.getenv("EMAIL_FROM", "").strip(),
         "webhook_url": os.getenv("EMAIL_WEBHOOK_URL", "").strip(),
         "webhook_secret": os.getenv("EMAIL_WEBHOOK_SECRET", "").strip(),
-        "brand": os.getenv("BRAND_NAME", "K-Fortune").strip() or "K-Fortune",
+        "brand": os.getenv("BRAND_NAME", "K-Saju").strip() or "K-Saju",
     }
 
 
@@ -199,7 +199,7 @@ font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#f3ead6">
 def access_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[str, str, str]:
     """The one-time reading link, sent right after payment."""
     brand = brand or _cfg()["brand"]
-    subject = f"Your {brand} saju reading is ready"
+    subject = f"Your {brand} reading is ready"
     lost = (f"\nKeep this email. If you lose the link, open {retrieve_url} and enter the "
             f"email address you paid with.\n" if retrieve_url else "")
     text = (
@@ -216,7 +216,7 @@ def access_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[st
     html = f"""<!doctype html><html><body style="margin:0;padding:24px;background:#0f1220;
 font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#f3ead6">
 <div style="max-width:560px;margin:0 auto;background:#151a2b;border:1px solid #2a3150;border-radius:14px;padding:28px">
-  <div style="letter-spacing:.28em;font-size:11px;color:#e8c88a">K-FORTUNE · KOREAN SAJU</div>
+  <div style="letter-spacing:.28em;font-size:11px;color:#e8c88a">K·SAJU · KOREAN FORTUNE &amp; DESTINY</div>
   <h1 style="font-family:Georgia,serif;font-weight:500;font-size:26px;margin:14px 0 10px">
     Your reading is ready</h1>
   <p style="color:#c8cbd9;line-height:1.6;font-size:15px">
@@ -239,7 +239,7 @@ def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
     """A `/retrieve` request: the link(s) for the paying address, sent to that address."""
     brand = brand or _cfg()["brand"]
     rows = [(label, url) for label, url in links if url]
-    subject = f"Your {brand} saju link"
+    subject = f"Your {brand} link"
     lines = [f"You asked {brand} to resend the link for your purchase"
              + (f" ({masked_email})" if masked_email else "") + ".", ""]
     for label, url in rows:
@@ -254,7 +254,7 @@ def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
     )
     intro = ("You asked us to resend the link for your purchase"
              + (f" ({masked_email})" if masked_email else "") + ".")
-    return subject, "\n".join(lines), _shell(brand, "K-FORTUNE · KOREAN SAJU",
+    return subject, "\n".join(lines), _shell(brand, "K·SAJU · KOREAN FORTUNE & DESTINY",
                                              "Your link", intro, body,
                                              "For guidance and reflection only.")
 
@@ -286,7 +286,7 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
                  note: str = "", talisman: dict | None = None) -> tuple[str, str, str]:
     """The written set in one mail: Part 1, Part 2, and the charm that is Part 3."""
     brand = brand or _cfg()["brand"]
-    subject = f"Your {brand} saju report — {report.get('headline', 'Four Pillars reading')}"
+    subject = f"Your {brand} report — {report.get('headline', 'Four Pillars reading')}"
     parts = [part for part in (report.get("parts") or []) if part.get("sections")]
     charm_lines = _talisman_lines(talisman)
     lines = [report.get("headline", ""), "", report.get("summary", ""), ""]
@@ -370,7 +370,7 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
              f'background:#14161c;color:#e6e8ef;line-height:1.75;font-size:15px">{letter}</div>')
     body += (f'<p style="margin:28px 0 0"><a href="{url}" style="color:#e8c88a">'
              f'Open the full report with your chart and transcript →</a></p>')
-    html = _shell(brand, "K-FORTUNE · KOREAN SAJU", report.get("headline", ""),
+    html = _shell(brand, "K·SAJU · KOREAN FORTUNE & DESTINY", report.get("headline", ""),
                   report.get("summary", ""), body,
                   "For guidance and reflection only. Not medical, legal, financial or "
                   "professional advice.")

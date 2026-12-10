@@ -242,7 +242,7 @@ def test_consult_room_offers_a_way_home_at_the_top(client):
 
 
 def test_home_leaves_the_room_without_the_exit_prompt(client):
-    """The Home button and the K·FORTUNE mark are not slips, so no beforeunload
+    """The Home button and the K·SAJU mark are not slips, so no beforeunload
     question stands between them and the front page — but a reload, the back
     button or a closed tab still ask first."""
     script = client.get("/static/consult.js").text
@@ -1458,9 +1458,9 @@ def test_off_backend_keeps_the_link_out_of_a_disabled_mailer(monkeypatch):
 def test_access_email_carries_the_retrieve_url():
     import notify
 
-    subject, text, html = notify.access_email("https://example.test/start?token=abc", "K-Fortune",
+    subject, text, html = notify.access_email("https://example.test/start?token=abc", "K-Saju",
                                               "https://example.test/retrieve")
-    assert "Your K-Fortune saju reading is ready" in subject
+    assert "Your K-Saju reading is ready" in subject
     assert "https://example.test/start?token=abc" in text
     assert "https://example.test/retrieve" in text and "https://example.test/retrieve" in html
 
@@ -1471,8 +1471,8 @@ def test_retrieve_email_lists_every_link():
     subject, text, html = notify.retrieve_email(
         [("Open your reading", "https://example.test/start?token=abc"),
          ("Your written report", "https://example.test/report/rep_1")],
-        "K-Fortune", "bu***@example.com")
-    assert "K-Fortune" in subject
+        "K-Saju", "bu***@example.com")
+    assert "K-Saju" in subject
     for url in ("https://example.test/start?token=abc", "https://example.test/report/rep_1"):
         assert url in text and url in html
     assert "bu***@example.com" in text

@@ -145,7 +145,7 @@ def test_a_broken_counter_never_breaks_the_page(client, app_module, monkeypatch)
     monkeypatch.setattr(app_module.store, "record_event", explode)
     response = client.get("/", headers=HUMAN)
     assert response.status_code == 200
-    assert "K·FORTUNE" in response.text
+    assert "K·SAJU" in response.text
 
 
 def test_only_a_counter_is_stored_about_a_visitor(app_module):
@@ -285,7 +285,7 @@ def test_a_broken_counter_never_breaks_the_page(client, app_module, monkeypatch)
     monkeypatch.setattr(app_module.store, "record_event", explode)
     response = client.get("/", headers=dict(HUMAN, referer="https://www.quora.com/a"))
     assert response.status_code == 200
-    assert "K·FORTUNE" in response.text
+    assert "K·SAJU" in response.text
 
 
 # --- chat vs voice ----------------------------------------------------------

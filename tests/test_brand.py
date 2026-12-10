@@ -1,0 +1,85 @@
+"""One name for the service, on every screen and in every mail.
+
+The mark is `K·SAJU` and the name in prose is `K-Saju`, with the subtitle
+*Korean Fortune & Destiny* where there is room for it. The old `K-Fortune`
+spelling reached the header of every page, the footer of the report, the mail
+letterhead and the charm's own label, so a visitor met two names for one
+service.
+
+What must NOT change with the name are the addresses registered under it: the
+Render host, the Gmail mailbox and the social handles were created as
+`kfortune.*` and are printed in links that already live out in the world.
+Renaming those is a migration of its own, not a label change — so this file
+pins both halves: the new name on the pages, the old addresses untouched.
+"""
+
+from __future__ import annotations
+
+import notify
+
+
+def flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+PAGES = ("/", "/terms", "/privacy", "/retrieve", "/start?token=not-a-real-token")
+
+
+def test_no_page_shows_the_old_name(client):
+    for path in PAGES:
+        body = client.get(path).text
+        assert "K-Fortune" not in body, path
+        assert "K-FORTUNE" not in body, path
+        assert "K·FORTUNE" not in body, path
+
+
+def test_the_pages_carry_the_wordmark_the_name_and_the_subtitle(client):
+    home = flat(client.get("/").text)
+    assert "K·SAJU" in home
+    assert "K-Saju" in home
+    assert "Korean Fortune & Destiny" in home or "Korean Fortune &amp; Destiny" in home
+    # The title is the first thing a search result shows: one name, no duplicate.
+    assert "<title>K-Saju — Korean Fortune &amp; Destiny" in home
+    assert "Authentic K-Saju, and a warm friend" not in home
+
+    for path in ("/terms", "/privacy", "/retrieve"):
+        body = client.get(path).text
+        assert "K·SAJU" in body, path
+        assert "Korean Fortune &" in body, path
+
+
+def test_the_pages_still_send_people_to_the_registered_addresses(client):
+    home = client.get("/").text
+    assert "https://k-saju-voice.onrender.com/" in home
+    # The mailbox and the handles are the accounts created under the old name.
+    assert "kfortune.voice@gmail.com" in home or "kfortune_voice" in home
+
+
+def test_every_mail_is_signed_with_the_new_name():
+    subject, text, html = notify.access_email(
+        "https://example.test/start?token=abc", "", "https://example.test/retrieve")
+    assert subject == "Your K-Saju reading is ready"
+    assert "K-Saju" in text
+    for body in (text, html):
+        assert "K-Fortune" not in body and "K·FORTUNE" not in body and "K-FORTUNE" not in body
+    # The letterhead: the wordmark and the subtitle, on every mail.
+    assert "K·SAJU · KOREAN FORTUNE" in html
+
+    subject, text, html = notify.retrieve_email(
+        [("Open your reading", "https://example.test/start?token=abc")], "", "bu***@example.com")
+    assert "K-Saju" in subject and "K·SAJU" in html and "K-FORTUNE" not in html
+
+    subject, text, html = notify.report_email(
+        {}, {"headline": "Quiet steel", "summary": "A chart of quiet steel", "sections": []},
+        "https://example.test/report/abc", "")
+    assert "K-Saju" in subject and notify.BRAND_LINE in text and notify.BRAND_LINE in html
+    assert "K-Fortune" not in text + html
+
+
+def test_the_charm_is_labelled_with_the_new_name(birth_payload):
+    import saju
+    import talisman
+
+    chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload)))
+    charm = talisman.build_talisman(chart)
+    assert charm["eyebrow"] == "K·SAJU"
