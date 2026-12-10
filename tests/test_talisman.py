@@ -62,8 +62,8 @@ def test_the_talisman_carries_the_day_master_and_the_month_the_chart_opens(birth
     # The Day Master's own picture from the engine, not a name invented for it.
     assert made["title"].lower() in saju.STEM_PLAIN[chart["day_master"]["stem"]][0]
     assert made["trait"] == saju.STEM_PLAIN[chart["day_master"]["stem"]][1]
-    # The charm's own two characters.
-    assert made["seal"] == "福" and made["seal_small"] == "吉"
+    # The Day Master is the only character the charm is stamped with.
+    assert "seal" not in made and "seal_small" not in made
 
     opening = saju.pattern_notes(chart)["opening"]
     assert opening, "the sample chart has a 2027 month that meets its Day branch"
@@ -147,7 +147,7 @@ def test_the_first_screen_shows_the_charm_and_hands_over_no_file(client):
     assert "data-talisman-share" not in page
     raw = page.split('id="talismanSampleJson">', 1)[1].split("</script>", 1)[0]
     payload = json.loads(raw)
-    assert payload["glyph"] and payload["breath"] and payload["seal"] == "福"
+    assert payload["glyph"] and payload["breath"] and payload["element"]
     assert "1990" not in json.dumps(payload)
 
 
@@ -162,7 +162,7 @@ def test_the_paid_report_hands_the_talisman_over(client, app_module, birth_paylo
     # The talisman travels as JSON the page draws, and carries no birth date.
     raw = page.split('id="talismanJson">', 1)[1].split("</script>", 1)[0]
     payload = json.loads(raw)
-    assert payload["glyph"] and payload["breath"] and payload["seal"] == "福"
+    assert payload["glyph"] and payload["breath"] and payload["element"]
     assert "1990" not in json.dumps(payload)
     assert payload["site"] == "example.test"
 
