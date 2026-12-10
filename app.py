@@ -1310,6 +1310,9 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         "summary": saju.chart_summary_lines(chart),
         "hook": saju.chart_hook(chart),
         "concern_label": saju.CONCERN_LABEL.get(chart["input"]["concern"], ""),
+        # Their own charm, half shown: the seal and the year, never the month or
+        # the line. Free, and costs nothing to serve — it is drawn in the page.
+        "talisman_preview": talisman.preview_talisman(chart, site=talisman_site()),
     })
 
 
@@ -1759,14 +1762,19 @@ def talisman_site() -> str:
 
 
 def talisman_context(chart: Optional[dict[str, Any]], *, paid: bool) -> dict[str, Any]:
-    """The 2027 talisman, for a paid reading that has a chart — and for nothing else.
+    """The 2027 talisman a paid reading keeps — and the locked half a free one sees.
 
     The free minute shows what is waiting instead of handing it over: the talisman
     is what the five paid minutes earn. The chart alone is not enough, so the gate
     is here rather than in the page.
+
+    A free chart (the landing page's own calculator, the end of the free minute)
+    still gets its half: ``preview_talisman`` carries the Day Master, the seal and
+    the year, and none of the month or the line that the five minutes sell.
     """
     made = talisman.build_talisman(chart, site=talisman_site()) if (paid and chart) else None
-    return {"talisman": made, "paid": bool(paid and chart)}
+    preview = None if paid else talisman.preview_talisman(chart, site=talisman_site())
+    return {"talisman": made, "talisman_preview": preview, "paid": bool(paid and chart)}
 
 
 def _attach_reading(report: dict[str, Any], turns: list[dict[str, Any]],

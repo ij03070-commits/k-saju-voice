@@ -2338,3 +2338,67 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .hook-gift { font-size: 12px; }
   .hook-gift-art { flex-basis: 72px; width: 72px; }
 }
+
+/* --------------------------------------------------------------------------
+   The locked half (반쪽 미리보기).
+
+   A visitor's own charm, made from the chart they just entered, with the month
+   and the line still sealed. The lock is drawn inside the canvas; this card only
+   frames it, says whose it is, and opens the door to the five minutes.
+   -------------------------------------------------------------------------- */
+.tp-lock {
+  display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 20px;
+  align-items: center; text-align: left;
+  margin: 22px 0 6px; padding: 16px 18px 16px 16px; border-radius: 18px;
+  border: 1px solid rgba(140, 28, 18, 0.30);
+  background:
+    radial-gradient(440px 190px at 6% 0%, rgba(184, 134, 59, 0.18), transparent 66%),
+    linear-gradient(180deg, #fffdf8, #f8f0e1);
+  box-shadow: 0 22px 46px -34px rgba(122, 80, 30, 0.62);
+}
+.tp-lock-stage { position: relative; }
+.tp-lock-frame {
+  width: 100%; border-radius: 9px; overflow: hidden; background: #efb70e;
+  box-shadow: 0 18px 34px -22px rgba(74, 50, 22, 0.72), 0 0 0 1px rgba(140, 28, 18, 0.24);
+}
+.tp-lock-frame canvas { display: block; width: 100%; height: auto; }
+.tp-lock .tp-lock-tag {
+  position: absolute; top: -9px; left: -7px;
+  font-family: var(--sans); font-size: 9px; font-weight: 700; letter-spacing: .16em;
+  text-transform: uppercase; color: #fdf3dd; background: #8c1c12;
+  border-radius: 999px; padding: 3px 9px 3px 10px; margin: 0;
+  box-shadow: 0 6px 14px -8px rgba(80, 12, 6, 0.9);
+}
+.tp-lock-copy { min-width: 0; }
+.tp-lock .tp-lock-eyebrow {
+  font-family: var(--sans); font-size: 10.5px; font-weight: 600; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--gold); margin: 0 0 6px; line-height: 1.4;
+}
+.tp-lock .tp-lock-title {
+  font-family: var(--serif); font-size: 20px; line-height: 1.28; letter-spacing: -0.01em;
+  color: var(--text); margin: 0 0 8px;
+}
+.tp-lock .tp-lock-title b { color: #8c1c12; white-space: nowrap; }
+.tp-lock .tp-lock-body {
+  font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0 0 12px; max-width: 34em;
+}
+.tp-lock .tp-lock-body b { color: var(--text); }
+.tp-lock .tp-lock-cta {
+  display: block; width: 100%; text-align: center;
+  line-height: 1.35; padding: 12px 16px; font-size: 15px; border-radius: 14px;
+  white-space: normal;
+}
+.tp-lock .tp-lock-cta .nw { white-space: nowrap; }
+.tp-lock .tp-lock-fine {
+  font-size: 11px; line-height: 1.45; color: var(--muted-2); margin: 8px 0 0; letter-spacing: .02em;
+}
+@media (max-width: 620px) {
+  /* A phone gets the charm above the words, full width, so nothing is squeezed */
+  .tp-lock { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px 14px 15px; }
+  .tp-lock-stage { width: 176px; margin: 0 auto; }
+  .tp-lock .tp-lock-eyebrow { font-size: 9.5px; letter-spacing: .10em; margin-bottom: 5px; }
+  .tp-lock .tp-lock-title { font-size: 18px; }
+  .tp-lock .tp-lock-body { font-size: 12.5px; margin-bottom: 11px; }
+  .tp-lock .tp-lock-cta { font-size: 13px; padding: 10px 12px; border-radius: 13px; }
+  .tp-lock .tp-lock-fine { font-size: 10px; }
+}

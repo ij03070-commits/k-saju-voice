@@ -330,7 +330,8 @@
         (<span class="hanja-inline">朱砂</span>) brushed on golden paper (<span class="hanja-inline">괴황지</span>),
         the seven stars of the Big Dipper above and the charm's own seals below. Yours is not bought
         from a temple — your day master is pressed into it in red, and the 2027 month you breathe
-        again is written under it, so no two are the same.</p>
+        again is written under it. One sheet is cut for one chart: no two are the same, and the copy
+        you get exists for you alone.</p>
       <p>It is sized for your phone — <b>9:16, 1080 × 1920</b> — so it saves straight into your camera
         roll and sits on your lock screen all year, with the head of the sheet left quiet for the clock.</p>
       <ul class="tp-list">
@@ -590,6 +591,34 @@
           <p class="hook-head" id="curiosityQuestion"></p>
           <p class="hook-detail" id="curiosityLine"></p>
           <a class="curiosity-cta" href="/demo" id="curiosityDemo">Hear it in the free 1-minute preview →</a>
+        </div>
+        <!-- Their own charm, cut from the chart just entered: the day master is
+             pressed into the seal, the month and the line stay sealed. Drawn in
+             the page from the free chart's preview — no month, no line, no file. -->
+        <div class="tp-lock" id="chartTalisman" hidden>
+          <div class="tp-lock-stage">
+            <span class="tp-lock-tag">Yours only</span>
+            <div class="tp-lock-frame">
+              <canvas role="img"
+                      aria-label="Your own 2027 Korean talisman, made from this chart, with the month sealed"></canvas>
+            </div>
+          </div>
+          <div class="tp-lock-copy">
+            <p class="tp-lock-eyebrow">Cut just now, from this chart — no one else's</p>
+            <h3 class="tp-lock-title" id="chartTalismanTitle">Your 2027 <span class="hanja-inline">부적</span> is ready</h3>
+            <p class="tp-lock-body">Not a template and not a sample: your day master
+              <b id="chartTalismanSeal">—</b> was pressed into the red seal the moment this chart
+              was calculated, and the sheet around it is written from your own four pillars. Only the
+              2027 month you breathe again — and the one line for your year — stay sealed.</p>
+            {% if checkout_url %}
+            <a class="btn btn-gold tp-lock-cta" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener">Unlock your full 9:16 lock-screen charm + <span class="nw">5-minute reading</span> · {{ price }}</a>
+            {% else %}
+            <a class="btn btn-gold tp-lock-cta" href="#pricing">Unlock your full 9:16 lock-screen charm + <span class="nw">5-minute reading</span> · {{ price }}</a>
+            {% endif %}
+            <p class="tp-lock-fine">Made once, for you alone · sealed until the five minutes are done ·
+              nothing on it identifies you · final sale</p>
+          </div>
         </div>
         <div class="chart-offer">
           <div class="chart-offer-reader">

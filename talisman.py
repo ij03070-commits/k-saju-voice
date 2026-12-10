@@ -170,6 +170,31 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
     }
 
 
+def preview_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
+                     year: int = 2027) -> Optional[dict[str, Any]]:
+    """The half of the charm a visitor is shown before they pay for the five minutes.
+
+    The same sheet the paid reading makes, minus what the five minutes sell. The
+    Day Master's seal, the year at the head and the identity line are drawn: they
+    are the part that says *this one is mine*, and the free chart already prints
+    them. The month the chart breathes in, its dates and the warm line are **not
+    in this payload at all** — not hidden by the page, never sent to it, so no
+    devtools and no saved JSON can hand over what is for sale. The renderer
+    covers that band with its own frosted lock, which is drawn into the pixels.
+
+    A preview is never a file: it is drawn small, at half size, and the page that
+    mounts one wires no keep and no share button.
+    """
+    made = build_talisman(chart, site=site, year=year)
+    if not made:
+        return None
+    made["locked"] = True
+    made["breath"] = ""
+    made["breath_dates"] = ""
+    made["line"] = ""
+    return made
+
+
 def sample_talisman(site: str = DEFAULT_SITE) -> Optional[dict[str, Any]]:
     """The charm on the landing page: the sample chart's own talisman, not a mock-up.
 
