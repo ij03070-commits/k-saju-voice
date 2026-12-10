@@ -406,20 +406,16 @@
             date windows, and your written report — no sign-up, no card kept on file</div>
           <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
         </div>
-        <!-- What the reader hands over before anything is decided: the card is the
-             visitor's whether they stay or not, so it can never look like part of
-             the offer. It is filled in by the room once the chart is known. -->
-        <div class="keep-strip" id="keepsakeDemo" hidden>
-          <div class="ks-frame"><canvas role="img" aria-label="Your 2027 keepsake card"></canvas></div>
-          <div class="ks-copy">
-            <p class="ks-eyebrow">Before you go — a small keepsake from {{ reader.name }}</p>
-            <p class="ks-body">The month you breathe again, on one card. It is yours whether you
-              stay or not — nothing on it is private, and nothing on it is for sale.</p>
-            <div class="ks-actions">
-              <button class="btn btn-gold btn-sm" type="button" data-card-save>Keep the card</button>
-              <button class="btn btn-ghost btn-sm" type="button" data-card-share hidden>Pass it on</button>
-            </div>
-            <p class="ks-note" data-card-note role="status" aria-live="polite"></p>
+        <!-- What the five minutes add: the free minute names the gift, the paid
+             reading gives it. No image and no download here — this is the promise. -->
+        <div class="talisman-promise talisman-promise-compact">
+          <span class="tp-seal" aria-hidden="true">福</span>
+          <div class="tp-copy">
+            <p class="tp-eyebrow">A gift at the end of the five minutes</p>
+            <p class="tp-body">Stay for the full five minutes and {{ reader.name }} cuts you a
+              <b>2027 Korean lucky talisman</b> (부적 · bujeok) from your own five elements — your day
+              master, the month you breathe again, pressed in red on hanji. It comes with your written
+              report, and it is yours to keep.</p>
           </div>
         </div>
         <div class="upsell-note"><span id="upsellNoteLead">The card form opens in a new tab, straight to Gumroad —
@@ -449,18 +445,19 @@
           <button class="btn btn-ghost" id="extendFinish">Finish — write my report</button>
         </div>
         <div class="extend-status" id="extendStatus" role="status"></div>
-        <!-- The five minutes are over; the card was never part of what is for sale. -->
-        <div class="keep-strip" id="keepsakeExtend" hidden>
-          <div class="ks-frame"><canvas role="img" aria-label="Your 2027 keepsake card"></canvas></div>
-          <div class="ks-copy">
-            <p class="ks-eyebrow">A small keepsake from {{ reader.name }}</p>
-            <p class="ks-body">Whatever you decide next, this one is yours — the month you breathe
-              again, with nothing on it that could identify you.</p>
-            <div class="ks-actions">
-              <button class="btn btn-gold btn-sm" type="button" data-card-save>Keep the card</button>
-              <button class="btn btn-ghost btn-sm" type="button" data-card-share hidden>Pass it on</button>
+        <!-- The five minutes are done, so the talisman is made. It is a gift, not
+             part of what is for sale: nothing here asks for anything. -->
+        <div class="talisman-strip" id="talismanExtend" hidden>
+          <div class="ts-frame"><canvas role="img" aria-label="Your 2027 Korean lucky talisman"></canvas></div>
+          <div class="ts-copy">
+            <p class="ts-eyebrow">Your talisman, made — a 吉 from {{ reader.name }}</p>
+            <p class="ts-body">Pressed from your own five elements — your day master, the month you
+              breathe again, and one line for the year ahead. Nothing on it could identify you.</p>
+            <div class="ts-actions">
+              <button class="btn btn-gold btn-sm" type="button" data-talisman-save>Keep my talisman</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-talisman-share hidden>Pass it on</button>
             </div>
-            <p class="ks-note" data-card-note role="status" aria-live="polite"></p>
+            <p class="ts-note" data-talisman-note role="status" aria-live="polite"></p>
           </div>
         </div>
         <div class="extend-note" id="extendNote">Each extension buys one more {{ extend_minutes }}-minute
@@ -517,12 +514,12 @@
     /* a reading that was interrupted: the birth details it was drawn from */
     resumeBirth: {{ (resume_birth if resume_birth is defined else none)|tojson }},
     concernLabels: {{ concern_labels|tojson }},
-    /* the keepsake card, already drawn from this chart on the server */
-    card: {{ (card if card is defined else none)|tojson }}
+    /* the 2027 talisman, already drawn from this chart on the server (paid only) */
+    talisman: {{ (talisman if talisman is defined else none)|tojson }}
   };
 </script>
 <script src="/static/consult.js"></script>
-<script src="/static/share-card.js"></script>
+<script src="/static/talisman.js"></script>
 <script src="/static/track.js"></script>
 </body>
 </html>

@@ -171,25 +171,41 @@
         friend at K-Fortune — looking ahead to a brighter future.</p>
     </section>
 
-    {% if card %}
-    <!-- the last thing the reader hands over: a card the visitor keeps. A gift,
-         never an offer — no price anywhere in it, and nothing on it that would
-         identify them. -->
-    <section class="keepsake" id="keepsake" data-keep-card="keepCardJson">
-      <p class="keep-eyebrow">A small keepsake from {{ reader.name }}</p>
-      <h2>One card, for the day you need it</h2>
-      <p class="keep-lede">{{ reader.name }} hands one card over at the end of every reading — your
-        day master, the month you breathe again, and a line to come back to when the year gets loud.
-        Nothing on it is private: no birth date, no hour, nothing you would mind a stranger seeing.</p>
-      <div class="keep-frame">
-        <canvas role="img" aria-label="Your 2027 keepsake card"></canvas>
+    {% if talisman %}
+    <!-- the last thing the paid reading hands over: a 2027 talisman, made from
+         this chart. A gift, never an offer — no price anywhere in it, and nothing
+         on it that would identify them. -->
+    <section class="talisman" id="talisman" data-talisman="talismanJson">
+      <p class="talisman-eyebrow">A 吉 from {{ reader.name }}, for 2027</p>
+      <h2>Your 2027 Korean lucky talisman</h2>
+      <p class="talisman-lede">부적 · bujeok — the paper charm a Korean carries for the year ahead.
+        {{ reader.name }} cut this one from your own five elements: your day master, the month you
+        breathe again, and a line to come back to when the year gets loud. Nothing on it is private —
+        no birth date, no hour, nothing you would mind a stranger seeing.</p>
+      <div class="talisman-frame">
+        <canvas role="img" aria-label="Your 2027 Korean lucky talisman"></canvas>
       </div>
-      <div class="keep-actions">
-        <button class="btn btn-gold" type="button" data-card-save>Keep the card</button>
-        <button class="btn btn-ghost" type="button" data-card-share hidden>Pass it on</button>
+      <div class="talisman-actions">
+        <button class="btn btn-gold" type="button" data-talisman-save>Keep my talisman</button>
+        <button class="btn btn-ghost" type="button" data-talisman-share hidden>Pass it on</button>
       </div>
-      <p class="keep-note" data-card-note role="status" aria-live="polite">Yours to keep — and small
-        enough for the person who needs it more than you do today.</p>
+      <p class="talisman-note" data-talisman-note role="status" aria-live="polite">Yours to keep — and
+        small enough for the person who needs it more than you do today.</p>
+    </section>
+    {% elif paid is defined and not paid %}
+    <!-- the free report earns no talisman: what the five minutes make is shown,
+         not handed over -->
+    <section class="talisman-promise">
+      <span class="tp-seal" aria-hidden="true">福</span>
+      <div class="tp-copy">
+        <p class="tp-eyebrow">Not made yet</p>
+        <h2 class="tp-title">Your 2027 talisman is waiting at the end of the five minutes</h2>
+        <p class="tp-body">Finish a full five-minute reading and {{ reader.name }} cuts you one — a
+          Korean <span class="hanja-inline">부적</span> (bujeok) pressed in red on hanji, from your own
+          day master and the 2027 month you breathe again. It comes with the written report, and it
+          is yours to keep.</p>
+        <a class="btn btn-gold" href="/#pricing">Sit the five minutes — {{ price }}</a>
+      </div>
     </section>
     {% endif %}
 
@@ -248,9 +264,9 @@
 </script>
 <script src="/static/extend-watch.js" defer></script>
 {% endif %}
-{% if card %}
-<script type="application/json" id="keepCardJson">{{ card|tojson }}</script>
-<script src="/static/share-card.js" defer></script>
+{% if talisman %}
+<script type="application/json" id="talismanJson">{{ talisman|tojson }}</script>
+<script src="/static/talisman.js" defer></script>
 {% endif %}
 </body>
 </html>
