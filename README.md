@@ -731,7 +731,7 @@ and the image is theirs to keep or pass on.
   effect.
 - The sentence is picked from four, keyed to the Day Master and the Day branch, so the same person
   always gets the same one. All four end on the relief the reading ends on, and none of them warns.
-- No price anywhere in it. “Keep my talisman” downloads `k-fortune-2027-talisman.png`; “Pass it on”
+- No price anywhere in it. “Keep my talisman” downloads `k-saju-2027-talisman.png`; “Pass it on”
   opens the phone's own share sheet with the file attached when the browser supports it, and is
   hidden on the browsers that do not (the download is still there).
 
