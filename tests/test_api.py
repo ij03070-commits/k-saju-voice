@@ -15,7 +15,7 @@ import pytest
 def mock_secret(monkeypatch, app_module):
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
 
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         assert "THE SEEKER'S CHART" in instructions
         return {"client_secret": "ek_test_123", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice or "marin",
@@ -507,7 +507,7 @@ def test_the_room_sends_the_server_written_cues(client, app_module, birth_payloa
 
     seen = {}
 
-    async def capture(instructions, max_seconds=300, voice=None, modalities=None):
+    async def capture(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         seen["instructions"] = instructions
         return {"client_secret": "ek_test_123", "expires_at": 0, "model": "gpt-realtime-2.1",
                 "voice": voice or "marin", "ttl_seconds": max_seconds + 180}
@@ -557,7 +557,7 @@ def test_demo_start_hands_the_realtime_model_the_three_step_prompt(client, app_m
     """The session the browser opens really carries the demo instructions."""
     seen = {}
 
-    async def capture(instructions, max_seconds=300, voice=None, modalities=None):
+    async def capture(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         seen["instructions"] = instructions
         seen["max_seconds"] = max_seconds
         return {"client_secret": "ek_test_123", "expires_at": 0, "model": "gpt-realtime-2.1",
@@ -1640,7 +1640,7 @@ def test_reader_choice_sets_the_realtime_voice_and_prompt(client, app_module,
                                                           birth_payload, monkeypatch):
     captured = {}
 
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         captured["instructions"] = instructions
         captured["voice"] = voice
         return {"client_secret": "ek_test_123", "expires_at": 0,
@@ -1677,7 +1677,7 @@ def test_every_reader_gets_its_own_voice_and_persona(client, app_module,
 
     captured = []
 
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         captured.append((voice, instructions))
         return {"client_secret": "ek_test_123", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice,
@@ -2150,7 +2150,7 @@ def test_the_extension_checkout_carries_the_session(client, app_module, monkeypa
 def test_time_is_not_added_before_the_payment_lands(client, app_module, monkeypatch, birth_payload):
     calls = []
 
-    async def spy(instructions, max_seconds=300, voice=None):
+    async def spy(instructions, max_seconds=300, voice=None, create_response=False):
         calls.append(max_seconds)
         return {"client_secret": "ek_spy", "expires_at": 0, "model": "gpt-realtime-2.1",
                 "voice": voice or "marin", "ttl_seconds": 480, "endpoint": "client_secrets"}
@@ -2198,7 +2198,7 @@ def test_extension_claim_gives_five_minutes_and_the_thread(client, app_module, m
     monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_PRODUCT_ID", "prod_ext")
     seen = {}
 
-    async def capture(instructions, max_seconds=300, voice=None, modalities=None):
+    async def capture(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         seen["instructions"] = instructions
         seen["max_seconds"] = max_seconds
         return {"client_secret": "ek_ext", "expires_at": 0, "model": "gpt-realtime-2.1",
@@ -3216,7 +3216,7 @@ def test_the_live_room_warns_before_it_is_left(client):
 
 def capture_secret(monkeypatch, app_module, box):
     """A Realtime fake that remembers the modalities the session was made with."""
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         box["modalities"] = modalities
         return {"client_secret": "ek_test_123", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice or "marin",
