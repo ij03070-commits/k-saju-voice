@@ -45,18 +45,21 @@ def test_the_readers_notes_come_out_as_one_mark_one_number_and_their_meaning(bir
     """
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "# The chart is your private note" in text
-    assert "Every answer carries one or two of its marks and one of its numbers" in text
+    assert "Every answer names one or two of its marks and quotes one of its figures" in text
     # The marks are named, Korean term and plain meaning together.
     for mark in ("庚 metal, 경금", "정관 a duty", "재성 money", "식상 what you make",
                  "합 a meeting", "충 a clash"):
         assert mark in text, mark
-    # The numbers are the chart's own, in the two shapes it carries.
+    # The numbers are the chart's own, written the way the chart writes them.
     assert '"Fire 3, Water 0"' in text
-    assert '"7 July to 8 August 2027"' in text
+    assert '"7 July 2027 to 8 August 2027"' in text
+    assert "dates with their year, counts with their number" in text
+    assert 'never "around July"' in text
     # One or two, never a list, and the term still turns into a feeling.
-    assert "never listed like a report" in text
+    assert "never as a list" in text
     assert "a third mark turns a reading into a report" in text
-    assert "a term turns at once into a picture and a feeling" in text
+    assert "an answer without both is not finished" in text
+    assert "a term turns at once into a picture and a feeling" in text or "A term turns at once into a picture and a feeling" in text
     # Nothing in the prompt tells the reader to hide the chart any more.
     assert "Never read its codes out loud" not in text
 
