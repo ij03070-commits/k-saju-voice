@@ -29,8 +29,9 @@ OUT_PNG = ROOT / "talisman-art.png"
 
 # The painting, cropped to its strokes with a breath of paper around them.
 ART_BOX = (51, 249, 866, 1317)      # left, top, right, bottom in the source
-ART_WIDTH = 780                     # on the 1080 sheet
-ART_TOP = 385                       # the top fifth stays quiet for the clock
+ART_WIDTH = 970                     # on the 1080 sheet, almost to the frame
+ART_HEIGHT = 1305                   # a breath taller than the painting's own 3:4
+ART_TOP = 175                       # the clock keeps just its own room above
 
 # The paper of the finished sheet: the source's own, measured off its clean bands.
 PAPER_MEAN = np.array([240.0, 183.0, 14.0], dtype=np.float32)
@@ -134,7 +135,7 @@ def _art_layers() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     src = Image.open(SOURCE).convert("RGB")
     art = src.crop(ART_BOX)
     width = ART_WIDTH
-    height = round(art.height * width / art.width)
+    height = ART_HEIGHT
     art = art.resize((width, height), Image.LANCZOS)
     pix = np.array(art, dtype=np.float32)
 
@@ -179,6 +180,14 @@ def painting_layer(sheet: np.ndarray) -> np.ndarray:
     warm = patch * (1.0 - aura[:, :, None]) + \
         np.array([228.0, 142.0, 34.0], dtype=np.float32) * aura[:, :, None]
     mixed = warm * (1.0 - ink[:, :, None]) + colour * ink[:, :, None]
+
+    # The last few pixels at the edge of the source are paper, not brush: fade
+    # the whole transfer back into the sheet there, so no seam can be found.
+    yy = np.arange(height, dtype=np.float32)[:, None]
+    xx = np.arange(width, dtype=np.float32)[None, :]
+    feather = np.minimum(np.minimum(yy, height - 1 - yy), np.minimum(xx, width - 1 - xx))
+    fade = np.clip(feather / 12.0, 0.0, 1.0)[:, :, None]
+    mixed = patch * (1.0 - fade) + mixed * fade
 
     out = sheet.copy()
     out[ART_TOP:ART_TOP + height, left:left + width] = np.clip(mixed, 0, 255)
