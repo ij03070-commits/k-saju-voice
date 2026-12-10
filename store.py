@@ -343,6 +343,22 @@ def save_birth(session_id: str, birth: dict[str, Any], chart: dict[str, Any],
         )
 
 
+def save_turns(session_id: str, turns: list[dict[str, Any]]) -> None:
+    """Keep what has been said so far without closing the reading.
+
+    A typed reading has no live channel keeping its own copy: each turn is
+    answered over HTTP, so the transcript is written back as it grows. The
+    written report is then built from the same turns a spoken reading would
+    have left behind.
+    """
+    stamp = iso(now())
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE sessions SET transcript_json=?, last_seen_at=? WHERE id=?",
+            (json.dumps(turns, ensure_ascii=False), stamp, session_id),
+        )
+
+
 def finish_session(session_id: str, turns: list[dict[str, Any]], duration_sec: int,
                    segment_sec: Optional[int] = None) -> None:
     """Close a reading and keep everything said in it.

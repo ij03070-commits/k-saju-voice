@@ -22,6 +22,12 @@ REALTIME_MODEL = os.getenv("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1")
 REALTIME_VOICE = os.getenv("OPENAI_REALTIME_VOICE", "coral")
 TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
 REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
+# The typed reading answers with a full text model, not the low-latency Realtime
+# one: a chat turn has seconds to spare, and the deeper reasoning is the whole
+# point of it. gpt-4o reads the compressed master's rules and the chart and
+# writes the answer; the voice room keeps gpt-realtime for speech.
+CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o")
+CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "420"))
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
 # Spoken at 0.72× the model's own pace: slow enough that an English reading of a
 # Korean chart lands on a listener hearing these words for the first time, and
@@ -157,6 +163,44 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
             f"OpenAI client secret failed ({first_error}) / legacy "
             f"{resp.status_code}: {resp.text[:300]}"
         )
+
+
+async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
+                     model: Optional[str] = None, max_tokens: Optional[int] = None,
+                     temperature: float = 0.85) -> dict[str, Any]:
+    """One typed turn from the text model: the master's instructions, the talk so far.
+
+    The Realtime API is built for speech and answers best in that register; a
+    typed reading is where a full text model earns its keep — it can hold the
+    whole chart and reason over the four moves before it writes three sentences.
+    """
+    if not configured():
+        raise RealtimeError("OPENAI_API_KEY is not configured on the server.")
+    chosen_model = model or CHAT_MODEL
+    body = {
+        "model": chosen_model,
+        "temperature": temperature,
+        "max_tokens": int(max_tokens or CHAT_MAX_TOKENS),
+        "messages": [{"role": "system", "content": instructions}, *messages],
+    }
+    timeout = httpx.Timeout(60.0, connect=10.0)
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(f"{OPENAI_BASE}/chat/completions",
+                                     headers=_headers(), json=body)
+    except httpx.HTTPError as exc:
+        raise RealtimeError(f"The text model could not be reached: {exc}") from exc
+    if resp.status_code >= 400:
+        raise RealtimeError(f"Chat model error {resp.status_code}: {resp.text[:300]}")
+    try:
+        data = resp.json()
+        text = (data["choices"][0]["message"]["content"] or "").strip()
+    except (KeyError, IndexError, ValueError) as exc:
+        raise RealtimeError("The text model returned no answer.") from exc
+    if not text:
+        raise RealtimeError("The text model returned an empty answer.")
+    return {"text": text, "model": data.get("model") or chosen_model,
+            "usage": data.get("usage") or {}}
 
 
 async def probe_realtime(prompt: str = "In one short sentence, welcome me to my saju reading.") -> dict[str, Any]:

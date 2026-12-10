@@ -29,7 +29,7 @@ import re
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager, suppress
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
@@ -293,6 +293,11 @@ templates.env.globals["contact_email"] = CONTACT_EMAIL
 # room again for whatever is left instead of a dead end. Only a reading whose
 # time is gone, or whose report already exists, is finished for good.
 MIN_RESUME_SECONDS = 10
+# The typed reading keeps the last few turns as context and no more: the
+# chart must stay the biggest thing in the request.
+CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "16"))
+# Seconds of grace on the free minute, so a question typed at second 59 lands.
+CHAT_DEMO_GRACE = int(os.getenv("CHAT_DEMO_GRACE", "60"))
 READING_COOKIE = "kf_reading"
 READING_COOKIE_DAYS = 30
 
@@ -316,6 +321,46 @@ def can_resume(session: Optional[dict[str, Any]]) -> bool:
     return bool(session) and session.get("kind") == "paid" \
         and session.get("status") == "started" and bool(session.get("chart")) \
         and not session.get("report_id") and remaining_seconds(session) >= MIN_RESUME_SECONDS
+
+
+def chat_remaining_seconds(session: dict[str, Any]) -> int:
+    """How much of a typed reading is left, from the server's own clock.
+
+    A paid reading is metered by its heartbeat, exactly as the voice room is. The
+    free minute is not metered that way (its room is one page and one minute), so
+    its remaining time is counted from when the link was opened, with a short
+    grace so the last question typed at second 59 is still answered.
+    """
+    if session.get("kind") == "paid":
+        return remaining_seconds(session)
+    opened = session.get("started_at") or session.get("created_at") or ""
+    try:
+        started = datetime.fromisoformat(str(opened))
+    except (TypeError, ValueError):
+        return DEMO_SECONDS
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    elapsed = (datetime.now(timezone.utc) - started).total_seconds()
+    return max(0, int(DEMO_SECONDS + CHAT_DEMO_GRACE - elapsed))
+
+
+def chat_messages(turns: list[dict[str, Any]], limit: int = CHAT_HISTORY_TURNS) -> list[dict[str, str]]:
+    """The conversation as Chat Completions messages: the last few turns, text only.
+
+    The chart and the rules ride in the system message, so the history is only
+    what was said — enough context to keep the thread, short enough that the
+    chart stays the largest thing in the request.
+    """
+    said = [turn for turn in turns if (turn.get("text") or "").strip()]
+    sent = []
+    for turn in said[-max(2, limit):]:
+        role = "assistant" if turn.get("role") == "master" else "user"
+        sent.append({"role": role, "content": str(turn["text"])[:4000]})
+    while sent and sent[0]["role"] != "user":
+        sent.pop(0)
+    if not sent:
+        sent = [{"role": "user", "content": said[-1]["text"][:4000] if said else "Hello."}]
+    return sent
 
 
 def cookie_secure(request: Request) -> bool:
@@ -1450,6 +1495,27 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
     chosen = readers.get_reader(session.get("reader_id") or "")
     turns = session.get("transcript") or []
     mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
+    if mode == "chat":
+        # A typed reading reopened: no channel to rebuild, the text model keeps
+        # answering over HTTP, and the clock is the minutes that are left.
+        store.begin_segment(session["id"])
+        log.info("Session %s resumed in chat (%ss left, reader %s)", session["id"], left,
+                 chosen["name"])
+        return JSONResponse({
+            "session_id": session["id"],
+            "client_secret": "",
+            "model": realtime.CHAT_MODEL,
+            "voice": chosen["voice"],
+            "max_seconds": left,
+            "resumed": True,
+            "entry_mode": "chat",
+            "chart": chart,
+            "reader": readers.public_card(chosen),
+            "hook": None,
+            "opening": prompts.build_resume_opening(chosen, left),
+            "chat": True,
+            "chat_opening": prompts.build_chat_opening(chart, chosen),
+        })
     instructions = prompts.build_continuation_instructions(chart, chosen, turns,
                                                            minutes=max(1, round(left / 60)))
     try:
@@ -1534,20 +1600,25 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     hook = prompts.demo_hook(chart) if is_demo else None
     instructions = (prompts.build_demo_instructions(chart, chosen) if is_demo
                     else prompts.build_master_instructions(chart, chosen))
-    # The door the room was opened through decides what the session may answer
-    # with: a chat reading never produces audio at all.
+    # The door the room was opened through decides what answers: a chat reading
+    # is typed, so it needs no Realtime session at all — its answer comes from
+    # the text model over HTTP (POST /api/consult/chat), with the same compressed
+    # master's prompt a voice reading gets.
     mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
-    try:
-        secret = await realtime.create_client_secret(instructions, max_seconds,
-                                                     voice=chosen["voice"],
-                                                     modalities=session_modalities(mode))
-    except realtime.RealtimeError as exc:
-        log.error("Realtime session creation failed: %s", exc)
-        raise HTTPException(503, "The voice service is temporarily unavailable. Please try again "
-                                 "in a minute — your link was not used.")
-    except Exception as exc:
-        log.error("Unexpected realtime error: %s", exc)
-        raise HTTPException(503, "The voice service is temporarily unavailable.")
+    if mode == "chat":
+        secret = {"client_secret": "", "model": realtime.CHAT_MODEL, "voice": chosen["voice"]}
+    else:
+        try:
+            secret = await realtime.create_client_secret(instructions, max_seconds,
+                                                         voice=chosen["voice"],
+                                                         modalities=session_modalities(mode))
+        except realtime.RealtimeError as exc:
+            log.error("Realtime session creation failed: %s", exc)
+            raise HTTPException(503, "The voice service is temporarily unavailable. Please try again "
+                                     "in a minute — your link was not used.")
+        except Exception as exc:
+            log.error("Unexpected realtime error: %s", exc)
+            raise HTTPException(503, "The voice service is temporarily unavailable.")
 
     claimed = store.claim_token(token)
     if not claimed:
@@ -1584,6 +1655,9 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "cues": (prompts.demo_cues(chart, chosen) if claimed["kind"] == "demo" else {}),
         "opening": (prompts.build_demo_opening(chosen, hook, chart) if claimed["kind"] == "demo"
                     else prompts.build_greeting_instruction(chosen, chart)),
+        # A chat room opens with one written line and no channel behind it.
+        "chat": mode == "chat",
+        "chat_opening": (prompts.build_chat_opening(chart, chosen) if mode == "chat" else ""),
     })
 
 
@@ -1717,17 +1791,21 @@ async def api_consult_extend_claim(request: Request):
     # Thirteen more minutes can be read quietly too: the room says how it wants
     # to continue, and a chat block is created without audio.
     mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
-    try:
-        secret = await realtime.create_client_secret(instructions, EXTEND_SECONDS,
-                                                     voice=chosen["voice"],
-                                                     modalities=session_modalities(mode))
-    except realtime.RealtimeError as exc:
-        log.error("Extension session creation failed: %s", exc)
-        raise HTTPException(503, "The voice service is temporarily unavailable. Your extension was "
-                                 "not used — try again in a minute.")
-    except Exception as exc:
-        log.error("Unexpected realtime error on extension: %s", exc)
-        raise HTTPException(503, "The voice service is temporarily unavailable.")
+    if mode == "chat":
+        # A typed extension needs no channel: only the block has to be claimed.
+        secret = {"client_secret": "", "model": realtime.CHAT_MODEL, "voice": chosen["voice"]}
+    else:
+        try:
+            secret = await realtime.create_client_secret(instructions, EXTEND_SECONDS,
+                                                         voice=chosen["voice"],
+                                                         modalities=session_modalities(mode))
+        except realtime.RealtimeError as exc:
+            log.error("Extension session creation failed: %s", exc)
+            raise HTTPException(503, "The voice service is temporarily unavailable. Your extension was "
+                                     "not used — try again in a minute.")
+        except Exception as exc:
+            log.error("Unexpected realtime error on extension: %s", exc)
+            raise HTTPException(503, "The voice service is temporarily unavailable.")
 
     claimed = store.claim_extension(session["id"])
     if not claimed:
@@ -1749,6 +1827,8 @@ async def api_consult_extend_claim(request: Request):
         "chart": chart,
         "reader": readers.public_card(chosen),
         "opening": prompts.build_continuation_opening(chosen),
+        "chat": mode == "chat",
+        "chat_opening": (prompts.build_chat_opening(chart, chosen) if mode == "chat" else ""),
     })
 
 
@@ -1765,6 +1845,66 @@ def _clean_turns(raw: Any) -> list[dict[str, Any]]:
         if text:
             turns.append({"role": role, "text": text, "at": str(item.get("at") or "")[:12]})
     return turns
+
+
+@app.post("/api/consult/chat")
+async def api_consult_chat(request: Request):
+    """One typed turn of a reading, answered by the text model.
+
+    A chat room has no Realtime channel and no ephemeral key: the browser sends
+    the question here with the talk so far, and ``gpt-4o`` answers from the same
+    compressed master's prompt a voice reading gets — with the chart in front of
+    it and nothing else competing for its attention. The turns are written back
+    to the session, so the report a paid reading earns is built from exactly what
+    was said, typed or spoken.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+
+    token = str(payload.get("token") or "").strip()
+    session_id = str(payload.get("session_id") or "").strip()
+    session = store.get_by_token(token) if token else (store.get(session_id) if session_id else None)
+    if not session:
+        raise HTTPException(404, "This reading could not be found.")
+    if store.is_expired(session):
+        raise HTTPException(410, "This reading link has expired.")
+    if not session.get("chart"):
+        raise HTTPException(409, "Start the reading first.")
+    if session.get("report_id") and not (session.get("extensions") or 0):
+        raise HTTPException(409, "This reading is already complete.")
+    if rate_limited(f"chat:{client_ip(request)}", limit=120, window_sec=3600):
+        raise HTTPException(429, "Too many messages. Please wait a moment.")
+
+    message = " ".join(str(payload.get("message") or "").split())[:1200]
+    if not message:
+        raise HTTPException(400, "Ask the reader something first.")
+    left = chat_remaining_seconds(session)
+    if left <= 0:
+        raise HTTPException(410, "The minutes for this reading are used up.")
+    if not realtime.configured():
+        raise HTTPException(503, "The reading service is not configured yet (missing API key).")
+
+    turns = _clean_turns(payload.get("turns"))
+    if not turns or turns[-1]["text"] != message:
+        turns.append({"role": "seeker", "text": message, "at": ""})
+    chart = session.get("chart") or {}
+    chosen = readers.get_reader(session.get("reader_id") or "")
+    instructions = (prompts.build_demo_instructions(chart, chosen) if session.get("kind") == "demo"
+                    else prompts.build_master_instructions(chart, chosen))
+    try:
+        answer = await realtime.chat_reply(instructions, chat_messages(turns))
+    except realtime.RealtimeError as exc:
+        log.error("Chat turn failed for session %s: %s", session["id"], exc)
+        raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
+                                 "try again in a moment.")
+    turns.append({"role": "master", "text": answer["text"], "at": ""})
+    store.save_turns(session["id"], turns)
+    log.info("Chat turn %s (%s, %s chars, %ss left)", session["id"], answer["model"],
+             len(answer["text"]), left)
+    return JSONResponse({"reply": answer["text"], "model": answer["model"],
+                         "remaining_sec": left, "turns": len(turns)})
 
 
 @app.post("/api/consult/beat")

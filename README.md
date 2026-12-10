@@ -550,14 +550,26 @@ The pace matches: the voice is `OPENAI_REALTIME_SPEED=0.72` (both the GA session
 body), and a chat answer is typed into its bubble one letter every 50 ms — about twenty characters
 a second — instead of appearing in one frame.
 
+The prompt is short on purpose. It used to be 41,352 characters — 7,743 words — and its first line
+described a light "Seoul friend in her late twenties", so a low-latency model answered like one.
+The reader is now `MASTER_INSTRUCTIONS` (about 3,200 characters: the master's identity, the four
+moves, the plain-English rule, the Korean register, the guardrails and the close), one reader's
+character in two lines, and the calculated chart — `5,800–6,400` characters in all, with the chart
+nearly half of it. The free minute adds its sixty-second note and nothing else.
+
 ## Chat or voice: two doors on every card
 
 Each of the ten AI readers carries two entry buttons in the reel and in the grid:
 
 - **💬 Chat** → `/demo?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
-  the microphone**. It is a **quiet room**: the Realtime session is created with
-  `output_modalities: ["text"]`, the audio player is muted and at zero volume, and the answer builds
-  as text bubbles. Nothing reaches the speaker.
+  the microphone, and never opens a Realtime channel at all**. The typed room is its own room: the
+  server writes the first line (`build_chat_opening`), and every question after it goes to
+  `POST /api/consult/chat`, where **`gpt-4o`** (`OPENAI_CHAT_MODEL`) answers from the same compressed
+  master's prompt — the whole chart, the four moves, nothing else — and the reply is typed into the
+  bubble at the usual 20 characters a second. A text model can afford the deeper reasoning a chat
+  turn has seconds for; the low-latency Realtime model is kept for speech. Nothing reaches the
+  speaker because nothing is ever spoken. A reading that starts in chat and asks for Voice gets a
+  Realtime secret for the minutes that are left (`/api/consult/start` on the claimed link).
 - **☎ Voice** → `/demo?reader=<id>&mode=voice` — the microphone is requested on entry (a blocked
   mic still joins: the reading continues in typing mode, as before).
 
