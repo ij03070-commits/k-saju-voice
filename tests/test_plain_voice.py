@@ -57,7 +57,7 @@ def test_no_turn_is_a_four_part_checklist_any_more(birth_payload):
 def test_the_free_minute_is_spoken_without_hanja_too(birth_payload):
     chart = chart_of(birth_payload)
     demo = flat(prompts.build_demo_instructions(chart))
-    assert "no hanja, no chart codes" in demo
+    assert "no hanja, no codes" in demo
     # The opening picture is the chart's plain image, not the pillar's name.
     assert "{day_master}" not in prompts.DEMO_NOTE
     assert "No pillar name, no hanja" in demo
