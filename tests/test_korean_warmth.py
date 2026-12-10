@@ -228,13 +228,14 @@ def test_the_paid_reading_carries_the_hits_and_the_two_years_behind(birth_payloa
     assert demo.count("FREE ONE-MINUTE PREVIEW") == 1
 
 
-def test_the_greeting_opens_on_the_month_without_an_event(birth_payload):
+def test_the_greeting_opens_with_a_warm_door_and_no_event(birth_payload):
     chart = chart_of(birth_payload)
     opening = prompts.build_greeting_instruction(None, chart)
-    assert "never an event" in opening
-    assert "the one move that changes how it lands" in opening
-    assert "a place to put something down" in opening   # comfort from the first sentence
+    assert "what would you like to know?" in opening
+    assert "answer only what they ask" in opening
+    # Nothing is promised about what will happen, and no medical register creeps in.
     assert "prescription" not in opening
+    assert "event that will happen" not in opening
 
 
 def test_the_report_is_written_the_way_the_reader_spoke():
@@ -268,9 +269,9 @@ def test_no_screen_or_prompt_calls_it_a_prescription():
 
 
 def test_the_five_minute_copy_sells_the_move(birth_payload):
-    """The upsell copy and the paid opening agree on the word."""
-    assert "the one move that changes how it lands" in flat(
-        prompts.build_greeting_instruction(None, chart_of(birth_payload)))
+    """The paid opening hands the floor over; the upsell copy still sells the move."""
+    opening = flat(prompts.build_greeting_instruction(None, chart_of(birth_payload)))
+    assert "what would you like to know?" in opening
     consult = (REPO / "templates/consult.html").read_text(encoding="utf-8")
     flat_consult = flat(consult)
     assert "the exact move for the month that asks the most" in flat_consult.lower()
@@ -333,21 +334,31 @@ def test_the_free_minute_opens_like_a_friend(birth_payload):
     text = flat(prompts.build_demo_instructions(chart_of(birth_payload)))
     assert "Step 1 — seconds 0 to 20: warm first, then the nerve" in text
     assert "a warm friend, never a fortune teller opening with a fault" in text
-    assert "said as something they have carried, not something wrong with them" in text
+    assert "as something they have carried, not something wrong with them" in text
     assert "the feeling that someone is finally on their side" in text
     # The harder month is never a threat: the good one is on the other side of it.
     assert "Say the harder month without a shred of fear" in text
     assert "is where you breathe again" in text
-    # The close comes as a friend walking the year with them.
-    assert "the one we can walk through together" in text
+    # The close leaves them steadied, never warned.
+    assert "you are fine, this is weather" in text
+
+
+def test_a_turn_is_the_answer_and_one_warm_line(birth_payload):
+    """The pattern the owner asked for: answer from the chart, then steady them."""
+    text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
+    assert "# Answer what they ask — nothing more" in text
+    assert "The turn has exactly two pieces" in text
+    assert "the chart's answer, in one short sentence" in text
+    assert "don't worry, you are okay" in text
+    assert "Never volunteer an extra reading" in text
 
 
 def test_the_free_minute_opening_and_cues_speak_the_same_way(birth_payload):
     opening = prompts.build_demo_opening()
-    assert "you are glad they came" in opening
+    assert "glad they came" in opening
     cues = prompts.demo_cues(chart_of(birth_payload))
     assert "no fear in it at all" in cues["step2"]
-    assert "a friend on their side through the year" in cues["step3"]
+    assert "you are okay, this is a season" in cues["step3"]
 
 
 # ---------------------------------------------------------------------------

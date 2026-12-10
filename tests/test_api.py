@@ -457,7 +457,7 @@ def test_demo_prompt_runs_the_minute_in_three_steps(birth_payload):
     assert "Step 3 — seconds 45 to 60: one breath short of the answer" in instructions
     # Step one is a nod about this chart, not a tour of the pillars.
     assert "THE QUICK HITS" in instructions
-    assert "does that sound like them" in instructions
+    assert "does that sound like you" in instructions
     assert "Do not list elements, do not tour the pillars" in instructions
     # The months arrive in step two, from the calculated windows only.
     assert "2027 MONTH WINDOWS" in instructions
@@ -482,14 +482,14 @@ def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = " ".join(prompts.build_demo_instructions(chart).split())
-    assert "the one exact move that changes how that month lands" in instructions
-    assert "the two 2027 date windows where their own door actually opens" in instructions
-    assert "worked out from their own four pillars and their own birth minute" in instructions
+    assert "the one exact move for that month" in instructions
+    assert "the two 2027 date windows where their own door opens" in instructions
+    assert "their own pillars and their own birth minute" in instructions
     assert "Tap it right below and I will pick up from this exact point" in instructions
-    # Two sentences, not a paragraph: the clock is what ends the minute.
-    assert "Two short spoken sentences at most" in instructions
-    # The tap line survives a tight clock; the first sentence is what gets cut.
-    assert "keep the tap line whole and cut the first" in instructions
+    # One sentence, not a paragraph: the clock is what ends the minute.
+    assert "ONE short sentence" in instructions
+    # The tap line survives a tight clock; the rest is what gets cut.
+    assert "keep only the tap line" in instructions
     # The content stays held back, and the tease may not turn into a threat.
     assert "never say what they are" in instructions
     assert "never hint at what ignoring the month would bring" in instructions
@@ -504,7 +504,7 @@ def test_the_room_sends_the_server_written_cues(client, app_module, birth_payloa
     assert 'demoCue("step2"' in script and 'demoCue("step3"' in script
     flat = " ".join(script.split())
     # The fallbacks still never let the reader invent a month or a promise.
-    assert "Promise no event and invent no month." in flat
+    assert "Promise no event and invent no month" in flat
     assert "name no other month, no fear, no promise" in flat
 
     seen = {}
@@ -523,6 +523,15 @@ def test_the_room_sends_the_server_written_cues(client, app_module, birth_payloa
     assert "Step two of the free minute" in cues["step2"]
     assert "4 February 2027" in cues["step2"] and "6 June 2027" in cues["step2"]
     assert "the month that asks the most of them" in cues["step3"]
+
+
+def test_the_clock_never_talks_over_the_visitor(client, owner=None):
+    """Once the visitor says anything, the minute belongs to their question, not
+    the timer: both timed cues are gated on them never having spoken."""
+    js = client.get("/static/consult.js").text
+    assert "state.seekerSpoke = true;" in js            # a typed or spoken turn sets it
+    assert js.count("!state.seekerSpoke &&") == 2       # step two and step three
+    assert "if (state.testMode) return;" in js
 
 
 def test_demo_opening_speaks_step_one_and_keeps_the_months_for_step_two(birth_payload):
@@ -3352,34 +3361,36 @@ def test_the_session_config_can_be_made_text_only(app_module):
 
 
 def test_the_reader_speaks_slowly_and_waits_for_a_breath(app_module):
-    """0.8× pace and 1.1 s of silence: a visitor thinking in English is not
+    """0.72× pace and 1.1 s of silence: a visitor thinking in English is not
     talked over and the reading does not rush. Both are GA Realtime fields —
     `audio.output.speed` (0.25–1.5) and `turn_detection.silence_duration_ms`."""
     config = app_module.realtime.session_config("hi", "marin")
-    assert config["audio"]["output"]["speed"] == 0.8
+    assert config["audio"]["output"]["speed"] == 0.72
     assert config["audio"]["output"]["voice"] == "marin"
     assert config["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 1100
     assert config["audio"]["input"]["turn_detection"]["prefix_padding_ms"] == 300
     quiet = app_module.realtime.session_config("hi", "marin", ["text"])
-    assert quiet["audio"]["output"]["speed"] == 0.8
+    assert quiet["audio"]["output"]["speed"] == 0.72
 
 
 def test_the_legacy_endpoint_sounds_the_same(app_module):
     body = app_module.realtime.legacy_session_body("hi", "cedar")
-    assert body["speed"] == 0.8
+    assert body["speed"] == 0.72
     assert body["turn_detection"]["silence_duration_ms"] == 1100
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 
 
-def test_every_turn_asks_for_one_or_two_short_sentences(app_module, birth_payload):
-    """The reader says one or two sentences and then stops — the tempo the
-    slower voice and the longer silence are there to support."""
+def test_every_turn_is_one_short_sentence(app_module, birth_payload):
+    """One short sentence a turn, then the floor is theirs — the tempo the slower
+    voice and the longer silence are there to support."""
     chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
-    assert "one or two short spoken sentences" in flat
-    # The length is a number, not a mood: twenty to thirty-five words a turn.
-    assert "about twenty to thirty-five words" in flat
+    assert "ONE short spoken sentence" in flat
+    # The length is a number, not a mood: ten to fifteen words a turn.
+    assert "ten to fifteen words" in flat
+    # The one second sentence allowed is the reassurance, never more reading.
+    assert "only for the warm reassurance" in flat
     assert "two to four sentences" not in instructions
     assert "one to two short spoken sentences" in app_module.prompts.build_continuation_opening()
     assert "one to two short spoken sentences" in app_module.prompts.build_resume_opening(None, 120)

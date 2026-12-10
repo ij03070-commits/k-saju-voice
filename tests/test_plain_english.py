@@ -171,7 +171,7 @@ def test_the_free_minute_keeps_its_cliffhanger_and_gains_the_rule(birth_payload)
     text = " ".join(prompts.build_demo_instructions(chart_of(birth_payload)).split())
     assert "# The plain-English rule" in text
     assert "A term spoken alone means nothing" in text
-    assert "its one everyday meaning for them" in text
+    assert "drop the gloss and the animal before you drop a date" in text
     assert "one breath short of the answer" in text
     assert "Tap it right below and I will pick up from this exact point" in text
     assert "FREE ONE-MINUTE PREVIEW" in text

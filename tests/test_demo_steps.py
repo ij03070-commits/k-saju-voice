@@ -133,22 +133,22 @@ def test_the_paid_reading_is_told_how_to_hold_the_tension(birth_payload):
     assert "Take the half-beat before the thing that matters, say the thing" in text
 
 
-def test_the_paid_reading_opens_on_the_month_and_the_promise(birth_payload):
-    """The buyer hears, in the first twenty seconds, that the money bought the answer."""
+def test_the_paid_reading_opens_with_one_sentence_and_the_floor(birth_payload):
+    """The greeting is one short sentence and an open door — not a reading recited at them."""
     chart = chart_of(birth_payload)
     opening = prompts.build_greeting_instruction(None, chart)
-    assert "inside the first twenty seconds" in opening
-    assert "before the Day Master" in opening
-    assert "the one move that changes how that month lands" in opening
-    assert "hands them the floor" in opening
-    # The month is the calculated one, with the date a person would say.
+    assert "ONE short spoken sentence" in opening
+    assert "what would you like to know?" in opening
+    assert "answer only what they ask" in opening
+    assert "No chart, no pillars, no month, no promise, no second sentence" in opening
+    # The month is still calculated and handed over — for when they ask about the year,
+    # never spent on the greeting.
     pacing = saju.pattern_notes(chart)["pacing"]
     assert prompts.human_date(pacing["starts"]) in opening
-    assert "against their Day Master" in opening
-    # Without a chart it still leans in, and never narrates a tour.
+    assert "do not spend the greeting on it" in opening
+    # Without a chart it still opens the same way.
     plain = prompts.build_greeting_instruction()
-    assert "start where it matters most" in plain
-    assert "do not list the pillars" in plain
+    assert "what would you like to know?" in plain
 
 
 def test_the_extension_carries_the_thread_and_the_temperature(birth_payload):
