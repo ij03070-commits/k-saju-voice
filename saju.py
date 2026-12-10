@@ -875,7 +875,8 @@ def daewoon_context(chart: dict[str, Any], count: int = 5) -> str:
         backward = " · ".join(cycle_line(c) for c in data["backward"][:count])
         return (
             "## 대운 (10-year luck cycles, calculated — treat as fact)\n"
-            "Gender not given — both gates, and never ask: forward (woman), backward (man).\n"
+            "Gender not given — both gates: forward (woman), backward (man). Name that gate in half a "
+            "sentence; never leave it unsaid.\n"
             f"  forward (woman) — 대운수 {forward_years}년 {forward_months}개월: {forward}\n"
             f"  backward (man) — 대운수 {backward_years}년 {backward_months}개월: {backward}"
         )
@@ -1151,7 +1152,7 @@ Day Master {dm['hanja']} ({dm['roman']}) — {dm['yin_yang']} {dm['element']} ·
 Elements: {' · '.join(f'{name} {elements[name]} {percent[name]:.0f}%' for name in ELEMENTS)} · dominant {chart['dominant_element']} · weakest {chart['weakest_element']} · missing {', '.join(chart['missing_elements']) or 'none'}
 {('Boundary note: ' + chart['boundary_note']) if chart['boundary_note'] else ''}
 Ten gods (十神, calculated): {' · '.join(gods)} · branch main stems (지지 본기): {' · '.join(f"{key} {item['stem']} {item['korean']}" for key, item in branch_gods.items())}
-Meetings inside the chart (branch relations, calculated): {' · '.join(meetings) if meetings else 'none — no combination, clash, harm or punishment'}
+Meetings inside the chart (branch relations): {' · '.join(meetings) if meetings else 'none — no combination, clash, harm or punishment'}
 Stems (천간): {' · '.join(stems) if stems else 'none'}
 Temperature it was born into (調候, 한난조습): {warmth['bias']} — Fire {warmth['fire']}, Water {warmth['water']}, month branch {warmth['month_branch']} ({warmth['season']}).
 Day-master strength (신강·신약, calculated): {made['line']}
@@ -1747,8 +1748,8 @@ def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
     return f"""
 ## THE {year} MONTH WINDOWS (calculated — treat as fact)
 
-Months meeting their Day branch {day_branch} (combination or trine opens; clash, harm or punishment
-paces). Name one only from this list, with its dates.
+Months meeting the Day branch {day_branch} (combination or trine opens; clash, harm or punishment
+paces). Name one only, with its dates.
 {lines}""".strip()
 
 
