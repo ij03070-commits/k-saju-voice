@@ -128,6 +128,29 @@ def test_no_chart_means_no_talisman():
 # The gate: the free minute is promised it, the paid reading is given it
 # ---------------------------------------------------------------------------
 
+def test_the_first_screen_shows_the_charm_and_hands_over_no_file(client):
+    """The landing page sells the five minutes with the charm, not with the file.
+
+    A visitor sees the real thing — the sample chart's own talisman, 9:16 for a
+    lock screen — but there is nothing to keep until a reading is paid for.
+    """
+    page = client.get("/").text
+    promised = flat(page)
+    assert "2027 Korean lucky talisman" in promised
+    assert "lock screen" in promised.lower()
+    assert 'data-talisman="talismanSampleJson"' in page
+    assert 'id="talismanSampleJson"' in page
+    assert "9:16" in page and "1080 × 1920" in page
+    assert "/static/talisman.js" in page
+    # Promised, never handed over: no keep, no share, no download on the front page.
+    assert "data-talisman-save" not in page
+    assert "data-talisman-share" not in page
+    raw = page.split('id="talismanSampleJson">', 1)[1].split("</script>", 1)[0]
+    payload = json.loads(raw)
+    assert payload["glyph"] and payload["breath"] and payload["seal"] == "福"
+    assert "1990" not in json.dumps(payload)
+
+
 def test_the_paid_report_hands_the_talisman_over(client, app_module, birth_payload):
     session, report_id = paid_report(client, app_module, birth_payload)
     page = client.get(f"/report/{report_id}").text
@@ -223,8 +246,8 @@ def test_the_talisman_script_and_the_room_still_parse():
     for name in ("static/talisman.js", "static/consult.js"):
         esprima.parseScript((REPO / name).read_text(encoding="utf-8"))
     script = (REPO / "static/talisman.js").read_text(encoding="utf-8")
-    # The talisman's size: a phone-shaped 4:5, 1080×1350.
-    assert "var W = 1080;" in script and "var H = 1350;" in script
+    # The talisman's size: a phone screen, 1080×1920 — 9:16, kept as a lock screen.
+    assert "var W = 1080;" in script and "var H = 1920;" in script
     # Nothing on the drawing path reaches for the birth details.
     code = re.sub(r"/\*.*?\*/", "", script, flags=re.S)
     code = re.sub(r"//[^\n]*", "", code)
