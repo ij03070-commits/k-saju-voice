@@ -48,7 +48,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| 2027 talisman | `talisman.py`, `static/talisman.js` | The 부적 a paid reading ends on: red ink on hanji, drawn in the buyer's browser from the server's own chart, kept as a 1080×1350 PNG |
+| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_base.py` | The 부적 a paid reading ends on: cinnabar on antique yellow paper (괴황지), the Big Dipper and eight trigrams around the Day Master, drawn in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
 | Tests | `tests/` | 358 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
@@ -416,7 +416,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 358 passed (live tests skipped)
+pytest                                   # 359 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -629,8 +629,10 @@ are ready` and offers the room, never the card form again.
 ## The 2027 talisman (부적)
 
 A reading ends and the tab closes. What a buyer carries out is a talisman: **“Your 2027 Korean
-lucky talisman”** — red ink on hanji, a seal pressed at the head and in the corner, the Day
-Master's character cut square in the middle. It is drawn as a 1080×1350 PNG in the buyer's own
+lucky talisman”** — cinnabar brushed on antique yellow paper (괴황지): the seven stars of the
+Big Dipper above, the Day Master's character cut large inside a ring of the eight trigrams, a
+water line under it and the seals of fortune, long life and luck (福 · 壽 · 吉). It is drawn as a
+1080×1920 PNG in the buyer's own
 browser, so nothing leaves the device and the image is theirs to keep or pass on.
 
 - **Paid only, and it is the offer's last line.** The free minute is *promised* it — “Stay for the
@@ -641,7 +643,12 @@ browser, so nothing leaves the device and the image is theirs to keep or pass on
   is never sent the talisman's payload at all.
 - **What is on it, and nothing else:** the Day Master's character and its picture from the engine
   (`庚 · Cold Steel`), the 2027 month the chart opens in with its calculated dates, one warm
-  sentence, the brand line, the address in small type, and the two seal characters 福 and 吉.
+  sentence, the brand line and the address in small type — and the three seal characters
+  福, 壽 and 吉. The charm is 9:16 (1080×1920) on purpose: the first quarter of the sheet is kept
+  quiet for a phone's lock-screen clock, so it can be saved to the camera roll and kept there.
+  The landing page shows the sample chart's own charm beside the promise (the same drawing, no
+  file to keep); the free minute and the free report are promised it, and only a paid reading is
+  given it.
   **What is never on it:** the birth date, the birth hour, the four pillars and the name. A talisman
   someone photographs and sends to a friend has to be safe for a stranger to see, so
   `talisman.build_talisman` carries no field it could leak.
