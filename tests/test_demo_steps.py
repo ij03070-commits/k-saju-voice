@@ -74,10 +74,16 @@ def test_the_quick_hits_are_offered_to_the_free_minute(birth_payload):
     assert "choose ONE for step 1" in block
     for hit in saju.inner_patterns(chart):
         assert hit["line"] in block
-    # The recent pressure rides in its own block, from the same calculation.
+    # The free minute's own chart block carries them (not the year pillar it has
+    # no seconds for), and the paid chart block carries the two years behind.
+    demo = saju.prompt_context(chart, demo=True)
+    assert "THE QUICK HITS" in demo
+    for hit in saju.inner_patterns(chart):
+        if hit["kind"] != "climate":
+            assert hit["line"] in demo
     recent = saju.recent_context(chart)
     assert "THE TWO YEARS JUST BEHIND" in recent
-    assert saju.recent_pressure_line(chart) in recent
+    assert "2026-02-04" in recent
 
 
 # ---------------------------------------------------------------------------
@@ -93,8 +99,8 @@ def test_the_month_windows_carry_what_each_month_brings(birth_payload):
     horse = months["丙午"]
     assert horse["ten_god"]["korean"] == "편관"
     block = saju.sewoon_month_context(chart)
-    assert "is Eating God (식신) against their Day Master" in block
-    assert "it supplies Wood, the element their chart is thin in" in block
+    assert "stem 壬 = Eating God (식신)" in block
+    assert "supplies Wood (thin in the chart)" in block
 
 
 def test_the_opening_and_the_hard_month_are_different_and_named_with_dates(birth_payload):
@@ -121,16 +127,14 @@ def test_a_single_month_named_on_screen_uses_the_date_a_person_would_say(birth_p
 # ---------------------------------------------------------------------------
 
 def test_the_paid_reading_is_told_how_to_hold_the_tension(birth_payload):
+    """The pull is the chart, never a countdown: nothing is held back to sell."""
     text = " ".join(prompts.build_master_instructions(chart_of(birth_payload)).split())
-    assert "# Holding them in the reading" in text
-    assert "the pull is always" in text and "never fear about what might happen" in text
-    assert 'Wait — before we go past July, look at this with me.' in text
-    assert "Pay the half-beat off in that turn or the next one." in text
-    assert "every hook opens onto an answer, never onto another hook" in text
-    assert "one voice across the whole journey" in text
-    assert "Tension is never a lever" in text and "no countdown" in text
-    # The half-beat is in the shape of the five minutes, not only in the rules.
-    assert "Take the half-beat before the thing that matters, say the thing" in text
+    assert "Never sell fear" in text
+    assert "no countdown" in text and "no upsell" in text
+    assert "no hint that stopping is unsafe" in text
+    # Its continuation picks up the thread instead of starting over.
+    note = prompts.build_continuation_instructions(chart_of(birth_payload))
+    assert "Keep the same temperature and the same tension" in note
 
 
 def test_the_paid_reading_opens_with_one_sentence_and_the_floor(birth_payload):

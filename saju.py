@@ -664,37 +664,6 @@ def sewoon(year: int, chart: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     return data
 
 
-def sewoon_context(chart: dict[str, Any], year: int = 2027) -> str:
-    """The year pillar written out for the prompts, measured against this chart."""
-    s = sewoon(year, chart)
-    support = s["element_support"]
-    support_line = " · ".join(
-        f"{name} {item['count']} ({item['percent']}%) — {item['state']}" for name, item in support.items()
-    )
-    labels = {"year": "year branch", "month": "month branch", "day": "day branch", "hour": "hour branch"}
-    pillar_branch = {key: chart["pillars"][key]["branch"] for key in chart["pillars"]}
-    relations = []
-    for key in ("year", "month", "day", "hour"):
-        if key not in pillar_branch:
-            continue
-        rel = s["branch_relations"].get(key) or []
-        text = "; ".join(rel) if rel else "no combination, clash, harm or punishment"
-        relations.append(f"  - {labels[key]} {pillar_branch[key]}: {text}")
-    god = s["ten_god"]
-    notes = "\n".join(f"  - {note}" for note in s["notes"])
-    return f"""
-## THE {year} YEAR PILLAR (歲運, calculated — treat as fact)
-
-{year} is {s['hanja']} ({s['roman']}, {s['korean']}) — {s['yin_yang']} over {s['branch_yin_yang']} {s['branch_element']}, {s['theme']}, pillar {s['cycle_number']} of the 60-year cycle.
-The saju year turns at Ipchun (立春) {s['ipchun']}; before that minute January {year} still belongs to the previous year pillar (丙午).
-Hidden inside {s['branch']}: {s['hidden_stems']}.
-{notes}
-Year stem {s['stem']} ({s['yin_yang']}) against this seeker's Day Master {s['day_master']}: {god['english']} ({god['korean']}) — {god['meaning']}.
-Year branch {s['branch']} ({s['branch_element']}, {s['animal']}) against their own branches:
-{chr(10).join(relations) if relations else '  (no branches available)'}
-The year's own elements against this chart: {support_line}. The year's stem is {s['stem_element']} and its branch is {s['branch_element']}, so it adds both to whatever the chart already holds.""".strip()
-
-
 def sewoon_months(year: int, chart: Optional[dict[str, Any]] = None) -> list[dict[str, Any]]:
     """The twelve month pillars of a saju year, from its Ipchun to the next.
 
@@ -746,44 +715,6 @@ def sewoon_months(year: int, chart: Optional[dict[str, Any]] = None) -> list[dic
             item["heaps"] = sorted(month_elements & {heavy}) if heavy not in thin else []
         months.append(item)
     return months
-
-
-def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
-    """The months of the year pillar that actually meet this chart, for the prompts."""
-    day_branch = (chart.get("pillars", {}).get("day") or {}).get("branch") or ""
-    months = sewoon_months(year, chart)
-    related = [month for month in months if month.get("day_relations")]
-    if not day_branch or not related:
-        return ""
-    def month_line(m: dict[str, Any]) -> str:
-        bits = [f"{m['hanja']} ({m['roman']}) month, {m['starts']} → {m['ends']}",
-                "; ".join(m["day_relations"])]
-        god = m.get("ten_god") or {}
-        if god:
-            bits.append(f"its stem {m['stem']} is {god['english']} ({god['korean']}) "
-                        "against their Day Master")
-        if m.get("supplies"):
-            bits.append("it supplies " + ", ".join(m["supplies"])
-                        + ", the element their chart is thin in")
-        if m.get("heaps"):
-            bits.append("it adds more " + ", ".join(m["heaps"])
-                        + ", which their chart already carries heavily")
-        return "  - " + " · ".join(bits)
-
-    lines = "\n".join(month_line(m) for m in related)
-    return f"""
-## THE {year} MONTH WINDOWS (month pillars, calculated — treat as fact)
-
-The months of {year} that meet this seeker's Day branch {day_branch} — the pillar Korean
-readers read as the closest bond — and the date each one opens at its solar term (KST):
-{lines}
-
-A month with a six-combination or trine affinity reads as an opening; a month with a clash,
-harm or punishment reads as a window to pace rather than push. A month that supplies the element
-the chart is thin in leans the same way as a combination; one that heaps more of the element
-already dominating leans the way of a clash. Say what the month's ten god means in everyday
-English in the same breath as its name. Name a month only from this list, with the dates as
-written here — never invent one.""".strip()
 
 
 # Ten-god names that sound alarming in English before the meaning arrives.
@@ -846,55 +777,50 @@ def chart_hook(chart: dict[str, Any], year: int = 2027) -> list[str]:
     return [head, " ".join(bits)]
 
 
-def prompt_context(chart: dict[str, Any]) -> str:
-    """The chart written out for the AI master's instructions (English)."""
+def _brief(relation: str) -> str:
+    """A calculated relation with only its name kept: the gloss lives in the rules."""
+    return (relation or "").split(" — ")[0].strip()
+
+
+def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
+    """The chart written out for the AI master's instructions (English).
+
+    Compact on purpose. The rules are short, so this block is most of what the
+    model reads — and every line in it is a fact the master can quote: the
+    pillars, the ten gods, the meetings already inside the chart, the
+    temperature it was born into, the 2027 year and the months that meet it.
+
+    A paid reading gets the year pillar and the month windows, because that is
+    where its answers land. The free minute gets the quick hits instead: it has
+    sixty seconds, two months named in its own note, and no time for the year.
+    """
     p = chart["pillars"]
     dm = chart["day_master"]
     elements = chart["elements"]
     percent = chart["element_percent"]
-
-    def line(key: str) -> str:
-        if key not in p:
-            return "    (unknown — the seeker does not know their birth time)"
-        item = p[key]
-        label = OPENING_LABELS[key][0]
-        return f"    {label}: {item['hanja']} ({item['roman']}) — {item['stem_element']} / {item['branch_element']}, {item['animal']}"
-
-    element_line = ", ".join(
-        f"{name} {elements[name]} ({percent[name]}%)" for name in ELEMENTS
-    )
-    missing = ", ".join(chart["missing_elements"]) or "none"
-    plain = chart.get("plain") or plain_chart(chart)
-    day_plain = plain.get("day") or {}
-    curiosity = plain.get("curiosity") or {}
-    dominant_plain = (plain.get("elements") or {}).get(chart["dominant_element"], {})
-    plain_block = (f"""
-## In plain English (the image already on their screen — say it your way, then go further)
-- Day pillar image: {day_plain.get('line', '')}
-- Strongest element {chart['dominant_element']}: {dominant_plain.get('line', '')}
-- The repetition this chart already carries: {curiosity.get('repeat') or 'none calculated — build the pattern from the pillars themselves'}
-""").strip()
     input_info = chart["input"]
     time_text = (
         f"{input_info['hour']:02d}:{input_info['minute']:02d} local"
         if chart["unknown_time"] is False
-        else "unknown (hour pillar omitted — do not invent one; speak to the three pillars you have)"
+        else "local time unknown — speak to the three pillars you have"
     )
 
-    # The master's worksheet: what each pillar's stem is to the self (十神), every meeting
-    # the chart already holds inside itself (合·沖·刑·害), and the temperature it was born
-    # into (調候). All calculated; the prompt asks for one or two of them an answer, with the
-    # meaning said in the same breath as the term.
+    pillars = []
+    for key in ("year", "month", "day", "hour"):
+        item = p.get(key)
+        pillars.append(f"{key} {item['hanja']} {item['stem_element']} / {item['branch_element']}, "
+                       f"{item['animal']}" if item
+                       else f"{key} unknown (never invent an hour pillar)")
     gods = []
     for key in ("year", "month", "day", "hour"):
         pillar = p.get(key)
         if not pillar:
             continue
         if key == "day":
-            gods.append(f"  - day {pillar['stem']}: the self — the Day Master itself")
+            gods.append(f"day {pillar['stem']} the self")
             continue
         english, korean = ten_god(dm["stem"], pillar["stem"])
-        gods.append(f"  - {key} {pillar['stem']}: {english} ({korean})")
+        gods.append(f"{key} {pillar['stem']} {english} ({korean})")
     meetings = []
     order = ("year", "month", "day", "hour")
     for index, first in enumerate(order):
@@ -904,60 +830,46 @@ def prompt_context(chart: dict[str, Any]) -> str:
                 continue
             found = branch_relations(a["branch"], b["branch"])
             if found:
-                meetings.append(f"  - {first} {a['branch']} and {second} {b['branch']}: "
-                                + "; ".join(found))
+                meetings.append(f"{first} {a['branch']} & {second} {b['branch']} "
+                                + ", ".join(_brief(item) for item in found))
     warmth = climate(chart)
+    plain = chart.get("plain") or plain_chart(chart)
+
+    if demo:
+        hits = "\n".join("- (" + hit["kind"] + ") " + hit["line"]
+                          for hit in inner_patterns(chart) if hit["kind"] != "climate")
+        return f"""
+# THE SEEKER'S CHART (calculated — treat as fact)
+
+{input_info['name'] or 'no name given'} · {input_info['gender'] if input_info['gender'] != 'unspecified' else 'gender not given'} · born {chart['solar_date']} {time_text}, {input_info['tz_label']}
+Four Pillars: {chart['four_pillars']} ({sum(1 for k in ('year','month','day','hour') if k in p)} of 4) — day master {dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}, season {chart['season']}
+Elements: {' · '.join(f'{name} {elements[name]}' for name in ELEMENTS)} · dominant {chart['dominant_element']} · missing {', '.join(chart['missing_elements']) or 'none'}
+## THE QUICK HITS (calculated — pick one to recognise them by)
+{hits}
+## The day image already on their screen
+{(plain.get('day') or {}).get('line', '')}
+""".strip()
 
     return f"""
-# THE SEEKER'S CHART (calculated — treat these characters as fact)
+# THE SEEKER'S CHART (calculated — treat as fact)
 
-Name: {input_info['name'] or 'not given'}
-Gender: {input_info['gender'] if input_info['gender'] != 'unspecified' else 'not specified'}
-Birth: {chart['solar_date']} ({chart['solar_weekday']}) at {time_text}, {input_info['tz_label']}
-Calendar given: {input_info['calendar']}
-Main concern they chose: {CONCERN_LABEL.get(input_info['concern'], 'Overall')}
-
-Four Pillars: {chart['four_pillars']}
-Pillars provided: {sum(1 for k in ('year','month','day','hour') if k in p)} of 4 (hour {'known' if 'hour' in p else 'unknown'})
-{line('year')}
-{line('month')}
-{line('day')}
-{line('hour')}
-
-Day Master (the self): {dm['hanja']} ({dm['roman']}) — {dm['yin_yang']} {dm['element']}
-Month branch season: {chart['season']} — the {chart['season_element']} element rules this season
-Five Elements: {element_line}
-Dominant element: {chart['dominant_element']} · Weakest: {chart['weakest_element']} · Missing: {missing}
-Solar term that opened this month: {chart['month_jeol']['english']} ({chart['month_jeol']['name']})
+{input_info['name'] or 'no name given'} · {input_info['gender'] if input_info['gender'] != 'unspecified' else 'gender not given'} · born {chart['solar_date']} ({chart['solar_weekday']}) {time_text}, {input_info['tz_label']}
+Concern they chose: {CONCERN_LABEL.get(input_info['concern'], 'Overall')}
+Four Pillars: {chart['four_pillars']} ({sum(1 for k in ('year','month','day','hour') if k in p)} of 4, hour {'known' if 'hour' in p else 'unknown'})
+  {' · '.join(pillars)}
+Day Master {dm['hanja']} ({dm['roman']}) — {dm['yin_yang']} {dm['element']} · season {chart['season']}, {chart['season_element']} rules
+Elements: {' · '.join(f'{name} {elements[name]} ({percent[name]:.0f}%)' for name in ELEMENTS)} · dominant {chart['dominant_element']} · weakest {chart['weakest_element']} · missing {', '.join(chart['missing_elements']) or 'none'}
 {('Boundary note: ' + chart['boundary_note']) if chart['boundary_note'] else ''}
-
-Ten gods against the Day Master (十神, calculated):
-{chr(10).join(gods)}
-Meetings already inside the chart (branch relations, calculated):
-{chr(10).join(meetings) if meetings else '  - none — the chart itself holds no combination, clash, harm or punishment'}
-The temperature it was born into (調候, 한난조습): {warmth['line']} — Fire {warmth['fire']}, Water {warmth['water']} of its characters.
+Ten gods against the Day Master (十神, calculated): {' · '.join(gods)}
+Meetings already inside the chart (branch relations, calculated): {' · '.join(meetings) if meetings else 'none — no combination, clash, harm or punishment'}
+Temperature it was born into (調候, 한난조습): {warmth['line']} — Fire {warmth['fire']}, Water {warmth['water']}.
 
 {sewoon_context(chart)}
 
 {sewoon_month_context(chart)}
-
-## How to read this chart out loud (keep it human, never read the table)
-- Start with the Day Master: what kind of person this is in one warm, vivid sentence.
-- Name the strongest element and how it shows up in their life; name the weak or
-  missing element gently as a place to give care, never as a defect.
-- Connect the month (career/environment) and hour (later life/private hopes) only
-  as far as it serves their question.
-- The ten gods above say who stands beside them, what they put out and what presses
-  them; the meetings say where their own chart is already in accord or at war; the
-  temperature says how they run when it is hard. Those three are the master's
-  evidence — say one or two, term first, meaning in the same breath.
-- Then the four moves, in order and inside two or three sentences: 원국 (what the
-  chart is), 작용 (what it is doing in their life now), 시기 (the month and its date),
-  한 수 (one small move).
-- If the 2027 year pillar block is present, use it: name the year (丁未, the Fire Goat) and
-  the ten-god relation it makes to their Day Master, and what its branch does to theirs.
-
-{plain_block}""".strip()
+## Day image on their screen (say it your way, then go further)
+{(plain.get('day') or {}).get('line', '')}
+""".strip()
 
 
 def chart_summary_lines(chart: dict[str, Any]) -> list[str]:
@@ -1484,29 +1396,72 @@ def inner_patterns(chart: dict[str, Any]) -> list[dict[str, str]]:
     return hits
 
 
-def recent_context(chart: dict[str, Any], years: tuple[int, ...] = (2025, 2026)) -> str:
-    """The two years just behind, written out for the free minute's prompt."""
-    blocks: list[str] = []
-    for year in years:
-        info = recent_year(chart, year)
-        god = info["ten_god"]
-        state = info["element_state"]
-        lines = [f"  - {key} branch {chart['pillars'][key]['branch']}: "
-                 + ("; ".join(info["branch_relations"].get(key) or [])
-                    or "no combination, clash, harm or punishment")
-                 for key in ("year", "month", "day", "hour") if key in chart["pillars"]]
-        blocks.append(
-            f"{year} {info['hanja']} ({info['roman']}, the {info['animal']}) — from Ipchun "
-            f"{info['starts']}:\n"
-            f"  stem {info['stem']} is {god['english']} ({god['korean']}) against their Day Master — "
-            f"{god['meaning']}.\n"
-            f"  its {state['element']} finds {state['count']} of their characters ({state['state']}).\n"
-            + "\n".join(lines)
-        )
+def sewoon_context(chart: dict[str, Any], year: int = 2027) -> str:
+    """The year pillar written out for the prompts, measured against this chart."""
+    s = sewoon(year, chart)
+    support = s["element_support"]
+    support_line = " · ".join(
+        f"{name} {item['count']} ({item['percent']:.0f}%) {item['state']}"
+        for name, item in support.items()
+    )
+    pillar_branch = {key: chart["pillars"][key]["branch"] for key in chart["pillars"]}
+    relations = []
+    for key in ("year", "month", "day", "hour"):
+        if key not in pillar_branch:
+            continue
+        rel = s["branch_relations"].get(key) or []
+        relations.append(f"  - {key} {pillar_branch[key]}: "
+                         + (", ".join(_brief(item) for item in rel) if rel else "nothing"))
+    god = s["ten_god"]
     return f"""
-## THE TWO YEARS JUST BEHIND (calculated — treat as fact)
+## THE {year} YEAR PILLAR (歲運, calculated — treat as fact)
 
-{chr(10).join(blocks)}
+{year} is {s['hanja']} ({s['roman']}, {s['korean']}) — {s['theme']}. The saju year turns at Ipchun, {s['ipchun']}; January {year} still belongs to 丙午.
+Year stem {s['stem']} against their Day Master: {god['english']} ({god['korean']})
+Year branch {s['branch']} against their own branches:
+{chr(10).join(relations) if relations else '  (no branches available)'}
+The year's own elements against this chart: {support_line}.""".strip()
 
-The pressure this chart has been under, in one sentence: {recent_pressure_line(chart)}
-""".strip()
+
+def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
+    """The months of the year pillar that actually meet this chart, for the prompts."""
+    day_branch = (chart.get("pillars", {}).get("day") or {}).get("branch") or ""
+    months = sewoon_months(year, chart)
+    related = [month for month in months if month.get("day_relations")]
+    if not day_branch or not related:
+        return ""
+    def month_line(m: dict[str, Any]) -> str:
+        bits = [f"{m['hanja']} · {m['starts']} → {m['ends']}",
+                ", ".join(_brief(item) for item in m["day_relations"])]
+        god = m.get("ten_god") or {}
+        if god:
+            bits.append(f"stem {m['stem']} = {god['english']} ({god['korean']})")
+        if m.get("supplies"):
+            bits.append("supplies " + ", ".join(m["supplies"]) + " (thin in the chart)")
+        if m.get("heaps"):
+            bits.append("heaps " + ", ".join(m["heaps"]) + " (already heavy)")
+        return "  - " + " · ".join(bits)
+
+    lines = "\n".join(month_line(m) for m in related)
+    return f"""
+## THE {year} MONTH WINDOWS (month pillars, calculated — treat as fact)
+
+Months of {year} that meet their Day branch {day_branch}, with the day each opens (KST). A
+combination or trine opens; a clash, harm or punishment asks for pacing. Name a month only from
+this list, with the dates as written, and never invent one.
+{lines}""".strip()
+
+
+def recent_context(chart: dict[str, Any], years: tuple[int, ...] = (2025, 2026)) -> str:
+    """The two years just behind in one line: the pressure this chart has carried."""
+    hit = recent_pressure(chart)
+    if not hit:
+        return "## THE TWO YEARS JUST BEHIND (calculated — treat as fact)\nNo branch meeting in 2025 or 2026."
+    info = hit["year"]
+    god = info["ten_god"]
+    return ("## THE TWO YEARS JUST BEHIND (calculated — treat as fact)\n"
+            f"Since Ipchun {info['starts']} the year has been {info['hanja']} ({info['roman']}, "
+            f"{info['animal']}); its stem {info['stem']} is {god['english']} ({god['korean']}) "
+            f"against their Day Master, and its branch {info['branch']} meets their {hit['pillar']} "
+            f"branch {hit['branch']} with "
+            + ", ".join(_brief(item) for item in hit["relations"]) + ".")

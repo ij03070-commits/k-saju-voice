@@ -46,6 +46,10 @@
     /* no microphone: the visitor reads with the keyboard */
     typingMode: false,
     typingHint: "",
+    /* the typed room: no WebRTC at all, answers from the text model */
+    chatOnly: false,
+    chatBusy: false,
+    upgrading: false,
     opening: "",
     /* chat or voice — a switch that stays usable while the room is open */
     entryMode: (window.KSAJU && window.KSAJU.entryMode) || "voice",
@@ -1076,6 +1080,14 @@
       ? "Reopening the room quietly — nothing is played aloud."
       : "Reopening the voice channel where you left off.";
     try {
+      if (state.entryMode === "chat") {
+        // The extra minutes are typed too: no channel, the text model answers.
+        state.chatOnly = true;
+        setModeButtons("chat");
+        openChatOnly(data.chat_opening || "");
+        if (data.chart) renderChartStrip(data.chart);
+        return;
+      }
       await connect(stream);
       setModeButtons(state.entryMode);
       if (state.typingMode) openTypingMode();
@@ -1393,6 +1405,17 @@
       // room is muted before the channel opens. A voice room with a blocked
       // microphone is still a voice room — the reader is heard, the keyboard asked.
       state.entryMode = useMic ? "voice" : "chat";
+      // The chat door is not a muted voice room any more: it is its own room,
+      // answered by the text model over HTTP. No WebRTC channel is opened, so
+      // there is no audio to mute and no low-latency model in the way of the
+      // reading. Voice keeps the Realtime room exactly as it was.
+      if (!useMic) {
+        state.chatOnly = true;
+        showStage();
+        setModeButtons("chat");
+        openChatOnly(state.startData.chat_opening || state.opening);
+        return;
+      }
       applySilence();
       // The toggle in the bar says the same thing the room is about to do.
       setModeButtons(state.typingMode ? "chat" : "voice");
@@ -1538,6 +1561,14 @@
 
   async function switchMode(mode) {
     state.entryMode = mode === "chat" ? "chat" : "voice";
+    // A typed room that asks for voice keeps the same reading: the minutes are
+    // already claimed, so the server hands back a Realtime secret for what is
+    // left and the channel opens on top of the chat that was already had.
+    if (state.chatOnly) {
+      if (mode === "chat") { openTypingMode(); setModeButtons("chat"); return; }
+      await upgradeToVoice();
+      return;
+    }
     // The toggle is the promise: no sound at all in chat, the reader's voice
     // back (unmuted, answering in audio) in voice.
     applySilence();
@@ -1586,6 +1617,56 @@
     if (note) { note.hidden = true; note.textContent = ""; }
     setModeButtons("voice");
     setStatus("listening");
+  }
+
+  async function upgradeToVoice() {
+    if (state.upgrading) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMicNote(TYPING_HINTS.note);
+      return;
+    }
+    let stream;
+    try {
+      stream = await requestMic();
+    } catch (error) {
+      console.warn("Microphone unavailable — staying in chat", error);
+      showMicNote(TYPING_HINTS.mic);
+      return;
+    }
+    state.upgrading = true;
+    setStatus("connecting", "Opening the voice channel where this reading left off…");
+    try {
+      const response = await fetch("/api/consult/start", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: KS.token,
+          session_id: (state.startData || {}).session_id || "",
+          entry_mode: "voice"
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "The voice channel could not open.");
+      state.startData = Object.assign({}, state.startData || {}, {
+        client_secret: data.client_secret, model: data.model, voice: data.voice,
+        session_id: data.session_id || (state.startData || {}).session_id
+      });
+      state.opening = data.opening || "";
+      state.greeted = false;
+      state.chatOnly = false;
+      state.typingMode = false;
+      state.typingHint = "";
+      const note = $("#typeNote");
+      if (note) { note.hidden = true; note.textContent = ""; }
+      await connect(stream);
+      setModeButtons("voice");
+      setStatus("listening");
+      if (data.chart) renderChartStrip(data.chart);
+    } catch (error) {
+      try { stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* already gone */ }
+      setStatus("ready", "The voice channel could not open — this reading carries on in text.");
+    } finally {
+      state.upgrading = false;
+    }
   }
 
   function setupModeSwitch() {
@@ -1691,10 +1772,73 @@
     $("#stageSub").appendChild(button);
   }
 
+  /* ---------- the typed room: a text model, a clock, and the same bubble ----------
+   * A reading opened through the Chat door never opens a WebRTC channel. The
+   * first line is written for it by the server, and every question after that is
+   * sent to /api/consult/chat, answered by gpt-4o from the same compressed
+   * master's chart, and typed into the bubble at reading speed — the 50 ms tick
+   * below is the same one a spoken transcript uses.
+   */
+  function openChatOnly(first) {
+    state.chatOnly = true;
+    state.typingMode = true;
+    state.typingHint = TYPING_HINTS.chosen;
+    openTypingMode();
+    // The clock and the minute-meter start here, exactly as they do when a
+    // Realtime channel opens.
+    markConnected();
+    const line = (first || "").trim();
+    if (line) {
+      pushLiveMaster(line);
+      endLiveMaster(line);
+    }
+    setStatus("ready");
+  }
+
+  async function askChat(text) {
+    if (state.chatBusy) return;
+    state.chatBusy = true;
+    startLiveTyping();
+    beginLiveMaster();
+    setStatus("speaking");
+    try {
+      const response = await fetch("/api/consult/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: KS.token,
+          session_id: (state.startData || {}).session_id || "",
+          message: text,
+          turns: state.turns
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "The reader could not answer.");
+      pushLiveMaster(data.reply || "");
+      endLiveMaster(data.reply || "");
+    } catch (error) {
+      endLiveMaster("");
+      $("#stageSub").textContent = String((error && error.message) || error);
+    } finally {
+      state.chatBusy = false;
+      if (!state.finished) setStatus("ready");
+    }
+  }
+
   function sendTyped() {
     const input = $("#typeInput");
     const text = input.value.trim();
     if (!text) return;
+    if (state.chatOnly) {
+      // The typed room: no channel to send through, so the turn goes to the
+      // server and the answer comes back from the text model.
+      input.value = "";
+      state.seekerSpoke = true;
+      addTurn("seeker", text);
+      countChatMessage();
+      askChat(text);
+      return;
+    }
     if (!send({ type: "conversation.item.create", item: {
       type: "message", role: "user", content: [{ type: "input_text", text }]
     }})) {
