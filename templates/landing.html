@@ -96,6 +96,13 @@
         </button>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
           <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the full 5 minutes after · no subscription</div>
+        <p class="hook-gift">
+          <span class="hook-gift-seal" aria-hidden="true">福</span>
+          <span>Finish the five minutes and your <b>2027 Korean lucky talisman</b>
+            (<span class="hanja-inline">부적</span>) is yours — pressed from your own day master,
+            and <em>made for your phone</em>: save it to your camera roll and keep it on your lock
+            screen all year.</span>
+        </p>
         <div class="form-msg" id="hookMsg" role="status"></div>
       </form>
 
@@ -117,7 +124,8 @@
           <li>Then the two 2027 months that meet it: the one to pace, and the one where you breathe
             again.</li>
           <li>It stops one breath before the exact move for that month — and the two 2027 date windows. Those are the five minutes.</li>
-          <li>Then the full 5 minutes is {{ price }} — only if you want it.</li>
+          <li>Then the full 5 minutes is {{ price }} — only if you want it. And they end with a
+            <b>2027 Korean lucky talisman</b> (부적), cut from your own chart: a gift to keep.</li>
         </ol>
         <span class="hook-aside-note">Every reader is an AI reader and says so in the first seconds.
           No signup, no card, no email.</span>
@@ -303,6 +311,55 @@
         it's letting something small grow.”</blockquote>
       <figcaption class="rp-foot">Four pillars · element balance · the month plan · full transcript · one file, yours to keep</figcaption>
     </figure>
+  </section>
+
+  <!-- The gift at the end of the five minutes: a real 2027 talisman, drawn in the
+       browser from the sample chart. It is promised here and never downloaded —
+       the paid reading is the only place one is made and kept. -->
+  <section class="talisman-preview" id="talisman-preview">
+    <div class="tp-copy">
+      <div class="tp-eyebrow">The gift at the end of the five minutes · <span class="hanja-inline">부적</span></div>
+      <h2>A real Korean <span class="hanja-inline">부적</span>, cut from your own chart</h2>
+      <p>A <b>부적</b> (bujeok) is the paper charm a Korean carries for the year ahead: cinnabar
+        (<span class="hanja-inline">朱砂</span>) brushed on antique yellow paper (<span class="hanja-inline">괴황지</span>),
+        the seven stars of the Big Dipper above, the eight trigrams around the centre, and the seals of
+        fortune, long life and luck in the corners. Yours is not bought from a temple — it is pressed
+        from your own five elements, so no two are the same.</p>
+      <p>It is sized for your phone — <b>9:16, 1080 × 1920</b> — so it saves straight into your camera
+        roll and sits on your lock screen all year, with the top left quiet for the clock.</p>
+      <ul class="tp-list">
+        <li><b>Your day master's character</b>, brushed large in cinnabar (<span class="hanja-inline">庚</span> for a Metal day)</li>
+        <li><b>The seven stars (북두칠성) and the eight trigrams (팔괘)</b> the charm is guarded with</li>
+        <li><b>Your 2027 month that breathes again</b>, with its dates, and one warm line for the year</li>
+        <li><b>Three seals — <span class="hanja-inline">福 · 壽 · 吉</span></b> — and nothing private on it:
+          no birth date, no hour, no name, safe to send to a friend</li>
+      </ul>
+      <div class="tp-actions">
+        {% if checkout_url %}
+        <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading · {{ price }}</a>
+        {% else %}
+        <a class="btn btn-gold" href="#pricing">Sit the five minutes · {{ price }}</a>
+        {% endif %}
+        <a class="rp-link" href="#chart">Or see your chart free first</a>
+      </div>
+      <p class="tp-fine">Made only after a full paid reading — the free minute is promised it, not given
+        it. Every reading is an AI K-Saju reading: for reflection and enjoyment, never advice.</p>
+    </div>
+
+    <div class="tp-stage">
+      <figure class="tp-phone">
+        <div class="tp-screen" data-talisman="talismanSampleJson">
+          <canvas role="img" aria-label="Sample 2027 Korean lucky talisman, 부적, made for a phone lock screen"></canvas>
+          <span class="tp-clock" aria-hidden="true">9:41</span>
+        </div>
+        <figcaption>
+          <span class="tp-chip">9:16 · 1080 × 1920</span>
+          Sample · the charm your five minutes end on, made for your lock screen
+        </figcaption>
+      </figure>
+    </div>
+
+    <script type="application/json" id="talismanSampleJson">{{ talisman_sample|tojson }}</script>
   </section>
 
   <section class="block" id="readers">
@@ -913,6 +970,7 @@
   {% endif %}
 </div>
 
+<script src="/static/talisman.js" defer></script>
 <script src="/static/landing.js"></script>
 <script src="/static/track.js"></script>
 </body>
