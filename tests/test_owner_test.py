@@ -169,7 +169,7 @@ def test_the_test_ip_cap_is_bypassed_by_minting_again(client, app_module, owner)
 
 def test_a_test_reading_is_not_counted_as_a_visitor(client, app_module, owner, monkeypatch,
                                                     birth_payload):
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         return {"client_secret": "ek_test_123", "expires_at": 0, "model": "gpt-realtime-2.1",
                 "voice": voice or "marin", "ttl_seconds": max_seconds + 180}
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
