@@ -755,7 +755,7 @@
       if (state.kind === "demo" && !state.demoStepTwoSent && !state.seekerSpoke &&
           state.maxSeconds >= 45 &&
           left <= state.maxSeconds - 20 && left > 15 &&
-          !state.responding && !state.speaking && !state.voiceBusy && state.dc && state.dc.readyState === "open") {
+          !state.responding && !state.speaking && !state.voiceBusy && state.connected) {
         state.demoStepTwoSent = true;
         /* The cue carries its own months and dates: it is sent with the free
          * minute's own prompt, so the step-two sentence is this chart's. */
@@ -770,7 +770,7 @@
          would cut them off. */
       if (state.kind === "demo" && !state.demoCueSent && !state.seekerSpoke && left <= 15 &&
           left > 3 && !state.responding && !state.speaking && !state.voiceBusy &&
-          state.dc && state.dc.readyState === "open") {
+          state.connected) {
         state.demoCueSent = true;
         cueTurn(demoCue("step3", "The free minute is nearly over, and this is step three: " +
           "ONE short sentence, under fifteen words — the exact move for that month and the two " +
