@@ -2299,7 +2299,7 @@
    * reading is finished (the report, the extension sheet, the home page). The
    * same guard catches reloads, the back button and a closed tab.
    *
-   * The two ways home the room itself puts on screen — the K·FORTUNE mark and
+   * The two ways home the room itself puts on screen — the K·SAJU mark and
    * the Home button — are not slips: they are pressed on purpose, so they leave
    * at once. The seconds spoken so far are reported before the page turns; only
    * an accidental exit (reload, back, a closed tab) still meets the prompt. */
