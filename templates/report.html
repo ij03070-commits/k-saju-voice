@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ brand }} — {{ report.headline or 'Your saju report' }}</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 </head>
 <body>
@@ -345,11 +345,11 @@
     statusId: "payWatch"
   };
 </script>
-<script src="/static/extend-watch.js" defer></script>
+<script src="/static/extend-watch.js?v={{ asset_v }}" defer></script>
 {% endif %}
 {% if talisman %}
 <script type="application/json" id="talismanJson">{{ talisman|tojson }}</script>
-<script src="/static/talisman.js" defer></script>
+<script src="/static/talisman.js?v={{ asset_v }}" defer></script>
 {% endif %}
 </body>
 </html>

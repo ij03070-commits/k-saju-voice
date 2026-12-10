@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · 1-min free trial · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
 <meta name="twitter:image" content="https://k-saju-voice.onrender.com/static/og-card.png">
 <meta name="twitter:image:alt" content="K-Fortune — 2027 Fire Goat (丁未) Saju, live chat and voice with 10 K-culture AI readers, $4.99 launch special">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 </head>
 <body>
@@ -565,6 +565,7 @@
             <div class="hint" id="leapHint" hidden>
               <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
             </div>
+            <div class="hint lunar-preview" id="solarPreview" role="status" aria-live="polite" hidden></div>
           </div>
           <div class="field">
             <label class="lbl" for="birthTime">Birth time <span class="opt">(optional)</span></label>
@@ -1055,8 +1056,8 @@
   {% endif %}
 </div>
 
-<script src="/static/talisman.js" defer></script>
-<script src="/static/landing.js"></script>
-<script src="/static/track.js"></script>
+<script src="/static/talisman.js?v={{ asset_v }}" defer></script>
+<script src="/static/landing.js?v={{ asset_v }}"></script>
+<script src="/static/track.js?v={{ asset_v }}"></script>
 </body>
 </html>
