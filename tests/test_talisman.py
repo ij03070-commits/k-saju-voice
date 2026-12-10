@@ -348,3 +348,60 @@ def test_the_paid_talisman_says_it_was_cut_for_this_chart_alone(client, app_modu
     page = flat(client.get(f"/report/{report_id}").text)
     assert "cut for your chart" in page
     assert "no two charts make the same sheet" in page
+
+
+# ---------------------------------------------------------------------------
+# Five sheets: a charm is cut for an element before it is cut for a person
+# ---------------------------------------------------------------------------
+
+# One birth per day master element: the day stem decides it, and these five
+# dates (1990) land on 甲 Wood, 丙 Fire, 戊 Earth, 庚 Metal and 壬 Water.
+ELEMENT_BIRTHS = {"Wood": 9, "Fire": 11, "Earth": 13, "Metal": 5, "Water": 7}
+
+
+def element_chart(payload, element):
+    return chart_of(payload, day=ELEMENT_BIRTHS[element])
+
+
+def test_each_day_master_gets_its_own_element_sheet(birth_payload):
+    seen = {}
+    for element in ELEMENT_BIRTHS:
+        chart = element_chart(birth_payload, element)
+        assert chart["day_master"]["element"] == element
+        made = talisman.build_talisman(chart)
+        assert made["element_key"] == element.lower()
+        assert made["element_art"] == talisman.ELEMENT_ART[element.lower()]
+        seen[element] = made["element_art"]
+    # Five elements, five distinct sheets.
+    paths = list(seen.values())
+    assert len(set(paths)) == 5
+    for path in paths:
+        assert (REPO / path.lstrip("/")).is_file(), path
+
+
+def test_an_unknown_element_falls_back_to_the_clean_gold_sheet():
+    assert talisman.element_art("") == talisman.DEFAULT_ART
+    assert talisman.element_art(None) == talisman.DEFAULT_ART
+    assert talisman.element_art("aether") == talisman.DEFAULT_ART
+    assert talisman.element_art("Water") == talisman.ELEMENT_ART["water"]
+    assert talisman.element_art(" metal ") == talisman.ELEMENT_ART["metal"]
+
+
+def test_the_locked_preview_keeps_the_sheet_of_the_chart_it_was_cut_from(birth_payload):
+    for element in ELEMENT_BIRTHS:
+        chart = element_chart(birth_payload, element)
+        assert (talisman.preview_talisman(chart)["element_art"]
+                == talisman.build_talisman(chart)["element_art"])
+    # The sheet is not the paid part: a preview names its paper like the full one.
+    preview = talisman.preview_talisman(chart_of(birth_payload))
+    assert preview["element_art"] == talisman.ELEMENT_ART["metal"]
+    assert preview["breath"] == "" and preview["line"] == ""
+
+
+def test_the_page_offers_one_sheet_for_each_element():
+    page = flat((REPO / "templates" / "landing.html").read_text(encoding="utf-8"))
+    assert "One of five, cut to your element" in page
+    assert "A secret charm (비밀 부적)" in page
+    script = (REPO / "static" / "talisman.js").read_text(encoding="utf-8")
+    for element in ("wood", "fire", "earth", "metal", "water"):
+        assert talisman.ELEMENT_ART[element].split("/")[-1] in script, element
