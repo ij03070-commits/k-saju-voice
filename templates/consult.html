@@ -384,6 +384,36 @@
             letting something small grow.”</p>
         </div>
 
+        <!-- Their own charm, already cut from the chart this reading began with and
+             sealed at the month: the seal and the year are theirs, the month and the
+             line wait for the five minutes. No file, no download — the lock is in
+             the pixels and the month is not in this payload at all. -->
+        <div class="tp-lock" id="demoTalisman" hidden>
+          <div class="tp-lock-stage">
+            <span class="tp-lock-tag">Yours only</span>
+            <div class="tp-lock-frame">
+              <canvas role="img"
+                      aria-label="Your own 2027 Korean talisman, cut from this chart, with the month sealed"></canvas>
+            </div>
+          </div>
+          <div class="tp-lock-copy">
+            <p class="tp-lock-eyebrow">Made for you alone — from the chart you just gave</p>
+            <h3 class="tp-lock-title" data-talisman-title>Your 2027 <span class="hanja-inline">부적</span> is ready</h3>
+            <p class="tp-lock-body">This sheet exists for one chart — yours. Your day master
+              <b data-talisman-seal>—</b> was pressed into the red seal the moment this reading
+              began, and the rest is drawn from your own four pillars. Only the 2027 month you
+              breathe again — and the one line for your year — stay sealed.</p>
+            {% if checkout_url %}
+            <a class="btn btn-gold tp-lock-cta" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener">Unlock your full 9:16 lock-screen charm + <span class="nw">5-minute reading</span> · {{ price }}</a>
+            {% else %}
+            <a class="btn btn-gold tp-lock-cta" href="/#pricing">Unlock your full 9:16 lock-screen charm + <span class="nw">5-minute reading</span> · {{ price }}</a>
+            {% endif %}
+            <p class="tp-lock-fine">Made once, for you alone · sealed until the five minutes are done ·
+              nothing on it identifies you · final sale</p>
+          </div>
+        </div>
+
         <ul class="upsell-list">
           <li>The exact move for the month that asks the most — and the day it has to start</li>
           <li>The two date windows 2027 actually opens for your chart — and why the cycle repeats</li>
@@ -406,17 +436,17 @@
             date windows, and your written report — no sign-up, no card kept on file</div>
           <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
         </div>
-        <!-- What the five minutes add: the free minute names the gift, the paid
-             reading gives it. No image and no download here — this is the promise. -->
+        <!-- What the five minutes add: the charm is already cut and sealed above,
+             and the paid reading opens it. No image and no download here. -->
         <div class="talisman-promise talisman-promise-compact">
           <span class="tp-seal" aria-hidden="true">福</span>
           <div class="tp-copy">
-            <p class="tp-eyebrow">A gift at the end of the five minutes</p>
-            <p class="tp-body">Stay for the full five minutes and {{ reader.name }} cuts you a
-              <b>2027 Korean lucky talisman</b> (부적 · bujeok) from your own five elements — your day
-              master pressed into its red seal, the month you breathe again written beneath. It comes
-              with your written report, and it is sized for your phone: save it, set it as your lock
-              screen, keep it all year.</p>
+            <p class="tp-eyebrow">A gift at the end of the five minutes · yours alone</p>
+            <p class="tp-body">Stay for the full five minutes and {{ reader.name }} opens the seal on
+              that same <b>2027 Korean lucky talisman</b> (부적 · bujeok): the 2027 month you breathe
+              again, its dates, and the one line for your year — on the full 1080 × 1920 sheet for
+              your lock screen. It is cut from your chart only, never from a template: no two charts
+              make the same charm. It comes with your written report, and it is yours to keep all year.</p>
           </div>
         </div>
         <div class="upsell-note"><span id="upsellNoteLead">The card form opens in a new tab, straight to Gumroad —
@@ -453,9 +483,9 @@
           <div class="ts-copy">
             <p class="ts-eyebrow">Your talisman, made — a 吉 from {{ reader.name }}</p>
             <p class="ts-body">Pressed from your own five elements — your day master cut into the red
-              seal, the month you breathe again, and one line for the year ahead. Nothing on it could
-              identify you. Save it to your phone and set it as your lock screen: it is cut 9:16 for
-              exactly that.</p>
+              seal, the month you breathe again, and one line for the year ahead. Cut for this chart alone:
+              there is no other copy of it anywhere. Nothing on it could identify you. Save it to your phone
+              and set it as your lock screen: it is cut 9:16 for exactly that.</p>
             <div class="ts-actions">
               <button class="btn btn-gold btn-sm" type="button" data-talisman-save>Keep my talisman</button>
               <button class="btn btn-ghost btn-sm" type="button" data-talisman-share hidden>Pass it on</button>
@@ -518,7 +548,9 @@
     resumeBirth: {{ (resume_birth if resume_birth is defined else none)|tojson }},
     concernLabels: {{ concern_labels|tojson }},
     /* the 2027 talisman, already drawn from this chart on the server (paid only) */
-    talisman: {{ (talisman if talisman is defined else none)|tojson }}
+    talisman: {{ (talisman if talisman is defined else none)|tojson }},
+    /* the same charm with its month and line still sealed (the free minute's own) */
+    talisman_preview: {{ (talisman_preview if talisman_preview is defined else none)|tojson }}
   };
 </script>
 <script src="/static/consult.js"></script>
