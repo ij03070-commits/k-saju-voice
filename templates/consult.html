@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>{{ brand }} — Your reading</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 </head>
 <body class="room">
@@ -74,6 +74,7 @@
             <div class="hint" id="leapHint" hidden>
               <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
             </div>
+            <div class="hint lunar-preview" id="solarPreview" role="status" aria-live="polite" hidden></div>
           </div>
           <div class="field">
             <label class="lbl" for="birthTime">Birth time <span class="opt">(optional)</span></label>
@@ -210,6 +211,7 @@
             <div class="hint" id="leapHint" hidden>
               <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
             </div>
+            <div class="hint lunar-preview" id="solarPreview" role="status" aria-live="polite" hidden></div>
           </div>
           <div class="field">
             <label class="lbl" for="birthTime">Birth time <span class="opt">(optional)</span></label>
@@ -575,8 +577,8 @@
     talisman_preview: {{ (talisman_preview if talisman_preview is defined else none)|tojson }}
   };
 </script>
-<script src="/static/consult.js"></script>
-<script src="/static/talisman.js"></script>
-<script src="/static/track.js"></script>
+<script src="/static/consult.js?v={{ asset_v }}"></script>
+<script src="/static/talisman.js?v={{ asset_v }}"></script>
+<script src="/static/track.js?v={{ asset_v }}"></script>
 </body>
 </html>

@@ -693,7 +693,7 @@ def test_demo_limit_page_carries_the_price_and_the_way_home(client, app_module, 
     assert daily.status_code == 429
     assert '"detail"' not in daily.text
     assert 'class="limit-body"' in daily.text          # the dark stage, not the paper card
-    assert 'href="/static/styles.css"' in daily.text
+    assert 'href="/static/styles.css?v=' in daily.text
     assert "Start my 5-minute reading — $4.99" in daily.text
     assert daily.text.index("Start my 5-minute reading") < daily.text.index("Back to home")
     assert 'href="/#chart"' in daily.text               # the chart stays free
