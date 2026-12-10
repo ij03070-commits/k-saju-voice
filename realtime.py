@@ -20,7 +20,11 @@ log = logging.getLogger("ksaju.realtime")
 OPENAI_BASE = os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1").rstrip("/")
 REALTIME_MODEL = os.getenv("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1")
 REALTIME_VOICE = os.getenv("OPENAI_REALTIME_VOICE", "coral")
-TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
+# The ear itself: gpt-4o-transcribe is the full speech model, and it is the one
+# that hears a visitor in a noisy room (a cafe, a phone on speaker, English with
+# an accent) without inventing words. The mini model was a fraction of a cent
+# cheaper per turn and misheard enough of them to cost more in repeated questions.
+TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-transcribe")
 REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 # The typed reading answers with a full text model, not the low-latency Realtime
 # one: a chat turn has seconds to spare, and the deeper reasoning is the whole
@@ -76,6 +80,19 @@ OUTPUT_SPEED = float(os.getenv("OPENAI_REALTIME_SPEED", "0.92"))
 # How long the seeker may think before the reader answers: a breath, not a gap.
 # 700 ms cut people off mid-thought; 1100 ms lets them finish and is still quick.
 SILENCE_MS = int(os.getenv("OPENAI_REALTIME_SILENCE_MS", "1100"))
+# How much sound has to be there before the server calls it speech. The API's own
+# default is 0.5, and it heard a breath, a chair, a passing car or the room's own
+# speaker as the start of a turn: it paused the reader mid-answer and spent a
+# model call on "아". 0.72 waits for a real voice without asking anyone to shout.
+VAD_THRESHOLD = float(os.getenv("OPENAI_REALTIME_VAD_THRESHOLD", "0.72"))
+# The audio kept from just before the turn was detected, so the first syllable is
+# in the transcript rather than clipped off it.
+PREFIX_PADDING_MS = int(os.getenv("OPENAI_REALTIME_PREFIX_MS", "300"))
+# Near-field: the seeker talks into the phone or laptop in front of them, so what
+# the noise filter should remove is the room around the mouth — a fan, traffic, a
+# television — not a crowd across a hall (that would be far_field). "off" drops
+# the field for a deployment whose endpoint refuses it.
+NOISE_REDUCTION = (os.getenv("OPENAI_REALTIME_NOISE_REDUCTION", "near_field") or "").strip().lower()
 
 
 class RealtimeError(RuntimeError):
@@ -88,6 +105,51 @@ def _api_key() -> str:
 
 def configured() -> bool:
     return bool(_api_key())
+
+
+def _noise_reduction() -> Optional[dict[str, str]]:
+    """The noise filter the session asks for, or ``None`` when it is turned off."""
+    kind = (NOISE_REDUCTION or "").strip().lower()
+    if kind in {"", "off", "none", "false", "0"}:
+        return None
+    return {"type": kind}
+
+
+def vad_settings() -> dict[str, Any]:
+    """How the room's ear is tuned right now, for ``/health`` and for the probe.
+
+    The threshold, the silence window and the filter are what stand between a
+    visitor and being cut off by their own room, so they are published: a
+    deployment can be checked from outside without reading the source.
+    """
+    return {
+        "threshold": VAD_THRESHOLD,
+        "silence_duration_ms": SILENCE_MS,
+        "prefix_padding_ms": PREFIX_PADDING_MS,
+        "noise_reduction": (NOISE_REDUCTION or "off"),
+        "transcription_model": TRANSCRIBE_MODEL,
+    }
+
+
+def _session_echo(data: dict[str, Any]) -> dict[str, Any]:
+    """What OpenAI says it stored for the session it just made.
+
+    The GA endpoint echoes the session it accepted. That echo is the only proof
+    from outside that the threshold and the noise filter landed instead of being
+    quietly dropped, so it is carried back with the secret.
+    """
+    session = data.get("session")
+    if not isinstance(session, dict):
+        return {}
+    audio = ((session.get("audio") or {}).get("input")) or {}
+    vad = audio.get("turn_detection") or {}
+    return {
+        "threshold": vad.get("threshold"),
+        "silence_duration_ms": vad.get("silence_duration_ms"),
+        "prefix_padding_ms": vad.get("prefix_padding_ms"),
+        "noise_reduction": (audio.get("noise_reduction") or {}).get("type"),
+        "transcription_model": (audio.get("transcription") or {}).get("model"),
+    }
 
 
 def _headers() -> dict[str, str]:
@@ -112,22 +174,27 @@ def session_config(instructions: str, voice: Optional[str] = None,
     still finds the end of the seeker's turn and still transcribes it, but it
     must not spend a low-latency model on an answer the text model is writing.
     """
+    audio_input: dict[str, Any] = {
+        "transcription": {"model": TRANSCRIBE_MODEL},
+        "turn_detection": {
+            "type": "server_vad",
+            "threshold": VAD_THRESHOLD,
+            "silence_duration_ms": SILENCE_MS,
+            "prefix_padding_ms": PREFIX_PADDING_MS,
+            "create_response": bool(create_response),
+            "interrupt_response": True,
+        },
+    }
+    reduced = _noise_reduction()
+    if reduced:
+        audio_input["noise_reduction"] = reduced
     return {
         "type": "realtime",
         "model": REALTIME_MODEL,
         "instructions": instructions,
         "output_modalities": list(modalities or ["audio"]),
         "audio": {
-            "input": {
-                "transcription": {"model": TRANSCRIBE_MODEL},
-                "turn_detection": {
-                    "type": "server_vad",
-                    "silence_duration_ms": SILENCE_MS,
-                    "prefix_padding_ms": 300,
-                    "create_response": bool(create_response),
-                    "interrupt_response": True,
-                },
-            },
+            "input": audio_input,
             "output": {"voice": (voice or REALTIME_VOICE), "speed": OUTPUT_SPEED},
         },
     }
@@ -147,7 +214,14 @@ def legacy_session_body(instructions: str, voice: str,
         "instructions": instructions,
         "modalities": list(modalities or ["audio"]),
         "input_audio_transcription": {"model": TRANSCRIBE_MODEL},
-        "turn_detection": {"type": "server_vad", "silence_duration_ms": SILENCE_MS,
+        # The pre-GA shape has no ``audio.input`` nest and no noise filter; the
+        # earlier field (``input_audio_noise_reduction``) is refused by some
+        # accounts, so a legacy session keeps the ear's threshold and its silence
+        # window and nothing else. This path is only taken if the GA endpoint
+        # itself refuses, which the newer models no longer do.
+        "turn_detection": {"type": "server_vad", "threshold": VAD_THRESHOLD,
+                           "silence_duration_ms": SILENCE_MS,
+                           "prefix_padding_ms": PREFIX_PADDING_MS,
                            "create_response": bool(create_response)},
     }
 
@@ -187,6 +261,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
                 "voice": chosen_voice,
                 "ttl_seconds": ttl,
                 "endpoint": "client_secrets",
+                "session_echo": _session_echo(data),
             }
         first_error = f"{resp.status_code}: {resp.text[:300]}"
 
@@ -204,6 +279,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
                 "voice": chosen_voice,
                 "ttl_seconds": ttl,
                 "endpoint": "sessions",
+                "session_echo": _session_echo(data),
             }
         raise RealtimeError(
             f"OpenAI client secret failed ({first_error}) / legacy "
@@ -389,6 +465,8 @@ async def probe_realtime(prompt: str = "In one short sentence, welcome me to my 
         "model": secret["model"],
         "voice": secret["voice"],
         "endpoint": secret["endpoint"],
+        "vad": vad_settings(),
+        "session_echo": secret.get("session_echo") or {},
         "audio_chunks": audio_chunks,
         "transcript": transcript.strip()[:400],
         "error": error,
