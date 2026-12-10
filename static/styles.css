@@ -2291,7 +2291,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
 .tp-screen {
-  position: relative; width: min(256px, 56vw); aspect-ratio: 9 / 16;
+  position: relative; width: min(302px, 62vw); aspect-ratio: 9 / 16;
   border-radius: 26px; overflow: hidden; background: #f2e5c6;
   transform: rotate(-1.4deg);
   transition: transform .6s cubic-bezier(.2, .8, .2, 1);
@@ -2322,7 +2322,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .tp-stage { order: -1; padding: 22px 14px 16px; }
 }
 @media (max-width: 520px) {
-  .tp-screen { width: min(232px, 62vw); }
+  .tp-screen { width: min(268px, 66vw); }
   .tp-clock { font-size: 21px; }
   .hook-gift { font-size: 12px; }
 }
