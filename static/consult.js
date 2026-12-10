@@ -2138,16 +2138,25 @@
     if (!prefill.dob || !$("#birthDate") || !$("#intakeForm")) return;
     if (state.mode === "extend") return;
     if (state.kind !== "demo" && !state.testMode) return;
-    $("#birthDate").value = prefill.dob;
-    const native = $("#birthDateNative");
-    if (native && dateParts(prefill.dob)) native.value = prefill.dob;
+    // What the form held before the link (the date remembered on this device).
+    const shown = isoFromDateText($("#birthDate").value);
     // The calendar and the hour ride the link too, so a lunar birthday or a
     // known hour typed on the landing page is not lost on the way in.
     if (prefill.calendar && $("#calendar")) {
       $("#calendar").value = prefill.calendar;
       $("#calendar").dispatchEvent(new Event("change"));
       if (prefill.leap && $("#leap")) $("#leap").checked = true;
+    } else if ($("#calendar") && shown && shown !== prefill.dob) {
+      // A different date is a different chart: the calendar remembered for the
+      // old date (lunar, say) must not silently apply to this one.
+      $("#calendar").value = "solar";
+      $("#calendar").dispatchEvent(new Event("change"));
     }
+    $("#birthDate").value = prefill.dob;
+    // The solar preview follows the date that was just put in the field.
+    $("#birthDate").dispatchEvent(new Event("input"));
+    const native = $("#birthDateNative");
+    if (native && dateParts(prefill.dob)) native.value = prefill.dob;
     if (prefill.birth_time && $("#birthTime")) {
       $("#birthTime").value = prefill.birth_time;
       $("#birthTime").disabled = false;
