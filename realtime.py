@@ -30,6 +30,41 @@ REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
 # either language — a Korean turn of 300 characters is close to 600 tokens.
 CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4.1")
 CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "900"))
+
+# The voice brain: the room's ears are Realtime, its mind is the text model, its
+# mouth is the speech model. The Realtime session hears the seeker, finds where a
+# turn ends and transcribes it; the answer is written by gpt-4.1 from the master's
+# prompt and the whole chart (a low-latency speech model was reading the chart as
+# a list, not as a master would); the words are then spoken exactly as written by
+# gpt-4o-mini-tts in the reader's own voice. Nothing is paraphrased on the way out,
+# which is what the transcript, the report and the talisman are built from.
+VOICE_BRAIN_MODEL = os.getenv("OPENAI_VOICE_BRAIN_MODEL", CHAT_MODEL)
+TTS_MODEL = os.getenv("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
+TTS_FORMAT = os.getenv("OPENAI_TTS_FORMAT", "mp3").strip().lower() or "mp3"
+TTS_SPEECH_URL = os.getenv("OPENAI_TTS_URL", "https://api.openai.com/v1/audio/speech")
+# 0.92× the model's own pace, the house pace since the founder heard 1.0 sound
+# hurried: unhurried enough to follow, still awake. The speech endpoint clamps to
+# 0.25–4.0; a deployment that refuses the field is retried without it.
+TTS_SPEED = float(os.getenv("OPENAI_TTS_SPEED", "0.92"))
+# How a master sounds, in the words the speech model hears. Kept short: the voice
+# itself comes from the reader's own choice (coral, cedar, …), and this only sets
+# its temperature.
+TTS_INSTRUCTIONS = os.getenv(
+    "OPENAI_TTS_INSTRUCTIONS",
+    "You are a warm, still Korean saju master reading someone's chart aloud: unhurried, gentle, "
+    "plain spoken Korean or English, a half-beat before the sentence that matters. Never a "
+    "newsreader, never bright or salesy, never a whisper.",
+)
+# A spoken answer is two or three sentences; the ceiling only stops a runaway.
+TTS_MAX_CHARS = int(os.getenv("OPENAI_TTS_MAX_CHARS", "1600"))
+
+# The Realtime session still carries the master's rules and the chart — the
+# answer itself is written by the text model (see ``voice-turn``), but the session
+# keeps them for the fallback the room uses when the text model is down: an
+# explicit ``response.create`` still answers from this chart, so a visitor is
+# never left in silence. What it must not do is spend a low-latency model on an
+# answer nobody asked it for, so its VAD is created without ``create_response``.
+# The session is the room's ears; the master's voice comes from the speech model.
 REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtime")
 # Spoken at 0.92× the model's own pace: just under natural speed, so a first-time
 # listener still catches every word, but brisk enough to sound young and awake.
@@ -63,7 +98,8 @@ def _headers() -> dict[str, str]:
 
 
 def session_config(instructions: str, voice: Optional[str] = None,
-                   modalities: Optional[list[str]] = None) -> dict[str, Any]:
+                   modalities: Optional[list[str]] = None,
+                   create_response: bool = True) -> dict[str, Any]:
     """The Realtime session object used for the browser (WebRTC) and the probe.
 
     ``voice`` is the reader's own Realtime voice; the deployment default is used
@@ -71,6 +107,10 @@ def session_config(instructions: str, voice: Optional[str] = None,
     who chose to read quietly with the keyboard: the session then never produces
     audio at all, so nothing can reach the speaker. A voice reading asks for
     audio (with its transcript) as before.
+
+    ``create_response=False`` is the voice room's setting: the server-side VAD
+    still finds the end of the seeker's turn and still transcribes it, but it
+    must not spend a low-latency model on an answer the text model is writing.
     """
     return {
         "type": "realtime",
@@ -84,7 +124,7 @@ def session_config(instructions: str, voice: Optional[str] = None,
                     "type": "server_vad",
                     "silence_duration_ms": SILENCE_MS,
                     "prefix_padding_ms": 300,
-                    "create_response": True,
+                    "create_response": bool(create_response),
                     "interrupt_response": True,
                 },
             },
@@ -94,7 +134,8 @@ def session_config(instructions: str, voice: Optional[str] = None,
 
 
 def legacy_session_body(instructions: str, voice: str,
-                        modalities: Optional[list[str]] = None) -> dict[str, Any]:
+                        modalities: Optional[list[str]] = None,
+                        create_response: bool = True) -> dict[str, Any]:
     """The pre-GA ``/v1/realtime/sessions`` body, used only if the GA endpoint
     refuses. The same voice settings as ``session_config``: 0.92× pace and a 1.1 s
     silence before the answer, so the two endpoints sound alike.
@@ -106,13 +147,15 @@ def legacy_session_body(instructions: str, voice: str,
         "instructions": instructions,
         "modalities": list(modalities or ["audio"]),
         "input_audio_transcription": {"model": TRANSCRIBE_MODEL},
-        "turn_detection": {"type": "server_vad", "silence_duration_ms": SILENCE_MS},
+        "turn_detection": {"type": "server_vad", "silence_duration_ms": SILENCE_MS,
+                           "create_response": bool(create_response)},
     }
 
 
 async def create_client_secret(instructions: str, max_seconds: int = 300,
                                voice: Optional[str] = None,
-                               modalities: Optional[list[str]] = None) -> dict[str, Any]:
+                               modalities: Optional[list[str]] = None,
+                               create_response: bool = True) -> dict[str, Any]:
     """Create a short-lived browser key for a direct WebRTC connection.
 
     Uses the GA endpoint ``/v1/realtime/client_secrets`` and falls back to the
@@ -125,7 +168,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
     ttl = max(120, int(max_seconds) + 180)
     body = {
         "expires_after": {"anchor": "created_at", "seconds": ttl},
-        "session": session_config(instructions, chosen_voice, output),
+        "session": session_config(instructions, chosen_voice, output, create_response),
     }
     timeout = httpx.Timeout(30.0, connect=10.0)
     async with httpx.AsyncClient(timeout=timeout) as client:
@@ -147,7 +190,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
             }
         first_error = f"{resp.status_code}: {resp.text[:300]}"
 
-        legacy = legacy_session_body(instructions, chosen_voice, output)
+        legacy = legacy_session_body(instructions, chosen_voice, output, create_response)
         resp = await client.post(f"{OPENAI_BASE}/realtime/sessions", headers=_headers(), json=legacy)
         if resp.status_code < 400:
             data = resp.json()
@@ -204,6 +247,88 @@ async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
         raise RealtimeError("The text model returned an empty answer.")
     return {"text": text, "model": data.get("model") or chosen_model,
             "usage": data.get("usage") or {}}
+
+
+async def transcribe_audio(audio: bytes, filename: str = "turn.webm",
+                           content_type: str = "audio/webm") -> dict[str, Any]:
+    """The seeker's recorded turn as text, with the model this service settles on.
+
+    Only used when the browser sends the audio instead of the transcript the
+    Realtime session already made (a browser whose live transcription failed, or
+    a caller testing the chain): the room's own turns arrive as text and cost no
+    second transcription.
+    """
+    if not configured():
+        raise RealtimeError("OPENAI_API_KEY is not configured on the server.")
+    if not audio:
+        raise RealtimeError("The recording was empty.")
+    fields = {
+        "model": TRANSCRIBE_MODEL,
+        # Names the room's own words before the recording starts, so 목/화/일간
+        # and the readers' names do not come back as English guesses.
+        "prompt": "Korean saju reading. 사주, 일간, 격국, 용신, 대운, 세운, 목, 화, 토, 금, 수, "
+                  "정재, 편관, 신금, 경금.",
+    }
+    files = {"file": (filename, audio, content_type or "audio/webm")}
+    timeout = httpx.Timeout(60.0, connect=10.0)
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(f"{OPENAI_BASE}/audio/transcriptions",
+                                     headers={"Authorization": f"Bearer {_api_key()}"},
+                                     data=fields, files=files)
+    except httpx.HTTPError as exc:
+        raise RealtimeError(f"The transcriber could not be reached: {exc}") from exc
+    if resp.status_code >= 400:
+        raise RealtimeError(f"Transcription error {resp.status_code}: {resp.text[:300]}")
+    try:
+        text = " ".join((resp.json().get("text") or "").split())
+    except ValueError as exc:
+        raise RealtimeError("The transcriber returned no text.") from exc
+    return {"text": text, "model": TRANSCRIBE_MODEL}
+
+
+async def speak(text: str, voice: Optional[str] = None, *, instructions: Optional[str] = None,
+                speed: Optional[float] = None, fmt: Optional[str] = None) -> dict[str, Any]:
+    """One answer read aloud, exactly as written, in the reader's own voice.
+
+    The speech model takes the text as data and never rewrites it, which is the
+    point of the whole change: the transcript on screen, the audio in the ear and
+    the written report are one text. Returns the encoded bytes, not a URL: the
+    room plays them at once and nothing is stored anywhere.
+    """
+    if not configured():
+        raise RealtimeError("OPENAI_API_KEY is not configured on the server.")
+    spoken = " ".join((text or "").split())
+    if not spoken:
+        raise RealtimeError("There is nothing to say.")
+    spoken = spoken[:TTS_MAX_CHARS]
+    chosen_voice = voice or REALTIME_VOICE
+    chosen_format = (fmt or TTS_FORMAT).strip().lower()
+    payload = {
+        "model": TTS_MODEL,
+        "voice": chosen_voice,
+        "input": spoken,
+        "response_format": chosen_format,
+        "instructions": TTS_INSTRUCTIONS if instructions is None else instructions,
+    }
+    pace = TTS_SPEED if speed is None else float(speed)
+    if pace and abs(pace - 1.0) > 0.001:
+        payload["speed"] = pace
+    timeout = httpx.Timeout(90.0, connect=10.0)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.post(TTS_SPEECH_URL, headers=_headers(), json=payload)
+        if resp.status_code == 400 and "speed" in payload:
+            # Some deployments of the speech endpoint do not take a pace; the
+            # words matter more than the speed, so the pace is dropped, not the turn.
+            payload.pop("speed", None)
+            resp = await client.post(TTS_SPEECH_URL, headers=_headers(), json=payload)
+    if resp.status_code >= 400:
+        raise RealtimeError(f"Speech error {resp.status_code}: {resp.text[:300]}")
+    audio = resp.content
+    if not audio:
+        raise RealtimeError("The speech model returned no audio.")
+    return {"audio": audio, "model": TTS_MODEL, "voice": chosen_voice,
+            "format": chosen_format, "chars": len(spoken), "bytes": len(audio)}
 
 
 async def probe_realtime(prompt: str = "In one short sentence, welcome me to my saju reading.") -> dict[str, Any]:

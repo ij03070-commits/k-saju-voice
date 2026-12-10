@@ -28,7 +28,9 @@ file, one OpenAI key.
    │  buyer is also redirected to /thanks?sale_id=…
    ▼
  one-time link  /start?token=…
-   │  intake → chart → EPHEMERAL Realtime key → browser ⇄ OpenAI WebRTC
+   │  intake → chart → EPHEMERAL Realtime key (ears: VAD + transcription only)
+   │  each turn: transcript → /api/consult/voice-turn (gpt-4.1, master's whole chart)
+   │             → /api/consult/speak (gpt-4o-mini-tts, the reader's own voice)
    ▼
  POST /api/consult/finish  →  written report  /report/<id>
 
@@ -43,7 +45,8 @@ file, one OpenAI key.
 | --- | --- | --- |
 | Saju engine | `saju.py` | Korean lunar→solar conversion, exact solar terms (立春 · 12 절), year/month/day/hour pillars, day master, five-element balance |
 | Voice master | `prompts.py` | Master Haneul's persona, timing, safety and chart-grounding rules in English |
-| Realtime | `realtime.py` | Ephemeral browser keys (`/v1/realtime/client_secrets`), WebRTC SDP pass-through, live probe, written-report model |
+| Realtime | `realtime.py` | Ephemeral browser keys (`/v1/realtime/client_secrets`), WebRTC SDP pass-through, live probe, the speech model, the transcriber, and the written-report model |
+| Voice brain | `app.py` · `prompts.py` | `POST /api/consult/voice-turn` — the Realtime transcript is answered by `gpt-4.1` from the compressed master's prompt, and `POST /api/consult/speak` reads that exact turn aloud in the reader's voice |
 | Web app | `app.py` | Landing, intake/consult room, report, one-time tokens, Gumroad Ping + Lemon Squeezy webhooks, `/thanks`, health |
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
@@ -490,12 +493,14 @@ What is covered:
 | GET | `/api/purchase` | `sale_id` → the `/thanks` answer as JSON (state, start link, minutes left); what the page re-checks while a Ping is on its way |
 | POST | `/retrieve` | Look the purchase up and return/email the link or report |
 | GET | `/start?token=` | Intake + consultation room |
-| POST | `/api/consult/start` | Claim token, compute chart, return ephemeral Realtime key |
+| POST | `/api/consult/start` | Claim token, compute chart, return an ephemeral Realtime key (VAD + transcription; it does not answer on its own) |
 | GET | `/extend?token=` / `/extend?report=<id>` | Back into a paid reading for another five minutes (chart, reader and transcript restored) |
 | POST | `/api/consult/extend/checkout` | `{token\|session_id}` → the Gumroad extension link for this reading (nothing granted) |
 | GET | `/api/consult/extend/status` | `?token=` → `{pending, used}` — polled while the buyer pays |
 | GET | `/api/consult/extend/watch` | `?token\|report` → `{pending, used, ready}` — the cheap three-second ask of a page left open; own larger bucket |
 | POST | `/api/consult/extend/claim` | Spend one paid extension: new Realtime key with the transcript so far |
+| POST | `/api/consult/voice-turn` | One spoken turn: `{session_id|token, mode: answer\|opening\|cue, message?\|audio?, directive?, turns}` → `{reply, model, index, remaining_sec}` from `gpt-4.1` with the master's whole chart; the turn is written back to the session |
+| POST | `/api/consult/speak` | `{session_id|token, index?}` → `audio/mpeg` for that stored turn, word for word, in the reader's voice (`gpt-4o-mini-tts`) |
 | POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` and the report's mail status |
 | GET | `/report/<id>` | Report page (printable) |
 | GET | `/report/<id>.md` | Markdown download |
@@ -731,7 +736,7 @@ and the image is theirs to keep or pass on.
   effect.
 - The sentence is picked from four, keyed to the Day Master and the Day branch, so the same person
   always gets the same one. All four end on the relief the reading ends on, and none of them warns.
-- No price anywhere in it. “Keep my talisman” downloads `k-saju-2027-talisman.png`; “Pass it on”
+- No price anywhere in it. “Keep my talisman” downloads `k-fortune-2027-talisman.png`; “Pass it on”
   opens the phone's own share sheet with the file attached when the browser supports it, and is
   hidden on the browsers that do not (the download is still there).
 
@@ -811,16 +816,18 @@ as a bot. None of it tracks a person, so there is no per-visitor count — only 
 
 ## Unit economics (estimates)
 
-At list prices, a five-minute `gpt-realtime-2.1` session (roughly 3 minutes of speech out, 2 minutes
-of speech in) costs on the order of **$0.35–0.65** in Realtime audio, plus ~$0.002 for the written
-report. Switching `OPENAI_REALTIME_MODEL` to `gpt-realtime-2.1-mini` cuts that to roughly a fifth.
-Gumroad takes its percentage on top (around 10% of the sale at the time of writing; Lemon Squeezy
-charged a percentage plus a fixed fee). At $4.99 the margin is comfortable; the
-two costs worth watching are long silences (the model still bills input) and users who reload the
-page and start again with the same link — the link is single-use, so they cannot. A paid extension
-is priced the same as the first five minutes ($4.99) and costs the same to serve, so each block sold
-carries the same margin; an hour of continuous reading is twelve blocks, about $96 of revenue for
-roughly $5–8 of Realtime audio.
+At list prices, a five-minute reading is metered in two places. The Realtime session is now only the
+ears — about 5 minutes of audio in, no audio out — roughly **$0.05–0.10**; the master's answers are
+text (gpt-4.1, a few thousand tokens a turn: cents across a reading) and the voice is
+`gpt-4o-mini-tts` (hundreds of characters a turn: hundredths of a cent). The written report adds
+about $0.002. That is a small fraction of the old shape, where one live speech model did the
+thinking and the speaking at once ($0.35–0.65 of Realtime audio, mostly audio out). Gumroad takes
+its percentage on top (around 10% of the sale at the time of writing). At $4.99 the margin is
+comfortable; the two costs worth watching are long silences (the Realtime session still bills audio
+in) and users who reload the page and start again with the same link — the link is single-use, so
+they cannot. A paid extension is priced the same as the first five minutes ($4.99) and costs about
+the same to serve, so each block sold carries the same margin; an hour of continuous reading is
+twelve blocks, about $96 of revenue for a few dollars of model time.
 
 ## Privacy & safety notes
 
