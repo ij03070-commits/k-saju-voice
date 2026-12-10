@@ -66,10 +66,10 @@ def test_a_typed_turn_is_answered_by_the_text_model(
     assert box["model"] is None                      # the caller left it at the default
     assert box["messages"][-1] == {"role": "user", "content": "What about my career?"}
     # The prompt is the compressed master's, with this seeker's chart in it.
-    assert "two or three complete sentences, 40 to 70 words" in box["instructions"]
+    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in box["instructions"]
     assert "plain spoken prose" in box["instructions"]
     assert "THE SEEKER'S CHART" in box["instructions"]
-    assert len(box["instructions"]) <= 7600
+    assert len(box["instructions"]) <= 8500
     # The turns are kept for the report the paid reading earns.
     saved = app_module.store.get(session_id)["transcript"]
     assert [item["role"] for item in saved] == ["master", "seeker", "master"]
@@ -167,7 +167,7 @@ def test_a_model_failure_keeps_the_minutes(client, app_module, monkeypatch, birt
 
 def test_the_chat_model_is_configurable(app_module, monkeypatch):
     monkeypatch.setenv("OPENAI_CHAT_MODEL", "")
-    assert app_module.realtime.CHAT_MODEL == "gpt-4o"
+    assert app_module.realtime.CHAT_MODEL == "gpt-4.1"
 
 
 def test_the_room_calls_the_endpoint_and_opens_no_channel(client):

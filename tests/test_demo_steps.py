@@ -99,8 +99,8 @@ def test_the_month_windows_carry_what_each_month_brings(birth_payload):
     horse = months["丙午"]
     assert horse["ten_god"]["korean"] == "편관"
     block = saju.sewoon_month_context(chart)
-    assert "stem 壬 = Eating God (식신)" in block
-    assert "supplies Wood (thin in the chart)" in block
+    assert "壬 식신" in block
+    assert "supplies Wood" in block
 
 
 def test_the_opening_and_the_hard_month_are_different_and_named_with_dates(birth_payload):

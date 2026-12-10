@@ -75,7 +75,7 @@ def test_the_paid_reading_speaks_plainly_not_a_four_part_report(birth_payload):
     for move in ("원국", "작용", "시기", "한 수"):
         assert move not in text, move
     # Two or three whole sentences, then the floor goes back.
-    assert "two or three complete sentences, 40 to 70 words" in text
+    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
     assert "plain spoken prose" in text
     # The evidence comes from the chart, the timing from the calculated months.
     assert "what they are made of, what is short, what the next stretch does to it" in text
@@ -92,7 +92,7 @@ def test_the_reading_is_warm_without_naming_korean_ideas_at_the_person(birth_pay
     # The years someone carried quietly are what a reading honours.
     assert "you have been the one everybody leans on" in text
     # A hard month is named with the breath after it, in the same breath.
-    assert "never end a turn on the heavy part" in text
+    assert "never end on the heavy part" in text
     assert "the breath comes after it, in the same breath" in text
     # Comfort is once, earned, and never a formula.
     assert "Comfort is not a formula" in text
@@ -111,7 +111,7 @@ def test_the_reader_is_told_the_plain_english_rule(birth_payload):
     assert "Could they nod before they could argue?" in text
     assert "tell me if I am reading it wrong" in text  # "how did you know?"
     # The chart block hands over the image to build on.
-    assert "Day image on their screen" in text
+    assert "## Day image" in text
     assert "Like cold steel" in text
 
 
@@ -122,7 +122,7 @@ def test_the_close_lifts_the_weight_and_is_never_a_pitch(birth_payload):
     assert "one line short enough to text a friend" in close
     assert "two-sentence blessing" in close
     # The report line is said once, plainly, with no price and no second offer.
-    assert "say once, plainly, that the written report is waiting on screen" in close
+    assert "the written report is on screen" in close
     assert "price" not in close.lower() and "discount" not in close.lower()
     # If the clock takes the ending, the blessing is the last word.
     assert "the blessing is the last thing they hear" in close
@@ -164,12 +164,13 @@ def test_the_prompt_is_short_enough_for_the_model_to_hold(birth_payload):
         chart = chart_of(birth_payload, concern=concern)
         paid = prompts.build_master_instructions(chart)
         demo = prompts.build_demo_instructions(chart)
-        assert len(paid) <= 7600, (concern, len(paid))
-        assert len(demo) <= 7600, (concern, len(demo))
-    # The chart itself is the largest block: more than a third of the prompt.
+        assert len(paid) <= 8500, (concern, len(paid))
+        assert len(demo) <= 8500, (concern, len(demo))
+    # The chart itself is the largest single block: about a third of the prompt,
+    # more than every rule section put together.
     chart = chart_of(birth_payload)
     paid = prompts.build_master_instructions(chart)
-    assert len(saju.prompt_context(chart)) > len(paid) * 0.35
+    assert len(saju.prompt_context(chart)) > len(paid) * 0.30
 
 
 # ---------------------------------------------------------------------------

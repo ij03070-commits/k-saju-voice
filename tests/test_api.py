@@ -159,7 +159,7 @@ def test_master_instructions_carry_the_2027_year_pillar(birth_payload):
     assert "丁未" in instructions and "정미" in instructions
     assert "Direct Officer" in instructions
     assert "Ipchun" in instructions and "2027-02-04" in instructions
-    assert "2027 New Year (丁未年)" in instructions
+    assert "丁未年" in instructions
 
 
 def test_master_instructions_keep_the_legal_guardrails(birth_payload):
@@ -480,9 +480,9 @@ def test_the_free_minute_holds_back_the_move_and_the_two_windows(birth_payload):
 
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern="career")))
     instructions = " ".join(prompts.build_demo_instructions(chart).split())
-    assert "the exact move for it" in instructions
+    assert "the exact move and the two 2027 date windows" in instructions
     assert "the two 2027 date windows" in instructions
-    assert "in the five minutes right below" in instructions
+    assert "in the five minutes below" in instructions
     assert "tap it right below and I will pick up from here" in instructions
     # One sentence, not a paragraph: the clock is what ends the minute.
     assert "ONE sentence" in instructions
@@ -3306,7 +3306,7 @@ def test_a_chat_start_opens_no_realtime_channel_and_a_voice_start_does(
     body = chat.json()
     assert body["chat"] is True
     assert body["client_secret"] == ""
-    assert body["model"] == app_module.realtime.CHAT_MODEL == "gpt-4o"
+    assert body["model"] == app_module.realtime.CHAT_MODEL == "gpt-4.1"
     # The first line a buyer reads is a plain picture and who is reading, no hanja.
     assert body["chat_opening"].startswith("Hi, I'm Haneul, your AI K-Saju reader")
     assert "your day reads like" in body["chat_opening"]
@@ -3402,16 +3402,16 @@ def test_the_legacy_endpoint_sounds_the_same(app_module):
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 
 
-def test_every_answer_is_two_or_three_sentences_of_chart(app_module, birth_payload):
-    """Two or three complete sentences a turn, forty to seventy words — long enough to
-    say the one thing that answers the question and short enough to hand the floor
-    back. The sentences have to be whole ones: the owner could not follow the
+def test_every_answer_is_a_masters_three_to_five_sentences(app_module, birth_payload):
+    """Three to five sentences a turn — 70 to 140 English words, or 150 to 300 Korean
+    characters — enough room for the natal structure, the principle under it and one
+    move. The sentences have to be whole ones: the owner could not follow the
     compressed shorthand that came before this."""
     chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
     # The length is a number, not a mood — and the answer is prose, not a report.
-    assert "two or three complete sentences, 40 to 70 words" in flat
+    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in flat
     assert "plain spoken prose" in flat
     # The old ten-word clip and the fixed two-piece turn are gone from the paid reading.
     assert "ten to fifteen words" not in flat
