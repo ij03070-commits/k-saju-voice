@@ -252,3 +252,99 @@ def test_the_talisman_script_and_the_room_still_parse():
     code = re.sub(r"/\*.*?\*/", "", script, flags=re.S)
     code = re.sub(r"//[^\n]*", "", code)
     assert "birth" not in code.lower()
+
+
+# ---------------------------------------------------------------------------
+# The locked half: their own charm, made from their chart, sealed at the month
+# ---------------------------------------------------------------------------
+
+def test_the_preview_carries_the_seal_and_never_the_month(birth_payload):
+    """What a free visitor is shown is theirs — and is not the paid sheet.
+
+    The day master, the year and the identity line travel, because they say
+    *this one is mine* and the free chart already prints them. The month the
+    chart breathes in, its dates and the warm line do not leave the server at
+    all, so no page, no devtools and no saved JSON can read them out.
+    """
+    chart = chart_of(birth_payload)
+    full = talisman.build_talisman(chart)
+    preview = talisman.preview_talisman(chart)
+    assert preview["locked"] is True
+    assert preview["glyph"] == full["glyph"] == chart["day_master"]["hanja"]
+    assert preview["roman"] == chart["day_master"]["roman"] and preview["roman"]
+    assert preview["year_hanja"] == full["year_hanja"]
+    assert preview["breath"] == "" and preview["breath_dates"] == "" and preview["line"] == ""
+    dumped = json.dumps(preview, ensure_ascii=False)
+    assert full["breath"] and full["breath"] not in dumped
+    assert full["line"] and full["line"] not in dumped
+    assert "1990" not in dumped
+    # A paid sheet is never marked locked: the gate is the absence of that flag.
+    assert "locked" not in full
+
+
+def test_a_preview_needs_a_chart_like_the_paid_one():
+    assert talisman.preview_talisman(None) is None
+    assert talisman.preview_talisman({}) is None
+
+
+def test_the_free_chart_hands_back_the_locked_half(client, birth_payload):
+    response = client.post("/api/chart-preview", json={"birth": birth_payload})
+    assert response.status_code == 200
+    data = response.json()
+    preview = data["talisman_preview"]
+    assert preview["locked"] is True
+    assert preview["glyph"] == data["chart"]["day_master"]["hanja"]
+    assert preview["breath"] == "" and preview["line"] == ""
+    page = client.get("/").text
+    assert 'id="chartTalisman"' in page
+    assert "Unlock your full 9:16 lock-screen charm" in flat(page)
+    assert "Yours only" in page
+    # The free chart's card is a promise with a picture, never a file.
+    assert "data-talisman-save" not in page and "data-talisman-share" not in page
+
+
+def test_the_free_minute_ends_on_its_own_locked_charm(client, app_module, birth_payload, monkeypatch):
+    """The end of the free minute shows the charm this chart already made.
+
+    It is theirs in the seal and not yet theirs in the month, and the copy says
+    so: cut just now, from this chart, for them alone.
+    """
+    from test_api import mock_secret
+    mock_secret(monkeypatch, app_module)
+    token = demo_token(client)
+    page = client.get(f"/start?token={token}").text
+    assert 'id="demoTalisman"' in page
+    assert "Yours only" in page
+    assert "Made for you alone" in flat(page)
+    assert "Unlock your full 9:16 lock-screen charm" in flat(page)
+    assert "no two charts" in flat(page)
+    assert "data-talisman-save" not in page and "data-talisman-share" not in page
+
+    started = start_session(client, token, birth_payload)
+    assert started.status_code == 200
+    data = started.json()
+    preview = data["talisman_preview"]
+    assert preview["locked"] is True
+    assert preview["glyph"] == data["chart"]["day_master"]["hanja"]
+    assert preview["breath"] == "" and preview["line"] == ""
+    # The paid sheet is not in a free minute's reply.
+    assert data["talisman"] is None
+
+
+def test_the_paid_minute_still_gets_the_whole_charm(client, app_module, birth_payload, monkeypatch):
+    from test_api import mock_secret
+    mock_secret(monkeypatch, app_module)
+    session = app_module.store.create_session(kind="paid", email="mina@example.com")
+    started = start_session(client, session["token"], birth_payload)
+    assert started.status_code == 200
+    data = started.json()
+    assert data["talisman"]["breath"] and data["talisman"]["line"]
+    assert not data["talisman"].get("locked")
+    assert data["talisman_preview"] is None
+
+
+def test_the_paid_talisman_says_it_was_cut_for_this_chart_alone(client, app_module, birth_payload):
+    session, report_id = paid_report(client, app_module, birth_payload)
+    page = flat(client.get(f"/report/{report_id}").text)
+    assert "cut for your chart" in page
+    assert "no two charts make the same sheet" in page
