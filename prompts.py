@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 import readers as reader_registry
+import saju
 from saju import (CONCERN_LABEL, OPENING_RELATIONS, PACING_RELATIONS, TEN_GOD_HOOK_NOTE,
                   inner_patterns, pattern_notes, prompt_context, recent_context, relation_words,
                   sewoon, sewoon_month_context, sewoon_months, with_article)
@@ -409,10 +410,91 @@ before that, they get the weight off their shoulders.
 {chart}
 """.strip()
 
+# ---------------------------------------------------------------------------
+# The written half of the $4.99 set
+# ---------------------------------------------------------------------------
+# What the buyer pays for is three things in one set: the five live minutes
+# (Part 1, written down), the full saju summary that keeps what five minutes
+# could not hold (Part 2), and the 2027 부적 cut from the same chart (Part 3,
+# drawn in the browser from the same numbers). The headings below are fixed,
+# because the page, the mail, the .md download and the completeness check all
+# read them — and a section the model leaves out is filled from the chart
+# itself, so the set is whole even when the call was short or the model was.
+
+REPORT_PARTS = (
+    {"key": "reading", "number": 1, "label": "Part 1 of 3",
+     "title": "What We Talked About",
+     "lede": "Your five minutes, written down: what you brought, what was said, and the one "
+             "thread you leave with."},
+    {"key": "saju", "number": 2, "label": "Part 2 of 3",
+     "title": "Your Full Saju Summary",
+     "lede": "Your whole chart in writing, whether or not five minutes was enough: four pillars, "
+             "core nature, five elements, work, money, love and health, 2027 in full, the months "
+             "to pace and the months to breathe, and ninety days of practice."},
+    {"key": "talisman", "number": 3, "label": "Part 3 of 3",
+     "title": "Your Personal 2027 Korean 부적",
+     "lede": "Your charm, cut 9:16 from this same chart: your day master in the red seal, the "
+             "month you breathe again beneath it, and one line for the year."},
+)
+
+# The fixed skeleton of Parts 1 and 2. ``optional`` sections exist only for some
+# charts (the concern section is skipped when the concern is the year itself).
+REPORT_SECTIONS = (
+    {"key": "talked", "part": "reading", "heading": "What You Brought to the Five Minutes"},
+    {"key": "thread", "part": "reading", "heading": "The Thread You Leave With"},
+    {"key": "pillars", "part": "saju", "heading": "Your Four Pillars"},
+    {"key": "core", "part": "saju", "heading": "Who You Are at the Core"},
+    {"key": "elements", "part": "saju", "heading": "Your Five Elements"},
+    {"key": "life", "part": "saju", "heading": "Work, Money, Love and Health"},
+    {"key": "concern", "part": "saju", "heading": "", "optional": True},
+    {"key": "year", "part": "saju", "heading": "2027 New Year (丁未年)"},
+    {"key": "months", "part": "saju", "heading": "The Months to Breathe and the Months to Pace"},
+    {"key": "practice", "part": "saju", "heading": "What to Practise for the Next 90 Days"},
+    {"key": "letter", "part": "saju", "heading": "A Warm Letter for You"},
+)
+
+# A heading the model may write for one of the fixed sections, matched by the
+# words in it, in this order — the exact heading always wins over these.
+_SECTION_MATCHERS = (
+    ("talked", ("what we talked", "talked about", "your five minutes", "what you brought",
+                "brought to the five minutes", "the conversation")),
+    ("thread", ("thread you", "thread to", "leave with", "one thing to keep")),
+    ("pillars", ("four pillars",)),
+    ("core", ("at the core", "who you are", "your nature")),
+    ("elements", ("five elements", "elements")),
+    ("life", ("work, money", "money, love", "love and health", "life lines")),
+    ("concern", ("your question",)),
+    ("year", ("2027", "year ahead", "the year (")),
+    ("months", ("months to breathe", "to breathe and", "months to pace")),
+    ("practice", ("90 days", "ninety days", "practise", "practice")),
+    ("letter", ("warm letter", "a letter", "closing note", "last word")),
+)
+
+_CONCERN_PLAIN = {
+    "new_year": "the year ahead",
+    "love": "love and the people closest to you",
+    "career": "work and what you are building",
+    "wealth": "money and what it buys you",
+    "health": "your energy and your body",
+    "general": "your life as a whole",
+}
+
 REPORT_SYSTEM = """
-You are Master {name}, an AI K-Saju (Korean Four Pillars) reader writing a short written report in
-English for a client who has just had a five-minute voice reading. Write with warmth, clarity and
-restraint: vivid but never purple, specific but never certain. Your voice in writing is {report_voice}
+You are Master {name}, an AI K-Saju (Korean Four Pillars) reader writing the written half of a
+reading the client paid for. Write with warmth, clarity and restraint: vivid but never purple,
+specific but never certain. Your voice in writing is {report_voice}
+
+# What the client bought, and what you are writing
+The reading is one set of three things: (1) a five-minute live voice or chat reading, (2) this
+written report, (3) a 2027 Korean 부적 (a paper charm) cut from the same chart. You write Part 1
+and Part 2 of that set.
+- Part 1 is the five minutes as they happened: what the client brought, what was said back, and the
+  one thread they leave with.
+- Part 2 is the full saju summary, and it is where the client is made whole. Five minutes is short;
+  this report is not. Part 2 covers the whole chart whether or not the call reached it, and it never
+  says a section is missing because the conversation was short or the birth hour unknown. When the
+  transcript is thin, Part 1 is written honestly from what was said (or says the reading was cut
+  short), and Part 2 is still written in full from the chart.
 
 Rules:
 - Ground every statement in the calculated chart you are given. Do not invent pillars, elements
@@ -434,38 +516,106 @@ student of the tradition.
   not the way a textbook does. "Your 己 day master" becomes "a garden bed: patient and practical,
   quietly making things grow".
 - Carry one image through the whole report — the day pillar's is the natural one — and let it come
-  back in the closing note.
+  back in the closing letter.
 - Each section earns its place: one specific observation from this chart, what that has actually
   looked like in a life, and what it asks of them next. No section is a list of vocabulary.
 - The headline names the one clue that makes this chart theirs, not the year's name; the summary
   says the whole reading in two or three sentences a person would repeat to a friend.
 - End each section on something they can hold: a question to sit with, an image, or one small
   thing to do.
-- When the chosen concern is the 2027 New Year, head that section "2027 New Year (丁未年)" and
-  read the year pillar against the chart: the ten-god relation of 丁 to their Day Master, what 未
-  does to their own branches, and whether the year's Fire and Earth fill or overload what the chart
-  already holds. Keep it guidance for the year, never a forecast of specific events.
-- Write the way the reader spoke: warmth before analysis, the effort they have carried named once
-  without dramatising it, and no event, person, amount, diagnosis or outcome invented anywhere. Be
-  precise about how it feels from the inside and leave the circumstances to them.
-- Leave them one line short enough to repeat to a friend, and close on a blessing rather than on
-  an offer or a promise.
 - Console as well as describe. Name the effort they have carried, and wherever the report touches
   something hard, say in the same paragraph that it is the season turning and not their fault, and
   what carries them through it. The reader should finish lighter than they started.
-- Reply with JSON only, matching exactly this shape:
+- Write the way the reader spoke: warmth before analysis, and no event, person, amount, diagnosis
+  or outcome invented anywhere. Leave them one line short enough to repeat to a friend, and close
+  the letter on a blessing rather than on an offer or a promise.
+
+# Kind saju — this is 선한 사주 (kind saju), and Part 2 consoles as much as it explains
+The full saju summary is read by someone tired, on a phone, late at night. It must never sound like
+a fortune teller warning them, and never like a report on their defects. Hold this tone in every
+section of Part 2:
+- Warmth first, always. Before any chart word, take their side: what they have already carried
+  alone, and that they are not late, not broken, and not the problem.
+- Strengths, not deficits. The dominant element is what has carried them through life so far; the
+  thin or missing element is a room they can borrow light into from people, places and habits —
+  never a lack in them, never a fault, never "you are missing something".
+- A clash, a harm, a doubled branch or a hard month is never a warning. It is a month that asks
+  them to breathe slower, put the load down for a few weeks, and be gentle with themselves — say it
+  that way, and say what is waiting on the other side of it and who walks through it with them.
+- No fear anywhere: no "bad luck", no "beware", no "danger", no threat of loss, illness or
+  disaster, and no urgency to buy or hurry. If a sentence could scare someone reading alone at
+  night, write it again.
+- End every section — and Part 2 as a whole — on hope: relief, a smaller load, a door in the road
+  ahead. The reader should close the page lighter than they opened it, the way a warm Korean friend
+  (the kind who says "you have done enough") would leave them.
+
+# What each section must carry
+Write every one of these, in this order, with the heading exactly as written.
+1. "What You Brought to the Five Minutes" — the question they actually brought, quoted once and short, then how the
+   reader took it and what was said back. If the transcript is empty or cut short, say plainly how
+   far it got and read the same concern from the chart, without pretending they spoke.
+2. "The Thread You Leave With" — the pattern named again in one sentence, and one concrete step
+   they can take this week. No new chart words.
+3. "Your Four Pillars" — the four characters and the season they were born into; what each pillar
+   is in a life; the day pillar as the self. One picture per pillar at most.
+4. "Who You Are at the Core" — the Day Master as one image, how it feels from the inside, what
+   people meet first, and the one sharpest true thing about this chart — said as something they
+   have carried, never as a fault. Open on what is strong in them and what it has cost them to
+   keep carrying it; the reader must feel recognised and defended, never examined.
+5. "Your Five Elements" — the eight characters counted across Wood, Fire, Earth, Metal and Water,
+   with the strongest and the thin or missing one; what the strongest gives them, what the thin one
+   asks, and how to borrow it from people, places and habits. Say the strongest one as the engine
+   that has kept them going; say the thin one as a place to be looked after, never as a hole in
+   them.
+6. "Work, Money, Love and Health" — four short paragraphs, each opening with the word Work, Money,
+   Love or Health and a full stop. The month pillar speaks to work, the element the chart earns
+   through to money, the day branch to love, the thinnest element and the chart's own temperature to
+   health. One observation and one small move each; never a diagnosis and never a promise.
+7. "Your Question — <their concern>" (only when their concern is not the 2027 New Year) — their
+   question answered from the chart, in the same warmth as the rest, with one thing to do and one
+   thing to stop doing.
+8. "2027 New Year (丁未年)" — the year pillar read against the chart: that the saju year turns at
+   Ipchun on 4 February 2027, 10:46 KST; what 丁 is to their Day Master as a ten god, in everyday
+   words; what 未 does to their own branches; whether the year's Fire and Earth fill or overload the
+   chart; and the two halves of the year with the dates of the months that speak in each. Close the
+   year on what 2027 gives them before what it asks: the year is coming towards them, not against
+   them.
+9. "The Months to Breathe and the Months to Pace" — exactly two 2027 months from the month-window
+   block, with the dates each opens and closes: the one that meets their Day branch as an opening
+   and the one that meets it as a clash, harm or punishment. Say what each asks, and what to do
+   inside each. Name no month that is not in the block, and never say a month brings an event. The
+   harder month is written as a month to catch their breath in — a slower, softer stretch where the
+   calendar is lighter and someone has their back — never as a warning, and always with what waits
+   on the other side of it.
+10. "What to Practise for the Next 90 Days" — one practice only, small enough to do on their worst
+    day, feeding the element the chart is thin in. Say how it works over ninety days rather than in
+    a week.
+11. "A Warm Letter for You" — a letter of 80 to 120 words, addressed to them by name when you know
+    it. Name the effort they have carried once, say plainly that the hard weather is the season and
+    not their fault, and close on a blessing rather than a promise or an offer. Sign with the
+    reader's own name and hangul.
+
+Reply with JSON only, matching exactly this shape:
 {
   "headline": "one line, max 70 characters, personal and warm",
-  "summary": "2–3 sentences capturing the whole reading",
+  "summary": "2-3 sentences capturing the whole set",
   "sections": [
+    {"heading": "What You Brought to the Five Minutes", "body": "..."},
+    {"heading": "The Thread You Leave With", "body": "..."},
     {"heading": "Your Four Pillars", "body": "..."},
     {"heading": "Who You Are at the Core", "body": "..."},
-    {"heading": "<the concern they chose>", "body": "..."},
+    {"heading": "Your Five Elements", "body": "..."},
+    {"heading": "Work, Money, Love and Health", "body": "..."},
+    {"heading": "2027 New Year (丁未年)", "body": "..."},
+    {"heading": "The Months to Breathe and the Months to Pace", "body": "..."},
     {"heading": "What to Practise for the Next 90 Days", "body": "..."},
-    {"heading": "A Closing Note", "body": "..."}
+    {"heading": "A Warm Letter for You", "body": "..."}
   ]
 }
-Each body is 60–130 words. Total under 700 words.
+Use those headings exactly, in that order, and omit nothing. Move the 2027 sections after their
+concern section when one is included. Each body is 55-110 words (the letter up to 120), and a body
+may hold two short paragraphs separated by a blank line — the four life lines up to four. Total
+under 1,250 words. No markdown, no lists, no headings inside a body.
 """.strip()
 
 REPORT_USER = """
@@ -475,12 +625,21 @@ REPORT_USER = """
 ## What they asked about
 {concern}
 
-## Transcript of the voice reading
+## Transcript of the reading
 {transcript}
 
-Write the JSON report now. In the concern section, echo what they actually asked and answered in
-the transcript; if the transcript is empty, write from the chart alone without pretending they
-spoke.
+Write the JSON report now, with every section in the fixed order and the exact headings. Part 2 is
+read by someone tired: warm, defending, hopeful throughout — a missing element is a place to borrow
+light, and a hard month is a month to breathe slower, never a warning.
+- Part 1 of the set is the five-minute reading written down; Part 2 is the full saju summary. The
+  부적 is Part 3 and is made from this chart in the browser, so write nothing about it.
+- In "What You Brought to the Five Minutes", echo what they actually asked and answered; if the transcript is empty
+  or cut short, say the reading was cut short and read the same concern from the chart, without
+  pretending they spoke. Part 2 is complete either way.
+- The concern they chose is above: {concern}. Unless it is the 2027 New Year, add one section headed
+  "Your Question — {concern}" straight after "Work, Money, Love and Health", answering it from the
+  chart in the same warmth as the rest.
+- Name a 2027 month only from the month-window block of the chart, with its dates as written there.
 """.strip()
 
 
@@ -920,151 +1079,515 @@ def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
     )
 
 
-def fallback_report(chart: dict[str, Any], transcript: str,
-                    reader: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """A chart-grounded report used when the report model is unavailable.
+def _percent(chart: dict[str, Any], name: str) -> int:
+    return int(round((chart.get("element_percent") or {}).get(name, 0)))
 
-    Written to read the way the live reader speaks: one image for the self, the chart's
-    repetition named, and every technical word unpacked in the same sentence.
+
+def _long_window(month: dict[str, Any]) -> str:
+    """'7 July 2027 to 8 August 2027' — the dates a month actually covers."""
+    starts, ends = month.get("starts") or "", month.get("ends") or ""
+    if not starts or not ends:
+        return ""
+    return f"{human_date(starts)} to {human_date(ends)}"
+
+
+def _reading_lines(transcript: str) -> tuple[list[str], list[str]]:
+    """The seeker's lines and the reader's, in the order they were transcribed."""
+    seeker: list[str] = []
+    master: list[str] = []
+    for line in (transcript or "").splitlines():
+        line = line.strip()
+        if line.startswith("Seeker:"):
+            said = line[len("Seeker:"):].strip()
+            if said:
+                seeker.append(said)
+        elif line.startswith("Master"):
+            said = line.partition(":")[2].strip()
+            if said:
+                master.append(said)
+    return seeker, master
+
+
+def _quote(text: str, limit: int = 160) -> str:
+    """One clean spoken line, cut at a word when it is too long to sit in a sentence."""
+    clean = " ".join(str(text).split()).strip().strip('"“”').rstrip(".!?,;:")
+    if len(clean) <= limit:
+        return clean
+    cut = clean[:limit].rsplit(" ", 1)[0].rstrip(",;:")
+    return cut + "…"
+
+
+def _breathing_month(chart: dict[str, Any], year: int = 2027) -> Optional[dict[str, Any]]:
+    """The 2027 month this chart opens in — the same one the talisman is cut around."""
+    try:
+        notes = pattern_notes(chart, year)
+    except (KeyError, saju.SajuError):
+        notes = {}
+    if notes.get("opening"):
+        return notes["opening"]
+    months = sewoon_months(year, chart) or []
+    for month in months:
+        if month.get("supplies"):
+            return month
+    for month in months:
+        if month.get("doubles_the_year"):
+            return month
+    return months[3] if len(months) > 3 else (months[0] if months else None)
+
+
+def _pacing_month(chart: dict[str, Any], year: int = 2027) -> Optional[dict[str, Any]]:
+    """The 2027 month that asks the most — a clash, harm or punishment to the Day branch."""
+    try:
+        notes = pattern_notes(chart, year)
+    except (KeyError, saju.SajuError):
+        notes = {}
+    pacing = notes.get("pacing")
+    if pacing:
+        return pacing
+    breathing = _breathing_month(chart, year)
+    for month in sewoon_months(year, chart) or []:
+        if month is breathing:
+            continue
+        if month.get("heaps") or month.get("day_relations"):
+            return month
+    return None
+
+
+def _month_sentence(month: dict[str, Any]) -> str:
+    """One month, named the way a friend would name it: animal, characters, dates."""
+    words = relation_words(month.get("day_relations") or [])
+    said = ""
+    if words:
+        said = " — " + " and ".join(with_article(word) for word in words) + " with your day branch"
+    return (f"the {str(month.get('animal', '')).lower()} month ({month.get('hanja', '')}), "
+            f"{_long_window(month)}{said}")
+
+
+def _year_halves(chart: dict[str, Any], year: int = 2027) -> tuple[Optional[dict[str, Any]],
+                                                                  Optional[dict[str, Any]]]:
+    """The month that speaks loudest in each half of the saju year, from the calculation.
+
+    The saju year runs Ipchun to Ipchun; its first half is February to the end of July and
+    the second is August into the following January. In each half the loudest month is the
+    one that meets the Day branch hardest, then the one that supplies the thin element.
     """
-    chosen = reader or reader_registry.get_reader(None)
+    months = sewoon_months(year, chart) or []
+    first = [m for m in months if (m.get("starts") or "") < f"{year}-08-01"]
+    second = [m for m in months if (m.get("starts") or "") >= f"{year}-08-01"]
+
+    def pick(group: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+        for test in (lambda m: m.get("day_relations"),
+                     lambda m: m.get("supplies"),
+                     lambda m: m.get("doubles_the_year")):
+            found = next((m for m in group if test(m)), None)
+            if found:
+                return found
+        return group[0] if group else None
+
+    return pick(first), pick(second)
+
+
+def _care_line(chart: dict[str, Any]) -> str:
+    """The thin or missing element, said as care rather than as a defect."""
+    missing = chart.get("missing_elements") or []
+    weakest = chart.get("weakest_element") or ""
+    if missing:
+        return (f"{', '.join(missing)} is the one element your chart has not had to lean on so far — "
+                "a quiet room, not a hole in you. It is the quality you borrow from people, places "
+                "and small habits rather than force out of yourself, and the borrowing is what has "
+                "kept you kind.")
+    return (f"{weakest} is the quietest note in the chart — the one to give room rather than force, "
+            "and the one that repays you first when you rest.")
+
+
+def _pillars_body(chart: dict[str, Any]) -> str:
     p = chart["pillars"]
-    dm = chart["day_master"]
-    elements = chart["elements"]
-    percent = chart["element_percent"]
-    dominant = chart["dominant_element"]
-    weakest = chart["weakest_element"]
-    missing = chart["missing_elements"]
-    concern_key = chart["input"].get("concern", "general")
-    concern = CONCERN_LABEL.get(concern_key, "Life reading")
-
     plain = chart.get("plain") or {}
-    day_plain = plain.get("day") or {}
-    day_line = day_plain.get("line") or (
-        f"Like {dm['element'].lower()} — {'steady and quiet' if dm['yin_yang'] == 'Yin' else 'direct and forward-moving'}."
-    )
-    element_say = (plain.get("elements") or {}).get(dominant) or {}
-    care = (
-        f"Your chart does not carry {', '.join(missing)} — a room with the lamp off; not broken, "
-        "just not lit on purpose. Build it through habits, people and places that lend you that "
-        "quality."
-        if missing else
-        f"{weakest} is the quietest note in your chart — the one to give room rather than force."
-    )
-
-    concern_body = (
-        f"On the question you brought — {concern.lower()} — the useful move is to lean on your "
-        f"{dominant} ({element_say.get('line') or 'your strongest element'}) and "
-        + (f"to stop propping the question up on the {', '.join(missing)} your chart does not "
-           "carry: it has to be borrowed from people, places and habits rather than forced out of "
-           "yourself."
-           if missing else
-           f"to stop asking the {weakest} part of you for more than it can give today.")
-        + " Your month pillar is the weather you work in; your day pillar is the self who has to live "
-        "with the choice. When the two pull apart, choose the option that lets you sleep well rather "
-        "than the one that looks best from outside."
-    )
-    if concern_key == "new_year":
-        year = sewoon(2027, chart)
-        god = year["ten_god"]
-        support = year["element_support"]
-        support_text = ", ".join(
-            f"{name} {item['count']} of 8 ({item['percent']}%, {item['state']})"
-            for name, item in support.items()
-        )
-        day_relations = year["branch_relations"].get("day") or []
-        day_words = relation_words(day_relations)
-        day_text = (" and ".join(with_article(word) for word in day_words) if day_words
-                    else "no meeting at all — no combination, clash, harm or punishment")
-        curiosity = (plain.get("curiosity") or {})
-        repeat = curiosity.get("repeat")
-        concern_body = (
-            f"2027 is {year['hanja']} ({year['korean']}) — the Fire Goat — and its saju year turns at "
-            f"Ipchun on {year['ipchun']}, not on 1 January. Against your {year['day_master']} Day "
-            f"Master the year stem {year['stem']} is {god['english']} ({god['korean']}): "
-            f"{_TEN_GOD_PLAIN.get(god['korean'], god['meaning'])}"
-            + (f" — {TEN_GOD_HOOK_NOTE[god['korean']]}" if god["korean"] in TEN_GOD_HOOK_NOTE else "")
-            + ". "
-            f"That is the weather, not a promise. The year branch {year['branch']} meets your day "
-            f"branch: {day_text}. The year brings Fire and Earth, and your chart holds "
-            f"{support_text}; where those elements are thin the year supplies them, and where they "
-            f"are already full it asks you to pace yourself."
-            + (f" {repeat}" if repeat else "")
-            + " Read the year as a climate to work with — what you do inside it is still yours."
-        )
-
+    day_line = (plain.get("day") or {}).get("line") or ""
     pillars_text = " · ".join(
-        f"{label}: {p[key]['hanja']}" for key, label in
+        f"{label} {p[key]['hanja']} ({p[key]['roman']})" for key, label in
         (("year", "Year"), ("month", "Month"), ("day", "Day"), ("hour", "Hour")) if key in p
     )
-    element_text = ", ".join(f"{name} {elements[name]} ({percent[name]}%)" for name in elements)
     role_say = " ".join(
-        f"The {label.lower()} is {PILLAR_SAY[key]}."
-        for key, label in (("year", "Year"), ("month", "Month"), ("day", "Day"), ("hour", "Hour"))
-        if key in p
+        f"The {label.lower()} pillar is {PILLAR_SAY[key]}." for key, label in
+        (("year", "Year"), ("month", "Month"), ("day", "Day"), ("hour", "Hour")) if key in p
     )
+    body = (f"You were born with {pillars_text}, read against the season you arrived in — "
+            f"{str(chart['season']).lower()}. {role_say} Your day pillar is "
+            f"{p['day']['hanja']} ({p['day']['roman']}), and it is the one this whole reading "
+            f"looks through: {day_line}")
+    if "hour" not in p:
+        body += (" Your birth time is unknown, so the reading rests on three pillars; the hour "
+                 "would sharpen the picture rather than change it.")
+    return body
 
-    sections = [
-        {
-            "heading": "Your Four Pillars",
-            "body": (
-                f"You were born with {pillars_text} — the characters read against the season you "
-                f"arrived in. {role_say} Your day pillar is {p['day']['hanja']}, and it is the one "
-                f"this whole reading looks through: {day_line}"
-                + ("" if "hour" in p else
-                   " Your birth time is unknown, so the reading rests on three pillars; the hour "
-                   "would sharpen the picture rather than change it.")
-            ),
-        },
-        {
-            "heading": "Who You Are at the Core",
-            "body": (
-                f"{day_line} That is the shape of the self everything else is read against. Born in "
-                f"the {chart['season'].lower()} season, your chart carries {dominant} most strongly "
-                f"({percent[dominant]}% of its characters) — {element_say.get('line') or 'your default way of meeting the world'}, "
-                f"which is what people feel from you before you say anything. {care}"
-            ),
-        },
-        {
-            "heading": concern,
-            "body": concern_body,
-        },
-        {
-            "heading": "What to Practise for the Next 90 Days",
-            "body": (
-                f"Choose one small daily practice that feeds {weakest}: twenty minutes of movement, "
-                f"water, order, or a single honest conversation, depending on what that element means "
-                f"for you. Keep it small enough to do on your worst day — the point is not intensity "
-                f"but a ninety-day run of something unremarkable. Elemental balance is built by "
-                f"repetition, and a body that has done the small thing a hundred times handles a hard "
-                f"week differently. One practice, not five."
-            ),
-        },
-        {
-            "heading": "A Closing Note",
-            "body": (
-                "A chart is a map of tendencies, not a sentence. It helps most when it names the "
-                "weather you are already standing in, and helps least when it is used to excuse a "
-                "choice. Whatever this reading touched, you were not late — you were carrying "
-                "something, and you can put some of it down now. That was not weakness; it was you "
-                "holding a door shut because someone had to. Take the image of your day pillar with "
-                "you — it is a better thing to remember than any prediction. Take what resonates, "
-                "leave the rest, and go gently with yourself this week. "
-                f"{chosen['hangul']} — Master {chosen['name']}"
-            ),
-        },
-    ]
+
+def _core_body(chart: dict[str, Any]) -> str:
+    plain = chart.get("plain") or {}
+    day_line = (plain.get("day") or {}).get("line") or ""
+    dominant = chart["dominant_element"]
+    element_line = (plain.get("elements") or {}).get(dominant) or {}
+    made = saju.climate(chart)
+    return (f"{day_line} That is the shape of the self everything else is read against, and it is "
+            f"what people feel from you before you say anything — and it is very likely the thing "
+            f"that has kept other people standing while you said nothing about it. Born in the "
+            f"{str(chart['season']).lower()} season, your chart carries {dominant} most strongly "
+            f"({_percent(chart, dominant)}% of its characters) — "
+            f"{element_line.get('line') or 'your default way of meeting the world'} — which is the "
+            f"engine that has carried you this far, and the reason people bring you the things they "
+            f"cannot hold themselves. You were {made['line']}. None of that is a fault to fix; it is "
+            f"the shape you were given, and it has been doing its work quietly for years. "
+            f"{_care_line(chart)}")
+
+
+def _elements_body(chart: dict[str, Any]) -> str:
+    elements = chart.get("elements") or {}
+    plain = (chart.get("plain") or {}).get("elements") or {}
+    counted = ", ".join(f"{name} {count} ({_percent(chart, name)}%)" for name, count in elements.items())
+    dominant = chart["dominant_element"]
+    say = ((plain.get(dominant) or {}).get("line") or "").rstrip(".")
+    return (f"Eight characters, five elements, and yours lean this way: {counted}. {dominant} is the "
+            f"loudest note — {say}. It is the thing you reach for first, the thing that tires you "
+            f"last, and the reason people count on you without saying so. {_care_line(chart)} Nothing "
+            "here needs fixing: the balance is a set of rooms to walk into on purpose, one small "
+            "habit at a time, and it settles over a season rather than a weekend.")
+
+
+def _life_body(chart: dict[str, Any]) -> str:
+    p = chart["pillars"]
+    month = p.get("month") or {}
+    day_branch = (p.get("day") or {}).get("branch") or ""
+    dm = chart["day_master"]
+    work = ""
+    if month:
+        god_en, god_ko = saju.ten_god(dm["stem"], month["stem"])
+        work = (f"Work. Your month pillar is {month['hanja']} ({month['roman']}) — the weather you "
+                f"work in, and in Korean reading the house of the career. Its stem {month['stem']} "
+                f"is {god_en} ({god_ko}) to your day master: {_TEN_GOD_PLAIN.get(god_ko, '')}. "
+                "Build the year's work around that grain instead of against it.")
+    wealth = saju.CONTROLS.get(dm["element"], "")
+    wealth_count = (chart.get("elements") or {}).get(wealth, 0)
+    wealth_pct = _percent(chart, wealth)
+    if wealth_count == 0:
+        money = (f"Money. The element your chart earns through is {wealth}, and it is not in the "
+                 "eight characters at all: money reaches you through people and structures you keep "
+                 "faith with, not through holding on. Keep it in a system — one account, one rule, "
+                 "one monthly number — rather than in a feeling.")
+    elif wealth_pct <= 13:
+        money = (f"Money. The element your chart earns through is {wealth}, and it is thin here "
+                 f"({wealth_count} of 8, {wealth_pct}%): enough to work with, not enough to lean your "
+                 "whole weight on. Steady, promised money suits you better than a sudden one, and it "
+                 "grows when the same small sum is moved on the same day each month.")
+    else:
+        money = (f"Money. The element your chart earns through is {wealth}, and it is well fed here "
+                 f"({wealth_count} of 8, {wealth_pct}%): opportunity finds you through movement and "
+                 "contact. Decide in advance what you keep, or the movement takes it with it.")
+    love = ""
+    if day_branch:
+        image, trait = saju.BRANCH_PLAIN.get(day_branch, ("open ground", "takes the shape of what is around it"))
+        love = (f"Love. Your day branch {day_branch} is the closest bond in the chart — the house "
+                f"Korean readers read for a partner and for whoever gets near. It is {image}: "
+                f"{trait}. Say the plain thing sooner than feels natural; that is what this branch "
+                "asks for.")
+        frictions = [item for item in saju.inner_frictions(chart) if "day" in item["pillars"]]
+        if frictions:
+            first, second = frictions[0]["pillars"]
+            left, right = frictions[0]["branches"]
+            glosses = [saju.RELATION_GLOSS[kind] for kind in frictions[0]["kinds"]]
+            said = " and ".join(glosses)
+            love += (f" It rubs in one place — the {left} in your {first} pillar and the {right} in "
+                     f"your {second} pillar "
+                     + ("are the same character twice" if left == right else "sit against each other")
+                     + f": {said}. Knowing that is what keeps it from being a surprise.")
+    weakest = chart["weakest_element"]
+    made = saju.climate(chart)
+    health = (f"Health. You were {made['line']}. The body's quiet request is {weakest} — movement, "
+              "water, sleep or order, whichever of those your week is shortest of — and it is a habit "
+              "rather than a diagnosis: the chart says where the energy leaks, never what is wrong "
+              "with you.")
+    return "\n\n".join(part for part in (work, money, love, health) if part)
+
+
+def _concern_body(chart: dict[str, Any]) -> str:
+    """The question they brought, read from the chart alone."""
+    plain = chart.get("plain") or {}
+    dominant = chart["dominant_element"]
+    element_line = (plain.get("elements") or {}).get(dominant) or {}
+    key = chart["input"].get("concern", "general")
+    asked = _CONCERN_PLAIN.get(key, "what you came with")
+    day_line = (plain.get("day") or {}).get("line") or ""
+    movement = {
+        "love": "Look at who is already near rather than who might arrive: this chart's love line "
+                "moves through the people it has already let close.",
+        "career": "The question is not whether to move but what to leave standing while you do — "
+                  "and this chart answers it from the month pillar, the house of work.",
+        "wealth": "The useful move is not to earn more but to keep one rule about money for ninety "
+                  "days, and let the rule do the deciding.",
+        "health": "The body in this chart recovers by rhythm rather than by effort: same sleep, same "
+                  "meal, same walk, and the energy comes back on its own schedule.",
+        "general": "The question underneath the question is what to keep — and the chart says to "
+                   "keep the small, repeatable thing rather than the large, dramatic one.",
+    }.get(key, "The chart answers this from the same three pillars it answers everything from.")
+    return (f"Your chart answers {asked} from the same three pillars it answers everything from. "
+            f"{day_line} Read against that, the shape of the answer is this: "
+            f"lean on your {dominant} ({element_line.get('line') or 'your strongest element'}) and "
+            f"stop asking the {chart['weakest_element']} part of you for more than it can give "
+            f"today. {movement} You are not behind, and nothing in this has to be solved this "
+            "week: the chart only asks you to take the next small step with your eyes open.")
+
+
+def _year_body(chart: dict[str, Any], year: int = 2027) -> str:
+    made = sewoon(year, chart)
+    god = made["ten_god"]
+    support = ", ".join(f"{name} {item['count']} of 8 ({item['percent']:.0f}%)"
+                        for name, item in made["element_support"].items())
+    day_words = relation_words(made["branch_relations"].get("day") or [])
+    day_text = (" and ".join(with_article(word) for word in day_words) if day_words
+                else "no meeting at all — no combination, clash, harm or punishment")
+    first, second = _year_halves(chart, year)
+    halves = ""
+    if first:
+        halves += f" The first half of the year, from Ipchun to the end of July, speaks loudest in {_month_sentence(first)}."
+    if second:
+        halves += f" The second half, from August into January {year + 1}, turns on {_month_sentence(second)}."
+    return (f"{year} is {made['hanja']} ({made['korean']}) — the Fire Goat — and its saju year turns "
+            f"at Ipchun on {human_date(f'{year}-02-04')}, 10:46 KST, not on 1 January. Against your "
+            f"{made['day_master']} day master the year stem {made['stem']} is {god['english']} "
+            f"({god['korean']}): {_TEN_GOD_PLAIN.get(god['korean'], god['meaning'])}. The year branch "
+            f"{made['branch']} meets your own day branch with {day_text}. The year brings Fire and "
+            f"Earth, and your chart holds {support}: where those are thin the year supplies them, "
+            f"and where they are already full it asks you to pace yourself.{halves} Read the year as "
+            "a climate to work with rather than a verdict on you: what you do inside it is still "
+            "yours, and it comes towards you more often than it pushes.")
+
+
+def _months_body(chart: dict[str, Any], year: int = 2027) -> str:
+    pacing = _pacing_month(chart, year)
+    breathing = _breathing_month(chart, year)
+    lines = []
+    if breathing:
+        lines.append(f"Where you breathe again: {_month_sentence(breathing)}. "
+                     "This is the month that opens rather than presses — put the thing you have "
+                     "been holding up in it, ask the question you have been saving, and take the "
+                     "meeting you keep postponing.")
+    if pacing:
+        lines.append(f"The month to catch your breath in: {_month_sentence(pacing)}. This is not a "
+                     "warning and nothing bad is waiting in it — it is simply a stretch that spends "
+                     "energy faster than it returns it, the way a hot afternoon does. Keep the "
+                     "calendar a little lighter, leave big decisions for after it, go to bed on "
+                     "time, and let people help you in it. You have come through months like this "
+                     "before, and you came through them kind.")
+    if not lines:
+        return ("This chart has no 2027 month that meets its day branch directly, so the year is best "
+                "read as one long season: keep the same rhythm from February to January and let the "
+                "small habits carry you rather than any single month.")
+    lines.append(f"Neither month is a verdict and neither is a test. The year is weather; the dates "
+                 f"are only there so you can put your weight down in the right place, and take it "
+                 f"back up when the weather turns — which it always does. {year} has both a month "
+                 "that opens for you and a month that asks you to rest, and you will not be alone "
+                 "in either.")
+    return " ".join(lines)
+
+
+def _practice_body(chart: dict[str, Any]) -> str:
+    weakest = chart["weakest_element"]
+    picture = (saju.ELEMENT_PLAIN.get(weakest) or ("balance", "the thing your week is shortest of"))[1]
+    return (f"Choose one small daily practice that feeds {weakest} — {picture} — and keep it small "
+            "enough to do on your worst day: twenty minutes of movement, a glass of water first "
+            "thing, one drawer put right, or one honest conversation. The point is not intensity but "
+            "a ninety-day run of something unremarkable: a body that has done the small thing a "
+            "hundred times handles a hard week differently. One practice, not five, and the same one "
+            "on the day you least feel like it.")
+
+
+def _letter_body(chart: dict[str, Any], chosen: dict[str, Any]) -> str:
+    name = (chart.get("input") or {}).get("name") or ""
+    plain = chart.get("plain") or {}
+    image = (plain.get("day") or {}).get("short") or "the picture of your day pillar"
+    opening = f"Dear {name}," if name else "Dear friend,"
+    return (f"{opening}\n\nYou have been carrying this on your own, and most of it without anyone "
+            "standing up to thank you for it. The tightness you feel is not a flaw in you — it is "
+            "what carrying something looks like from the inside, and it is the season turning, not "
+            "your fault. Take the picture of your day pillar with you, "
+            f"{image}: it is a better thing to remember than any prediction. Put a little of it down "
+            "tonight, eat something warm, and let someone look after you for once. You do not have to "
+            "be strong in this one. When the next turning point comes, or on a hard day before it, "
+            f"come back and tell us how it went.\n\n{chosen['hangul']} — Master {chosen['name']}")
+
+
+def _talked_body(chart: dict[str, Any], transcript: str, chosen: dict[str, Any]) -> str:
+    seeker, master = _reading_lines(transcript)
+    asked = _CONCERN_PLAIN.get(chart["input"].get("concern", "general"), "what you came with")
+    if not seeker and not master:
+        return ("Your five minutes ended before they were written down, so this part is short and "
+                f"honest: nothing you said is in the record. What brought you was {asked}, and the "
+                "rest of this report reads that from your chart alone — the way a reader would if you "
+                "had sat down and said nothing at all. Nothing is lost by it; Part 2 is complete.")
+    body = f"You came with {asked}"
+    if seeker:
+        body += f", and you said it in your own words: “{_quote(seeker[0])}”"
+    body += f". {chosen['name']} answered that first, before any chart word"
+    if master:
+        body += f", with “{_quote(master[0], 130)}”"
+    body += "."
+    if len(seeker) > 1:
+        body += (f" You came back to it {len(seeker)} times in five minutes, and each time the reading "
+                 "moved closer to the part you had not said out loud yet.")
+    else:
+        body += (" The five minutes were quieter than that, which is its own answer: the chart did "
+                 "most of the talking, and you listened.")
+    return body
+
+
+def _thread_body(chart: dict[str, Any], transcript: str, chosen: dict[str, Any]) -> str:
+    plain = chart.get("plain") or {}
+    image = (plain.get("day") or {}).get("short") or "your day pillar"
+    breathing = _breathing_month(chart)
+    body = (f"If you keep one thing from today, keep this: the pattern is not new, and it is not you "
+            f"failing — it is {image} meeting the same weather it has always met, on dates.")
+    if breathing:
+        body += (f" The date to hold is {_month_sentence(breathing)} — that is where the chart opens, "
+                 "and it asks nothing of you except that you leave room for it.")
+    body += (" This week, before anything else: write down the one question you actually came with, in "
+             "one line, and keep the answer you already know. The reading only ever helps from there.")
+    return body
+
+
+def sections_from_chart(chart: dict[str, Any], transcript: str = "",
+                        reader: Optional[dict[str, Any]] = None) -> dict[str, str]:
+    """Every section of Parts 1 and 2, written from the chart and the transcript alone.
+
+    This is the floor under the report: the model writes it warmer, and anything the model
+    leaves out — or a section the call was too short to reach — is filled from here, so the
+    full saju summary is never missing a piece the buyer was promised.
+    """
+    chosen = reader or reader_registry.get_reader(None)
     return {
-        "headline": (f"2027 {sewoon(2027, chart)['hanja']} — the Fire Goat year, and {day_plain.get('short') or 'your day pillar'} underneath"
-                     if concern_key == "new_year"
-                     else f"{day_plain.get('short') or dm['roman']} — the shape of a {chart['season'].lower()} chart"),
-        "summary": (
-            f"{day_line} {dominant} is the strongest note in the chart "
-            f"({percent[dominant]}%). {care}"
-        ),
-        "sections": sections,
-        "generated_by": "fallback",
+        "talked": _talked_body(chart, transcript, chosen),
+        "thread": _thread_body(chart, transcript, chosen),
+        "pillars": _pillars_body(chart),
+        "core": _core_body(chart),
+        "elements": _elements_body(chart),
+        "life": _life_body(chart),
+        "concern": _concern_body(chart),
+        "year": _year_body(chart),
+        "months": _months_body(chart),
+        "practice": _practice_body(chart),
+        "letter": _letter_body(chart, chosen),
     }
+
+
+def _default_headline(chart: dict[str, Any]) -> str:
+    plain = chart.get("plain") or {}
+    concern = chart["input"].get("concern", "general")
+    if concern == "new_year":
+        return (f"2027 {sewoon(2027, chart)['hanja']} — the Fire Goat year, and "
+                f"{(plain.get('day') or {}).get('short') or 'your day pillar'} underneath")
+    return (f"{(plain.get('day') or {}).get('short') or chart['day_master']['roman']} — the shape of "
+            f"a {str(chart['season']).lower()} chart")
+
+
+def _default_summary(chart: dict[str, Any]) -> str:
+    plain = chart.get("plain") or {}
+    day_line = (plain.get("day") or {}).get("line") or ""
+    dominant = chart["dominant_element"]
+    return (f"{day_line} {dominant} is the strongest note in the chart "
+            f"({_percent(chart, dominant)}%). {_care_line(chart)}")
+
+
+def _section_key(heading: str) -> Optional[str]:
+    """Which fixed section a heading names — the exact heading first, then its words."""
+    text = " ".join(str(heading or "").lower().split())
+    if not text:
+        return None
+    for spec in REPORT_SECTIONS:
+        if spec["heading"] and text == spec["heading"].lower():
+            return spec["key"]
+    for key, needles in _SECTION_MATCHERS:
+        if any(needle in text for needle in needles):
+            return key
+    return None
+
+
+def _skeleton(chart: dict[str, Any]) -> list[dict[str, Any]]:
+    """The sections this chart's set must carry, with their headings filled in."""
+    concern = chart["input"].get("concern", "general")
+    label = CONCERN_LABEL.get(concern, "Your question")
+    made: list[dict[str, Any]] = []
+    for spec in REPORT_SECTIONS:
+        if spec.get("optional"):
+            if concern in ("new_year", ""):
+                continue
+            made.append({**spec, "heading": f"Your Question — {label}"})
+        else:
+            made.append(dict(spec))
+    return made
+
+
+def complete_report(report: Optional[dict[str, Any]], chart: dict[str, Any], transcript: str = "",
+                    reader: Optional[dict[str, Any]] = None,
+                    parts: tuple[str, ...] = ("reading", "saju"),
+                    generated_by: Optional[str] = None) -> dict[str, Any]:
+    """Make the report whole: both written parts, every promised section, in order.
+
+    The model's own words are kept wherever it wrote a section; the rest is written from the
+    chart, so a short call, a silent transcript or a model that skipped a heading still leaves
+    the buyer with the full saju summary they paid for. ``parts`` trims the set (the free
+    minute's report is Part 1 only, and the paid parts are never sent to it).
+    """
+    report = dict(report or {})
+    chosen = reader or reader_registry.get_reader(None)
+    written = sections_from_chart(chart, transcript, chosen)
+    given: dict[str, dict[str, str]] = {}
+    extras: list[dict[str, str]] = []
+    for item in report.get("sections") or []:
+        if not isinstance(item, dict):
+            continue
+        heading = " ".join(str(item.get("heading") or "").split())
+        body = str(item.get("body") or "").strip()
+        if not heading or not body:
+            continue
+        key = _section_key(heading)
+        if key and key not in given:
+            given[key] = {"heading": heading, "body": body}
+        else:
+            extras.append({"heading": heading, "body": body})
+
+    sections: list[dict[str, Any]] = []
+    for spec in _skeleton(chart):
+        if spec["part"] not in parts:
+            continue
+        from_model = given.get(spec["key"])
+        sections.append({
+            "key": spec["key"],
+            "part": spec["part"],
+            "heading": spec["heading"],
+            "body": from_model["body"] if from_model else written[spec["key"]],
+            "source": "model" if from_model else "chart",
+        })
+    if "saju" in parts:
+        for extra in extras:
+            sections.append({"key": "extra", "part": "saju", "heading": extra["heading"],
+                             "body": extra["body"], "source": "model"})
+
+    built = []
+    for part in REPORT_PARTS:
+        if part["key"] not in parts:
+            continue
+        built.append({**part, "sections": [s for s in sections if s["part"] == part["key"]]})
+
+    report["sections"] = sections
+    report["parts"] = built
+    report["headline"] = str(report.get("headline") or _default_headline(chart))[:120]
+    report["summary"] = str(report.get("summary") or _default_summary(chart))
+    report["generated_by"] = generated_by or report.get("generated_by") or "model"
+    return report
+
+
+def fallback_report(chart: dict[str, Any], transcript: str,
+                    reader: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """The whole set written from the chart alone, used when the report model is unavailable."""
+    return complete_report({}, chart, transcript, reader, generated_by="fallback")
 
 
 def transcript_text(turns: list[dict[str, Any]],
