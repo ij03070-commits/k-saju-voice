@@ -103,6 +103,16 @@ def test_the_pages_ask_for_the_conversion_while_the_date_is_typed(client):
         assert "solarPreview" in script, path
 
 
+def test_a_new_date_from_the_link_does_not_keep_the_old_calendar(client):
+    """The room remembers the last date and its calendar. A link that brings a
+    different date gets the conversion for that date, and the calendar that was
+    remembered for the old one is not silently applied to it."""
+    script = client.get("/static/consult.js").text
+    assert "shown !== prefill.dob" in script
+    assert "A different date is a different chart" in script
+    assert 'dispatchEvent(new Event("input"))' in script
+
+
 def test_both_forms_show_the_conversion_under_the_date(client):
     landing = client.get("/").text
     assert 'id="solarPreview"' in landing
