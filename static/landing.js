@@ -323,15 +323,67 @@
   function setupCalendar() {
     const calendar = $("#calendar");
     if (!calendar) return;
-    const hint = $("#leapHint");
-    const label = $("#dateLabel");
-    const chips = Array.from(document.querySelectorAll(".chip[data-calendar]"));
+    // Everything is read from this form, never from the whole page: the id is
+    // the same in every room, and a second form must not answer for the first.
+    const form = calendar.closest("form") || document;
+    const hint = form.querySelector("#leapHint");
+    const label = form.querySelector("#dateLabel");
+    const preview = form.querySelector("#solarPreview");
+    const chips = Array.from(form.querySelectorAll(".chip[data-calendar]"));
+
+    /* A lunar birthday is converted while the visitor watches: "→ Solar
+     * 1973-02-14 · 양력 변환" under the date they just typed. A lunar date read
+     * as solar draws the wrong chart, and on a phone the choice is easy to
+     * miss — this is the proof, before any payment, that the conversion ran. */
+    let previewTimer = 0;
+    let previewSeq = 0;
+    const clearPreview = () => {
+      if (!preview) return;
+      preview.hidden = true;
+      preview.textContent = "";
+      preview.classList.remove("bad");
+    };
+    const showConversion = () => {
+      if (!preview) return;
+      if (calendar.value !== "lunar") { clearPreview(); return; }
+      const text = form.querySelector("#birthDate");
+      const iso = text ? isoFromDateText(text.value) : "";
+      if (!iso || !dateParts(iso)) {
+        // Half a date is not an error yet: nothing is shown until it is whole.
+        clearPreview();
+        return;
+      }
+      const leapBox = form.querySelector("#leap");
+      const leap = !!(leapBox && leapBox.checked);
+      const seq = ++previewSeq;
+      preview.hidden = false;
+      preview.classList.remove("bad");
+      preview.textContent = "Converting…";
+      fetch(`/api/lunar-to-solar?date=${encodeURIComponent(iso)}&leap=${leap ? "true" : "false"}`)
+        .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+        .then(({ ok, data }) => {
+          if (seq !== previewSeq) return;   // a slower, older answer never wins
+          if (!ok) {
+            preview.classList.add("bad");
+            preview.textContent = data.detail
+              || "That lunar date does not exist — check the day or the leap month.";
+            return;
+          }
+          preview.classList.remove("bad");
+          preview.textContent = `→ Solar ${data.solar} · 양력 변환`;
+        })
+        .catch(() => {
+          if (seq !== previewSeq) return;
+          clearPreview();
+        });
+    };
     const sync = () => {
       const lunar = calendar.value === "lunar";
       if (hint) hint.hidden = !lunar;
       if (label) label.textContent = lunar ? "Lunar date of birth" : "Date of birth";
       chips.forEach((chip) =>
         chip.setAttribute("aria-pressed", String(chip.dataset.calendar === calendar.value)));
+      showConversion();
     };
     // Solar and lunar are one tap apart, in the open beside the date: a lunar
     // birthday read as solar draws the wrong chart.
@@ -340,6 +392,19 @@
       calendar.dispatchEvent(new Event("change"));
     }));
     calendar.addEventListener("change", sync);
+
+    const typed = form.querySelector("#birthDate");
+    if (typed) {
+      typed.addEventListener("input", () => {
+        window.clearTimeout(previewTimer);
+        previewTimer = window.setTimeout(showConversion, 300);
+      });
+      typed.addEventListener("blur", showConversion);
+    }
+    const nativePicker = form.querySelector("#birthDateNative");
+    if (nativePicker) nativePicker.addEventListener("change", showConversion);
+    const leapBox = form.querySelector("#leap");
+    if (leapBox) leapBox.addEventListener("change", showConversion);
     sync();
 
     const time = $("#birthTime");
