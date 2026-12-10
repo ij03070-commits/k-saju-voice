@@ -69,7 +69,7 @@ def test_a_typed_turn_is_answered_by_the_text_model(
     assert "two or three complete sentences, 40 to 70 words" in box["instructions"]
     assert "plain spoken prose" in box["instructions"]
     assert "THE SEEKER'S CHART" in box["instructions"]
-    assert len(box["instructions"]) <= 7200
+    assert len(box["instructions"]) <= 7600
     # The turns are kept for the report the paid reading earns.
     saved = app_module.store.get(session_id)["transcript"]
     assert [item["role"] for item in saved] == ["master", "seeker", "master"]
