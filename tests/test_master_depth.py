@@ -52,7 +52,7 @@ def test_no_prompt_asks_for_a_reassurance_after_every_answer():
 def test_the_paid_reading_is_two_or_three_sentences_of_chart(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "ten to fifteen words" not in text
-    assert "two or three sentences, 35 to 60 words" in text
+    assert "at most three sentences, 35 to 60 words" in text
     # The free minute keeps its own sixty-second shape: one sentence a turn.
     demo = flat(prompts.build_demo_instructions(chart_of(birth_payload)))
     assert "One sentence a turn" in demo

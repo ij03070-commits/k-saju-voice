@@ -595,7 +595,7 @@ def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
     assert any("沖" in item for item in clash["day_relations"])
     block = saju.sewoon_month_context(chart)
     assert "THE 2027 MONTH WINDOWS" in block and "2027-07-07" in block
-    assert "never invent one" in block
+    assert "Name one only from this" in block
     # And it is part of every chart block the readers see.
     assert "THE 2027 MONTH WINDOWS" in saju.prompt_context(chart)
 
@@ -3402,7 +3402,7 @@ def test_every_answer_is_two_or_three_sentences_of_chart(app_module, birth_paylo
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
     # The length is a number, not a mood.
-    assert "two or three sentences, 35 to 60 words" in flat
+    assert "at most three sentences, 35 to 60 words" in flat
     # The old ten-word clip and the fixed two-piece turn are gone from the paid reading.
     assert "ten to fifteen words" not in flat
     assert "The turn has exactly two pieces" not in flat
