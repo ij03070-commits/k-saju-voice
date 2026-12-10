@@ -3377,22 +3377,22 @@ def test_the_session_config_can_be_made_text_only(app_module):
     assert app_module.session_modalities("") == ["audio"]
 
 
-def test_the_reader_speaks_slowly_and_waits_for_a_breath(app_module):
-    """0.72× pace and 1.1 s of silence: a visitor thinking in English is not
-    talked over and the reading does not rush. Both are GA Realtime fields —
+def test_the_reader_speaks_briskly_and_waits_for_a_breath(app_module):
+    """0.92× pace and 1.1 s of silence: brisk and young without rushing a visitor
+    thinking in English. Both are GA Realtime fields —
     `audio.output.speed` (0.25–1.5) and `turn_detection.silence_duration_ms`."""
     config = app_module.realtime.session_config("hi", "marin")
-    assert config["audio"]["output"]["speed"] == 0.72
+    assert config["audio"]["output"]["speed"] == 0.92
     assert config["audio"]["output"]["voice"] == "marin"
     assert config["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 1100
     assert config["audio"]["input"]["turn_detection"]["prefix_padding_ms"] == 300
     quiet = app_module.realtime.session_config("hi", "marin", ["text"])
-    assert quiet["audio"]["output"]["speed"] == 0.72
+    assert quiet["audio"]["output"]["speed"] == 0.92
 
 
 def test_the_legacy_endpoint_sounds_the_same(app_module):
     body = app_module.realtime.legacy_session_body("hi", "cedar")
-    assert body["speed"] == 0.72
+    assert body["speed"] == 0.92
     assert body["turn_detection"]["silence_duration_ms"] == 1100
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 

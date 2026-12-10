@@ -188,6 +188,6 @@ def test_the_room_calls_the_endpoint_and_opens_no_channel(client):
     assert "https://api.openai.com/v1/realtime/calls" in script
 
 
-def test_the_charms_and_the_slow_voice_are_untouched(app_module):
-    assert app_module.realtime.OUTPUT_SPEED == 0.72
+def test_the_charms_and_the_voice_pace_are_untouched(app_module):
+    assert app_module.realtime.OUTPUT_SPEED == 0.92
     assert app_module.realtime.CHAT_MAX_TOKENS > 0
