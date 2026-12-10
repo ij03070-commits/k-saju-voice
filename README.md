@@ -48,8 +48,8 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| Keepsake card | `sharecard.py`, `static/share-card.js` | The 2027 card the reader hands over at the end: drawn in the visitor's browser from the server's own chart, kept as a 1080×1350 PNG |
-| Tests | `tests/` | 356 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
+| 2027 talisman | `talisman.py`, `static/talisman.js` | The 부적 a paid reading ends on: red ink on hanji, drawn in the buyer's browser from the server's own chart, kept as a 1080×1350 PNG |
+| Tests | `tests/` | 358 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
 Features that matter for running it as a business:
@@ -416,7 +416,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 356 passed (live tests skipped)
+pytest                                   # 358 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -445,12 +445,12 @@ What is covered:
   the weight named, the season turning and not their fault, rest allowed, relief at the close),
   close on a line worth repeating with no referral ask, and carry the calculated hits and the two
   years behind; “prescription” appears in no prompt, template or page.
-- `tests/test_share_card.py` — the keepsake card is drawn only from the chart the reading used
-  (glyph, Day Master's picture, the calculated opening month and its dates), carries no birth date,
-  hour, pillar or name, and warns about nothing; a chart with no 2027 opening still gets a
-  calculated month; the report page, the free-minute end screen and the paid end screen all hand the
-  card over (and a report without a chart hands over none); `share-card.js` and `consult.js` parse
-  with esprima, and no code on the drawing path reaches for the birth details.
+- `tests/test_talisman.py` — the talisman is drawn only from the chart the reading used (glyph, Day
+  Master's picture, the calculated opening month and its dates, the two seals), carries no birth
+  date, hour, pillar or name, and warns about nothing; a chart with no 2027 opening still gets a
+  calculated month; the gate holds — a paid report and the paid end screen hand the talisman over,
+  a free report and the free minute's start reply do not, and the free screens carry the promise
+  instead; and `talisman.js` and `consult.js` parse under esprima.
 - `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
   Realtime API, asserting audio deltas and a transcript come back.
 - `scripts/check_webrtc.py` — performs the same WebRTC handshake the browser does (offer → SDP to
@@ -626,31 +626,35 @@ top is chosen in this order:
 The report page follows the same rule: with a block already paid its card says `Your 5 extra minutes
 are ready` and offers the room, never the card form again.
 
-## The keepsake card
+## The 2027 talisman (부적)
 
-A reading ends and the tab closes. The one thing the visitor carries out is a card: **“A small
-keepsake from ⟨reader⟩”** — handed over on the report page and on both end screens (the free minute's
-offer and the paid five minutes' continuation), and drawn as a 1080×1350 PNG in the visitor's own
+A reading ends and the tab closes. What a buyer carries out is a talisman: **“Your 2027 Korean
+lucky talisman”** — red ink on hanji, a seal pressed at the head and in the corner, the Day
+Master's character cut square in the middle. It is drawn as a 1080×1350 PNG in the buyer's own
 browser, so nothing leaves the device and the image is theirs to keep or pass on.
 
-What is on it, and nothing else: the Day Master's character and its picture from the engine
-(`庚 · Cold Steel`), the 2027 month the chart opens in with its calculated dates, one warm sentence,
-the brand line and the address in small type. **What is never on it:** the birth date, the birth
-hour, the four pillars and the name. A card forwarded to a friend has to be safe for a stranger to
-see, so the payload the page draws from (`sharecard.build_card`) carries no field it could leak.
-
-- `sharecard.breathing_month` is the engine's own opening — the 2027 month whose branch meets the
-  Day branch as a combination or a trine. Where a chart has no such meeting it falls back, in order,
-  to the month that supplies the element the chart is thin in, the month that doubles the year pillar
+- **Paid only, and it is the offer's last line.** The free minute is *promised* it — “Stay for the
+  full five minutes and ⟨reader⟩ cuts you a 2027 Korean lucky talisman (부적 · bujeok) from your own
+  five elements” — and a free report says the same and links to the price. The image, the download
+  and the share button exist only on the paid end screen (the five minutes running out) and on the
+  paid report. The gate is in `app.talisman_context(chart, paid=…)`, not in the page: a free session
+  is never sent the talisman's payload at all.
+- **What is on it, and nothing else:** the Day Master's character and its picture from the engine
+  (`庚 · Cold Steel`), the 2027 month the chart opens in with its calculated dates, one warm
+  sentence, the brand line, the address in small type, and the two seal characters 福 and 吉.
+  **What is never on it:** the birth date, the birth hour, the four pillars and the name. A talisman
+  someone photographs and sends to a friend has to be safe for a stranger to see, so
+  `talisman.build_talisman` carries no field it could leak.
+- `talisman.breathing_month` is the engine's own opening — the 2027 month whose branch meets the Day
+  branch as a combination or a trine. Where a chart has no such meeting it falls back, in order, to
+  the month that supplies the element the chart is thin in, the month that doubles the year pillar
   and then the month the year turns on. Every month it can name was calculated; none is chosen for
   effect.
 - The sentence is picked from four, keyed to the Day Master and the Day branch, so the same person
   always gets the same one. All four end on the relief the reading ends on, and none of them warns.
-- It is a **gift, not an offer**: the same card for a free-minute visitor and a paying one, no price
-  anywhere in it, and it is offered before the visitor decides anything.
-- “Keep the card” downloads `k-fortune-2027-card.png`; “Pass it on” opens the phone's own share
-  sheet with the file attached when the browser supports it, and is hidden on the browsers that do
-  not (the download is still there).
+- No price anywhere in it. “Keep my talisman” downloads `k-fortune-2027-talisman.png`; “Pass it on”
+  opens the phone's own share sheet with the file attached when the browser supports it, and is
+  hidden on the browsers that do not (the download is still there).
 
 ## Visit metering (anonymous)
 
