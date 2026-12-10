@@ -49,6 +49,20 @@
     /* the typed room: no WebRTC at all, answers from the text model */
     chatOnly: false,
     chatBusy: false,
+    /* the spoken room: the Realtime session is the ear, gpt-4.1 the mind, and the
+     * speech model the mouth — one answer, one file, spoken word for word */
+    voiceBusy: false,
+    speaking: false,
+    speakingText: "",
+    speakingIndex: -1,
+    speakingUrl: "",
+    player: null,
+    bargeAt: 0,
+    echoHeard: 0,
+    /* the last-minute note, carried with the next answer instead of a turn */
+    lateCue: "",
+    queuedTurn: "",
+    unlocked: false,
     upgrading: false,
     opening: "",
     /* chat or voice — a switch that stays usable while the room is open */
@@ -727,11 +741,12 @@
       // The last-minute cue belongs to a five-minute reading. A one-minute
       // demo would fire it on its first tick and the reader would open by
       // wrapping up, so short segments are left to the tease line instead.
-      if (left <= 60 && state.maxSeconds > 90 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
+      // The last-minute cue is a note for the answers still to come, not a turn
+      // of its own: an unsolicited extra answer at second 240 would repeat what
+      // was just said. It rides along with the next question instead.
+      if (left <= 60 && state.maxSeconds > 90 && !state.nudgeSent) {
         state.nudgeSent = true;
-        send({ type: "response.create", response: {
-          instructions: "About one minute remains in this segment. From here keep it to two or three sentences a turn: the chart's evidence, the one thing that matters now, and the move — then stop and let them answer. Do not start a new topic, and do not spend the last minute selling."
-        }});
+        state.lateCue = "About one minute remains in this segment. From here keep it to two or three sentences a turn: the chart's evidence, the one thing that matters now, and the move — then stop and let them answer. Do not start a new topic, and do not spend the last minute selling.";
       }
       /* Step two has to land on time even when the visitor only listens: the two
          months are the point of the minute, and the timer keeps its pace. Sent
@@ -740,31 +755,28 @@
       if (state.kind === "demo" && !state.demoStepTwoSent && !state.seekerSpoke &&
           state.maxSeconds >= 45 &&
           left <= state.maxSeconds - 20 && left > 15 &&
-          !state.responding && state.dc && state.dc.readyState === "open") {
+          !state.responding && !state.speaking && !state.voiceBusy && state.dc && state.dc.readyState === "open") {
         state.demoStepTwoSent = true;
-        /* The cue carries its own months and dates: a response with instructions of
-         * its own does not also get the session's chart block. */
-        send({ type: "response.create", response: {
-          instructions: demoCue("step2", "Step two of the free minute now: ONE short sentence, " +
-            "under fifteen words, then stop. Name the month that asks the most first, with its " +
-            "date, and if the words still fit, the month that opens a door. " +
-            "Promise no event and invent no month, and never add a second sentence.")
-        }});
+        /* The cue carries its own months and dates: it is sent with the free
+         * minute's own prompt, so the step-two sentence is this chart's. */
+        cueTurn(demoCue("step2", "Step two of the free minute now: ONE short sentence, " +
+          "under fifteen words, then stop. Name the month that asks the most first, with its " +
+          "date, and if the words still fit, the month that opens a door. " +
+          "Promise no event and invent no month, and never add a second sentence."));
       }
       /* Step two names the months; the move that changes the harder one, and the two windows
          2027 really turns on, are the paid answer. Step three opens the door instead of closing
          a topic: sent only while the reader is silent, because starting a response mid-sentence
          would cut them off. */
       if (state.kind === "demo" && !state.demoCueSent && !state.seekerSpoke && left <= 15 &&
-          left > 3 && !state.responding && state.dc && state.dc.readyState === "open") {
+          left > 3 && !state.responding && !state.speaking && !state.voiceBusy &&
+          state.dc && state.dc.readyState === "open") {
         state.demoCueSent = true;
-        send({ type: "response.create", response: {
-          instructions: demoCue("step3", "The free minute is nearly over, and this is step three: " +
-            "ONE short sentence, under fifteen words — the exact move for that month and the two " +
-            "2027 date windows are opened in the five minutes right below, computed from their own " +
-            "chart; tap it and I will pick up from here. Say nothing about what the move is, " +
-            "name no other month, no fear, no promise. Then stop talking.")
-        }});
+        cueTurn(demoCue("step3", "The free minute is nearly over, and this is step three: " +
+          "ONE short sentence, under fifteen words — the exact move for that month and the two " +
+          "2027 date windows are opened in the five minutes right below, computed from their own " +
+          "chart; tap it and I will pick up from here. Say nothing about what the move is, " +
+          "name no other month, no fear, no promise. Then stop talking."));
       }
       if (state.kind === "demo") {
         const tease = $("#demoTease");
@@ -832,6 +844,7 @@
   }
 
   function closeVoice() {
+    stopSpeaking(true);
     try { if (state.stream) state.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
     state.stream = null;
     state.micStream = null;
@@ -1193,10 +1206,297 @@
   function greet() {
     if (state.greeted) return;
     state.greeted = true;
-    send({ type: "response.create", response: {
-      output_modalities: answerModalities(),
-      instructions: state.opening || "Greet the seeker warmly in two short sentences and invite them to begin."
-    }});
+    openTurn();
+  }
+
+  /* ---------- the master's mouth: gpt-4.1 writes, the speech model says it ----------
+   * The Realtime session is the room's ear now. It hears where the seeker's turn
+   * ended and transcribes it, and it is created with `create_response: false` so
+   * it never answers on its own. The answer is written by the text model from the
+   * whole chart (the same prompt the typed room uses), spoken by the speech model
+   * word for word, and played from one file — so the bubble on screen, the voice
+   * in the ear and the written report are one text, and every brake (a tap on
+   * Chat, a question over the reader, the clock) has only one thing to stop.
+   */
+  function masterPlayer() {
+    if (!state.player) {
+      let el = document.getElementById("masterAudio");
+      if (!el) {
+        el = document.createElement("audio");
+        el.id = "masterAudio";
+        el.setAttribute("playsinline", "");
+        document.body.appendChild(el);
+      }
+      el.preload = "auto";
+      // The end of the file is the end of the turn: the room listens again.
+      el.addEventListener("ended", () => finishSpeaking());
+      el.addEventListener("error", () => finishSpeaking());
+      state.player = el;
+    }
+    return state.player;
+  }
+
+  /* The player is unlocked while the tap still counts (muted, half a beat), so
+   * the first answer can be played from a fetch seconds later without a second
+   * gesture. iPhone Safari refuses that first programmatic play otherwise. */
+  function unlockAudio() {
+    if (state.unlocked) return;
+    state.unlocked = true;
+    try {
+      const player = masterPlayer();
+      player.muted = true;
+      const played = player.play();
+      if (played && played.then) {
+        played.then(() => { try { player.pause(); } catch (e) { } player.muted = false; })
+          .catch(() => { player.muted = false; });
+      } else {
+        player.muted = false;
+      }
+    } catch (e) { /* the tap button below covers it */ }
+  }
+
+  function finishSpeaking() {
+    state.speaking = false;
+    state.responding = false;
+    state.bargeAt = 0;
+    if (state.speakingUrl) {
+      const url = state.speakingUrl;
+      state.speakingUrl = "";
+      try { URL.revokeObjectURL(url); } catch (e) { /* already gone */ }
+    }
+    if (state.connected && !state.finished) setStatus("listening");
+  }
+
+  /* The reader is cut off at once — the seeker spoke over them, tapped Chat or
+   * Interrupt, or the clock took the ending. The turn stays on screen; only the
+   * voice stops at the word it had reached. */
+  function stopSpeaking(quiet) {
+    const el = state.player;
+    if (el) {
+      try { el.pause(); } catch (e) { /* nothing playing */ }
+      try { el.currentTime = 0; } catch (e) { /* not seekable yet */ }
+    }
+    state.speaking = false;
+    state.speakingText = "";
+    state.speakingIndex = -1;
+    state.bargeAt = 0;
+    state.echoHeard = 0;
+    state.responding = false;
+    if (state.speakingUrl) {
+      const url = state.speakingUrl;
+      state.speakingUrl = "";
+      try { URL.revokeObjectURL(url); } catch (e) { /* already gone */ }
+    }
+    if (!quiet && state.connected && !state.finished) setStatus("listening");
+  }
+
+  /* A sound that is not the reader, heard while the seeker has the floor: the
+   * voice is held, not thrown away — if it turns out to have been the reader's
+   * own speaker (a phone whose echo cancellation failed), it carries on from the
+   * word it stopped at. */
+  function pauseSpeaking() {
+    const el = state.player;
+    if (!state.speaking || !el) return false;
+    state.bargeAt = Date.now();
+    try { el.pause(); } catch (e) { return false; }
+    return true;
+  }
+
+  function resumeSpeaking() {
+    const el = state.player;
+    if (!el || !state.speakingUrl) return;
+    state.bargeAt = 0;
+    el.play().then(() => setStatus("speaking")).catch(() => {
+      // The browser will not restart it without a tap: the transcript carries the
+      // answer, and the tap button below is one press away.
+      offerSound();
+    });
+  }
+
+  function bigrams(text) {
+    const clean = String(text || "").toLowerCase().replace(/[^0-9a-z가-힣]+/g, " ").trim();
+    const out = [];
+    for (let i = 0; i < clean.length - 1; i += 1) {
+      if (clean[i] === " ") continue;
+      out.push(clean.slice(i, i + 2));
+    }
+    return out;
+  }
+
+  /* Was what the microphone just heard the reader's own voice coming back? A
+   * person talking over the reader uses their own words; a speaker repeats these.
+   * Two hits in one answer and the room stops braking for the rest of it, so a
+   * phone with poor echo cancellation gets a complete answer instead of a stutter. */
+  function looksLikeEcho(heard, spoken) {
+    const a = bigrams(heard), b = bigrams(spoken);
+    if (!a.length || !b.length) return false;
+    const pool = new Map();
+    b.forEach((pair) => pool.set(pair, (pool.get(pair) || 0) + 1));
+    let hit = 0;
+    a.forEach((pair) => {
+      const left = pool.get(pair) || 0;
+      if (left > 0) { hit += 1; pool.set(pair, left - 1); }
+    });
+    return hit / a.length >= 0.6;
+  }
+
+  async function voiceTurn(mode, extra) {
+    const response = await fetch("/api/consult/voice-turn", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({
+        token: KS.token,
+        session_id: (state.startData || {}).session_id || "",
+        mode: mode,
+        turns: state.turns
+      }, extra || {}))
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "The reader could not answer.");
+    return data;
+  }
+
+  /* The answer is on screen the moment it exists, and the voice follows it: the
+   * file is fetched only after the words are readable, so a slow speech call never
+   * holds the bubble back — and in the quiet room it is not fetched at all. */
+  async function speakTurn(data) {
+    const text = data && data.reply ? data.reply : "";
+    if (!text) return;
+    pushLiveMaster(text);
+    endLiveMaster(text);
+    if (chatMode()) return;                    // the quiet room plays nothing
+    const index = typeof data.index === "number" ? data.index : -1;
+    let response;
+    try {
+      response = await fetch("/api/consult/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: KS.token,
+                               session_id: (state.startData || {}).session_id || "",
+                               index: index })
+      });
+    } catch (e) {
+      return;                                  // the words are on screen already
+    }
+    if (!response.ok) return;
+    let blob;
+    try { blob = await response.blob(); } catch (e) { return; }
+    if (!blob || !blob.size) return;
+    const player = masterPlayer();
+    if (state.speakingUrl) { try { URL.revokeObjectURL(state.speakingUrl); } catch (e) { /* gone */ } }
+    state.speakingUrl = URL.createObjectURL(blob);
+    state.speakingText = text;
+    state.speakingIndex = index;
+    state.echoHeard = 0;
+    state.speaking = true;
+    state.responding = true;
+    player.src = state.speakingUrl;
+    try {
+      await player.play();
+      setStatus("speaking");
+    } catch (e) {
+      // Autoplay blocked (a room reopened without a tap): one press plays it.
+      offerSound();
+    }
+  }
+
+  /* The seeker asked something aloud. The transcript is already the room's own,
+   * so only the answer is asked for — three to five sentences from the whole
+   * chart, with the Korean rule and the 십이운성 beside each pillar. */
+  async function voiceAnswer(text) {
+    if (state.voiceBusy) {
+      // A question that lands while another is being written is not lost: it is
+      // asked the moment the first answer is on its way.
+      state.queuedTurn = text;
+      return;
+    }
+    state.voiceBusy = true;
+    state.responding = true;
+    beginLiveMaster();
+    setStatus("speaking");
+    try {
+      const data = await voiceTurn("answer", { message: text, directive: state.lateCue || "" });
+      await speakTurn(data);
+    } catch (error) {
+      endLiveMaster("");
+      // The Realtime session still holds this chart and these rules. If the text
+      // model or the speech model is down, the room answers the old way rather
+      // than leaving the seeker in silence — the minutes are theirs either way.
+      if (!fallbackToRealtime(text)) {
+        state.responding = false;
+        $("#stageSub").textContent = String((error && error.message) || error);
+      }
+    } finally {
+      state.voiceBusy = false;
+      if (state.queuedTurn && !state.finished) {
+        const next = state.queuedTurn;
+        state.queuedTurn = "";
+        voiceAnswer(next);
+      }
+    }
+  }
+
+  /* The first line of the reading: written by the text model from the opening
+   * instruction the room already holds (with this chart's month in it), and then
+   * spoken in the reader's voice like every other answer. */
+  async function openTurn() {
+    if (state.voiceBusy) return;
+    state.voiceBusy = true;
+    state.responding = true;
+    beginLiveMaster();
+    setStatus("speaking");
+    try {
+      const data = await voiceTurn("opening", { directive: state.opening || "" });
+      await speakTurn(data);
+    } catch (error) {
+      endLiveMaster("");
+      if (!fallbackToRealtime(null, state.opening ||
+          "Greet the seeker warmly in two short sentences and invite them to begin.")) {
+        state.responding = false;
+        $("#stageSub").textContent = String((error && error.message) || error);
+      }
+    } finally {
+      state.voiceBusy = false;
+    }
+  }
+
+  /* A timed line of the free minute (step two, step three, the last-minute cue):
+   * the directive is the one written on the server with this chart's months in it,
+   * and the answer is spoken like any other — so the clock still speaks for a
+   * seeker who has said nothing. */
+  async function cueTurn(directive) {
+    if (!directive || state.voiceBusy) return;
+    state.voiceBusy = true;
+    state.responding = true;
+    beginLiveMaster();
+    setStatus("speaking");
+    try {
+      const data = await voiceTurn("cue", { directive: directive });
+      await speakTurn(data);
+    } catch (error) {
+      endLiveMaster("");
+      state.responding = false;
+    } finally {
+      state.voiceBusy = false;
+    }
+  }
+
+  /* The floor goes back to the Realtime session when the text model cannot
+   * answer: an explicit ``response.create`` still reads this chart, and its
+   * transcript still lands in the bubble and in the report. */
+  function fallbackToRealtime(text, directive) {
+    if (state.chatOnly || !state.dc || state.dc.readyState !== "open") return false;
+    if (text) {
+      if (!send({ type: "conversation.item.create", item: {
+        type: "message", role: "user", content: [{ type: "input_text", text: text }]
+      }})) return false;
+    }
+    const spec = { output_modalities: answerModalities() };
+    if (directive) spec.instructions = directive;
+    if (!send({ type: "response.create", response: spec })) return false;
+    state.responding = true;
+    setStatus("speaking");
+    return true;
   }
 
   function markConnected() {
@@ -1230,12 +1530,27 @@
       case "response.text.done":
         endLiveMaster(event.text || state.liveText || "");
         break;
-      case "conversation.item.input_audio_transcription.completed":
+      case "conversation.item.input_audio_transcription.completed": {
+        const heard = " ".join(String(event.transcript || "").split());
+        if (!heard) break;
+        // The reader's own voice coming back through the microphone is not the
+        // seeker speaking: the voice is held while the recognizer settles it.
+        if (state.speaking && looksLikeEcho(heard, state.speakingText)) {
+          state.echoHeard += 1;
+          if (state.echoHeard < 3) resumeSpeaking();
+          break;
+        }
         state.seekerSpoke = true;
-        addTurn("seeker", event.transcript || "");
+        if (state.speaking) stopSpeaking(true);
+        addTurn("seeker", heard);
+        voiceAnswer(heard);
         break;
+      }
       case "input_audio_buffer.speech_started":
         if (state.liveEl) { flushLiveMaster(); }
+        // A question over the reader stops the file where it is; whether it was a
+        // question or the room's own echo is decided when the words arrive.
+        if (state.speaking) { pauseSpeaking(); break; }
         setStatus("listening", "I'm listening…");
         break;
       case "output_audio_buffer.started":
@@ -1247,10 +1562,12 @@
         setStatus("speaking");
         break;
       case "output_audio_buffer.stopped":
-        setStatus("listening");
+        // Only the fallback speaks through the channel; the file's own end is
+        // handled by its player.
+        if (!state.speaking) setStatus("listening");
         break;
       case "response.done":
-        state.responding = false;
+        if (!state.speaking) state.responding = false;
         endLiveMaster();
         break;
       case "error": {
@@ -1397,9 +1714,10 @@
     const button = document.createElement("button");
     button.id = "soundUnlock";
     button.className = "btn btn-gold btn-sm sound-unlock";
-    button.textContent = `🔊 Tap to hear ${state.readerName}`;
+    button.textContent = state.speaking ? `🔊 Tap to hear ${state.readerName}` : "🔊 Tap to hear the reading";
     button.onclick = () => {
       button.remove();
+      if (state.speaking) { resumeSpeaking(); return; }
       const audio = $("#remoteAudio");
       if (audio) audio.play().catch(() => { /* still blocked; the transcript carries it */ });
     };
@@ -1414,6 +1732,9 @@
   }
 
   async function startReading(birthPayload, useMic) {
+    // Before anything is awaited: a phone only lets a page play sound inside a
+    // tap, and this reading begins with one.
+    unlockAudio();
     const msg = $("#intakeMsg");
     msg.className = "form-msg";
     msg.textContent = "Calculating your chart…";
@@ -1655,6 +1976,9 @@
     // back (unmuted, answering in audio) in voice.
     applySilence();
     if (mode === "chat") {
+      // The quiet room: the reader's voice stops where it is, and nothing new is
+      // played — the answer is typed out instead.
+      stopSpeaking(true);
       if (state.micStream) {
         state.micStream.getTracks().forEach((track) => track.stop());
         state.micStream = null;
@@ -1921,17 +2245,16 @@
       askChat(text);
       return;
     }
-    if (!send({ type: "conversation.item.create", item: {
-      type: "message", role: "user", content: [{ type: "input_text", text }]
-    }})) {
-      $("#stageSub").textContent = "The voice channel isn't open yet.";
-      return;
-    }
-    send({ type: "response.create", response: { output_modalities: answerModalities() } });
+    // A typed question in the spoken room is answered the same way a spoken one
+    // is: gpt-4.1 writes it, the speech model says it, the bubble keeps it. The
+    // channel's own history is left alone — the fallback adds the item itself if
+    // the text model is ever the one that fails.
     state.seekerSpoke = true;
     addTurn("seeker", text);
     input.value = "";
     countChatMessage();
+    if (state.speaking) stopSpeaking(true);
+    voiceAnswer(text);
   }
 
   /* One anonymous tick per message actually sent: the word "chat_messages" and
