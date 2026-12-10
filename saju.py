@@ -94,6 +94,21 @@ SEASON_ELEMENT = {
     8: "Metal", 9: "Metal", 10: "Earth", 11: "Water", 0: "Water", 1: "Earth",
 }
 
+# 十二運星 — the twelve stages a stem's branch passes through, read from the day
+# master: 장생(長生) 목욕(沐浴) 관대(冠帶) 건록(臨官) 제왕(帝旺) 쇠(衰) 병(病) 사(死)
+# 묘(墓) 절(絶) 태(胎) 양(養). A yang stem runs forward from its 장생 branch, a yin stem
+# runs backward from its own — the classical rule, unchanged since the Song tables.
+TWELVE_STAGES = ("장생", "목욕", "관대", "건록", "제왕", "쇠",
+                 "병", "사", "묘", "절", "태", "양")
+TWELVE_STAGES_HANJA = ("長生", "沐浴", "冠帶", "臨官", "帝旺", "衰",
+                       "病", "死", "墓", "絶", "胎", "養")
+# Where each stem's 장생 falls (0 = 子), and whether the run is forward (yang).
+_STAGE_BIRTH = {
+    "甲": (11, True), "乙": (6, False), "丙": (2, True), "丁": (9, False),
+    "戊": (2, True), "己": (9, False), "庚": (5, True), "辛": (0, False),
+    "壬": (8, True), "癸": (3, False),
+}
+
 MIN_YEAR = 1900
 MAX_YEAR = 2050
 
@@ -1065,6 +1080,68 @@ def _brief(relation: str) -> str:
     return (relation or "").split(" — ")[0].strip()
 
 
+def twelve_stage(day_stem: str, branch: str) -> str:
+    """The 십이운성 of one branch, seen from the day master.
+
+    辛 day master on 巳 is 사(死); 甲 on 亥 is 장생(長生). A yang stem counts forward
+    from its 장생 branch, a yin stem backward from its own, so the same branch reads
+    differently under 甲 and 乙 — which is why the stage is a useful second voice on
+    a pillar and never a replacement for the ten god.
+    """
+    table = _STAGE_BIRTH.get(day_stem)
+    if not table or branch not in BRANCHES:
+        return ""
+    start, forward = table
+    step = 1 if forward else -1
+    return TWELVE_STAGES[((BRANCHES.index(branch) - start) * step) % 12]
+
+
+def twelve_stages(chart: dict[str, Any]) -> dict[str, str]:
+    """Every pillar's stage from this chart's day master, plus the current 대운's.
+
+    The daewoon is the decade the seeker is living in, so it is the one stage that
+    is about now rather than about what they were born with. With no gender the
+    chart cannot pick a gate; the stage is then left out of that line instead of
+    guessed from one gate.
+    """
+    stem = (chart.get("day_master") or {}).get("stem") or ""
+    stages: dict[str, str] = {}
+    for key in ("year", "month", "day", "hour"):
+        pillar = (chart.get("pillars") or {}).get(key)
+        if pillar:
+            stages[key] = twelve_stage(stem, pillar["branch"])
+    if stem:
+        data = daewoon(chart, 5)
+        cycles = data.get("cycles") or []
+        current = next((cycle for cycle in cycles if cycle.get("now")), None)
+        if current:
+            stages["daewoon"] = twelve_stage(stem, current["branch"])
+            stages["daewoon_pillar"] = current["hanja"]
+            stages["daewoon_ages"] = current.get("ages") or ""
+    return stages
+
+
+def stage_line(chart: dict[str, Any]) -> str:
+    """The 12운성 line for the prompts: short enough to sit inside the chart block.
+
+    Written the way a Korean reader says it — ``Year 癸丑[쇠] · Month 甲寅[태]`` — so
+    the model has the stage as a fact beside each pillar, and the current 대운's
+    stage beside the decade it is living in.
+    """
+    stages = twelve_stages(chart)
+    if not stages:
+        return ""
+    bits = []
+    for key, label in (("year", "Year"), ("month", "Month"), ("day", "Day")):
+        if stages.get(key):
+            pillar = chart["pillars"][key]
+            bits.append(f"{label} {pillar['hanja']}[{stages[key]}]")
+    line = "12운성 " + " · ".join(bits)
+    if stages.get("daewoon"):
+        line += f" · 대운 {stages['daewoon_pillar']}[{stages['daewoon']}]"
+    return line
+
+
 def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
     """The chart written out for the AI master's instructions (English).
 
@@ -1125,6 +1202,7 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
     balance = yongsin(chart)
     branch_gods = branch_ten_gods(chart)
     stems = stem_meetings(chart)
+    stage_text = stage_line(chart)
     gender = input_info['gender'] if input_info['gender'] != 'unspecified' else 'gender not given'
 
     if demo:
@@ -1158,6 +1236,7 @@ Temperature it was born into (調候, 한난조습): {warmth['bias']} — Fire {
 Day-master strength (신강·신약, calculated): {made['line']}
 Structure (격국, calculated): {structure['line'] or 'not set by the month branch'}
 Yongsin (용신, calculated): {balance['line']}.
+{stage_text}
 
 {daewoon_context(chart)}
 
