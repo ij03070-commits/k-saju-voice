@@ -109,14 +109,50 @@ def test_the_short_link_opens_the_same_room(client, app_module, owner):
 # The room the owner lands in
 # ---------------------------------------------------------------------------
 
-def test_the_test_room_opens_with_its_sample_date_already_filled(client, app_module, owner):
+def test_the_test_room_opens_on_the_intake_form_not_a_sample_chart(client, app_module, owner):
+    """No date in the link means the owner types one — not 1990-05-05 by surprise."""
     response = mint(client, kind="paid")
-    page = client.get(response.headers["location"]).text
+    location = response.headers["location"]
+    assert "dob=" not in location
+    page = client.get(location).text
     assert "testMode: true" in page
-    assert '"dob": "1990-05-05"' in page
+    assert '"dob": "1990-05-05"' not in page
+    assert "prefill: {}" in page
+    # The calendar and the hour are asked in the open on that form.
+    assert 'data-calendar="lunar"' in page and 'id="birthTime"' in page
     # A paid test room waits for its button: no clock starts while they read.
     js = client.get("/static/consult.js").text
     assert "if (state.testMode) return;" in js
+
+
+def test_the_sample_chart_is_an_explicit_one_tap_option(client, app_module, owner):
+    """`&sample=1` is the fast test; it is asked for, never the default."""
+    response = mint(client, kind="paid", sample="1")
+    assert "dob=1990-05-05" in response.headers["location"]
+    page = client.get(response.headers["location"]).text
+    assert '"dob": "1990-05-05"' in page
+
+
+def test_the_owner_can_bring_a_lunar_birth_and_an_hour_in_the_link(client, app_module, owner):
+    response = mint(client, kind="paid", dob="1973-03-15", calendar="lunar",
+                    birth_time="05:30")
+    location = response.headers["location"]
+    assert "dob=1973-03-15" in location
+    assert "calendar=lunar" in location
+    assert "birth_time=05%3A30" in location
+    page = client.get(location).text
+    assert '"dob": "1973-03-15"' in page
+    assert '"calendar": "lunar"' in page
+    assert '"birth_time": "05:30"' in page
+
+
+def test_a_made_up_calendar_or_hour_is_dropped_from_the_test_link(client, app_module, owner):
+    response = mint(client, kind="paid", dob="1973-03-15", calendar="mars",
+                    birth_time="25:99")
+    location = response.headers["location"]
+    assert "dob=1973-03-15" in location
+    assert "calendar=" not in location
+    assert "birth_time=" not in location
 
 
 def test_the_test_ip_cap_is_bypassed_by_minting_again(client, app_module, owner):
