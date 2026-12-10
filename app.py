@@ -299,6 +299,32 @@ templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates"
 templates.env.globals["contact_email"] = CONTACT_EMAIL
 
 
+def asset_version() -> str:
+    """The `?v=` on every /static link: a string that changes with the files.
+
+    A phone keeps an old landing.js or consult.js through an update — the HTML is
+    fresh, the script is not, and a button the new HTML shows has no handler
+    behind it ("Lunar · 음력 does nothing"). Browsers re-fetch a file whose URL
+    changed, so the version rides on the URL. The deployed commit when Render
+    gives one, the assets' own fingerprint otherwise (local runs, tests).
+    """
+    if COMMIT:
+        return COMMIT
+    digest = hashlib.sha1()
+    for path in sorted((BASE_DIR / "static").glob("*")):
+        if path.suffix not in {".css", ".js"}:
+            continue
+        try:
+            digest.update(path.name.encode("utf-8"))
+            digest.update(path.read_bytes())
+        except OSError:
+            continue
+    return digest.hexdigest()[:8]
+
+
+templates.env.globals["asset_v"] = asset_version()
+
+
 # --- a reading that can be picked up again ---------------------------------
 #
 # A paid reading is five minutes of live voice, and a phone call is allowed to
@@ -630,6 +656,21 @@ app = FastAPI(title=f"{BRAND} — K-Saju voice reading", version="1.0.0", lifesp
 # which would serve them as application/octet-stream.
 mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+
+@app.middleware("http")
+async def pages_are_revalidated(request: Request, call_next):
+    """A page is checked before it is reused; a /static file is not.
+
+    A phone that keeps yesterday's HTML shows yesterday's buttons. Pages carry
+    no version of their own, so they are marked `no-cache` (revalidate, then a
+    304 costs almost nothing), while the assets they point at carry `?v=` and
+    may be cached for as long as the browser likes.
+    """
+    response = await call_next(request)
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
 
 
 # ---------------------------------------------------------------------------
@@ -1450,6 +1491,42 @@ async def api_readers():
     return JSONResponse({"default": readers.DEFAULT_READER_ID,
                          "count": len(readers.READERS),
                          "readers": readers.public_readers()})
+
+
+# ---------------------------------------------------------------------------
+# API: lunar -> solar
+# ---------------------------------------------------------------------------
+
+_ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_LEAP_TRUE = {"1", "true", "yes", "on", "y"}
+
+
+@app.get("/api/lunar-to-solar")
+async def api_lunar_to_solar(request: Request, date: str = "", leap: str = "false"):
+    """A Korean lunar birthday -> the solar date it falls on.
+
+    The landing page and the room show this under the date the moment Lunar is
+    chosen, so a visitor sees the conversion before paying for a reading — the
+    chart is always drawn from the solar date, and a wrong calendar draws the
+    wrong chart. Pure saju.py maths: no model, no cost.
+    """
+    if rate_limited(f"lunarsolar:{client_ip(request)}", limit=240, window_sec=3600):
+        raise HTTPException(429, "Too many date conversions. Please try again in a little while.")
+    match = _ISO_DATE.match((date or "").strip())
+    if not match:
+        raise HTTPException(400, "Give the lunar date as YYYY-MM-DD.")
+    year, month, day = (int(part) for part in match.groups())
+    is_leap = (leap or "").strip().lower() in _LEAP_TRUE
+    try:
+        solar = saju.lunar_to_solar(year, month, day, is_leap)
+    except saju.SajuError as exc:
+        raise HTTPException(400, str(exc))
+    return JSONResponse({
+        "lunar": f"{year:04d}-{month:02d}-{day:02d}",
+        "leap": is_leap,
+        "solar": solar.isoformat(),
+        "solar_label": f"{solar.strftime('%B')} {solar.day}, {solar.year}",
+    })
 
 
 # ---------------------------------------------------------------------------
