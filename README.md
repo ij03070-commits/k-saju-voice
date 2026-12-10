@@ -63,7 +63,8 @@ Features that matter for running it as a business:
   at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget. The
   demo's intake asks for one thing — the date of birth — and starts from a single button
   (`Start 1-Min Free Chat` / `Start 1-Min Free Voice`, whichever door the visitor arrived through,
-  with the other one a tap below); name, email, birth time and gender stay folded away. When
+  with the other one a tap below); under the date the calendar (solar or lunar) and the born hour
+  are in the open — both optional — while the name, focus and time zone stay folded away. When
   the cap is reached the page offers the free chart preview and the paid reading instead.
 - **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
   with a 60-second shape that mirrors the question on the first screen, *You have been carrying a lot
@@ -425,7 +426,7 @@ Any Docker host works too: `docker build -t k-saju-voice . && docker run -p 8000
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 376 passed (live tests skipped)
+pytest                                   # 424 passed (live tests skipped)
 RUN_LIVE=1 pytest tests/test_realtime_live.py -v   # real OpenAI key required
 python scripts/check_webrtc.py           # with the server running: SDP + ICE + data channel
 ```
@@ -517,14 +518,16 @@ What is covered:
 
 ## What the intake asks for
 
-Everything the chart needs is two answers: the **date of birth** (typed or from the calendar) and,
-in one tap, the **gender** — never required, and clearable by tapping it again. The hero, the free
-chart calculator, the free room and the paid room all put those two in front of the button and fold
-the rest into one closed “Optional details” line: birth time, first name, solar or Korean lunar
-calendar, birthplace time zone, email, focus. The demo asks for the date alone and opens by itself
-when the landing page carries it; the date and the gender ride in the link (`?dob=…&gender=…`) and
-in `localStorage`, so the room never asks twice. No hour is invented: “I don't know my birth time”
-is the state the forms open in, and the chart is drawn from three pillars until someone gives one.
+Everything the chart needs is two answers in the open: the **date of birth** (typed or from the
+calendar) and, right under it, **solar or Korean lunar** plus the **birth hour** — a lunar birthday
+read as solar draws the wrong year and month pillars, and the hour is the fourth pillar. The gender
+is one tap beside them, never required, and clearable by tapping it again. The hero, the free chart
+calculator, the free room and the paid room all show those; only the first name, the birth time
+zone, the email and the focus stay in one closed “Optional details” line. The demo opens by itself
+when the landing page carries the date; the date, the gender, the calendar and the hour ride in the
+link (`?dob=…&gender=…&calendar=lunar&birth_time=05:30`) and in `localStorage`, so the room never
+asks twice. No hour is invented: the time field opens empty, “I don't know my birth time” turns it
+off, and the chart is drawn from three pillars until someone gives one.
 
 ## Three sentences, then the floor
 
@@ -751,9 +754,10 @@ GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo     # the free one-minute prev
   leaves an HttpOnly `kf_owner` cookie whose value is derived from `ADMIN_TOKEN` (never the token
   itself), so this browser can mint the next test from `/admin/free-test` alone. A wrong or missing
   token is a plain `404` — the path does not advertise itself.
-- The room opens with a sample birth date already in the form (`?dob=1990-05-05`, or any
-  `dob=YYYY-MM-DD&concern=…&gender=…` you add) and **waits for the button**: a clock never starts
-  while you are still reading the page.
+- The room opens on its intake form so a real chart can be typed — date, solar or lunar, and the
+  hour — and **waits for the button**: a clock never starts while you are still reading the page.
+  `&sample=1` is the explicit one-tap test that opens on the sample chart (`?dob=1990-05-05`); any
+  `dob=YYYY-MM-DD&concern=…&gender=…&calendar=lunar&birth_time=05:30` in the link fills the form.
 
 `ADMIN_TOKEN` must be set in the Render dashboard (Environment). Until it is, the path answers 503 on
 `/stats` and 404 here; `/health` → `owner_test.configured` says which.

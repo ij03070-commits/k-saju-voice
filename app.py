@@ -192,21 +192,26 @@ def session_modalities(mode: str) -> list[str]:
 
 
 DOB_PATTERN = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+BIRTH_TIME_PATTERN = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 
 GENDERS = ("female", "male")
+CALENDARS = ("solar", "lunar")
 
 
-def prefill_birth(dob: str, concern: str, gender: str = "") -> dict[str, str]:
-    """The birth date typed on the first screen, carried into the free room.
+def prefill_birth(dob: str, concern: str, gender: str = "", calendar: str = "",
+                  birth_time: str = "", leap: str = "") -> dict[str, str]:
+    """The birth details typed on the first screen, carried into the room.
 
-    The landing page's two answers travel in the link — `dob` and `gender` — so
-    the demo can open its chart without a second form. They are checked here,
+    They travel in the link — `dob`, `gender`, `calendar` and `birth_time` — so
+    the room can open its chart without a second form. They are checked here,
     not trusted: a real calendar date inside the engine's range leaves as the
     same ISO string, the focus topic only survives when it is one of the six the
-    engine knows, and the gender only when it is one of the two the chart reads.
-    Anything else is dropped, so a stray query string can never reach the page
-    as an input value or as text. An unanswered gender is not guessed.
+    engine knows, the gender only when it is one of the two the chart reads, the
+    calendar only as solar or lunar, and the hour only as HH:MM. Anything else
+    is dropped, so a stray query string can never reach the page as an input
+    value or as text. An unanswered detail is not guessed: a lunar birthday
+    without an hour stays without one.
     """
     text = (dob or "").strip()
     match = DOB_PATTERN.match(text)
@@ -226,6 +231,14 @@ def prefill_birth(dob: str, concern: str, gender: str = "") -> dict[str, str]:
     who = (gender or "").strip().lower()
     if who in GENDERS:
         carried["gender"] = who
+    cal = (calendar or "").strip().lower()
+    if cal in CALENDARS:
+        carried["calendar"] = cal
+    clock = BIRTH_TIME_PATTERN.match((birth_time or "").strip())
+    if clock:
+        carried["birth_time"] = f"{int(clock.group(1)):02d}:{clock.group(2)}"
+    if carried.get("calendar") == "lunar" and (leap or "").strip().lower() in TRUTHY:
+        carried["leap"] = "1"
     return carried
 
 
@@ -252,8 +265,9 @@ OWNER_COOKIE = "kf_owner"
 OWNER_COOKIE_DAYS = 30
 OWNER_TEST_TTL_DAYS = 7
 OWNER_TEST_KINDS = {"paid": "paid", "demo": "demo", "full": "paid", "minute": "demo"}
-# The chart a test link opens on when the link names no date: a plain sample, so
-# testing costs no typing. Any `dob=` in the link still wins.
+# The chart a test link opens on when the link asks for it with `&sample=1`: a
+# plain sample, so a one-tap test costs no typing. Any `dob=` in the link still
+# wins, and without either the link opens the intake form to type a real chart.
 OWNER_TEST_BIRTH = {"dob": "1990-05-05", "concern": "new_year"}
 
 
@@ -1045,7 +1059,8 @@ def demo_limited(request: Request, *, title: str, body: str, detail: str,
 
 @app.get("/demo")
 async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
-               dob: str = "", concern: str = "", gender: str = ""):
+               dob: str = "", concern: str = "", gender: str = "", calendar: str = "",
+               birth_time: str = "", leap: str = ""):
     ip = client_ip(request)
     # A burst of taps in one hour: still a page, never the raw 429 a browser
     # would show as a broken site. The hourly window sits above the two caps,
@@ -1102,13 +1117,9 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
         suffix += f"&mode={mode.strip().lower()}"
     # The date of birth typed on the first screen: carried through the redirect
     # so the room can draw the chart and open by itself, no second form.
-    carried = prefill_birth(dob, concern, gender)
+    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap)
     if carried.get("dob"):
-        suffix += f"&dob={carried['dob']}"
-        if carried.get("concern"):
-            suffix += f"&concern={carried['concern']}"
-        if carried.get("gender"):
-            suffix += f"&gender={carried['gender']}"
+        suffix += f"&{urlencode(carried)}"
     return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
@@ -1121,7 +1132,8 @@ async def short_link(token: str):
 @app.get("/admin/free-test")
 async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
                           reader: str = "", mode: str = "", dob: str = "",
-                          concern: str = "", gender: str = ""):
+                          concern: str = "", gender: str = "", calendar: str = "",
+                          birth_time: str = "", leap: str = "", sample: str = ""):
     """Mint a free test reading for the owner — the same rooms, no payment.
 
     `/admin/free-test?token=<ADMIN_TOKEN>&kind=paid|demo`. `paid` is the real
@@ -1130,6 +1142,11 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
     counted in the day's demo caps, the visit counters or the sales numbers, and
     the report sweeper neither writes one up nor mails it. Each visit mints a
     fresh link, so testing again is opening the link again.
+
+    Without a date the room opens on its intake form, so the owner can type a
+    real birth date, solar or lunar, and a birth hour before starting. The URL
+    carries them: `&dob=1973-03-15&calendar=lunar&birth_time=05:30`. `&sample=1`
+    is the explicit one-tap test, which opens on the sample chart instead.
     """
     if not ADMIN_TOKEN:
         raise HTTPException(404, "Not found.")
@@ -1157,8 +1174,8 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
     picked_mode = (mode or "").strip().lower()
     if picked_mode in ENTRY_MODES:
         query["mode"] = picked_mode
-    carried = prefill_birth(dob, concern, gender)
-    if not carried.get("dob"):
+    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap)
+    if not carried.get("dob") and (sample or "").strip().lower() in TRUTHY:
         carried = dict(OWNER_TEST_BIRTH)
     query.update(carried)
     response = RedirectResponse(f"/start?{urlencode(query)}", status_code=303)
@@ -1173,7 +1190,8 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
 @app.get("/start", response_class=HTMLResponse)
 async def start_page(request: Request, background: BackgroundTasks,
                      token: str = "", reader: str = "", mode: str = "",
-                     dob: str = "", concern: str = "", gender: str = ""):
+                     dob: str = "", concern: str = "", gender: str = "",
+                     calendar: str = "", birth_time: str = "", leap: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -1281,9 +1299,10 @@ async def start_page(request: Request, background: BackgroundTasks,
                                 if session["kind"] == "paid" else ""),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": [],
-        # A test reading opens with its sample date already in the form: the
-        # owner taps once instead of typing a birth date for every try.
-        "prefill": (prefill_birth(dob, concern, gender)
+        # A test reading opens with the link's birth details already in the form
+        # — a date, solar or lunar, and the hour when one was given — and waits
+        # for the owner's own tap.
+        "prefill": (prefill_birth(dob, concern, gender, calendar, birth_time, leap)
                     if (session["kind"] == "demo" or is_test) else {}),
         "test_mode": is_test,
         "reader": readers.public_card(readers.get_reader(chosen_id)),
