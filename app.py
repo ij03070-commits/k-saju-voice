@@ -2095,6 +2095,10 @@ async def api_consult_voice_turn(request: Request):
     instructions = _voice_brain_instructions(session, turns)
     if directive:
         instructions += "\n\n# This turn\n" + directive
+    # The free minute's length is the last thing read, after the turn's own
+    # directive: sixty seconds cannot hold the paid reading's three sentences.
+    if session.get("kind") == "demo":
+        instructions += prompts.DEMO_TURN_NOTE
     if mode == "answer":
         messages = chat_messages(turns)
     elif turns:
