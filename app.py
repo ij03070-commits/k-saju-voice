@@ -53,6 +53,7 @@ import prompts  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
 import saju  # noqa: E402
+import talisman  # noqa: E402
 import store  # noqa: E402
 
 logging.basicConfig(
@@ -1090,6 +1091,7 @@ async def start_page(request: Request, background: BackgroundTasks,
                 "concern_labels": saju.CONCERN_LABEL,
                 "turns": session.get("transcript") or [],
                 "chart": session.get("chart") or {},
+                **talisman_context(session.get("chart") or {}, paid=True),
                 "prefill": {},
                 "resume_birth": session.get("birth") or {},
                 "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
@@ -1210,6 +1212,7 @@ async def extend_page(request: Request, background: BackgroundTasks,
         "concern_labels": saju.CONCERN_LABEL,
         "turns": session.get("transcript") or [],
         "chart": session.get("chart") or {},
+        **talisman_context(session.get("chart") or {}, paid=True),
         "reader": readers.public_card(chosen),
         "reader_pinned": True,
         "readers": readers.public_readers(),
@@ -1243,6 +1246,8 @@ async def report_page(request: Request, report_id: str):
         "brand": BRAND,
         "report": session["report"],
         "chart": chart,
+        **talisman_context(chart, paid=session["kind"] == "paid"),
+        "price": PRICE_LABEL,
         "transcript": session.get("transcript") or [],
         "report_id": report_id,
         "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
@@ -1459,6 +1464,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "voice": secret["voice"],
         "max_seconds": max_seconds,
         "chart": chart,
+        # the talisman only a paid reading earns; the free minute gets the promise
+        **talisman_context(chart, paid=not is_demo),
         "reader": readers.public_card(chosen),
         "hook": hook,
         # The room's timed cues carry their own facts: a response with its own
@@ -1740,6 +1747,23 @@ def public_base() -> str:
     """The service's own address, for links built without a request in hand."""
     return (PUBLIC_BASE_URL or os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
             or "https://k-saju-voice.onrender.com")
+
+
+def talisman_site() -> str:
+    """The address printed small at the foot of the talisman: host only."""
+    host = urlsplit(public_base()).netloc or public_base()
+    return host.replace("www.", "", 1)
+
+
+def talisman_context(chart: Optional[dict[str, Any]], *, paid: bool) -> dict[str, Any]:
+    """The 2027 talisman, for a paid reading that has a chart — and for nothing else.
+
+    The free minute shows what is waiting instead of handing it over: the talisman
+    is what the five paid minutes earn. The chart alone is not enough, so the gate
+    is here rather than in the page.
+    """
+    made = talisman.build_talisman(chart, site=talisman_site()) if (paid and chart) else None
+    return {"talisman": made, "paid": bool(paid and chart)}
 
 
 def _attach_reading(report: dict[str, Any], turns: list[dict[str, Any]],

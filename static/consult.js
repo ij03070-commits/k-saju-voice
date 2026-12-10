@@ -68,7 +68,9 @@
     beatTimer: null,
     exitArmed: false,
     /* the visitor pressed Home: the page is on its way out on purpose */
-    leavingHome: false
+    leavingHome: false,
+    /* the 2027 talisman, drawn from the chart on the server (paid readings) */
+    talisman: (window.KSAJU && window.KSAJU.talisman) || null
   };
 
   const READER_KEY = "ksaju.reader";
@@ -766,6 +768,29 @@
     panel.scrollIntoView({ block: "nearest" });
   }
 
+  /* ---------- the 2027 talisman ---------- */
+
+  /* It is built on the server from the same chart the reading used, so the image
+   * and the spoken reading cannot drift apart — and only for a paid reading: the
+   * free minute gets the promise in its own panel, never the file. */
+  function talismanData() {
+    if (state.talisman) return state.talisman;
+    const holder = document.getElementById("talismanJson");
+    if (holder) {
+      try { state.talisman = JSON.parse(holder.textContent || "null"); } catch (e) { state.talisman = null; }
+    }
+    return state.talisman;
+  }
+
+  /* Handed over when the five minutes are done and the panel is on screen. */
+  function showTalisman(selector) {
+    const root = $(selector);
+    const talisman = talismanData();
+    if (!root || !talisman || !window.KSTalisman) return;
+    window.KSTalisman.mount(root, talisman, { shareTitle: "My 2027 talisman" });
+    root.classList.add("talisman-in");
+  }
+
   function showStage() {
     document.body.classList.remove("room-extended");
     closeModeSheet();
@@ -791,6 +816,7 @@
     refreshExtensionButtons();
     if (withCountdown !== false) startAutoFinish(180);
     prepareCheckoutLink();
+    showTalisman("#talismanExtend");
     panel.scrollIntoView({ block: "nearest" });
   }
 
@@ -1219,6 +1245,8 @@
         if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
         state.startData = data;
         state.opening = data.opening || "";
+        /* the talisman only a paid reading earns arrives with the start reply */
+        if (data.talisman) state.talisman = data.talisman;
         if (data.reader && data.reader.name) {
           state.readerId = data.reader.id;
           state.readerName = data.reader.name;
