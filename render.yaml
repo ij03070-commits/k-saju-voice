@@ -19,6 +19,8 @@ services:
         value: gpt-realtime-2.1
       - key: OPENAI_REALTIME_VOICE
         value: coral
+      - key: OPENAI_REALTIME_SPEED
+        value: "0.92"
       - key: REPORT_MODEL
         value: gpt-4o-mini
       - key: PUBLIC_BASE_URL
