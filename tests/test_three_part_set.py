@@ -125,7 +125,7 @@ def test_the_prompt_asks_for_the_three_part_set_and_its_warmth():
 def _open_paid_room(client, app_module, birth_payload, monkeypatch, *, sections=None):
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
 
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         return {"client_secret": "ek_test_set", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice or "marin",
                 "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
@@ -184,7 +184,7 @@ def test_the_free_report_never_carries_the_paid_summary(client, app_module, monk
     """A demo report keeps Part 1 and the chart, and none of Part 2's writing."""
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
 
-    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None):
+    async def fake_create(instructions, max_seconds=300, voice=None, modalities=None, create_response=False):
         return {"client_secret": "ek_test_free", "expires_at": 0,
                 "model": "gpt-realtime-2.1", "voice": voice or "marin",
                 "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
