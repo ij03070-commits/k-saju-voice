@@ -650,6 +650,27 @@
     return card;
   }
 
+  /* Their own charm, half shown: the day master is pressed into the seal and
+   * the year is at the head, but the 2027 month and the one warm line stay
+   * sealed — they are not in this payload at all, only in the paid one. */
+  function showLockedCharm(preview) {
+    const root = $("#chartTalisman");
+    if (!root || !preview) return;
+    const title = $("#chartTalismanTitle");
+    if (title) {
+      title.innerHTML = `Your 2027 <span class="hanja-inline">부적</span> (Day Master: ` +
+        `<b>${preview.glyph} ${preview.roman}</b>) is ready`;
+    }
+    const seal = $("#chartTalismanSeal");
+    if (seal) seal.textContent = `${preview.glyph} · ${preview.roman}`;
+    root.hidden = false;
+    const mount = () => {
+      if (window.KSTalisman) window.KSTalisman.mount(root, preview, { locked: true });
+    };
+    if (window.KSTalisman) mount();
+    else document.addEventListener("DOMContentLoaded", mount, { once: true });
+  }
+
   function render(data) {
     const chart = data.chart;
     const plain = chart.plain || {};
@@ -700,6 +721,8 @@
 
     const demoLink = $("#demoLink");
     if (demoLink) demoLink.href = demoHref(concern);
+
+    showLockedCharm(data.talisman_preview);
 
     const elements = $("#chartElements");
     elements.innerHTML = "";

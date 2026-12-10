@@ -417,6 +417,167 @@
             centre, L.legalY, 1.4, "center");
   }
 
+  /* ---------- the lock ---------- */
+
+  /* Where the paid part of the sheet lives: the month, its dates and the one
+   * warm line. A preview keeps the seal and the year and covers exactly this
+   * band, so what a visitor sees is a real charm with its heart still shut. */
+  var LOCK = { top: 1558, bottom: 1770, inset: 44 };
+
+  /* Writing that is there but not readable: strokes in the places the month,
+   * its dates and the three lines sit, out of focus. The month and the line are
+   * not in a preview's data at all, so nothing here is hidden text — it is the
+   * shape of hidden text. */
+  function ghostWriting(ctx, rand) {
+    var left = LOCK.inset + 62;
+    var right = W - LOCK.inset - 62;
+    var rows = [[1578, 0.24, 12, INK, 0.30],
+                [1608, 0.56, 36, RED, 0.46],
+                [1644, 0.38, 16, INK, 0.34],
+                [1688, 0.80, 14, INK, 0.36],
+                [1717, 0.74, 14, INK, 0.36],
+                [1746, 0.46, 14, INK, 0.34]];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(LOCK.inset, LOCK.top, W - LOCK.inset * 2, LOCK.bottom - LOCK.top);
+    ctx.clip();
+    if ("filter" in ctx) ctx.filter = "blur(7px)";
+    ctx.fillStyle = RED;
+    for (var i = 0; i < rows.length; i += 1) {
+      var y = rows[i][0];
+      var width = (right - left) * rows[i][1];
+      var height = rows[i][2];
+      var x = W / 2 - width / 2;
+      ctx.globalAlpha = rows[i][4];
+      ctx.fillStyle = rows[i][3] === RED ? "#7e150c" : "#3a2418";
+      roundRect(ctx, x, y - height / 2, width, height, height / 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if ("filter" in ctx) ctx.filter = "none";
+    ctx.restore();
+  }
+
+  /* A small gold padlock, cut the way the sheet is cut: warm foil, a shadow, one
+   * dark keyhole, inside a foil ring like a seal. No words: the offer under the
+   * picture says them. */
+  function padlock(ctx, cx, cy, size) {
+    var gold = ctx.createLinearGradient(0, cy - size * 0.6, 0, cy + size * 0.55);
+    gold.addColorStop(0, "#fbecc2");
+    gold.addColorStop(0.42, "#dcb96a");
+    gold.addColorStop(1, "#a9822f");
+
+    ctx.save();
+    ctx.shadowColor = "rgba(24,10,3,0.55)";
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = "rgba(26,12,5,0.42)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = size * 0.022;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.50, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    /* the shackle */
+    ctx.save();
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = size * 0.10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(cx, cy - size * 0.06, size * 0.19, Math.PI * 1.02, -Math.PI * 0.02);
+    ctx.stroke();
+    ctx.restore();
+
+    /* the body */
+    ctx.save();
+    ctx.shadowColor = "rgba(24,10,3,0.45)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = gold;
+    roundRect(ctx, cx - size * 0.27, cy - size * 0.02, size * 0.54, size * 0.40, size * 0.05);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(52,24,8,0.80)";
+    ctx.beginPath();
+    ctx.arc(cx, cy + size * 0.13, size * 0.042, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - size * 0.028, cy + size * 0.15);
+    ctx.lineTo(cx + size * 0.028, cy + size * 0.15);
+    ctx.lineTo(cx, cy + size * 0.32);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* The frosted band: what is written there goes soft, a warm veil settles over
+   * it, and the padlock is set on top. Drawn into the pixels, not laid over the
+   * picture by the page — a preview cannot be un-covered from devtools. */
+  function lockBand(ctx, rand) {
+    var x = LOCK.inset;
+    var y = LOCK.top;
+    var w = W - LOCK.inset * 2;
+    var h = LOCK.bottom - LOCK.top;
+
+    /* the glass first, then what is written on it, out of focus */
+    ctx.save();
+    ctx.beginPath();
+    roundRect(ctx, x, y, w, h, 20);
+    ctx.clip();
+    var veil = ctx.createLinearGradient(0, y, 0, y + h);
+    veil.addColorStop(0, "rgba(46,20,9,0.42)");
+    veil.addColorStop(0.42, "rgba(28,12,5,0.58)");
+    veil.addColorStop(1, "rgba(46,20,9,0.40)");
+    ctx.fillStyle = veil;
+    ctx.fillRect(x, y, w, h);
+    var sheen = ctx.createRadialGradient(W / 2, y + h * 0.26, 24, W / 2, y + h * 0.42, w * 0.55);
+    sheen.addColorStop(0, "rgba(252,232,188,0.16)");
+    sheen.addColorStop(0.6, "rgba(252,232,188,0.05)");
+    sheen.addColorStop(1, "rgba(252,232,188,0)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+
+    ghostWriting(ctx, rand);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(238,206,138,0.74)";
+    ctx.lineWidth = 2.4;
+    roundRect(ctx, x, y, w, h, 20);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(120,70,24,0.40)";
+    ctx.lineWidth = 1;
+    roundRect(ctx, x + 8, y + 8, w - 16, h - 16, 14);
+    ctx.stroke();
+    ctx.restore();
+
+    padlock(ctx, W / 2, y + h * 0.34, 128);
+
+    /* the seal of the lock: a gold pill, the one word the picture says itself */
+    ctx.save();
+    var pillW = 214;
+    var pillH = 46;
+    var pillY = y + h * 0.80;
+    ctx.fillStyle = "rgba(20,9,4,0.55)";
+    roundRect(ctx, W / 2 - pillW / 2, pillY - pillH * 0.62, pillW, pillH, pillH / 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(238,206,138,0.70)";
+    ctx.lineWidth = 1.6;
+    roundRect(ctx, W / 2 - pillW / 2, pillY - pillH * 0.62, pillW, pillH, pillH / 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(250,236,204,0.96)";
+    ctx.font = serif(18, false);
+    tracked(ctx, "LOCKED", W / 2, pillY, 8.4, "center");
+    ctx.restore();
+  }
+
   /* ---------- the whole sheet ---------- */
 
   function draw(ctx, talisman) {
@@ -439,15 +600,20 @@
     /* The year at the head, and what the charm is in English at the foot. */
     headMark(ctx, data);
     smallPrint(ctx, data);
+    if (data.locked) lockBand(ctx, rand);
   }
 
   function drawInto(entry) {
     var canvas = entry.canvas;
     if (!canvas) return;
-    canvas.width = W;
-    canvas.height = H;
+    /* A preview is drawn at half size on purpose: a smaller sheet is not worth
+     * keeping, and the lock is already burnt into what there is. */
+    var scale = entry.data && entry.data.locked ? 0.5 : 1;
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
+    if (scale !== 1) ctx.scale(scale, scale);
     draw(ctx, entry.data);
   }
 
@@ -509,6 +675,17 @@
     if (!canvas) return null;
     render(canvas, talisman);
     root.hidden = false;
+
+    /* A locked preview is never kept: no file, no share sheet, no button that
+     * would hand over a smaller sheet — the charm is the five minutes' gift. */
+    if (talisman.locked) {
+      if (saveBtn) saveBtn.hidden = true;
+      if (shareBtn) shareBtn.hidden = true;
+      if (note) note.hidden = true;
+      root.classList.add("talisman-locked");
+      if (opts.reveal !== false) root.classList.add("talisman-in");
+      return { canvas: canvas, talisman: talisman, locked: true };
+    }
 
     var saved = false;
 

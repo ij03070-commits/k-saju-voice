@@ -70,7 +70,9 @@
     /* the visitor pressed Home: the page is on its way out on purpose */
     leavingHome: false,
     /* the 2027 talisman, drawn from the chart on the server (paid readings) */
-    talisman: (window.KSAJU && window.KSAJU.talisman) || null
+    talisman: (window.KSAJU && window.KSAJU.talisman) || null,
+    /* the same charm with its month and line sealed: the free minute's own */
+    talismanPreview: (window.KSAJU && window.KSAJU.talisman_preview) || null
   };
 
   const READER_KEY = "ksaju.reader";
@@ -765,6 +767,7 @@
     if (title) title.textContent = offer.title;
     const hook = $("#upsellHook");
     if (hook) hook.textContent = `${state.readerName} can see ${offer.hook}.`;
+    showTalismanPreview("#demoTalisman");
     panel.scrollIntoView({ block: "nearest" });
   }
 
@@ -789,6 +792,25 @@
     if (!root || !talisman || !window.KSTalisman) return;
     window.KSTalisman.mount(root, talisman, { shareTitle: "My 2027 talisman" });
     root.classList.add("talisman-in");
+  }
+
+  /* The free minute's own charm: the same sheet, cut from the same chart, with
+   * the month and the line still sealed. What is already theirs is in it — the
+   * day master in the seal, the year at the head — and what is not has to be
+   * paid for. The month is not in this payload at all, so nothing in devtools
+   * can open it, and there is no keep and no share. */
+  function showTalismanPreview(selector) {
+    const root = $(selector);
+    const preview = state.talismanPreview;
+    if (!root || !preview || !window.KSTalisman) return;
+    const title = root.querySelector("[data-talisman-title]");
+    if (title) {
+      title.innerHTML = `Your 2027 <span class="hanja-inline">부적</span> (Day Master: ` +
+        `<b>${preview.glyph} ${preview.roman}</b>) is ready`;
+    }
+    const seal = root.querySelector("[data-talisman-seal]");
+    if (seal) seal.textContent = `${preview.glyph} · ${preview.roman}`;
+    window.KSTalisman.mount(root, preview, { locked: true });
   }
 
   function showStage() {
@@ -1245,8 +1267,10 @@
         if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
         state.startData = data;
         state.opening = data.opening || "";
-        /* the talisman only a paid reading earns arrives with the start reply */
+        /* the talisman only a paid reading earns arrives with the start reply;
+         * the free minute gets the same charm with its month still sealed */
         if (data.talisman) state.talisman = data.talisman;
+        if (data.talisman_preview) state.talismanPreview = data.talisman_preview;
         if (data.reader && data.reader.name) {
           state.readerId = data.reader.id;
           state.readerName = data.reader.name;
