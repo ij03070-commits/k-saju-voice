@@ -526,6 +526,21 @@ when the landing page carries it; the date and the gender ride in the link (`?do
 in `localStorage`, so the room never asks twice. No hour is invented: “I don't know my birth time”
 is the state the forms open in, and the chart is drawn from three pillars until someone gives one.
 
+## One sentence a turn
+
+The reader is a chat partner, not a narrator. `prompts.py` holds the rule at the top of the master
+instructions: **one short spoken sentence, ten to fifteen words, then stop and wait** — with one
+exception, the warm reassurance that follows an answer ("don't worry, you are okay"). A turn is
+therefore the chart's answer in one sentence plus, at most, one steadying line; nothing else is
+volunteered, and the next month, element or practice waits until it is asked for. The payment
+opening is one sentence and an open door ("what would you like to know?"), and the free minute's
+timed cues only fire while the visitor has said nothing at all (`state.seekerSpoke`): once they
+speak, the minute answers their question instead of keeping the clock's schedule.
+
+The pace matches: the voice is `OPENAI_REALTIME_SPEED=0.72` (both the GA session and the legacy
+body), and a chat answer is typed into its bubble one letter every 50 ms — about twenty characters
+a second — instead of appearing in one frame.
+
 ## Chat or voice: two doors on every card
 
 Each of the ten AI readers carries two entry buttons in the reel and in the grid:

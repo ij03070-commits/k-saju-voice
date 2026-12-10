@@ -37,6 +37,8 @@
     /* the free minute's held-back answer: one cue, sent when the reader is free */
     demoStepTwoSent: false,
     demoCueSent: false,
+    /* the visitor has said something: from then on the clock never speaks for them */
+    seekerSpoke: false,
     responding: false,
     finished: false,
     connected: false,
@@ -524,11 +526,11 @@
 
   /* The answer is not dumped into the bubble: it is typed out at the speed a
    * person reads. Deltas arrive in bursts (a chat turn often lands in one),
-   * so they go into a queue and a 25 ms tick lets one letter at a time out —
-   * about forty letters a second, the pace of someone talking rather than a
-   * wall of text appearing. A long queue drains a little faster so the room
-   * never falls behind the reader's own voice on a voice call. */
-  const LIVE_TICK_MS = 25;
+   * so they go into a queue and a 50 ms tick lets one letter at a time out —
+   * about twenty letters a second, slow enough to read a single sentence
+   * comfortably. Only a queue that has fallen far behind drains two letters at
+   * once, so a long answer never lags minutes behind the voice. */
+  const LIVE_TICK_MS = 50;
 
   function stopLiveTyping() {
     if (state.liveTimer) {
@@ -540,7 +542,7 @@
   function liveStep() {
     if (!state.liveEl) { stopLiveTyping(); return; }
     if (state.liveQueue) {
-      const size = state.liveQueue.length > 220 ? 3 : (state.liveQueue.length > 90 ? 2 : 1);
+      const size = state.liveQueue.length > 240 ? 2 : 1;
       state.liveShown += state.liveQueue.slice(0, size);
       state.liveQueue = state.liveQueue.slice(size);
       state.liveEl.textContent = state.liveShown;
@@ -642,39 +644,39 @@
       if (left <= 60 && state.maxSeconds > 90 && !state.nudgeSent && state.dc && state.dc.readyState === "open") {
         state.nudgeSent = true;
         send({ type: "response.create", response: {
-          instructions: "About one minute remains in this segment. Begin landing it now: finish the thought you are on, give one concrete piece of guidance, and close with a short blessing. Do not start a new topic, and do not spend the last minute selling — leave the thread open enough that you can pick it up if they continue."
+          instructions: "About one minute remains in this segment. From here one short sentence a turn: say the one thing that matters now, then stop and let them answer. Do not start a new topic, and do not spend the last minute selling."
         }});
       }
       /* Step two has to land on time even when the visitor only listens: the two
          months are the point of the minute, and the timer keeps its pace. Sent
-         only while the reader is silent, so it never cuts them off. */
-      if (state.kind === "demo" && !state.demoStepTwoSent && state.maxSeconds >= 45 &&
+         only while the reader is silent AND the visitor has not said a word —
+         once they speak, the minute belongs to their question, not the clock. */
+      if (state.kind === "demo" && !state.demoStepTwoSent && !state.seekerSpoke &&
+          state.maxSeconds >= 45 &&
           left <= state.maxSeconds - 20 && left > 15 &&
           !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoStepTwoSent = true;
         /* The cue carries its own months and dates: a response with instructions of
          * its own does not also get the session's chart block. */
         send({ type: "response.create", response: {
-          instructions: demoCue("step2", "Step two of the free minute now, about twenty-five words — " +
-            "two short sentences max: take " +
-            "the half-beat, name the month that opens a door and the month that asks the most with " +
-            "their dates, say the same meeting already sits inside their chart, then ask which of " +
-            "the two they want to look at first. Promise no event and invent no month.")
+          instructions: demoCue("step2", "Step two of the free minute now: ONE short sentence, " +
+            "under fifteen words, then stop. Name the month that asks the most first, with its " +
+            "date, and if the words still fit, the month that opens a door. " +
+            "Promise no event and invent no month, and never add a second sentence.")
         }});
       }
       /* Step two names the months; the move that changes the harder one, and the two windows
          2027 really turns on, are the paid answer. Step three opens the door instead of closing
          a topic: sent only while the reader is silent, because starting a response mid-sentence
          would cut them off. */
-      if (state.kind === "demo" && !state.demoCueSent && left <= 15 && left > 3 &&
-          !state.responding && state.dc && state.dc.readyState === "open") {
+      if (state.kind === "demo" && !state.demoCueSent && !state.seekerSpoke && left <= 15 &&
+          left > 3 && !state.responding && state.dc && state.dc.readyState === "open") {
         state.demoCueSent = true;
         send({ type: "response.create", response: {
           instructions: demoCue("step3", "The free minute is nearly over, and this is step three: " +
-            "look back once at the pattern and the month that asks the most, then say that the " +
-            "exact move for that month and the two 2027 date windows are opened in the " +
-            "five minutes right below — computed from their own chart, not general advice — and " +
-            "tell them to tap the button right below. Say nothing about what the move is, " +
+            "ONE short sentence, under fifteen words — the exact move for that month and the two " +
+            "2027 date windows are opened in the five minutes right below, computed from their own " +
+            "chart; tap it and I will pick up from here. Say nothing about what the move is, " +
             "name no other month, no fear, no promise. Then stop talking.")
         }});
       }
@@ -1135,6 +1137,7 @@
         endLiveMaster(event.text || state.liveText || "");
         break;
       case "conversation.item.input_audio_transcription.completed":
+        state.seekerSpoke = true;
         addTurn("seeker", event.transcript || "");
         break;
       case "input_audio_buffer.speech_started":
@@ -1699,6 +1702,7 @@
       return;
     }
     send({ type: "response.create", response: { output_modalities: answerModalities() } });
+    state.seekerSpoke = true;
     addTurn("seeker", text);
     input.value = "";
     countChatMessage();
