@@ -48,7 +48,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_base.py` | The 부적 a paid reading ends on: cinnabar on antique yellow paper (괴황지), the Big Dipper and eight trigrams around the Day Master, drawn in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
+| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_art.py` | The 부적 a paid reading ends on: cinnabar on golden paper (괴황지), the Big Dipper above and a painted charm below, with the Day Master pressed into a red seal — composed once as an art asset, then sealed and lettered in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
 | Tests | `tests/` | 358 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
@@ -629,11 +629,12 @@ are ready` and offers the room, never the card form again.
 ## The 2027 talisman (부적)
 
 A reading ends and the tab closes. What a buyer carries out is a talisman: **“Your 2027 Korean
-lucky talisman”** — cinnabar brushed on antique yellow paper (괴황지): the seven stars of the
-Big Dipper above, the Day Master's character cut large inside a ring of the eight trigrams, a
-water line under it and the seals of fortune, long life and luck (福 · 壽 · 吉). It is drawn as a
-1080×1920 PNG in the buyer's own
-browser, so nothing leaves the device and the image is theirs to keep or pass on.
+lucky talisman”** — cinnabar (朱砂) brushed on golden paper (괴황지): the seven stars of the Big
+Dipper above, the charm's own seals and brushwork below, and the buyer's Day Master cut into a red
+seal (낙관) at the foot of the right-hand column. The painting and the paper are one art asset
+(`assets/bujeok-source.png` composed by `tools/make_talisman_art.py`); the seal and the English
+small print are drawn as a 1080×1920 PNG in the buyer's own browser, so nothing leaves the device
+and the image is theirs to keep or pass on.
 
 - **Paid only, and it is the offer's last line.** The free minute is *promised* it — “Stay for the
   full five minutes and ⟨reader⟩ cuts you a 2027 Korean lucky talisman (부적 · bujeok) from your own
@@ -641,11 +642,13 @@ browser, so nothing leaves the device and the image is theirs to keep or pass on
   and the share button exist only on the paid end screen (the five minutes running out) and on the
   paid report. The gate is in `app.talisman_context(chart, paid=…)`, not in the page: a free session
   is never sent the talisman's payload at all.
-- **What is on it, and nothing else:** the Day Master's character and its picture from the engine
-  (`庚 · Cold Steel`), the 2027 month the chart opens in with its calculated dates, one warm
-  sentence, the brand line and the address in small type — and the three seal characters
-  福, 壽 and 吉. The charm is 9:16 (1080×1920) on purpose: the first quarter of the sheet is kept
-  quiet for a phone's lock-screen clock, so it can be saved to the camera roll and kept there.
+- **What is on it, and nothing else:** the painted charm — the seven stars, the charm's own seals
+  and the brushwork — with the Day Master cut into the red seal and the chart's reading kept to the
+  English small print at the foot: the Day Master's picture (`GENG · YANG METAL · COLD STEEL`), the
+  2027 month the chart opens in with its calculated dates, one warm sentence, the five elements
+  (木 火 土 金 水) with the chart's own marked, the brand line and the address. The charm is 9:16
+  (1080×1920) on purpose: the head of the sheet is kept quiet for a phone's lock-screen clock,
+  so it can be saved to the camera roll and kept there.
   The landing page shows the sample chart's own charm beside the promise (the same drawing, no
   file to keep); the free minute and the free report are promised it, and only a paid reading is
   given it.

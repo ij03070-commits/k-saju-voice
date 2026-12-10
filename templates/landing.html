@@ -90,19 +90,25 @@
           <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; people</button>
         </div>
 
+        <p class="hook-gift">
+          <a class="hook-gift-art" href="#talisman-preview" data-talisman="talismanSampleJson"
+             aria-label="See the 2027 talisman your five minutes end on">
+            <canvas role="img" aria-label="Sample 2027 Korean lucky talisman, 부적"></canvas>
+          </a>
+          <span class="hook-gift-copy">
+            <span>Finish the five minutes and your <b>2027 Korean lucky talisman</b>
+              (<span class="hanja-inline">부적</span>) is yours — your day master pressed into it in
+              cinnabar, and <em>made for your phone</em>: save it to your camera roll and keep it on
+              your lock screen all year.</span>
+            <span class="hook-gift-meta">9:16 · 1080 × 1920 · yours with the five minutes</span>
+          </span>
+        </p>
         <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
           <span class="hook-cta-main">Sit with me for a minute — free</span>
           <span class="hook-cta-sub">Warm 1-min live reading · opens right away</span>
         </button>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
           <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the full 5 minutes after · no subscription</div>
-        <p class="hook-gift">
-          <span class="hook-gift-seal" aria-hidden="true">福</span>
-          <span>Finish the five minutes and your <b>2027 Korean lucky talisman</b>
-            (<span class="hanja-inline">부적</span>) is yours — pressed from your own day master,
-            and <em>made for your phone</em>: save it to your camera roll and keep it on your lock
-            screen all year.</span>
-        </p>
         <div class="form-msg" id="hookMsg" role="status"></div>
       </form>
 
@@ -319,20 +325,21 @@
   <section class="talisman-preview" id="talisman-preview">
     <div class="tp-copy">
       <div class="tp-eyebrow">The gift at the end of the five minutes · <span class="hanja-inline">부적</span></div>
-      <h2>A real Korean <span class="hanja-inline">부적</span>, cut from your own chart</h2>
-      <p>A <b>부적</b> (bujeok) is the paper charm a Korean carries for the year ahead: cinnabar
-        (<span class="hanja-inline">朱砂</span>) brushed on antique yellow paper (<span class="hanja-inline">괴황지</span>),
-        the seven stars of the Big Dipper above, the eight trigrams around the centre, and the seals of
-        fortune, long life and luck in the corners. Yours is not bought from a temple — it is pressed
-        from your own five elements, so no two are the same.</p>
+      <h2>A real Korean <span class="hanja-inline">부적</span>, pressed with your own day master</h2>
+      <p>A <b>부적</b> (bujeok) is the paper charm a Korean keeps for the year ahead: cinnabar
+        (<span class="hanja-inline">朱砂</span>) brushed on golden paper (<span class="hanja-inline">괴황지</span>),
+        the seven stars of the Big Dipper above and the charm's own seals below. Yours is not bought
+        from a temple — your day master is pressed into it in red, and the 2027 month you breathe
+        again is written under it, so no two are the same.</p>
       <p>It is sized for your phone — <b>9:16, 1080 × 1920</b> — so it saves straight into your camera
-        roll and sits on your lock screen all year, with the top left quiet for the clock.</p>
+        roll and sits on your lock screen all year, with the head of the sheet left quiet for the clock.</p>
       <ul class="tp-list">
-        <li><b>Your day master's character</b>, brushed large in cinnabar (<span class="hanja-inline">庚</span> for a Metal day)</li>
-        <li><b>The seven stars (북두칠성) and the eight trigrams (팔괘)</b> the charm is guarded with</li>
-        <li><b>Your 2027 month that breathes again</b>, with its dates, and one warm line for the year</li>
-        <li><b>Three seals — <span class="hanja-inline">福 · 壽 · 吉</span></b> — and nothing private on it:
-          no birth date, no hour, no name, safe to send to a friend</li>
+        <li><b>Your day master, cut into the seal</b> (<span class="hanja-inline">庚</span> · Geng) —
+          pressed in cinnabar at the foot of the charm, the mark that makes it yours</li>
+        <li><b>The seven stars (북두칠성)</b> and the charm's own seals, brushed by hand</li>
+        <li><b>Your 2027 month that breathes again</b>, with its dates, one warm line for the year,
+          and your five elements (<span class="hanja-inline">木 火 土 金 水</span>) marked beneath</li>
+        <li><b>Nothing private on it</b> — no birth date, no hour, no name, safe to send to a friend</li>
       </ul>
       <div class="tp-actions">
         {% if checkout_url %}

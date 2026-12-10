@@ -1,15 +1,18 @@
 """The 2027 talisman — the gift the paid five minutes end on.
 
-A 부적 (bujeok) is the Korean paper charm a person carries: red ink on hanji,
-a seal pressed into the corner, one wish written out by hand. This service makes
-one from the chart instead of from a temple, and only after a full paid reading:
-the free minute shows what is waiting, the five minutes earn it.
+A 부적 (bujeok) is the Korean paper charm a person carries: cinnabar (朱砂)
+brushed on golden paper (괴황지), a seal pressed into it, one wish written out by
+hand. This service makes one from the chart instead of from a temple, and only
+after a full paid reading: the free minute shows what is waiting, the five
+minutes earn it.
 
-What it says, and nothing else: the Day Master's character and its picture, the
-2027 month the chart opens in, one warm sentence, the brand line and the
-address. What it never says: the birth date, the birth hour, the four pillars or
-the name. A talisman someone photographs and sends to a friend has to be safe
-for a stranger to see.
+What it says, and nothing else: the painted charm — the seven stars of the Big
+Dipper, the charm's own seals and the brushwork — with the buyer's Day Master cut
+into a red seal at its foot, and the chart's reading kept to the English small
+print: the Day Master's picture, the 2027 month the chart opens in, one warm
+sentence, the five elements, the brand line and the address. What it never says:
+the birth date, the birth hour, the four pillars or the name. A talisman someone
+photographs and sends to a friend has to be safe for a stranger to see.
 
 It is a gift, not a product: no price appears on it, and the same chart always
 makes the same talisman.
@@ -27,12 +30,6 @@ BRAND_LINE = "Your warm friend, looking ahead to a brighter future."
 # What the talisman is, said small at the bottom: the difference, and the limit.
 KIND_LINE = "선한 사주 · kind saju"
 LEGAL_LINE = "AI K-Saju · for reflection, not advice"
-
-# The two characters of the charm: the big one it is stamped with, and the small
-# seal in the corner. 福 (복, fortune) and 吉 (길, auspicious) are the two a
-# Korean talisman for the year ahead carries most often.
-SEAL = "福"
-SEAL_SMALL = "吉"
 
 # The service's own address, when the request does not carry one.
 DEFAULT_SITE = "k-saju-voice.onrender.com"
@@ -134,7 +131,9 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
                    year: int = 2027) -> Optional[dict[str, Any]]:
     """Everything the talisman draws, or None when there is no chart to draw from.
 
-    Deliberately narrow: the Day Master's picture, the month the person breathes
+    Deliberately narrow: the charm's script is built from the chart (the Day Master
+    picks which knots its heart is made of), and the reading itself is kept to the
+    English small print — the Day Master's picture, the month the person breathes
     again, one sentence, the brand line and the address. No birth date, no birth
     hour, no four pillars, no name — nothing that identifies the person if the
     image is passed on.
@@ -152,10 +151,8 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
         "eyebrow": "K·FORTUNE",
         "year": str(year),
         "year_hanja": sewoon.get("hanja") or "",
-        # The charm: the character it is stamped with, and the small seal.
-        "seal": SEAL,
-        "seal_small": SEAL_SMALL,
-        # The Day Master, as the picture rather than the technicality.
+        # The Day Master, as the picture rather than the technicality — the
+        # character the browser cuts into the seal.
         "glyph": master.get("hanja") or stem,
         "roman": master.get("roman") or "",
         "element": f"{master.get('yin_yang') or ''} {master.get('element') or ''}".strip(),
