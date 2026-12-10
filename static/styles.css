@@ -2332,6 +2332,18 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   font-size: 9.5px; font-weight: 700; margin-top: 1px;
 }
 .hook-set-note { display: block; font-size: 11.5px; line-height: 1.5; color: #b9ad99; }
+.hook-set-inline { display: none; }
+@media (max-width: 640px) {
+  .hook-set-inline {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;
+    margin: -2px 0 10px; font-size: 11.5px; line-height: 1.35; color: #cdc3b2;
+  }
+  .hook-set-inline b { color: #ffcf8a; }
+  .hook-set-inline span { display: inline-flex; align-items: center; gap: 4px; }
+  .hook-set-inline .hs-n {
+    flex: 0 0 14px; width: 14px; height: 14px; margin: 0; font-size: 8.5px;
+  }
+}
 @media (max-width: 430px) {
   .hook-set-list li { font-size: 11.5px; }
   .hook-set-note { font-size: 11px; }
