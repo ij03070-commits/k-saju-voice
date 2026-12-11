@@ -284,6 +284,10 @@ def test_the_free_minute_opens_on_the_pair(client, app_module, monkeypatch):
     assert started["hook"]["day_line"].startswith("Your ")
     assert started["hook"]["one_line"].strip()
     assert "step2" in started["cues"] and "insight about the pair" in started["cues"]["step2"]
+    # The free payload carries the chemistry, not the paid calculation.
+    assert "months" not in started["compatibility"]
+    assert "sections" not in started["compatibility"]
+    assert "day_line" in started["compatibility"]
 
 
 def test_a_one_person_room_is_unchanged(client, app_module, monkeypatch):
@@ -360,6 +364,41 @@ def test_the_download_carries_the_compatibility_half(client, app_module, monkeyp
     assert "Compatibility — the two of you" in body
     assert "MODEL-COMPATIBILITY" in body
     assert "Day branch" in body or "spouse palac" in body
+
+
+def test_the_free_minute_keeps_the_chemistry_and_not_the_months(client, app_module,
+                                                               monkeypatch):
+    """The free report shows what the minute showed; the months stay paid."""
+    import notify  # noqa: F401 - keeps the module import graph identical to the paid test
+
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+
+    async def fake_create(instructions, max_seconds=60, voice=None, modalities=None,
+                          create_response=False):
+        return {"client_secret": "ek_demo_pair", "expires_at": 0, "model": "gpt-realtime-2.1",
+                "voice": voice or "marin", "ttl_seconds": 240, "endpoint": "client_secrets"}
+
+    async def fake_report(chart_arg, transcript, reader=None, partner_chart=None):
+        return {"headline": "two metals", "summary": "Two charts read together",
+                "sections": [{"heading": "Your Four Pillars", "body": "MODEL-PILLARS"}],
+                "generated_by": "model"}
+
+    monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
+    monkeypatch.setattr(app_module.realtime, "generate_report", fake_report)
+    token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
+    started = client.post("/api/consult/start", json={
+        "token": token, "birth": MINA, "partner": partner_payload()}).json()
+    finished = client.post("/api/consult/finish", json={
+        "session_id": started["session_id"],
+        "turns": [{"role": "seeker", "text": "Do we fit?"}],
+        "duration_sec": 55})
+    page = client.get(finished.json()["url"]).text
+    assert "The chemistry the free minute found" in page
+    assert started["compatibility"]["day_line"] in page
+    # The calculated pair's paid half is not in this page at all.
+    assert "Day branch (spouse palace)" not in page
+    assert "Calculated harmony" not in page
+    assert "Compatibility — the two Day Masters" not in page
 
 
 def test_the_report_mail_carries_the_pair(app_module, monkeypatch, birth_payload):
