@@ -54,18 +54,18 @@
     <div class="hook" id="hook">
       <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · a warm 1-minute hello</p>
       <h1 class="hook-h1">You have been carrying a lot <em>alone</em>.</h1>
-      <p class="lead hook-sub">Let a warm Korean friend sit with your 2027 — the month that presses,
-        and the month where you finally breathe again. <b>The first minute is free</b>, in English,
-        no signup, no card. You should leave lighter than you came.</p>
+      <p class="lead hook-sub">Give one date, and a warm Korean friend names the one thing your 2027
+        turns on — the month that presses, and the month where you finally breathe again. Bring
+        your partner's date too and it reads the two of you together. <b>The first minute is free</b>,
+        in English, no signup, no card. You should leave lighter than you came.</p>
       <p class="hook-warm">Your warm friend, looking ahead to a brighter future.</p>
 
-      <!-- On a phone the card below sits past the fold, so the three parts are said
-           once, in one line, right under the promise. -->
-      <p class="hook-set-inline" aria-label="The {{ price }} set: three parts">
-        <b>{{ price }}</b> set —
-        <span><i class="hs-n">1</i>5-min reading</span>
-        <span><i class="hs-n">2</i>Full Saju Summary</span>
-        <span><i class="hs-n">3</i>2027 부적</span>
+      <!-- On a phone the card below sits past the fold, so the reward is said once, in
+           one line, right under the promise: not three things in a row, but the answer
+           first and the charm it ends on. -->
+      <p class="hook-set-inline" aria-label="What the paid five minutes end on">
+        <b>{{ price }}</b> once, only if you want the rest —
+        the full 5 minutes · your written 2027 report · the 2027 부적 cut to your chart
       </p>
 
       <form class="hook-form" id="hookForm" novalidate>
@@ -85,6 +85,36 @@
           </div>
         </div>
 
+        <!-- Who the reading is for. One chart, or two read together: the pair is one
+             tap here, and their date opens right below it — so the minute that starts
+             from this screen can already be the two of you. -->
+        <div class="hook-for">
+          <span class="lbl">Reading for <em class="opt">(two charts? add their date)</em></span>
+          <div class="hook-topics" role="group" aria-label="Reading for one person or two">
+            <button type="button" class="hook-topic hook-for-chip" data-hookfor="solo"
+                    aria-pressed="true">Just me</button>
+            <button type="button" class="hook-topic hook-for-chip" data-hookfor="pair"
+                    aria-pressed="false">💘 Me &amp; my partner</button>
+          </div>
+        </div>
+        <div class="hook-partner" id="hookPartner" hidden>
+          <label class="lbl" for="hookPartnerDob">Their date of birth</label>
+          <div class="date-input">
+            <input type="text" id="hookPartnerDob" inputmode="numeric" maxlength="10"
+                   placeholder="YYYY-MM-DD" aria-describedby="hookPartnerHint">
+            <span class="date-pick" title="Pick from a calendar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+              <input type="date" id="hookPartnerDobNative" min="1900-01-01" max="2050-12-31"
+                     aria-label="Pick their date of birth from a calendar" tabindex="-1">
+            </span>
+          </div>
+          <p class="hint" id="hookPartnerHint">The second chart, read with yours — where the two of you
+            meet in 2027, and the one thing one of you carries for both.</p>
+        </div>
+
         <div class="hook-gender">
           <span class="lbl">Gender <em class="opt">(optional · sharpens the timing)</em></span>
           <div class="hook-topics" role="group" aria-label="Gender">
@@ -99,26 +129,27 @@
           <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; people</button>
         </div>
 
-        <!-- The set, on the first screen: three things for one price, with the charm
-             itself beside them so the promise is something they can see. -->
+        <!-- The reward, and the charm itself beside it so the promise is something they
+             can see: the minute names the month and stops one line short, and the five
+             minutes that finish it come with the charm. Not a list of three. -->
         <div class="hook-gift">
           <a class="hook-gift-art" href="#talisman-preview" data-talisman="talismanSampleJson"
              aria-label="See the 2027 talisman your set ends on">
             <canvas role="img" aria-label="Sample 2027 Korean lucky talisman, 부적"></canvas>
           </a>
           <div class="hook-gift-copy">
-            <div class="hook-set-head"><b>{{ price }}</b> · the complete set — all three</div>
+            <div class="hook-set-head">It ends on <b>{{ price }}</b> — the answer, and a charm to keep</div>
+            <p class="hook-gift-lead">The free minute names the month, then stops one line before the
+              move. The five minutes that finish it come with your whole chart in writing and the
+              부적 beside them, cut from your own day master — one set, and only if you want it.</p>
             <ul class="hook-set-list">
-              <li><span class="hs-n">1</span><span><b>5-min reading</b> — live voice or chat with your
-                chosen reader</span></li>
-              <li><span class="hs-n">2</span><span><b>Full Saju Summary</b> — your whole chart in
-                writing, even when five minutes isn't enough</span></li>
-              <li><span class="hs-n">3</span><span><b>Your 2027 Korean 부적</b> — one of five traditional
+              <li><span class="hs-n">1</span><span><b>Your 2027, said out loud</b> — the 5 full minutes
+                with the same reader, and the Full Saju Summary in writing</span></li>
+              <li><span class="hs-n">2</span><span><b>Your 2027 Korean 부적</b> — one of five traditional
                 charms, the sheet cut to your element, 9:16 for your lock screen</span></li>
             </ul>
-            <div class="hook-set-note">Even if five minutes goes by fast, you leave with your full
-              chart summary and your personal 2027 부적 — all three in one {{ price }} set. Your name
-              and birth date never appear on it: it reads as Korean art, and only you know the line.</div>
+            <div class="hook-set-note">No name and no birth date appear on it: it reads as Korean
+              art, and only you know the line.</div>
           </div>
         </div>
         <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
@@ -126,7 +157,7 @@
           <span class="hook-cta-sub">Warm 1-min live reading · opens right away</span>
         </button>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
-          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}all three parts · no subscription</div>
+          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the whole set · no subscription</div>
         <div class="form-msg" id="hookMsg" role="status"></div>
       </form>
 
@@ -148,9 +179,11 @@
           <li>Then the two 2027 months that meet it: the one to pace, and the one where you breathe
             again.</li>
           <li>It stops one breath before the exact move for that month — and the two 2027 date windows. Those are the five minutes.</li>
-          <li>Then the full 5 minutes is {{ price }} — only if you want it. One set, three parts:
-            the reading, the <b>full saju summary report</b> (complete even if five minutes isn't
-            enough), and your <b>2027 Korean lucky talisman</b> (부적), cut from your own chart.</li>
+          <li>Two of you? Their date is the second chart: the minute opens on the month you share, and
+            the chemistry between the two charts is what the five minutes read.</li>
+          <li>Then the full 5 minutes is {{ price }} — only if you want it: the answer in full, your
+            <b>full saju summary report</b> (complete even if five minutes isn't enough), and the
+            <b>2027 Korean lucky talisman</b> (부적) cut from your own chart.</li>
         </ol>
         <span class="hook-aside-note">Every reader is an AI reader and says so in the first seconds.
           No signup, no card, no email.</span>
