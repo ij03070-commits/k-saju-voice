@@ -3402,6 +3402,56 @@ def test_the_legacy_endpoint_sounds_the_same(app_module):
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 
 
+def test_the_ear_waits_for_a_voice_and_filters_the_room(app_module):
+    """A turn starts at 0.72 of the way to speech, not 0.5: the API's own default
+    heard a breath, a chair or the room's speaker as the start of a turn, paused
+    the reader mid-answer and spent a model call on "아". The ear is also the full
+    speech model, and the noise filter knows the mouth is a hand from the phone."""
+    inp = app_module.realtime.session_config("hi", "marin")["audio"]["input"]
+    assert inp["turn_detection"]["threshold"] == 0.72
+    assert inp["turn_detection"]["silence_duration_ms"] == 1100
+    assert inp["turn_detection"]["prefix_padding_ms"] == 300
+    assert inp["noise_reduction"] == {"type": "near_field"}
+    assert inp["transcription"]["model"] == "gpt-4o-transcribe"
+    assert app_module.realtime.TRANSCRIBE_MODEL == "gpt-4o-transcribe"
+
+
+def test_the_health_room_publishes_the_ear_s_tuning(client, app_module):
+    data = client.get("/health").json()
+    vad = data["voice_brain"]["vad"]
+    assert vad["threshold"] == 0.72
+    assert vad["silence_duration_ms"] == 1100
+    assert vad["prefix_padding_ms"] == 300
+    assert vad["noise_reduction"] == "near_field"
+    assert vad["transcription_model"] == "gpt-4o-transcribe"
+    assert data["voice_brain"]["stt_model"] == "gpt-4o-transcribe"
+
+
+def test_a_legacy_session_keeps_the_threshold_not_the_filter(app_module):
+    """The pre-GA shape has no ``audio.input`` nest and no noise filter: it would
+    refuse the field, so it carries the threshold and the windows only."""
+    body = app_module.realtime.legacy_session_body("hi", "cedar")
+    assert body["turn_detection"]["threshold"] == 0.72
+    assert body["turn_detection"]["prefix_padding_ms"] == 300
+    assert "noise_reduction" not in body
+    assert "input_audio_noise_reduction" not in body
+
+
+def test_what_openai_says_it_stored_is_reported(app_module):
+    """The GA endpoint echoes the session it accepted: that echo is the proof from
+    outside that the tuning landed instead of being quietly dropped."""
+    echo = app_module.realtime._session_echo({"session": {"audio": {"input": {
+        "turn_detection": {"threshold": 0.72, "silence_duration_ms": 1100,
+                           "prefix_padding_ms": 300},
+        "noise_reduction": {"type": "near_field"},
+        "transcription": {"model": "gpt-4o-transcribe"},
+    }}}})
+    assert echo["threshold"] == 0.72
+    assert echo["noise_reduction"] == "near_field"
+    assert echo["transcription_model"] == "gpt-4o-transcribe"
+    assert app_module.realtime._session_echo({}) == {}
+
+
 def test_every_answer_is_a_masters_three_to_five_sentences(app_module, birth_payload):
     """Three to five sentences a turn — 70 to 140 English words, or 150 to 300 Korean
     characters — enough room for the natal structure, the principle under it and one

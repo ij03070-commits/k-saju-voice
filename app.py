@@ -2952,6 +2952,9 @@ async def health():
             "tts_format": realtime.TTS_FORMAT,
             "tts_speed": realtime.TTS_SPEED,
             "realtime_answers_on_its_own": False,
+            # How the room's ear is tuned: the threshold that decides what counts
+            # as a voice, the breath it waits for, and the noise filter.
+            "vad": realtime.vad_settings(),
             "endpoints": {"turn": "/api/consult/voice-turn", "speak": "/api/consult/speak"},
         },
         "report_model": realtime.REPORT_MODEL,

@@ -159,6 +159,8 @@ def test_the_voice_session_is_only_the_ear(client, app_module, monkeypatch, birt
     vad = config["audio"]["input"]["turn_detection"]
     assert vad["create_response"] is False
     assert vad["silence_duration_ms"] == 1100
+    assert vad["threshold"] == 0.72
+    assert config["audio"]["input"]["noise_reduction"] == {"type": "near_field"}
     assert config["audio"]["input"]["transcription"]["model"] == app_module.realtime.TRANSCRIBE_MODEL
 
 
@@ -245,7 +247,7 @@ def test_a_recording_sent_instead_of_a_transcript_is_heard_here(
 
     async def transcribe(audio, filename="turn.webm", content_type="audio/webm"):
         heard.update(bytes=audio, filename=filename)
-        return {"text": "내 사주에 물이 없나요?", "model": "gpt-4o-mini-transcribe"}
+        return {"text": "내 사주에 물이 없나요?", "model": "gpt-4o-transcribe"}
 
     monkeypatch.setattr(app_module.realtime, "transcribe_audio", transcribe)
     payload = base64.b64encode(b"webm-bytes").decode()
@@ -404,3 +406,25 @@ def test_the_room_falls_back_to_the_realtime_voice_when_the_text_model_is_down(c
     # A response is still asked of the session, but only on that path.
     calls = script.count('type: "response.create"')
     assert calls <= 2, calls
+
+
+def test_a_breath_is_not_the_seeker_taking_the_floor(client):
+    """A cough or a thinking-out-loud "아" comes back from the ear as one filler.
+
+    The room used to treat it as a turn: the answer was cut at that word and a
+    model call was spent on nothing. Only a word that is nothing but filler is
+    dropped; "네", "왜?" and every real answer still reach the master.
+    """
+    script = client.get("/static/consult.js").text
+    assert "function isJustNoise(heard)" in script
+    assert "FILLER_WORDS.has(clean)" in script
+    # The guard sits in the ear's handler, ahead of the turn it would have made.
+    handler = script[script.index('case "conversation.item.input_audio_transcription.completed"'):]
+    handler = handler[:handler.index('case "input_audio_buffer.speech_started"')]
+    assert handler.index("isJustNoise(heard)") < handler.index("addTurn(\"seeker\", heard)")
+    assert "resumeSpeaking()" in handler
+    # The words a visitor actually answers with are not in the list.
+    fillers = script[script.index("const FILLER_WORDS = new Set(["):]
+    fillers = fillers[:fillers.index("]);")]
+    for real in ("네", "예", "왜", "yes", "no", "ok"):
+        assert '"' + real + '"' not in fillers, real
