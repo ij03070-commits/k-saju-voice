@@ -98,11 +98,23 @@ Features that matter for running it as a business:
   instructions does **not** also get the session's chart block, so a cue that only said “name the
   two months” left the reader either refusing or inventing one. Each cue now carries the month,
   its date, what its stem means and the line it may not cross.
-- **The demo's end card offers that one answer, warmly** — “Stay for the full five minutes —
-  $4.99 (Launch Special, was $7.99)”, rewritten per concern (love / career / money / energy /
-  2027) with “five warm minutes away” instead of “one answer away”, the on-page Gumroad sheet,
-  `checkout_click` tracking, the free 1-minute report as the alternative and every legal line
-  unchanged.
+- **The hook, as one question and one reward** — the first screen no longer sells a bundle of
+  three services side by side. It opens on the question a visitor actually has — *the one thing
+  your 2027 turns on*, the month that presses and the month that breathes again — and offers the
+  second chart in one tap right in the form (*Just me* / *💘 Me & my partner*, with their date
+  under it), so a pair can start the free minute from the same screen. The reward is named at the
+  end of it, not as a list: the free minute names the month and stops one line before the move,
+  and the five minutes that finish it come with the written Full Saju Summary and the **2027
+  부적** cut from the visitor's own day master, one `$4.99` set, only if they want it. The pair
+  chosen up top is kept in `localStorage` and carried into the room (`partner_dob`), and the free
+  chart form below follows the same answer, so no screen contradicts the last one.
+- **The demo's end card finishes that sentence** — the free minute's own panel opens on *your
+  free minute has ended — one line before the answer*, says that what one minute could not hold is
+  the move inside the month (per concern: love / career / money / energy / 2027, and for a pair the
+  months both charts share), and names the finish as one set: the 5 full minutes, the written 2027
+  report, and the 부적 already cut and waiting below. “Stay for the full five minutes — $4.99
+  (Launch Special, was $7.99)” stays the CTA, with the on-page Gumroad sheet, `checkout_click`
+  tracking, the free 1-minute report as the alternative and every legal line unchanged.
 - **The paid five minutes — 정 and 한, a mirror, and a line worth repeating** — the buyer's
   reading is written in a Korean register rather than an analyst's: 정 (jeong), the regard that
   grows from sitting with someone a while, and room for 한 (han), the weight carried quietly. The
