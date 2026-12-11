@@ -14,7 +14,58 @@
   <div id="thanksRoot" data-state="{{ state }}" data-sale="{{ sale_id or '' }}"
        class="report-card" style="padding:40px 28px">
 
-    {% if state == 'ready' %}
+    {% if state == 'talisman' %}
+    <div class="eyebrow" style="text-align:center">Payment received</div>
+    <h1 class="thanks-title">Your talisman is one step away</h1>
+    <p class="thanks-lead">
+      Thank you{% if masked %} — the purchase was made with <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
+      This is the {{ price }} talisman on its own: your birth date, the hour if you know it, and one
+      wish, and your 2027 <span class="hanja-inline">부적</span> is drawn from that chart on the spot.
+    </p>
+
+    {% if link %}
+    <div class="thanks-cta">
+      <a class="btn btn-gold" id="startBtn" href="{{ link }}">Make my talisman →</a>
+      <div class="thanks-sub">No second charge · your birth details never appear on the picture</div>
+    </div>
+
+    {% if emailed %}
+    <p class="thanks-note">A copy of this link is also on its way to {{ masked }} — no need to wait for
+      it, this button is the same door.</p>
+    {% elif masked %}
+    <p class="thanks-note"><b style="color:var(--text)">Not emailed on this deployment</b> — this page is
+      the only place the link appears, so save it: the page keeps working, and you can come back to
+      change your details.</p>
+    {% else %}
+    <p class="thanks-note">No email address came with the order, so the link lives only here — open it
+      now, or reply to your Gumroad receipt and a person will send it by hand.</p>
+    {% endif %}
+
+    <div class="thanks-link">
+      <div class="thanks-link-label">Your private page</div>
+      <a href="{{ link }}" style="word-break:break-all;font-size:13px;line-height:1.6;color:var(--text)">{{ link }}</a>
+      <div style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" type="button" id="copyBtn" data-link="{{ link }}">Copy link</button>
+      </div>
+      <div id="copyMsg" class="form-msg good" style="min-height:0"></div>
+    </div>
+
+    <div class="notice" style="margin-top:14px">
+      Closed the tab already, or coming back tomorrow? Go to
+      <a href="{{ retrieve_url }}">{{ retrieve_url }}</a> and enter the email address you paid with —
+      the page comes back. Keep your Gumroad receipt.
+    </div>
+    {% else %}
+    <div class="notice" style="margin-top:14px">
+      This talisman purchase has been refunded, so its page no longer opens. If you think that is a
+      mistake, reply to your Gumroad receipt and a person will pick it up.
+    </div>
+    <div style="text-align:center;margin-top:14px">
+      <a class="btn btn-ghost" href="/">Back to the home page</a>
+    </div>
+    {% endif %}
+
+    {% elif state == 'ready' %}
     <div class="eyebrow" style="text-align:center">Payment received</div>
     <h1 class="thanks-title">Your reading is ready</h1>
     <p class="thanks-lead">
