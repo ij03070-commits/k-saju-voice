@@ -458,8 +458,8 @@ def test_the_first_tap_unlocks_the_room_with_a_real_sound(client):
     assert "state.unlocked = true;" not in refused
     assert "player.muted = false;" in unlock and "player.volume = 1;" in unlock
     # Speaking is never done through a muted or zero-volume element.
-    speak = script[script.index("async function speakTurn("):]
-    speak = speak[:speak.index("async function voiceAnswer(")]
+    speak = script[script.index("function playVoicePart("):]
+    speak = speak[:speak.index("function nextVoicePart(")]
     assert speak.index("player.src = state.speakingUrl;") < speak.index("player.muted = false;")
     assert "player.volume = 1;" in speak
     # A play() that resolves on a paused element is caught a beat later.
