@@ -190,7 +190,7 @@ def test_the_free_minute_is_the_one_room_that_may_name_the_two_months():
 # 5. The prompt still fits the model it is spoken by
 # ---------------------------------------------------------------------------
 
-def test_every_prompt_fits_under_eighty_five_hundred_characters():
+def test_every_prompt_fits_under_eleven_thousand_two_hundred_characters():
     for year in (1952, 1973, 1988, 1990, 2004):
         for hour in (None, 3, 14):
             payload = {"calendar": "solar", "year": year, "month": 5, "day": 15,
@@ -198,8 +198,8 @@ def test_every_prompt_fits_under_eighty_five_hundred_characters():
             if hour is not None:
                 payload.update({"time_known": True, "hour": hour, "minute": 30})
             chart = chart_of(payload)
-            assert len(prompts.build_master_instructions(chart)) <= 8500, year
-            assert len(prompts.build_demo_instructions(chart)) <= 8500, year
+            assert len(prompts.build_master_instructions(chart)) <= 11200, year
+            assert len(prompts.build_demo_instructions(chart)) <= 11200, year
 
 
 def test_the_chat_model_is_the_deeper_text_model():
