@@ -1870,7 +1870,14 @@
       const audio = $("#remoteAudio");
       if (audio) audio.play().catch(() => { /* still blocked; the transcript carries it */ });
     };
-    document.body.appendChild(button);
+    // Above the message box, in the room's own column: a fixed bar would sit on
+    // top of the input on a phone, and an answer nobody hears is not helped by a
+    // button nobody can press.
+    const room = $("#room");
+    const box = $("#typeBox");
+    if (room && box) room.insertBefore(button, box);
+    else if (room) room.appendChild(button);
+    else document.body.appendChild(button);
     const sub = $("#stageSub");
     if (sub && !chatMode()) {
       sub.textContent = "The voice is ready — tap the gold 🔊 button to hear it.";
