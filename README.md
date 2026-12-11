@@ -29,8 +29,10 @@ file, one OpenAI key.
    ▼
  one-time link  /start?token=…
    │  intake → chart → EPHEMERAL Realtime key (ears: VAD + transcription only)
-   │  each turn: transcript → /api/consult/voice-turn (gpt-4.1, master's whole chart)
-   │             → /api/consult/speak (gpt-4o-mini-tts, the reader's own voice)
+   │  each turn: transcript → /api/consult/voice-turn-stream (gpt-4.1, streamed,
+   │             sentence by sentence) → /api/consult/speak?part=n (gpt-4o-mini-tts,
+   │             the reader's own voice) — the first sentence plays while the rest
+   │             is still being written, the next two are fetched as it is heard
    ▼
  POST /api/consult/finish  →  written report  /report/<id>
 
@@ -46,7 +48,7 @@ file, one OpenAI key.
 | Saju engine | `saju.py` | Korean lunar→solar conversion, exact solar terms (立春 · 12 절), year/month/day/hour pillars, day master, five-element balance |
 | Voice master | `prompts.py` | Master Haneul's persona, timing, safety and chart-grounding rules in English |
 | Realtime | `realtime.py` | Ephemeral browser keys (`/v1/realtime/client_secrets`), WebRTC SDP pass-through, live probe, the speech model, the transcriber, and the written-report model |
-| Voice brain | `app.py` · `prompts.py` | `POST /api/consult/voice-turn` — the Realtime transcript is answered by `gpt-4.1` from the compressed master's prompt, and `POST /api/consult/speak` reads that exact turn aloud in the reader's voice |
+| Voice brain | `app.py` · `prompts.py` | `POST /api/consult/voice-turn-stream` — the Realtime transcript is answered by `gpt-4.1` from the compressed master's prompt and streamed back sentence by sentence, and `POST /api/consult/speak` reads one sentence of that exact turn aloud in the reader's voice |
 | Web app | `app.py` | Landing, intake/consult room, report, one-time tokens, Gumroad Ping + Lemon Squeezy webhooks, `/thanks`, health |
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
@@ -499,8 +501,9 @@ What is covered:
 | GET | `/api/consult/extend/status` | `?token=` → `{pending, used}` — polled while the buyer pays |
 | GET | `/api/consult/extend/watch` | `?token\|report` → `{pending, used, ready}` — the cheap three-second ask of a page left open; own larger bucket |
 | POST | `/api/consult/extend/claim` | Spend one paid extension: new Realtime key with the transcript so far |
-| POST | `/api/consult/voice-turn` | One spoken turn: `{session_id|token, mode: answer\|opening\|cue, message?\|audio?, directive?, turns}` → `{reply, model, index, remaining_sec}` from `gpt-4.1` with the master's whole chart; the turn is written back to the session |
-| POST | `/api/consult/speak` | `{session_id|token, index?}` → `audio/mpeg` for that stored turn, word for word, in the reader's voice (`gpt-4o-mini-tts`) |
+| POST | `/api/consult/voice-turn` | One spoken turn, whole: `{session_id|token, mode: answer\|opening\|cue, message?\|audio?, directive?, turns}` → `{reply, model, index, remaining_sec}` from `gpt-4.1` with the master's whole chart; the turn is written back to the session. Kept for a browser that does not stream |
+| POST | `/api/consult/voice-turn-stream` | The same turn as server-sent events: `start` (`index`), then a `sentence` per finished sentence (`{index, part, text}`) as the model writes it, then `done` (`{reply, model, parts, index, remaining_sec, partial}`). The turn is stored as it grows, so each sentence can be spoken at once |
+| POST | `/api/consult/speak` | `{session_id|token, index?, part?}` → `audio/mpeg` for that stored turn — the whole turn, or sentence `part` of it — word for word, in the reader's voice (`gpt-4o-mini-tts`); `X-Turn-Parts` says how many sentences the turn has |
 | POST | `/api/consult/finish` | Transcript → written report, returns `/report/<id>` and the report's mail status |
 | GET | `/report/<id>` | Report page (printable) |
 | GET | `/report/<id>.md` | Markdown download |

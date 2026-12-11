@@ -64,6 +64,15 @@
     micSamples: null,
     echoHeard: 0,
     /* the last-minute note, carried with the next answer instead of a turn */
+    /* the answer is written and heard sentence by sentence: these are the parts
+     * of the turn being spoken (see resetVoice / voicePump) */
+    voiceGen: 0,
+    voiceQueue: [],
+    voiceCurrent: null,
+    voiceParts: 0,
+    voiceIndex: -1,
+    voiceText: "",
+    voiceAwaitingParts: false,
     lateCue: "",
     queuedTurn: "",
     unlocked: false,
@@ -1217,10 +1226,16 @@
    * The Realtime session is the room's ear now. It hears where the seeker's turn
    * ended and transcribes it, and it is created with `create_response: false` so
    * it never answers on its own. The answer is written by the text model from the
-   * whole chart (the same prompt the typed room uses), spoken by the speech model
-   * word for word, and played from one file — so the bubble on screen, the voice
-   * in the ear and the written report are one text, and every brake (a tap on
-   * Chat, a question over the reader, the clock) has only one thing to stop.
+   * whole chart (the same prompt the typed room uses) and spoken by the speech
+   * model word for word — so the bubble on screen, the voice in the ear and the
+   * written report are one text, and every brake (a tap on Chat, a question over
+   * the reader, the clock) has only one thing to stop.
+   *
+   * The answer is played one sentence at a time (see the queue below): the first
+   * sentence is heard while the rest is still being written, and the ones after
+   * it are fetched while the one before is playing. One <audio> element stays the
+   * room's mouth, so pause, resume, echo and barge-in all still have one thing to
+   * hold.
    */
   function masterPlayer() {
     if (!state.player) {
@@ -1232,12 +1247,181 @@
         document.body.appendChild(el);
       }
       el.preload = "auto";
-      // The end of the file is the end of the turn: the room listens again.
-      el.addEventListener("ended", () => finishSpeaking());
-      el.addEventListener("error", () => finishSpeaking());
+      // The end of a part is not the end of the turn: the next sentence starts.
+      el.addEventListener("ended", () => nextVoicePart());
+      el.addEventListener("error", () => nextVoicePart());
       state.player = el;
     }
     return state.player;
+  }
+
+  /* ---------- the answer, sentence by sentence ----------
+   * An answer is three to five sentences. It used to be one file: the room waited
+   * for the model to finish writing it, then for the speech model to read all of
+   * it, and only then did the first word play — six to twelve seconds in which a
+   * phone shows a silent room and the visitor leaves. Now the first sentence is
+   * fetched and played the moment it exists, and the next two are fetched while
+   * it is being heard: a sentence takes about a second to make, which the
+   * sentence before it covers.
+   *
+   * The server cuts the sentences (`/api/consult/speak` with `part`), never the
+   * browser: the words spoken are the words stored, and the speech endpoint still
+   * cannot be used as a free text-to-speech proxy.
+   */
+  const VOICE_FETCH_AHEAD = 2;
+
+  function releaseVoiceUrls() {
+    state.voiceQueue.forEach((entry) => {
+      if (entry.url) { try { URL.revokeObjectURL(entry.url); } catch (e) { /* gone */ } }
+      entry.url = "";
+    });
+  }
+
+  /* A new answer, or the seeker taking the floor: whatever was queued or being
+   * fetched belongs to the turn that is over. The generation makes every fetch
+   * already in the air land as stale, so a late sentence can never speak over
+   * the question that interrupted it. */
+  function resetVoice() {
+    state.voiceGen += 1;
+    releaseVoiceUrls();
+    state.voiceQueue = [];
+    state.voiceCurrent = null;
+    state.voiceParts = 0;
+    state.voiceIndex = -1;
+    state.voiceText = "";
+    state.voiceAwaitingParts = false;
+  }
+
+  function beginVoiceTurn(index) {
+    resetVoice();
+    state.voiceIndex = typeof index === "number" ? index : -1;
+    state.responding = true;
+  }
+
+  /* One sentence's audio, as a blob URL. The request carries no words: the
+   * server reads sentence `part` of turn `index` from the session's own
+   * transcript, so the room can only ever hear what the master said. */
+  async function fetchPart(index, part, gen) {
+    let response;
+    try {
+      response = await fetch("/api/consult/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: KS.token,
+                               session_id: (state.startData || {}).session_id || "",
+                               index: index, part: part })
+      });
+    } catch (e) {
+      return null;
+    }
+    if (!response.ok) return null;
+    const total = Number(response.headers.get("X-Turn-Parts") || 0);
+    let blob;
+    try { blob = await response.blob(); } catch (e) { return null; }
+    if (gen !== state.voiceGen) return null;
+    if (total && gen === state.voiceGen) state.voiceParts = Math.max(state.voiceParts, total);
+    if (!blob || !blob.size) return null;
+    return URL.createObjectURL(blob);
+  }
+
+  /* A sentence has been written. Its index is the one the server gave it, so a
+   * part that arrives late still lands in its own place in the answer. */
+  function queueVoicePart(text, part) {
+    const entry = {
+      part: typeof part === "number" ? part : state.voiceQueue.length + (state.voiceCurrent ? 1 : 0),
+      text: text || "",
+      url: "",
+      ready: null
+    };
+    state.voiceQueue.push(entry);
+    state.voiceParts = Math.max(state.voiceParts, entry.part + 1);
+    voicePump();
+  }
+
+  function startPartFetch(entry, gen) {
+    if (entry.ready) return entry.ready;
+    entry.ready = fetchPart(state.voiceIndex, entry.part, gen).then((url) => {
+      if (gen !== state.voiceGen) {
+        if (url) { try { URL.revokeObjectURL(url); } catch (e) { /* gone */ } }
+        return "";
+      }
+      entry.url = url || "";
+      return entry.url;
+    });
+    return entry.ready;
+  }
+
+  /* One part on the player, the next two in the air. Called when a sentence
+   * arrives, when the player goes quiet, and when a part is over. */
+  function voicePump() {
+    const gen = state.voiceGen;
+    if (!state.voiceCurrent && state.voiceQueue.length) {
+      const entry = state.voiceQueue.shift();
+      state.voiceCurrent = entry;
+      startPartFetch(entry, gen).then((url) => {
+        if (gen !== state.voiceGen) return;
+        // This sentence could not be fetched: the rest of the answer still can be,
+        // and its words are on screen either way.
+        if (!url) { state.voiceCurrent = null; voicePump(); return; }
+        playVoicePart(entry);
+      });
+    }
+    let ahead = 0;
+    for (let i = 0; i < state.voiceQueue.length && ahead < VOICE_FETCH_AHEAD; i += 1) {
+      const entry = state.voiceQueue[i];
+      if (entry.ready) continue;
+      ahead += 1;
+      startPartFetch(entry, gen);
+    }
+  }
+
+  function playVoicePart(entry) {
+    const player = masterPlayer();
+    if (state.speakingUrl) { try { URL.revokeObjectURL(state.speakingUrl); } catch (e) { /* gone */ } }
+    state.speakingUrl = entry.url;
+    state.speakingText = state.voiceText || entry.text || "";
+    state.speakingIndex = state.voiceIndex;
+    state.echoHeard = 0;
+    state.speaking = true;
+    state.responding = true;
+    clearResume();
+    player.src = state.speakingUrl;
+    // An unlock that left the element muted (or at zero) is a room that writes
+    // every word and says none of it: the answer is played by name, out loud.
+    player.muted = false;
+    player.volume = 1;
+    const gen = state.voiceGen;
+    player.play().then(() => {
+      if (gen !== state.voiceGen) return;
+      setStatus("speaking");
+      // A play() that resolves on a paused element is the silent-failure shape:
+      // one beat later, the tap that fixes it is offered.
+      setTimeout(() => {
+        if (state.speaking && !state.bargeAt && player.paused) offerSound();
+      }, 700);
+    }).catch(() => {
+      // Autoplay blocked (a room reopened without a tap): one press plays it.
+      offerSound();
+    });
+    voicePump();
+  }
+
+  /* The part just heard is done: the next one starts at once — its file was
+   * fetched while this one played — or, while the answer is still being written,
+   * the room waits a beat for the sentence that comes after it. */
+  function nextVoicePart() {
+    if (!state.speaking) { voicePump(); return; }
+    if (state.speakingUrl) {
+      try { URL.revokeObjectURL(state.speakingUrl); } catch (e) { /* gone */ }
+      state.speakingUrl = "";
+    }
+    state.voiceCurrent = null;
+    if (!state.voiceQueue.length && !state.voiceAwaitingParts) {
+      finishSpeaking();
+      return;
+    }
+    clearResume();
+    if (state.voiceQueue.length || state.voiceCurrent) voicePump();
   }
 
   /* A quarter second of silence, as a file the element can actually decode.
@@ -1284,6 +1468,12 @@
 
   function finishSpeaking() {
     clearResume();
+    // The answer is over: nothing queued or prefetched belongs to it any more.
+    state.voiceGen += 1;
+    releaseVoiceUrls();
+    state.voiceQueue = [];
+    state.voiceCurrent = null;
+    state.voiceAwaitingParts = false;
     state.speaking = false;
     state.responding = false;
     state.bargeAt = 0;
@@ -1305,6 +1495,14 @@
       try { el.pause(); } catch (e) { /* nothing playing */ }
       try { el.currentTime = 0; } catch (e) { /* not seekable yet */ }
     }
+    // Everything still queued or being fetched is the answer that was cut off:
+    // the generation makes those fetches land as stale, so no late sentence can
+    // speak over the question that took the floor.
+    state.voiceGen += 1;
+    releaseVoiceUrls();
+    state.voiceQueue = [];
+    state.voiceCurrent = null;
+    state.voiceAwaitingParts = false;
     state.speaking = false;
     state.speakingText = "";
     state.speakingIndex = -1;
@@ -1461,9 +1659,122 @@
     return data;
   }
 
+  /* The turn as it is written: the server streams the model's answer and names
+   * every sentence the moment it is finished, so the bubble fills as the words
+   * arrive and the first sentence is already playing while the rest is still
+   * being typed. Each sentence is queued for the voice by its own number.
+   *
+   * Returns null when this deployment (or this browser) has no stream, so the
+   * caller can take the whole-turn door instead; it throws when the reader could
+   * not answer at all, which is the room's cue to fall back to the Realtime voice. */
+  async function voiceTurnStream(mode, extra) {
+    const payload = Object.assign({
+      token: KS.token,
+      session_id: (state.startData || {}).session_id || "",
+      mode: mode,
+      turns: state.turns
+    }, extra || {});
+    let response;
+    try {
+      response = await fetch("/api/consult/voice-turn-stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      throw new Error("The reader could not be reached.");
+    }
+    if (!response.ok) {
+      if (response.status === 404 || response.status === 405) return null;
+      let detail = "The reader could not answer.";
+      try { const body = await response.json(); detail = body.detail || detail; } catch (e) { /* not json */ }
+      throw new Error(detail);
+    }
+    if (!response.body || !response.body.getReader) return null;
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let done = null;
+    let failed = "";
+
+    const dispatch = (block) => {
+      let event = "message";
+      let data = "";
+      block.split("\n").forEach((line) => {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      });
+      if (!data) return;
+      let body;
+      try { body = JSON.parse(data); } catch (e) { return; }
+      if (event === "start") {
+        beginVoiceTurn(typeof body.index === "number" ? body.index : -1);
+        // The answer is still being written: the player may fall quiet between
+        // two sentences without the turn being over.
+        state.voiceAwaitingParts = true;
+      } else if (event === "sentence") {
+        pushLiveMaster(body.text + " ");
+        state.voiceText += body.text + " ";
+        queueVoicePart(body.text, body.part);
+      } else if (event === "done") {
+        done = body;
+      } else if (event === "error") {
+        failed = body.detail || "The reader could not answer.";
+      }
+    };
+
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      let cut;
+      while ((cut = buffer.indexOf("\n\n")) >= 0) {
+        dispatch(buffer.slice(0, cut));
+        buffer = buffer.slice(cut + 2);
+      }
+    }
+    if (buffer.trim()) dispatch(buffer);
+
+    state.voiceAwaitingParts = false;
+    const heard = state.liveText || "";
+    if (failed) {
+      endLiveMaster("");
+      if (!state.voiceCurrent && !state.voiceQueue.length) finishSpeaking();
+      throw new Error(failed);
+    }
+    if (!done) {
+      // The stream ended without its last word: what was already heard stays.
+      endLiveMaster("");
+      if (!state.voiceCurrent && !state.voiceQueue.length) finishSpeaking();
+      return { streamed: true, index: state.voiceIndex, reply: heard };
+    }
+    endLiveMaster(done.reply || "");
+    state.voiceText = done.reply || state.voiceText;
+    if (done.parts && done.parts > state.voiceParts) {
+      for (let part = state.voiceParts; part < done.parts; part += 1) queueVoicePart("", part);
+    }
+    if (!state.voiceCurrent && !state.voiceQueue.length) finishSpeaking();
+    else voicePump();
+    return Object.assign({}, done, { streamed: true });
+  }
+
+  /* A turn through whichever door the deployment has: the streamed one when it
+   * works, the whole answer otherwise. Either way it is spoken sentence by
+   * sentence, so the first words are heard long before the last are written. */
+  async function answerTurn(mode, extra) {
+    const streamed = await voiceTurnStream(mode, extra);
+    if (streamed) return streamed;
+    const data = await voiceTurn(mode, extra);
+    await speakTurn(data);
+    return data;
+  }
+
   /* The answer is on screen the moment it exists, and the voice follows it: the
-   * file is fetched only after the words are readable, so a slow speech call never
-   * holds the bubble back — and in the quiet room it is not fetched at all. */
+   * sentences are fetched only after the words are readable, so a slow speech
+   * call never holds the bubble back — and in the quiet room nothing is fetched.
+   * The first sentence goes first; the server names how many parts the turn has,
+   * and the rest are fetched while it is being heard. */
   async function speakTurn(data) {
     const text = data && data.reply ? data.reply : "";
     if (!text) return;
@@ -1471,53 +1782,26 @@
     endLiveMaster(text);
     if (chatMode()) return;                    // the quiet room plays nothing
     const index = typeof data.index === "number" ? data.index : -1;
-    let response;
-    try {
-      response = await fetch("/api/consult/speak", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: KS.token,
-                               session_id: (state.startData || {}).session_id || "",
-                               index: index })
-      });
-    } catch (e) {
-      return;                                  // the words are on screen already
-    }
-    if (!response.ok) {
+    beginVoiceTurn(index);
+    state.voiceText = text;
+    const gen = state.voiceGen;
+    const first = { part: 0, text: "", url: "", ready: null };
+    state.voiceQueue.push(first);
+    first.ready = fetchPart(index, 0, gen).then((url) => { first.url = url || ""; return first.url; });
+    const url = await first.ready;
+    if (gen !== state.voiceGen) return;
+    if (!url) {
       // The text is written and the voice is not coming: say so, rather than let
       // a visitor sit in front of words that never speak.
+      state.voiceQueue = [];
       setStatus("speaking", "The words are yours on screen — the voice could not be fetched just now.");
       return;
     }
-    let blob;
-    try { blob = await response.blob(); } catch (e) { return; }
-    if (!blob || !blob.size) return;
-    const player = masterPlayer();
-    if (state.speakingUrl) { try { URL.revokeObjectURL(state.speakingUrl); } catch (e) { /* gone */ } }
-    state.speakingUrl = URL.createObjectURL(blob);
-    state.speakingText = text;
-    state.speakingIndex = index;
-    state.echoHeard = 0;
-    state.speaking = true;
-    state.responding = true;
-    clearResume();
-    player.src = state.speakingUrl;
-    // An unlock that left the element muted (or at zero) is a room that writes
-    // every word and says none of it: the answer is played by name, out loud.
-    player.muted = false;
-    player.volume = 1;
-    try {
-      await player.play();
-      setStatus("speaking");
-      // A play() that resolves on a paused element is the silent-failure shape:
-      // one beat later, the tap that fixes it is offered.
-      setTimeout(() => {
-        if (state.speaking && !state.bargeAt && player.paused) offerSound();
-      }, 700);
-    } catch (e) {
-      // Autoplay blocked (a room reopened without a tap): one press plays it.
-      offerSound();
-    }
+    state.voiceQueue.shift();
+    state.voiceCurrent = first;
+    playVoicePart(first);
+    // Everything after the first sentence follows it, fetched two at a time.
+    for (let part = 1; part < (state.voiceParts || 0); part += 1) queueVoicePart("", part);
   }
 
   /* The seeker asked something aloud. The transcript is already the room's own,
@@ -1535,8 +1819,7 @@
     beginLiveMaster();
     setStatus("speaking");
     try {
-      const data = await voiceTurn("answer", { message: text, directive: state.lateCue || "" });
-      await speakTurn(data);
+      const data = await answerTurn("answer", { message: text, directive: state.lateCue || "" });
     } catch (error) {
       endLiveMaster("");
       // The Realtime session still holds this chart and these rules. If the text
@@ -1566,8 +1849,7 @@
     beginLiveMaster();
     setStatus("speaking");
     try {
-      const data = await voiceTurn("opening", { directive: state.opening || "" });
-      await speakTurn(data);
+      const data = await answerTurn("opening", { directive: state.opening || "" });
     } catch (error) {
       endLiveMaster("");
       if (!fallbackToRealtime(null, state.opening ||
@@ -1591,8 +1873,7 @@
     beginLiveMaster();
     setStatus("speaking");
     try {
-      const data = await voiceTurn("cue", { directive: directive });
-      await speakTurn(data);
+      const data = await answerTurn("cue", { directive: directive });
     } catch (error) {
       endLiveMaster("");
       state.responding = false;
