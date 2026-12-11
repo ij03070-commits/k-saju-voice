@@ -507,14 +507,14 @@ def test_the_sound_button_is_where_a_phone_shows_it(client):
 
     It used to be a small pill at `bottom: 18px` inside the room — under the
     message box on a phone, which is what "the sound does not work" looked like.
-    It now sits over the page above the message box, full width and pulsing, and
-    the status line under the reader's name says what to press.
+    It now sits in the room's column directly above the message box, full width
+    and pulsing, and the status line under the reader's name says what to press.
     """
     script = client.get("/static/consult.js").text
     offer = script[script.index("function offerSound()"):]
     offer = offer[:offer.index("async function requestMic(")]
     assert 'button.id = "soundUnlock";' in offer
-    assert "document.body.appendChild(button);" in offer
+    assert 'room.insertBefore(button, box);' in offer
     assert "Tap to hear " in offer
     # The tap itself unlocks, and retries the unlock if the first one was refused.
     assert "unlockAudio();" in offer
@@ -523,7 +523,7 @@ def test_the_sound_button_is_where_a_phone_shows_it(client):
     css = client.get("/static/styles.css").text
     rule = css[css.index(".sound-unlock {"):]
     rule = rule[:rule.index("}")]
-    assert "position: fixed;" in rule
-    assert "bottom: calc(92px" in rule
-    assert "z-index: 60" in rule
+    # In the room's own column, so it can never cover the message box.
+    assert "position: fixed" not in rule
+    assert "width: 100%" in rule
     assert "soundUnlockPulse" in css
