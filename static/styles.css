@@ -1345,6 +1345,10 @@ body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   font-size: 10px; font-weight: 700; margin-top: 1px;
 }
 .upsell-set b { color: var(--text); }
+.upsell-set-head {
+  margin: 4px 0 8px; font-family: var(--serif); font-size: 14.5px; line-height: 1.35;
+  color: var(--gold); letter-spacing: .01em;
+}
 .upsell-set-note {
   margin: 0 0 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.55; color: var(--text);
   border-left: 3px solid rgba(154, 107, 47, .5); background: rgba(184, 134, 59, .07);
@@ -1650,6 +1654,17 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hook-gen { padding: 6px 12px; font-size: 12px; }
 .opt { font-style: normal; opacity: .6; font-weight: 400; }
 .hook-dob input[type="text"] { padding: 13px 14px; font-size: 16px; }
+
+/* One chart or two, asked on the first screen. The pair is one tap and its date
+   opens under it, so the minute that starts here can already be the two of you. */
+.hook-for { display: grid; gap: 5px; margin-top: -2px; }
+.hook-for .lbl { margin: 0; }
+.hook-for-chip { padding: 6px 12px; font-size: 12.5px; }
+.hook-partner { display: grid; gap: 5px; }
+.hook-partner .lbl { margin: 0; }
+.hook-partner .hint { font-size: 11.5px; line-height: 1.45; color: var(--muted-2); margin: 0; }
+.hook-partner input[type="text"] { padding: 11px 13px; font-size: 15px; }
+.hook-gift-lead { display: block; margin: 0 0 7px; font-size: 12px; line-height: 1.5; color: #cdc3b2; }
 .hook-topics { display: flex; gap: 8px; flex-wrap: wrap; }
 .hook-topic {
   border: 1px solid rgba(31, 29, 26, 0.16); border-radius: 999px; padding: 8px 13px;
@@ -1793,6 +1808,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   border-color: rgba(230, 201, 155, 0.30);
   color: #f8f2e6;
 }
+.hero-active .hook-partner .hint { color: #a89d8b; }
 .hero-active .date-input input[type="text"]::placeholder { color: #8d8474; }
 .hero-active .date-input input[type="text"]:focus {
   border-color: rgba(255, 138, 92, 0.75);
@@ -2358,8 +2374,8 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hook-set-inline { display: none; }
 @media (max-width: 640px) {
   .hook-set-inline {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;
-    margin: -2px 0 10px; font-size: 11.5px; line-height: 1.35; color: #cdc3b2;
+    display: block;
+    margin: -2px 0 10px; font-size: 11.5px; line-height: 1.45; color: #cdc3b2;
   }
   .hook-set-inline b { color: #ffcf8a; }
   .hook-set-inline span { display: inline-flex; align-items: center; gap: 4px; }

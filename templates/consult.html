@@ -483,24 +483,22 @@
           <img id="upsellPhoto" src="{{ reader.avatar_url }}"
                alt="{{ reader.name }}, K-Saju AI reader — {{ reader.title }}" width="72" height="72">
           <div class="upsell-who">
-            <div class="upsell-eyebrow" id="upsellEyebrow">Your free minute with {{ reader.name }} has ended — nothing you said is lost</div>
+            <div class="upsell-eyebrow" id="upsellEyebrow">Your free minute with {{ reader.name }} has ended — one line before the answer. Nothing you said is lost</div>
             <div class="upsell-name">{{ reader.name }}</div>
             <div class="upsell-role">K-Saju · {{ reader.title }} · {{ reader.specialty }}</div>
           </div>
         </div>
-        <h2 id="upsellTitle">Here is the month that asks the most, and the pattern. Five more warm minutes with {{ reader.name }} walk it through with you — the move, the two date windows, and the days you breathe again.</h2>
-        <p id="upsellText"><b>{{ reader.name }}</b> named your 2027 windows on purpose, kindly; the move
-          behind them is what one minute could not hold — and it is for you, not a warning.
-          <span id="upsellHook">{{ reader.name }} can give you the exact move for that month —
-          the day it has to start — the two 2027 date windows where your own door opens, and the
-          practice for your next ninety days.</span>
-          The five minutes that open right here read them in full — the exact dates each month turns,
-          what it presses, what it supports and what to do inside it — inside the full reading: your
-          Day Master read aloud, the reading many Koreans check before a big move, the 2027 Fire Goat
+        <h2 id="upsellTitle">{{ reader.name }} stopped there on purpose — the month, not yet the move. That sentence, the two 2027 date windows, and the 2027 부적 that answers this chart are five warm minutes away.</h2>
+        <p id="upsellText">You already have the month; what one minute could not hold is the move
+          inside it. <span id="upsellHook">{{ reader.name }} can give you the exact move for that
+          month — the day it has to start — the two 2027 date windows where your own door opens, and
+          the practice for your next ninety days.</span> The five minutes that open right here are not
+          a longer talk: they are the answer in full — your Day Master read aloud, the 2027 Fire Goat
           (丁未) at the Ipchun minute of 4 February 2027, 10:46 KST, and your question answered in
-          English. <b>{{ reader.name }}</b> still has your chart and the thread of your question.
-          {{ price }} once{% if launch_offer %} — our launch special, down from {{ list_price }}{% endif %},
-          written report included.</p>
+          English. <b>{{ reader.name }}</b> still has your chart and the thread of your question — and
+          what you keep afterwards comes with it: the written 2027 report, and the 부적 below with its
+          seal opened. {{ price }} once{% if launch_offer %} — our launch special, down from
+          {{ list_price }}{% endif %}, no subscription, nothing kept on file.</p>
 
         <div class="upsell-sample" aria-label="Sample of the written 2027 report">
           <div class="us-head">The report you keep · sample (Mina's chart)<a href="/#sample" target="_blank" rel="noopener">Full sample</a></div>
@@ -543,7 +541,8 @@
           </div>
         </div>
 
-        <!-- what the one payment is: three things, not a longer call -->
+        <!-- what the one payment is: the end of the sentence, and the two things kept -->
+        <div class="upsell-set-head" id="upsellSetHead">The next five minutes finish it — and you keep all three</div>
         <ul class="upsell-list upsell-set">
           <li><span class="us-n">1</span><span><b>Your 5-minute 1:1 reading</b> with {{ reader.name }} —
             the exact move for the month that asks the most, the two 2027 date windows your chart
@@ -571,7 +570,8 @@
           <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing"><span class="cta-main">Stay for the full five minutes — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% endif %}
           <div class="upsell-sub">5 full minutes with {{ reader.name }} · the move, the two
-            date windows, and your written report — no sign-up, no card kept on file</div>
+            date windows, your written 2027 report and your own 2027 부적 — all three in one
+            {{ price }} set, no sign-up, no card kept on file</div>
           <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
         </div>
         <!-- What the five minutes add: the charm is already cut and sealed above,
