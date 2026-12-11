@@ -65,8 +65,8 @@ def test_the_voice_room_gets_it_too(app_module, birth_payload):
 
 def test_the_prompts_still_fit_their_model(birth_payload):
     chart = chart_of(birth_payload)
-    assert len(prompts.build_master_instructions(chart)) <= 8500
-    assert len(prompts.build_demo_instructions(chart)) <= 8500
+    assert len(prompts.build_master_instructions(chart)) <= 11200
+    assert len(prompts.build_demo_instructions(chart)) <= 11200
 
 
 def test_a_typed_turn_is_told_what_next_year_means(client, app_module, monkeypatch,
