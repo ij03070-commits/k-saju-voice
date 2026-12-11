@@ -58,6 +58,10 @@
     speakingUrl: "",
     player: null,
     bargeAt: 0,
+    pauseTimer: null,
+    micCtx: null,
+    micAnalyser: null,
+    micSamples: null,
     echoHeard: 0,
     /* the last-minute note, carried with the next answer instead of a turn */
     lateCue: "",
@@ -1236,26 +1240,50 @@
     return state.player;
   }
 
+  /* A quarter second of silence, as a file the element can actually decode.
+   * An <audio> with no `src` refuses play() outright (NotSupportedError), and
+   * the phone reads that refusal as "this page may not play sound" for the rest
+   * of the visit — which is why the room could show every word and stay silent.
+   * A real, tiny source makes the muted play in the tap succeed, and that one
+   * muted play is what lets the answer, fetched seconds later, be heard. */
+  const SILENT_WAV =
+    "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
   /* The player is unlocked while the tap still counts (muted, half a beat), so
    * the first answer can be played from a fetch seconds later without a second
-   * gesture. iPhone Safari refuses that first programmatic play otherwise. */
+   * gesture. iPhone Safari and Android Chrome both refuse that first
+   * programmatic play otherwise. The element is left unmuted and at full volume
+   * afterwards: an unlock that stays muted is a room that looks alive and says
+   * nothing. */
   function unlockAudio() {
-    if (state.unlocked) return;
-    state.unlocked = true;
+    if (state.unlocked || state.speaking) return;
     try {
       const player = masterPlayer();
+      if (!player.src) player.src = SILENT_WAV;
       player.muted = true;
+      player.volume = 1;
+      const settle = () => {
+        try { player.pause(); } catch (e) { /* not playing */ }
+        try { player.currentTime = 0; } catch (e) { /* not seekable */ }
+        player.muted = false;
+        player.volume = 1;
+        state.unlocked = true;
+      };
       const played = player.play();
       if (played && played.then) {
-        played.then(() => { try { player.pause(); } catch (e) { } player.muted = false; })
-          .catch(() => { player.muted = false; });
+        played.then(settle).catch(() => {
+          // The gesture was not enough on this browser: a later tap retries.
+          player.muted = false;
+          player.volume = 1;
+        });
       } else {
-        player.muted = false;
+        settle();
       }
     } catch (e) { /* the tap button below covers it */ }
   }
 
   function finishSpeaking() {
+    clearResume();
     state.speaking = false;
     state.responding = false;
     state.bargeAt = 0;
@@ -1271,6 +1299,7 @@
    * Interrupt, or the clock took the ending. The turn stays on screen; only the
    * voice stops at the word it had reached. */
   function stopSpeaking(quiet) {
+    clearResume();
     const el = state.player;
     if (el) {
       try { el.pause(); } catch (e) { /* nothing playing */ }
@@ -1299,13 +1328,74 @@
     if (!state.speaking || !el) return false;
     state.bargeAt = Date.now();
     try { el.pause(); } catch (e) { return false; }
+    // Held is not the same as finished: if nothing takes the floor back, the
+    // answer must carry on by itself (see armResume).
+    armResume();
     return true;
+  }
+
+  /* How long a held answer waits for the words before it goes on alone. The
+   * Realtime ear transcribes ~1.1s after the seeker stops; this is that plus a
+   * beat, so a cough, a door, or a `speech_stopped` with no transcript ever
+   * after it can never leave the room paused for good. */
+  const BARGE_RECOVERY_MS = 2500;
+
+  function clearResume() {
+    if (state.pauseTimer) {
+      clearTimeout(state.pauseTimer);
+      state.pauseTimer = null;
+    }
+  }
+
+  function armResume(ms, tries) {
+    clearResume();
+    const attempt = tries || 0;
+    state.pauseTimer = setTimeout(() => {
+      state.pauseTimer = null;
+      // The answer ended, or a turn came in and took the floor back.
+      if (!state.speaking || !state.bargeAt) return;
+      // Still their question (bounded: ten seconds of a loud room at most).
+      if (attempt < 6 && micIsLoud()) { armResume(1200, attempt + 1); return; }
+      resumeSpeaking();
+    }, ms || BARGE_RECOVERY_MS);
+  }
+
+  /* Is the seeker speaking right now? Between `speech_started` and the words
+   * there are no events, and a person mid-question is the one case where the
+   * held answer must keep waiting. The microphone itself is the only signal.
+   * When it cannot be read, the answer resumes — silence is the worse fault. */
+  function micIsLoud() {
+    const stream = state.micStream || state.stream;
+    if (!stream || !stream.getAudioTracks || !stream.getAudioTracks().length) return false;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    try {
+      if (!state.micAnalyser) {
+        state.micCtx = new Ctx();
+        state.micAnalyser = state.micCtx.createAnalyser();
+        state.micAnalyser.fftSize = 512;
+        state.micSamples = new Uint8Array(state.micAnalyser.fftSize);
+        state.micCtx.createMediaStreamSource(stream).connect(state.micAnalyser);
+      }
+      if (state.micCtx.state === "suspended") state.micCtx.resume().catch(() => { });
+      state.micAnalyser.getByteTimeDomainData(state.micSamples);
+      let peak = 0;
+      for (let i = 0; i < state.micSamples.length; i += 1) {
+        peak = Math.max(peak, Math.abs(state.micSamples[i] - 128));
+      }
+      return peak > 12;
+    } catch (e) {
+      return false;
+    }
   }
 
   function resumeSpeaking() {
     const el = state.player;
     if (!el || !state.speakingUrl) return;
+    clearResume();
     state.bargeAt = 0;
+    el.muted = false;
+    el.volume = 1;
     el.play().then(() => setStatus("speaking")).catch(() => {
       // The browser will not restart it without a tap: the transcript carries the
       // answer, and the tap button below is one press away.
@@ -1393,7 +1483,12 @@
     } catch (e) {
       return;                                  // the words are on screen already
     }
-    if (!response.ok) return;
+    if (!response.ok) {
+      // The text is written and the voice is not coming: say so, rather than let
+      // a visitor sit in front of words that never speak.
+      setStatus("speaking", "The words are yours on screen — the voice could not be fetched just now.");
+      return;
+    }
     let blob;
     try { blob = await response.blob(); } catch (e) { return; }
     if (!blob || !blob.size) return;
@@ -1405,10 +1500,20 @@
     state.echoHeard = 0;
     state.speaking = true;
     state.responding = true;
+    clearResume();
     player.src = state.speakingUrl;
+    // An unlock that left the element muted (or at zero) is a room that writes
+    // every word and says none of it: the answer is played by name, out loud.
+    player.muted = false;
+    player.volume = 1;
     try {
       await player.play();
       setStatus("speaking");
+      // A play() that resolves on a paused element is the silent-failure shape:
+      // one beat later, the tap that fixes it is offered.
+      setTimeout(() => {
+        if (state.speaking && !state.bargeAt && player.paused) offerSound();
+      }, 700);
     } catch (e) {
       // Autoplay blocked (a room reopened without a tap): one press plays it.
       offerSound();
@@ -1547,7 +1652,13 @@
         break;
       case "conversation.item.input_audio_transcription.completed": {
         const heard = String(event.transcript || "").trim().replace(/\s+/g, " ");
-        if (!heard) break;
+        // A sound the ear could not turn into a word — a cough, a knock, the
+        // recognizer's own empty result. The held answer carries on from the
+        // word it reached; no turn is spent, and nothing stays paused.
+        if (!heard) {
+          if (state.speaking && state.bargeAt) resumeSpeaking();
+          break;
+        }
         // The reader's own voice coming back through the microphone is not the
         // seeker speaking: the voice is held while the recognizer settles it.
         if (state.speaking && looksLikeEcho(heard, state.speakingText)) {
@@ -1573,6 +1684,11 @@
         // question or the room's own echo is decided when the words arrive.
         if (state.speaking) { pauseSpeaking(); break; }
         setStatus("listening", "I'm listening…");
+        break;
+      case "input_audio_buffer.speech_stopped":
+        // The ear says the sound ended: transcription follows a beat later. The
+        // held answer waits for it, then goes on alone rather than stay paused.
+        if (state.speaking && state.bargeAt) armResume(4000);
         break;
       case "output_audio_buffer.started":
       case "response.created":
@@ -1735,21 +1851,30 @@
 
   /* The room can open without a gesture of its own — a visitor who typed one
    * date on the landing page is carried straight in. Browsers then hold the
-   * reader's voice back until something is tapped, so a tap is all it needs. */
+   * reader's voice back until something is tapped, and a press that is a phone
+   * screen below the words is a press nobody makes: the button sits over the
+   * page, just above the message box, until it is used. */
   function offerSound() {
     if ($("#soundUnlock")) return;
     const button = document.createElement("button");
     button.id = "soundUnlock";
+    button.type = "button";
     button.className = "btn btn-gold btn-sm sound-unlock";
-    button.textContent = state.speaking ? `🔊 Tap to hear ${state.readerName}` : "🔊 Tap to hear the reading";
+    button.textContent = "🔊 Tap to hear " + (state.readerName || "the reading");
     button.onclick = () => {
       button.remove();
-      if (state.speaking) { resumeSpeaking(); return; }
+      unlockAudio();                       // this tap is the permission itself
+      const el = state.player;
+      if (el) { el.muted = false; el.volume = 1; }
+      if (state.speaking && state.speakingUrl) { resumeSpeaking(); return; }
       const audio = $("#remoteAudio");
       if (audio) audio.play().catch(() => { /* still blocked; the transcript carries it */ });
     };
-    const room = $("#room");
-    if (room) room.appendChild(button);
+    document.body.appendChild(button);
+    const sub = $("#stageSub");
+    if (sub && !chatMode()) {
+      sub.textContent = "The voice is ready — tap the gold 🔊 button to hear it.";
+    }
   }
 
   async function requestMic() {
@@ -2104,7 +2229,11 @@
 
   function setupModeSwitch() {
     document.querySelectorAll(".mode-btn").forEach((button) => {
-      button.addEventListener("click", () => switchMode(button.dataset.mode));
+      button.addEventListener("click", () => {
+        // The tap that asks for the voice is also the tap that lets sound out.
+        if (button.dataset.mode === "voice") unlockAudio();
+        switchMode(button.dataset.mode);
+      });
     });
     setModeButtons(state.entryMode === "chat" ? "chat" : "voice");
   }
