@@ -90,6 +90,30 @@ CREATE TABLE IF NOT EXISTS extension_sales (
 CREATE INDEX IF NOT EXISTS idx_extension_sales_session ON extension_sales(session_id, status);
 CREATE INDEX IF NOT EXISTS idx_extension_sales_email ON extension_sales(email, status);
 
+-- The $3.99 talisman, bought on its own: one custom 2027 부적 and a one-page
+-- summary, with no reading at all. A row is keyed on the Gumroad sale id so a
+-- repeated ping can never hand out a second charm, and it lives apart from
+-- `sessions` on purpose — a talisman sale must never mint a reading link.
+-- The token is the buyer's own door to /talisman-claim; it stays valid (there is
+-- nothing to spend) until a refund revokes it.
+CREATE TABLE IF NOT EXISTS talisman_orders (
+    id            TEXT PRIMARY KEY,
+    sale_id       TEXT UNIQUE,
+    token         TEXT UNIQUE NOT NULL,
+    email         TEXT,
+    amount_cents  INTEGER,
+    currency      TEXT,
+    status        TEXT NOT NULL DEFAULT 'issued',   -- issued | claimed | revoked
+    created_at    TEXT NOT NULL,
+    claimed_at    TEXT,
+    birth_json    TEXT,
+    chart_json    TEXT,
+    wish          TEXT,
+    email_status  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_talisman_orders_token ON talisman_orders(token);
+CREATE INDEX IF NOT EXISTS idx_talisman_orders_email ON talisman_orders(email, status);
+
 -- Visit metering: one counter per (day, event, path). Deliberately anonymous —
 -- no address, no user agent, no visitor id, no email, nothing typed by anyone;
 -- only how many times a step happened on a day. A new table, so every existing
@@ -611,6 +635,99 @@ def revoke_extension(sale_id: str) -> bool:
             (sale_id,),
         )
         return cur.rowcount > 0
+
+
+# ---------------------------------------------------------------------------
+# The talisman, bought on its own
+# ---------------------------------------------------------------------------
+
+def create_talisman_order(*, sale_id: str, email: str = "",
+                          amount_cents: Optional[int] = None,
+                          currency: str = "", token: Optional[str] = None) -> dict[str, Any]:
+    order_id = new_id("tal")
+    token = token or new_token()
+    created = now()
+    with _connect() as conn:
+        conn.execute(
+            """INSERT INTO talisman_orders (id, sale_id, token, email, amount_cents, currency,
+                                             status, created_at)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (order_id, sale_id, token, email, amount_cents, currency, "issued", iso(created)),
+        )
+    return get_talisman_order(order_id) or {}
+
+
+def get_talisman_order(order_id: str) -> Optional[dict[str, Any]]:
+    with _connect() as conn:
+        return _row(conn.execute("SELECT * FROM talisman_orders WHERE id=?", (order_id,)).fetchone())
+
+
+def get_talisman_by_order(sale_id: str) -> Optional[dict[str, Any]]:
+    if not sale_id:
+        return None
+    with _connect() as conn:
+        return _row(conn.execute("SELECT * FROM talisman_orders WHERE sale_id=?", (sale_id,)).fetchone())
+
+
+def get_talisman_by_token(token: str) -> Optional[dict[str, Any]]:
+    if not token:
+        return None
+    with _connect() as conn:
+        return _row(conn.execute("SELECT * FROM talisman_orders WHERE token=?", (token,)).fetchone())
+
+
+def talisman_orders_for_email(email: str, limit: int = 10) -> list[dict[str, Any]]:
+    """Talisman purchases made with this address, newest first (for /retrieve)."""
+    key = normalize_email(email)
+    if not key:
+        return []
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM talisman_orders WHERE sale_id IS NOT NULL "
+            "AND lower(trim(email))=? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (key, limit),
+        ).fetchall()
+    return [order for order in (_row(row) for row in rows) if order]
+
+
+def claim_talisman(token: str, birth: dict[str, Any], chart: dict[str, Any],
+                   wish: str = "") -> Optional[dict[str, Any]]:
+    """Remember the birth details and the chart the charm was cut from.
+
+    Re-claiming is allowed and simply replaces them: the buyer may come back and
+    correct a birth time, and the same chart always draws the same talisman.
+    """
+    stamp = iso(now())
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE talisman_orders SET status='claimed', claimed_at=?, birth_json=?, "
+            "chart_json=?, wish=? WHERE token=? AND status IN ('issued','claimed')",
+            (stamp, json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False),
+             (wish or "")[:400], token),
+        )
+        if cur.rowcount != 1:
+            return None
+    return get_talisman_by_token(token)
+
+
+def set_talisman_email_status(order_id: str, status: str) -> None:
+    with _connect() as conn:
+        conn.execute("UPDATE talisman_orders SET email_status=? WHERE id=?", (status[:160], order_id))
+
+
+def revoke_talisman(sale_id: str) -> bool:
+    """A refund takes the claim page away; an unopened charm is simply closed."""
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE talisman_orders SET status='revoked' WHERE sale_id=? AND status!='revoked'",
+            (sale_id,),
+        )
+        return cur.rowcount == 1
+
+
+def talisman_revoked(sale_id: str) -> bool:
+    order = get_talisman_by_order(sale_id)
+    return bool(order and order.get("status") == "revoked")
 
 
 def _watch_floor(*, watch_since: Optional[str], max_age_hours: float) -> Optional[str]:
