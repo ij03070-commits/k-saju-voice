@@ -91,6 +91,64 @@
           </div>
         </div>
 
+        <!-- One chart or two. A compatibility preview puts the second person's
+             date under the first; left alone, the form is the one-person form. -->
+        <div class="field compat-pick">
+          <label class="lbl">Reading for</label>
+          <div class="chip-row" role="group" aria-label="One person or two">
+            <button type="button" class="chip" data-compat="solo" aria-pressed="true">Just me</button>
+            <button type="button" class="chip" data-compat="pair" aria-pressed="false">💘 Me &amp; my partner</button>
+          </div>
+        </div>
+        <div class="partner-fields" id="partnerFields" hidden>
+          <div class="pf-head"><span class="pf-h">Their birth details</span></div>
+          <div class="field">
+            <label class="lbl" for="partnerDate">Partner's date of birth</label>
+            <div class="date-input">
+              <input type="text" id="partnerDate" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10">
+              <span class="date-pick" title="Pick from a calendar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+                </svg>
+                <input type="date" id="partnerDateNative" min="1900-01-01" max="2050-12-31"
+                       aria-label="Pick your partner's date of birth from a calendar" tabindex="-1">
+              </span>
+            </div>
+          </div>
+          <div class="row birth-extra">
+            <div class="field">
+              <label class="lbl" id="pCalendarLbl">Their calendar</label>
+              <div class="chip-row" role="group" aria-labelledby="pCalendarLbl">
+                <button type="button" class="chip" data-pcalendar="solar" aria-pressed="true">Solar · 양력</button>
+                <button type="button" class="chip" data-pcalendar="lunar" aria-pressed="false">Lunar · 음력</button>
+              </div>
+              <input type="hidden" id="partnerCalendar" value="solar">
+              <div class="hint" id="pLeapHint" hidden>
+                <label class="checkline"><input type="checkbox" id="partnerLeap"> Leap month (윤달)</label>
+              </div>
+              <div class="hint lunar-preview" id="partnerSolarPreview" role="status" aria-live="polite" hidden></div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="partnerTime">Their birth time <span class="opt">(optional)</span></label>
+              <input type="time" id="partnerTime">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label class="lbl">Their gender <span class="opt">(optional)</span></label>
+              <div class="chip-row" role="group" aria-label="Partner gender">
+                <button type="button" class="chip" data-pgender="female" aria-pressed="false">Female</button>
+                <button type="button" class="chip" data-pgender="male" aria-pressed="false">Male</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="partnerName">Their first name <span class="opt">(optional)</span></label>
+              <input type="text" id="partnerName" maxlength="60" placeholder="e.g. Mina">
+            </div>
+          </div>
+        </div>
+
         <div class="start-row">
           <button type="submit" class="btn btn-gold btn-start" id="beginBtn">
             <span id="beginLabel">{{ 'Start 1-Min Free Chat' if entry_mode == 'chat' else 'Start 1-Min Free Voice' }}</span></button>
@@ -230,6 +288,67 @@
             <button type="button" class="chip" data-concern="career" aria-pressed="false">Career</button>
             <button type="button" class="chip" data-concern="wealth" aria-pressed="false">Wealth</button>
             <button type="button" class="chip" data-concern="health" aria-pressed="false">Health</button>
+          </div>
+        </div>
+
+        <!-- A paid compatibility reading: both charts, read against each other. -->
+        <div class="field compat-pick">
+          <label class="lbl">Reading for</label>
+          <div class="chip-row" role="group" aria-label="One person or two">
+            <button type="button" class="chip" data-compat="solo" aria-pressed="true">Just me</button>
+            <button type="button" class="chip" data-compat="pair" aria-pressed="false">💘 Me &amp; my partner</button>
+          </div>
+          <div class="hint">A compatibility reading draws both charts and reads the two of you
+            against each other: the two day masters, the two spouse palaces, and the 2027 months you
+            share.</div>
+        </div>
+        <div class="partner-fields" id="partnerFields" hidden>
+          <div class="pf-head"><span class="pf-h">Their birth details</span><span class="pf-sub">The
+            second chart — only the date is needed.</span></div>
+          <div class="field">
+            <label class="lbl" for="partnerDate">Partner's date of birth</label>
+            <div class="date-input">
+              <input type="text" id="partnerDate" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10">
+              <span class="date-pick" title="Pick from a calendar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+                </svg>
+                <input type="date" id="partnerDateNative" min="1900-01-01" max="2050-12-31"
+                       aria-label="Pick your partner's date of birth from a calendar" tabindex="-1">
+              </span>
+            </div>
+          </div>
+          <div class="row birth-extra">
+            <div class="field">
+              <label class="lbl" id="pCalendarLbl">Their calendar</label>
+              <div class="chip-row" role="group" aria-labelledby="pCalendarLbl">
+                <button type="button" class="chip" data-pcalendar="solar" aria-pressed="true">Solar · 양력</button>
+                <button type="button" class="chip" data-pcalendar="lunar" aria-pressed="false">Lunar · 음력</button>
+              </div>
+              <input type="hidden" id="partnerCalendar" value="solar">
+              <div class="hint" id="pLeapHint" hidden>
+                <label class="checkline"><input type="checkbox" id="partnerLeap"> Leap month (윤달)</label>
+              </div>
+              <div class="hint lunar-preview" id="partnerSolarPreview" role="status" aria-live="polite" hidden></div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="partnerTime">Their birth time <span class="opt">(optional)</span></label>
+              <input type="time" id="partnerTime">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label class="lbl">Their gender <span class="opt">(optional)</span></label>
+              <div class="chip-row" role="group" aria-label="Partner gender">
+                <button type="button" class="chip" data-pgender="female" aria-pressed="false">Female</button>
+                <button type="button" class="chip" data-pgender="male" aria-pressed="false">Male</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="partnerName">Their first name <span class="opt">(optional)</span></label>
+              <input type="text" id="partnerName" maxlength="60" placeholder="e.g. Mina">
+            </div>
           </div>
         </div>
 
@@ -569,6 +688,8 @@
     testMode: {{ (test_mode|default(false))|tojson }},
     /* the date of birth typed on the landing page, when it came in the link */
     prefill: {{ prefill|tojson }},
+    /* the partner's details, when the link was a compatibility one */
+    prefillPartner: {{ (prefill_partner if prefill_partner is defined else {})|tojson }},
     /* a reading that was interrupted: the birth details it was drawn from */
     resumeBirth: {{ (resume_birth if resume_birth is defined else none)|tojson }},
     concernLabels: {{ concern_labels|tojson }},

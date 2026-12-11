@@ -247,6 +247,149 @@ def prefill_birth(dob: str, concern: str, gender: str = "", calendar: str = "",
     return carried
 
 
+# ---------------------------------------------------------------------------
+# Two-person readings · the partner's birth details
+# ---------------------------------------------------------------------------
+# A compatibility reading adds one more person to the same intake. The browser
+# sends a nested ``partner`` object (or flat ``partner_*`` fields, for older
+# clients); both are read here into a BirthInput the engine already knows how to
+# draw. Nothing about the seeker's own path changes: without a partner this
+# returns None and the reading is the one-person reading it always was.
+
+PARTNER_DATE_KEYS = ("dob", "date", "birth_date")
+PARTNER_TIME_KEYS = ("birth_time", "time")
+
+
+def prefill_partner(dob: str = "", calendar: str = "", leap: str = "", birth_time: str = "",
+                    gender: str = "", name: str = "") -> dict[str, str]:
+    """The partner's details carried in a link, checked the same way as the seeker's.
+
+    A compatibility link (`/demo?...&partner_dob=...`) opens the room with both
+    people already in the form; anything unreadable is dropped rather than shown.
+    """
+    match = DOB_PATTERN.match((dob or "").strip())
+    if not match:
+        return {}
+    year, month, day = (int(part) for part in match.groups())
+    try:
+        date(year, month, day)
+    except ValueError:
+        return {}
+    if not (saju.MIN_YEAR <= year <= saju.MAX_YEAR):
+        return {}
+    carried = {"dob": f"{year:04d}-{month:02d}-{day:02d}"}
+    cal = (calendar or "").strip().lower()
+    if cal in CALENDARS:
+        carried["calendar"] = cal
+    clock = BIRTH_TIME_PATTERN.match((birth_time or "").strip())
+    if clock:
+        carried["birth_time"] = f"{int(clock.group(1)):02d}:{clock.group(2)}"
+    who = (gender or "").strip().lower()
+    if who in GENDERS:
+        carried["gender"] = who
+    called = " ".join((name or "").split())[:40]
+    if called:
+        carried["name"] = called
+    if carried.get("calendar") == "lunar" and (leap or "").strip().lower() in TRUTHY:
+        carried["leap"] = "1"
+    return carried
+
+
+def partner_request(payload: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """The partner's raw birth details from a request, or None if there is no partner."""
+    raw = payload.get("partner")
+    if isinstance(raw, dict):
+        data = dict(raw)
+    elif payload.get("compatibility") and isinstance(payload.get("compatibility"), dict):
+        data = dict(payload["compatibility"])
+    else:
+        data = {}
+        for key in ("dob", "date", "birth_date", "year", "month", "day", "calendar", "leap",
+                    "birth_time", "time", "hour", "minute", "time_known", "gender", "name"):
+            value = payload.get(f"partner_{key}")
+            if value not in (None, ""):
+                data[key] = value
+    if not data:
+        return None
+    # A form that was opened and left empty is not a partner: the mode has to
+    # bring a date with it, and an empty one is the same as no partner at all.
+    has_date = any(str(data.get(key) or "").strip() for key in PARTNER_DATE_KEYS) or \
+        (data.get("year") not in (None, "") and data.get("month") not in (None, "")
+         and data.get("day") not in (None, ""))
+    return data if has_date else None
+
+
+def partner_birth(data: dict[str, Any]) -> saju.BirthInput:
+    """The partner's BirthInput from the request shape, validated by the engine."""
+    birth: dict[str, Any] = {}
+    dob = next((str(data.get(key) or "").strip() for key in PARTNER_DATE_KEYS
+                if str(data.get(key) or "").strip()), "")
+    match = DOB_PATTERN.match(dob)
+    if match:
+        birth["year"], birth["month"], birth["day"] = (int(part) for part in match.groups())
+    else:
+        for key in ("year", "month", "day"):
+            birth[key] = data.get(key)
+    calendar = str(data.get("calendar") or "solar").strip().lower()
+    birth["calendar"] = calendar if calendar in CALENDARS else "solar"
+    birth["leap"] = str(data.get("leap") or "").strip().lower() in TRUTHY
+    clock = next((BIRTH_TIME_PATTERN.match(str(data.get(key) or "").strip())
+                  for key in PARTNER_TIME_KEYS
+                  if BIRTH_TIME_PATTERN.match(str(data.get(key) or "").strip())), None)
+    if clock:
+        birth["hour"], birth["minute"], birth["time_known"] = int(clock.group(1)), int(clock.group(2)), True
+    elif data.get("time_known") is not None:
+        birth["time_known"] = bool(data.get("time_known"))
+        birth["hour"] = data.get("hour")
+        birth["minute"] = data.get("minute") or 0
+    else:
+        birth["time_known"] = False
+    who = str(data.get("gender") or "unspecified").strip().lower()
+    birth["gender"] = who if who in ("female", "male") else "unspecified"
+    birth["name"] = str(data.get("name") or "")[:60].strip()
+    try:
+        birth["tz_offset"] = float(data.get("tz_offset", 9.0))
+    except (TypeError, ValueError):
+        birth["tz_offset"] = 9.0
+    return saju.BirthInput.from_dict(birth)
+
+
+def partner_reading(payload: dict[str, Any]) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
+    """(partner birth as stored, partner chart) — (None, None) for a one-person reading.
+
+    A partner date that cannot make a chart is the visitor's error, not the
+    server's: it comes back as a 400 with the engine's own words, prefixed so the
+    page can point at the second date rather than the first.
+    """
+    data = partner_request(payload)
+    if not data:
+        return None, None
+    try:
+        birth = partner_birth(data)
+        birth.validate()
+        chart = saju.build_chart(birth)
+    except saju.SajuError as exc:
+        raise HTTPException(400, f"Partner's birth details: {exc}")
+    return birth.__dict__, chart
+
+
+def compatibility_for(chart: Optional[dict[str, Any]], partner_chart: Optional[dict[str, Any]],
+                      *, demo: bool = False) -> Optional[dict[str, Any]]:
+    """The calculated pair for a page or a response, or None for one person.
+
+    The free screens get the chemistry and the one insight; the paid and report
+    screens get the whole calculation. Nothing here is generated text — it is the
+    engine's own facts, drawn the moment both charts exist.
+    """
+    if not chart or not partner_chart:
+        return None
+    compat = saju.build_compatibility(chart, partner_chart)
+    if demo:
+        return saju.compatibility_hook(compat)
+    return compat
+
+
+
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
 # Free demo: a 60-second taste, capped for the whole day and per network so a
@@ -1114,7 +1257,9 @@ def demo_limited(request: Request, *, title: str, body: str, detail: str,
 @app.get("/demo")
 async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
                dob: str = "", concern: str = "", gender: str = "", calendar: str = "",
-               birth_time: str = "", leap: str = ""):
+               birth_time: str = "", leap: str = "",
+               partner_dob: str = "", partner_calendar: str = "", partner_leap: str = "",
+               partner_birth_time: str = "", partner_gender: str = "", partner_name: str = ""):
     ip = client_ip(request)
     # A burst of taps in one hour: still a page, never the raw 429 a browser
     # would show as a broken site. The hourly window sits above the two caps,
@@ -1174,6 +1319,13 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap)
     if carried.get("dob"):
         suffix += f"&{urlencode(carried)}"
+    carried_partner = prefill_partner(partner_dob, partner_calendar, partner_leap,
+                                      partner_birth_time, partner_gender, partner_name)
+    if carried_partner.get("dob"):
+        # The pair typed on the landing page's chart travels into the free minute
+        # under its own prefix, so the room opens already knowing both people.
+        suffix += "&" + urlencode({f"partner_{key}": value
+                                   for key, value in carried_partner.items()})
     return RedirectResponse(f"/start?token={session['token']}{suffix}", status_code=303)
 
 
@@ -1245,7 +1397,10 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
 async def start_page(request: Request, background: BackgroundTasks,
                      token: str = "", reader: str = "", mode: str = "",
                      dob: str = "", concern: str = "", gender: str = "",
-                     calendar: str = "", birth_time: str = "", leap: str = ""):
+                     calendar: str = "", birth_time: str = "", leap: str = "",
+                     partner_dob: str = "", partner_calendar: str = "", partner_leap: str = "",
+                     partner_birth_time: str = "", partner_gender: str = "",
+                     partner_name: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -1303,6 +1458,7 @@ async def start_page(request: Request, background: BackgroundTasks,
                 "chart": session.get("chart") or {},
                 **talisman_context(session.get("chart") or {}, paid=True),
                 "prefill": {},
+                "prefill_partner": {},
                 "resume_birth": session.get("birth") or {},
                 "test_mode": bool(session.get("is_test")),
                 "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
@@ -1358,6 +1514,11 @@ async def start_page(request: Request, background: BackgroundTasks,
         # for the owner's own tap.
         "prefill": (prefill_birth(dob, concern, gender, calendar, birth_time, leap)
                     if (session["kind"] == "demo" or is_test) else {}),
+        # A compatibility link carries the second person too, so the room opens
+        # with both dates in the form and the visitor types neither again.
+        "prefill_partner": (prefill_partner(partner_dob, partner_calendar, partner_leap,
+                                            partner_birth_time, partner_gender, partner_name)
+                            if (session["kind"] == "demo" or is_test) else {}),
         "test_mode": is_test,
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,
@@ -1466,6 +1627,7 @@ async def report_page(request: Request, report_id: str):
         "chart": chart,
         "paid": session["kind"] == "paid",
         "report_parts": prompts.REPORT_PARTS,
+        "compatibility": (session.get("report") or {}).get("compatibility"),
         "checkout_url": direct_checkout(resolve_checkout()["url"]),
         "lock_headings": [spec["heading"] for spec in prompts.REPORT_SECTIONS
                           if spec["part"] == "saju" and spec.get("heading")],
@@ -1559,9 +1721,10 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         chart = saju.build_chart(birth)
     except saju.SajuError as exc:
         raise HTTPException(400, str(exc))
+    partner_birth_dict, partner_chart = partner_reading(payload)
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
                         analytics.CHART_PREVIEW, "/")
-    return JSONResponse({
+    data = {
         "chart": chart,
         "summary": saju.chart_summary_lines(chart),
         "hook": saju.chart_hook(chart),
@@ -1569,7 +1732,15 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # Their own charm, half shown: the seal and the year, never the month or
         # the line. Free, and costs nothing to serve — it is drawn in the page.
         "talisman_preview": talisman.preview_talisman(chart, site=talisman_site()),
-    })
+    }
+    compat = compatibility_for(chart, partner_chart)
+    if compat:
+        # A two-person chart: the free calculator shows the pair's chemistry and
+        # the calculated 2027 windows both charts meet, drawn from the engine.
+        data["partner"] = partner_birth_dict
+        data["partner_chart"] = partner_chart
+        data["compatibility"] = compat
+    return JSONResponse(data)
 
 
 @app.post("/api/chart-preview")
@@ -1604,6 +1775,8 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
     chosen = readers.get_reader(session.get("reader_id") or "")
     turns = session.get("transcript") or []
     mode = entry_mode(payload.get("entry_mode") if isinstance(payload, dict) else "")
+    partner_chart = session.get("partner_chart")
+    compat = compatibility_for(chart, partner_chart)
     if mode == "chat":
         # A typed reading reopened: no channel to rebuild, the text model keeps
         # answering over HTTP, and the clock is the minutes that are left.
@@ -1619,14 +1792,17 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
             "resumed": True,
             "entry_mode": "chat",
             "chart": chart,
+            "partner_chart": partner_chart,
+            "compatibility": compat,
             "reader": readers.public_card(chosen),
             "hook": None,
             "opening": prompts.build_resume_opening(chosen, left),
             "chat": True,
-            "chat_opening": prompts.build_chat_opening(chart, chosen),
+            "chat_opening": prompts.build_chat_opening(chart, chosen, partner_chart=partner_chart),
         })
     instructions = prompts.build_continuation_instructions(chart, chosen, turns,
-                                                           minutes=max(1, round(left / 60)))
+                                                           minutes=max(1, round(left / 60)),
+                                                           partner_chart=partner_chart)
     try:
         secret = await realtime.create_client_secret(instructions, left, voice=chosen["voice"],
                                                      modalities=session_modalities(mode),
@@ -1649,6 +1825,8 @@ async def _resume_reading(session: dict[str, Any], payload: dict[str, Any]) -> J
         "resumed": True,
         "entry_mode": mode,
         "chart": chart,
+        "partner_chart": partner_chart,
+        "compatibility": compat,
         "reader": readers.public_card(chosen),
         "hook": None,
         "opening": prompts.build_resume_opening(chosen, left),
@@ -1688,6 +1866,10 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         chart = saju.build_chart(birth)
     except saju.SajuError as exc:
         raise HTTPException(400, str(exc))
+    # A compatibility reading: the second chart is drawn from the partner's own
+    # birth details, before anything is minted — so a partner date that cannot
+    # make a chart gives the visitor the engine's words instead of a used link.
+    partner_birth_dict, partner_chart = partner_reading(payload)
 
     # The name is optional on every screen now. Nothing downstream addresses the
     # seeker by it — the prompts greet the chart, and the report is theirs by
@@ -1707,9 +1889,16 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     # five minutes. The hook is computed once, shown on screen at once, and
     # handed to the reader so the first spoken sentence matches it.
     is_demo = session["kind"] == "demo"
-    hook = prompts.demo_hook(chart) if is_demo else None
-    instructions = (prompts.build_demo_instructions(chart, chosen) if is_demo
-                    else prompts.build_master_instructions(chart, chosen))
+    if partner_chart:
+        compat = saju.build_compatibility(chart, partner_chart)
+        hook: Optional[dict[str, Any]] = (saju.compatibility_hook(compat) if is_demo else None)
+    else:
+        compat = None
+        hook = prompts.demo_hook(chart) if is_demo else None
+    instructions = (prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart)
+                    if is_demo
+                    else prompts.build_master_instructions(chart, chosen,
+                                                          partner_chart=partner_chart))
     # The door the room was opened through decides what answers: a chat reading
     # is typed, so it needs no Realtime session at all — its answer comes from
     # the text model over HTTP (POST /api/consult/chat), with the same compressed
@@ -1736,6 +1925,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         raise HTTPException(409, "This reading has already started. Each link works once.")
 
     store.save_birth(claimed["id"], birth.__dict__, chart, name, email, reader_id=chosen["id"])
+    if partner_chart:
+        store.save_partner(claimed["id"], partner_birth_dict or {}, partner_chart)
     # A test reading the owner minted for themselves is a real room and a real
     # OpenAI session, but it is not a visitor: nothing it does is counted.
     if not claimed.get("is_test"):
@@ -1757,18 +1948,22 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "voice": secret["voice"],
         "max_seconds": max_seconds,
         "chart": chart,
+        "partner_chart": partner_chart,
+        "compatibility": compat,
         # the talisman only a paid reading earns; the free minute gets the promise
         **talisman_context(chart, paid=not is_demo),
         "reader": readers.public_card(chosen),
         "hook": hook,
         # The room's timed cues carry their own facts: a response with its own
         # instructions does not also get the session's chart block.
-        "cues": (prompts.demo_cues(chart, chosen) if claimed["kind"] == "demo" else {}),
+        "cues": (prompts.demo_cues(chart, chosen, partner_chart=partner_chart)
+                 if claimed["kind"] == "demo" else {}),
         "opening": (prompts.build_demo_opening(chosen, hook, chart) if claimed["kind"] == "demo"
                     else prompts.build_greeting_instruction(chosen, chart)),
         # A chat room opens with one written line and no channel behind it.
         "chat": mode == "chat",
-        "chat_opening": (prompts.build_chat_opening(chart, chosen) if mode == "chat" else ""),
+        "chat_opening": (prompts.build_chat_opening(chart, chosen, partner_chart=partner_chart)
+                         if mode == "chat" else ""),
     })
 
 
@@ -2003,8 +2198,11 @@ async def api_consult_chat(request: Request):
         turns.append({"role": "seeker", "text": message, "at": ""})
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
-    instructions = (prompts.build_demo_instructions(chart, chosen) if session.get("kind") == "demo"
-                    else prompts.build_master_instructions(chart, chosen))
+    partner_chart = session.get("partner_chart")
+    instructions = (prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart)
+                    if session.get("kind") == "demo"
+                    else prompts.build_master_instructions(chart, chosen,
+                                                          partner_chart=partner_chart))
     try:
         answer = await realtime.chat_reply(instructions, chat_messages(turns))
     except realtime.RealtimeError as exc:
@@ -2275,12 +2473,14 @@ def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any
     """The master's prompt for this turn: which room, which chart, how much so far."""
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
+    partner_chart = session.get("partner_chart")
     if session.get("kind") == "demo":
-        return prompts.build_demo_instructions(chart, chosen)
+        return prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart)
     if (session.get("extensions") or 0) > 0:
         minutes = max(1, round(reading_budget(session) / 60))
-        return prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes)
-    return prompts.build_master_instructions(chart, chosen)
+        return prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes,
+                                                       partner_chart=partner_chart)
+    return prompts.build_master_instructions(chart, chosen, partner_chart=partner_chart)
 
 
 @app.post("/api/consult/speak")
@@ -2420,7 +2620,8 @@ async def api_consult_finish(request: Request):
     transcript = prompts.transcript_text(turns, chosen)
 
     report = await compose_report(chart, transcript, chosen,
-                                 paid=session.get("kind") == "paid")
+                                 paid=session.get("kind") == "paid",
+                                 partner_chart=session.get("partner_chart"))
     if not report:
         raise HTTPException(500, "The report could not be generated for this session.")
 
@@ -2469,22 +2670,58 @@ def talisman_context(chart: Optional[dict[str, Any]], *, paid: bool) -> dict[str
 
 
 async def compose_report(chart: dict[str, Any], transcript: str, chosen: dict[str, Any], *,
-                         paid: bool = True) -> Optional[dict[str, Any]]:
+                         paid: bool = True,
+                         partner_chart: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
     """The written half of the set, whole: both parts, every promised section.
 
     The model writes it; the chart fills anything it left out (a short call, a
     silent transcript, a skipped heading), so Part 2 is complete even when the five
     minutes were not. A free minute's report is Part 1 only: the full saju summary
     and the charm are what the paid set unlocks, and they are never sent to it.
+
+    A two-person reading carries the pair as well: the model is given both charts,
+    and the calculated compatibility section is attached to the report whether or
+    not the model wrote one — the engine's own reading of the two charts is always
+    in the set.
     """
     if not chart:
         return None
     parts = ("reading", "saju") if paid else ("reading",)
-    written = await realtime.generate_report(chart, transcript, chosen)
+    # The partner argument is only passed when there is a partner, so every caller
+    # (and every test double) of the one-person report keeps its old signature.
+    if partner_chart:
+        written = await realtime.generate_report(chart, transcript, chosen,
+                                                 partner_chart=partner_chart)
+    else:
+        written = await realtime.generate_report(chart, transcript, chosen)
     if written:
-        return prompts.complete_report(written, chart, transcript, chosen, parts=parts)
-    return prompts.complete_report({}, chart, transcript, chosen, parts=parts,
-                                   generated_by="fallback")
+        report = prompts.complete_report(written, chart, transcript, chosen, parts=parts)
+    else:
+        report = prompts.complete_report({}, chart, transcript, chosen, parts=parts,
+                                         generated_by="fallback")
+    if report and partner_chart:
+        report["compatibility"] = compatibility_report(chart, partner_chart)
+    return report
+
+
+def compatibility_report(chart: dict[str, Any], partner_chart: dict[str, Any]) -> dict[str, Any]:
+    """The compatibility half of a written report: calculated facts, always present.
+
+    The template, the .md download and the mail each render this one object, so a
+    two-person report says the same thing in all three places and never depends on
+    the writing model having remembered to include it.
+    """
+    compat = saju.build_compatibility(chart, partner_chart)
+    return {
+        "hook": saju.compatibility_hook(compat),
+        "sections": saju.compatibility_sections(compat),
+        "months": compat["months"],
+        "harmony": compat["harmony"],
+        "people": compat["people"],
+        "day_master": compat["day_master"],
+        "day_branch": compat["day_branch"],
+        "partner_chart": partner_chart,
+    }
 
 
 def _attach_reading(report: dict[str, Any], turns: list[dict[str, Any]],
@@ -2530,7 +2767,9 @@ async def deliver_report_email(session_id: str, *, base: str = "") -> str:
     subject, text, html = notify.report_email(session.get("chart") or {}, session["report"], url,
                                               BRAND, note=note,
                                               talisman=talisman.build_talisman(
-                                                  session.get("chart") or {}, site=talisman_site()))
+                                                  session.get("chart") or {}, site=talisman_site()),
+                                              compatibility=(session.get("report") or {}).get(
+                                                  "compatibility"))
     try:
         status = await notify.send(to, subject, text, html)
     except Exception as exc:  # the mailer must never break a finish or a sweep
@@ -2560,7 +2799,8 @@ async def write_up_abandoned_reading(session: dict[str, Any]) -> Optional[str]:
     turns = session.get("transcript") or []
     chosen = readers.get_reader(session.get("reader_id") or "")
     transcript = prompts.transcript_text(turns, chosen)
-    report = await compose_report(chart, transcript, chosen, paid=True)
+    report = await compose_report(chart, transcript, chosen, paid=True,
+                                  partner_chart=session.get("partner_chart"))
     if not report:
         return None
     _attach_reading(report, turns, chosen, cut_short=True)
@@ -2709,6 +2949,16 @@ def report_markdown(session: dict[str, Any]) -> str:
         lines += ["## Your Four Pillars", ""]
         lines += _chart_table_markdown(chart)
         for section in report.get("sections", []):
+            lines += [f"## {section['heading']}", "", section["body"], ""]
+    compat = report.get("compatibility") or {}
+    if compat:
+        hook = compat.get("hook") or {}
+        lines += ["# Compatibility — the two of you", ""]
+        if hook.get("day_line"):
+            lines += [hook["day_line"], ""]
+        if hook.get("one_line"):
+            lines += [hook["one_line"], ""]
+        for section in compat.get("sections") or []:
             lines += [f"## {section['heading']}", "", section["body"], ""]
     turns = session.get("transcript") or []
     if turns:

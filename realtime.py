@@ -622,8 +622,13 @@ async def probe_realtime(prompt: str = "In one short sentence, welcome me to my 
 
 
 async def generate_report(chart: dict[str, Any], transcript: str,
-                          reader: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
-    """Ask the report model for the written English report (JSON), in the reader's voice."""
+                          reader: Optional[dict[str, Any]] = None,
+                          partner_chart: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    """Ask the report model for the written English report (JSON), in the reader's voice.
+
+    A two-person reading hands over the partner's chart too, so Part 1 and Part 2
+    can speak about the pair and carry the written compatibility section.
+    """
     if not configured():
         return None
     from prompts import build_report_prompt, build_report_system
@@ -635,7 +640,8 @@ async def generate_report(chart: dict[str, Any], transcript: str,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": build_report_system(reader)},
-            {"role": "user", "content": build_report_prompt(chart, transcript)},
+            {"role": "user", "content": build_report_prompt(chart, transcript,
+                                                              partner_chart=partner_chart)},
         ],
     }
     try:

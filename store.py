@@ -131,6 +131,11 @@ MIGRATIONS = {
     # mints for themselves, free and repeatable. They are kept out of the visit
     # and sales numbers and the report sweeper leaves them alone.
     "is_test": "ALTER TABLE sessions ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0",
+    # A two-person compatibility reading: the partner's birth details and the
+    # partner's chart, kept beside the seeker's own so the room, the report and
+    # the mail all read the same pair. Both stay NULL for a one-person reading.
+    "partner_birth_json": "ALTER TABLE sessions ADD COLUMN partner_birth_json TEXT",
+    "partner_chart_json": "ALTER TABLE sessions ADD COLUMN partner_chart_json TEXT",
 }
 
 # The sweeper's floor, written once by the first boot that has the sweeper.
@@ -204,7 +209,8 @@ def _row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     data = dict(row)
-    for key in ("birth_json", "chart_json", "transcript_json", "report_json"):
+    for key in ("birth_json", "chart_json", "transcript_json", "report_json",
+                "partner_birth_json", "partner_chart_json"):
         if data.get(key):
             try:
                 data[key.replace("_json", "")] = json.loads(data[key])
@@ -340,6 +346,20 @@ def save_birth(session_id: str, birth: dict[str, Any], chart: dict[str, Any],
             "reader_id=COALESCE(NULLIF(?,''), reader_id) WHERE id=?",
             (json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False),
              name, email, reader_id, session_id),
+        )
+
+
+def save_partner(session_id: str, birth: dict[str, Any], chart: dict[str, Any]) -> None:
+    """Store the second person of a compatibility reading, beside the first.
+
+    Kept apart from ``birth_json``/``chart_json`` on purpose: the seeker's chart is
+    what every one-person path already reads, so a two-person session carries both
+    without any of those paths having to know about the partner.
+    """
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE sessions SET partner_birth_json=?, partner_chart_json=? WHERE id=?",
+            (json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False), session_id),
         )
 
 

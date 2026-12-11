@@ -171,6 +171,58 @@
       here.</div>
     {% endif %}
 
+    {% if compatibility %}
+    <!-- A two-person reading: the pair in writing, calculated from both charts. It
+         sits after the written set and before the charm, and it is here whether or
+         not the writing model remembered it. -->
+    <section class="report-part" id="part-compatibility">
+      <div class="rp-part-head">
+        <div class="rp-part-eyebrow">Compatibility · the two of you</div>
+        <h2 class="rp-part-title">Two charts, read against each other</h2>
+        <p class="rp-part-lede">{{ compatibility.hook.day_line }}</p>
+      </div>
+      <div class="report-card">
+        <h3>The one line that matters</h3>
+        <p>{{ compatibility.hook.one_line }}</p>
+        {% if compatibility.harmony %}
+        <p class="chart-note">Calculated harmony {{ compatibility.harmony.score }}/100
+          ({{ compatibility.harmony.band }}) — only the sum of the relations below, never a verdict
+          on the two of you.</p>
+        {% endif %}
+      </div>
+
+      <div class="report-card">
+        <h3>Both charts, side by side</h3>
+        <table class="pillar-table">
+          <thead><tr><th></th><th>{{ compatibility.people.a.name }}</th><th>{{ compatibility.people.b.name }}</th></tr></thead>
+          <tbody>
+            <tr><td>Day master</td><td>{{ compatibility.people.a.day_master.hanja }}
+              ({{ compatibility.people.a.day_master.roman }}, {{ compatibility.people.a.day_master.element }})</td>
+              <td>{{ compatibility.people.b.day_master.hanja }}
+              ({{ compatibility.people.b.day_master.roman }}, {{ compatibility.people.b.day_master.element }})</td></tr>
+            <tr><td>Day branch (spouse palace)</td><td>{{ compatibility.people.a.day_branch }}</td>
+              <td>{{ compatibility.people.b.day_branch }}</td></tr>
+            <tr><td>Four pillars</td><td>{{ compatibility.people.a.four_pillars }}</td>
+              <td>{{ compatibility.people.b.four_pillars }}</td></tr>
+            <tr><td>Short element</td><td>{{ compatibility.people.a.missing|join(', ') or '—' }}</td>
+              <td>{{ compatibility.people.b.missing|join(', ') or '—' }}</td></tr>
+          </tbody>
+        </table>
+        <p class="plain-say">{{ compatibility.day_master.line if compatibility.day_master else '' }}</p>
+        <p class="plain-say">{{ compatibility.day_branch.line if compatibility.day_branch else '' }}</p>
+      </div>
+
+      {% for section in compatibility.sections %}
+      <div class="report-card">
+        <h3>{{ section.heading }}</h3>
+        {% for para in section.body.split('\n\n') %}
+          {% if para.strip() %}<p>{{ para }}</p>{% endif %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
     <section class="report-part" id="part-talisman">
       <div class="rp-part-head">
         <div class="rp-part-eyebrow">Part 3 of 3</div>
