@@ -23,6 +23,10 @@
       Brushed from your own chart — your day master pressed into the red seal, the 2027 month you
       breathe again written beneath it, one line for the year. {% if masked %}Made for the purchase
       at <b style="color:var(--text)">{{ masked }}</b>.{% endif %}</p>
+    <p style="color:var(--muted);margin:0 auto 8px;max-width:36em;text-align:center">
+      Only yours — one sheet, one chart, and no second copy of it anywhere — and sealed with the
+      ancient energy K-Saju read out of your chart: the old wish that 2027's heavy weather turn
+      aside at your door and clear luck find its way in.</p>
   </div>
 
   <section class="talisman" id="talisman" data-talisman="talismanJson" style="margin-top:18px">
@@ -35,7 +39,11 @@
       <button class="btn btn-ghost" type="button" data-talisman-share hidden>Pass it on</button>
     </div>
     <p class="talisman-note" data-talisman-note role="status" aria-live="polite">
-      1080 × 1920 PNG, cut 9:16 for your lock screen. Nothing on it identifies you.</p>
+      1080 × 1920 PNG, cut 9:16 for your lock screen. Nothing on it identifies you. Keep it there
+      all year — and pass it on when the year treats you well.</p>
+    <p class="talisman-gift">Don't keep it only for yourself — a second charm can be cut for your
+      partner or for someone you love, from their own chart, with the same wish in it.
+      {% if talisman_gift_url %}<a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Gift one · {{ talisman_gift_price }}</a>{% endif %}</p>
   </section>
 
   {% if summary %}
@@ -98,6 +106,14 @@
       Your talisman is drawn from your birth chart, so it needs the date you were born — and the
       hour, if you know it. Nothing you type here appears on the picture: no birth date, no hour,
       no name.</p>
+    <p style="color:var(--muted);margin:0 auto 10px;max-width:36em;text-align:center">
+      Only yours — one sheet cut from one chart, sealed with the ancient energy K-Saju reads out of
+      it: the old wish that 2027's heavy weather turn aside at your door and clear luck find its way
+      in. Keep it on your lock screen all year; it reads as Korean art to everyone else, and speaks
+      only to you.</p>
+    <p style="color:var(--muted-2);margin:0 auto 18px;max-width:36em;text-align:center;font-size:13px">
+      Giving it to someone you love? Enter <b style="color:var(--text)">their</b> birth date and
+      hour — the charm is cut for their chart, and nothing of theirs is printed on it.</p>
 
     {% if error %}<div class="form-msg bad" style="margin-bottom:14px">{{ error }}</div>{% endif %}
 
