@@ -174,7 +174,23 @@
     {% if compatibility %}
     <!-- A two-person reading: the pair in writing, calculated from both charts. It
          sits after the written set and before the charm, and it is here whether or
-         not the writing model remembered it. -->
+         not the writing model remembered it. The free minute's copy keeps the
+         chemistry it showed and leaves the months to the paid set. -->
+    {% if not compatibility.paid %}
+    <section class="report-part" id="part-compatibility">
+      <div class="rp-part-head">
+        <div class="rp-part-eyebrow">Compatibility · the two of you</div>
+        <h2 class="rp-part-title">The chemistry the free minute found</h2>
+        <p class="rp-part-lede">{{ compatibility.hook.day_line }}</p>
+      </div>
+      <div class="report-card">
+        <p>{{ compatibility.hook.one_line }}</p>
+        <p class="chart-note">The two spouse palaces, what each chart gives the other, and
+          the 2027 months you share are read in the five paid minutes and written in your
+          compatibility report.</p>
+      </div>
+    </section>
+    {% else %}
     <section class="report-part" id="part-compatibility">
       <div class="rp-part-head">
         <div class="rp-part-eyebrow">Compatibility · the two of you</div>
@@ -221,6 +237,7 @@
       </div>
       {% endfor %}
     </section>
+    {% endif %}
     {% endif %}
 
     <section class="report-part" id="part-talisman">
