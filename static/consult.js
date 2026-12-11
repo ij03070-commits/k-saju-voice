@@ -938,8 +938,8 @@
         const tease = $("#demoTease");
         if (tease && left <= 10 && left > 0) {
           tease.hidden = false;
-          tease.textContent = `${left}s left · the exact move for that month, and the two ` +
-            `2027 date windows — ${state.readerName} opens them in the 5 full minutes`;
+          tease.textContent = `${left}s left · the exact move for that month, the two ` +
+            `2027 date windows, and the 부적 cut for you — ${state.readerName} opens them in the 5 full minutes`;
         }
       }
       if (left === 0) {
@@ -1044,32 +1044,32 @@
    * minutes, and the move that was held back is the first thing they say. */
   const DEMO_OFFER = {
     new_year: {
-      title: "Here is the month and the pattern — the exact move for that month, and the two 2027 date windows, are five warm minutes away.",
+      title: "The month is named — the move inside it, the two 2027 date windows and the 부적 that answers this chart are five warm minutes away.",
       hook: "the exact move that changes how the harder month lands, the day it has to " +
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     },
     love: {
-      title: "Here is the month your love line turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
+      title: "The month your love line turns is named — the move inside it, the two 2027 date windows and the 부적 cut for this chart are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your love line, and the " +
         "two 2027 date windows for that bond"
     },
     career: {
-      title: "Here is the month your career line turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
+      title: "The month your career line turns is named — the move inside it, the two 2027 date windows and the 부적 cut for this chart are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your career line, and the " +
         "two 2027 date windows for that choice"
     },
     wealth: {
-      title: "Here is the month your money line turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
+      title: "The month your money line turns is named — the move inside it, the two 2027 date windows and the 부적 cut for this chart are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your money line, and the " +
         "two 2027 date windows for it"
     },
     health: {
-      title: "Here is the month your energy turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
+      title: "The month your energy turns is named — the move inside it, the two 2027 date windows and the 부적 cut for this chart are five warm minutes away.",
       hook: "the exact move that changes how that month lands in your energy, and the two " +
         "2027 date windows — one of them is a window to rest instead of push"
     },
     general: {
-      title: "Here is the month your 2027 flow turns and the pattern — the exact move, and the two 2027 date windows, are five warm minutes away.",
+      title: "The month your 2027 flow turns is named — the move inside it, the two 2027 date windows and the 부적 that answers this chart are five warm minutes away.",
       hook: "the exact move that changes how the harder month lands, the day it has to " +
         "start, and the two 2027 date windows — the obvious one is not the one that counts"
     }
@@ -1103,7 +1103,8 @@
       // the five minutes are sold as the months both charts share.
       title.textContent = compat
         ? "That is the chemistry between your two charts. The months you share — the one that " +
-          "opens a door for both and the one that asks both to pace — open in the five minutes below."
+          "opens a door for both and the one that asks both to pace — open in the five minutes " +
+          "below, and your 2027 부적 is already cut and waiting."
         : offer.title;
     }
     const hook = $("#upsellHook");

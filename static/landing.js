@@ -550,6 +550,29 @@
     return active ? active.dataset.gender : "unspecified";
   }
 
+  /* One chart or two on the first screen: the same question the chart form asks
+   * lower down, answered in one tap so the free minute can open as a pair. */
+  function hookForPair() {
+    const active = document.querySelector(".hook-for-chip[data-hookfor][aria-pressed='true']");
+    return !!active && active.dataset.hookfor === "pair";
+  }
+
+  function hookPartnerIso() {
+    const field = $("#hookPartnerDob");
+    return field ? isoFromDateText(field.value) : "";
+  }
+
+  /* The partner's date, typed on this screen or remembered from an earlier visit.
+   * Empty means the reading is one chart, and nothing is guessed for a second. */
+  function carriedPartner() {
+    if (!hookForPair()) return "";
+    const iso = hookPartnerIso();
+    if (iso && dateParts(iso)) return iso;
+    const saved = rememberedBirth();
+    if (saved && saved.partner && dateParts(saved.partner)) return saved.partner;
+    return "";
+  }
+
   /* The gender tapped on the first screen travels with the date, so the room
    * never asks a second time. Unanswered means unspecified, not a guess. */
   function carriedGender() {
@@ -585,7 +608,7 @@
 
   /* The room reads this key on arrival: date, focus and the rest of the intake
    * answered with what the visitor already told the first screen. */
-  function saveBirth(iso, concern, gender) {
+  function saveBirth(iso, concern, gender, partner) {
     const saved = rememberedBirth() || {};
     // A different date is a different chart: the calendar and hour remembered
     // for the old one are not carried over to it.
@@ -601,7 +624,10 @@
       // nothing is invented: the chart is drawn from three pillars until one
       // is given in the open fields below.
       timeKnown: sameDate && saved.timeKnown === true,
-      time: sameDate ? (saved.time || "") : ""
+      time: sameDate ? (saved.time || "") : "",
+      // The second chart, kept only while the pair is chosen: a solo reading
+      // leaves nothing of the partner behind.
+      partner: partner && dateParts(partner) ? partner : ""
     });
     try { localStorage.setItem(BIRTH_KEY, JSON.stringify(payload)); } catch (e) { /* private mode */ }
   }
@@ -626,6 +652,17 @@
       document.querySelectorAll(".hook-topic").forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.concern === remembered.concern));
       });
+    }
+    // And a pair answered last time stays a pair, with their date already in it.
+    if (remembered && remembered.partner && dateParts(remembered.partner)) {
+      document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.hookfor === "pair")));
+      const pairFields = $("#hookPartner");
+      if (pairFields) pairFields.hidden = false;
+      const pairField = $("#hookPartnerDob");
+      if (pairField) pairField.value = remembered.partner;
+      const pairNative = $("#hookPartnerDobNative");
+      if (pairNative) pairNative.value = remembered.partner;
     }
 
     if (field) {
@@ -653,7 +690,7 @@
           other.setAttribute("aria-pressed", String(other === button)));
         // Chosen but not yet submitted: the reader cards below still carry it.
         const date = carriedBirth();
-        if (date) saveBirth(date, button.dataset.concern, hookGender());
+        if (date) saveBirth(date, button.dataset.concern, hookGender(), carriedPartner());
       });
     });
 
@@ -662,9 +699,55 @@
     document.querySelectorAll(".hook-topic[data-gender]").forEach((button) => {
       button.addEventListener("click", () => {
         const date = carriedBirth();
-        if (date) saveBirth(date, hookConcern(), hookGender());
+        if (date) saveBirth(date, hookConcern(), hookGender(), carriedPartner());
       });
     });
+
+    // Just me / Me & my partner: the pair opens their date right under the chips,
+    // and the chart form lower down follows the same answer.
+    document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+        const pair = chip.dataset.hookfor === "pair";
+        const fields = $("#hookPartner");
+        if (fields) fields.hidden = !pair;
+        syncChartPair(pair);
+        const date = carriedBirth();
+        if (pair) {
+          const first = $("#hookPartnerDob");
+          if (first) { try { first.focus(); } catch (e) { /* focus is a nicety */ } }
+        }
+        if (date) saveBirth(date, hookConcern(), hookGender(), carriedPartner());
+      });
+    });
+
+    // Their date is read the way their own was: digits become a date, and the
+    // native calendar follows both ways.
+    const partnerField = $("#hookPartnerDob");
+    const partnerNative = $("#hookPartnerDobNative");
+    if (partnerField) {
+      partnerField.addEventListener("input", () => {
+        const cleaned = partnerField.value.replace(/[^\d./ -]/g, "").slice(0, 10);
+        if (cleaned !== partnerField.value) partnerField.value = cleaned;
+        const iso = isoFromDateText(partnerField.value);
+        if (partnerNative && iso && dateParts(iso)) partnerNative.value = iso;
+        if (iso && dateParts(iso)) saveBirth(carriedBirth(), hookConcern(), hookGender(), iso);
+      });
+      partnerField.addEventListener("blur", () => {
+        const iso = isoFromDateText(partnerField.value);
+        if (iso && dateParts(iso)) {
+          partnerField.value = iso;
+          if (partnerNative) partnerNative.value = iso;
+        }
+      });
+    }
+    if (partnerNative && partnerField) {
+      partnerNative.addEventListener("change", () => {
+        if (partnerNative.value) partnerField.value = partnerNative.value;
+        saveBirth(carriedBirth(), hookConcern(), hookGender(), hookPartnerIso());
+      });
+    }
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -672,10 +755,25 @@
       if (!iso) return;
       const concern = hookConcern();
       const extras = carriedExtras(iso);
-      saveBirth(iso, concern);
       const msg = $("#hookMsg");
+      // A pair without their date is one chart, not a guess — say so here.
+      let partner = "";
+      if (hookForPair()) {
+        partner = carriedPartner();
+        if (!partner) {
+          if (msg) {
+            msg.className = "form-msg bad";
+            msg.textContent = "Add their date of birth as YYYY-MM-DD — or tap Just me.";
+          }
+          const field = $("#hookPartnerDob");
+          if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
+          return;
+        }
+      }
+      saveBirth(iso, concern, hookGender(), partner);
       if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
       const params = new URLSearchParams({ mode: "chat", dob: iso, concern });
+      if (partner) params.set("partner_dob", partner);
       const gender = hookGender();
       if (gender !== "unspecified") params.set("gender", gender);
       Object.keys(extras).forEach((key) => params.set(key, extras[key]));
@@ -699,6 +797,11 @@
       try {
         const url = new URL(link.href, window.location.origin);
         if (!url.searchParams.get("dob")) url.searchParams.set("dob", date);
+        // A pair chosen on the first screen stays a pair on every card below.
+        const partner = carriedPartner();
+        if (partner && !url.searchParams.get("partner_dob")) {
+          url.searchParams.set("partner_dob", partner);
+        }
         const extras = carriedExtras(date);
         Object.keys(extras).forEach((key) => {
           if (!url.searchParams.get(key)) url.searchParams.set(key, extras[key]);
@@ -749,6 +852,25 @@
       gender: partnerGender(),
       name: ($("#partnerName") && $("#partnerName").value.trim()) || ""
     };
+  }
+
+  /* The first screen's answer, carried into the chart form lower down: a visitor
+   * who said "the two of us" up top should not find "Just me" selected again.
+   * Only the chips and the second person's date move; the rest of the form is
+   * left exactly as it was. */
+  function syncChartPair(pair) {
+    document.querySelectorAll(".chip[data-compat]").forEach((chip) =>
+      chip.setAttribute("aria-pressed", String(chip.dataset.compat === (pair ? "pair" : "solo"))));
+    const fields = $("#partnerFields");
+    if (fields) fields.hidden = !pair;
+    if (!pair) return;
+    const carried = hookPartnerIso() || (rememberedBirth() || {}).partner || "";
+    const chartDate = $("#partnerDate");
+    if (chartDate && carried && !chartDate.value) {
+      chartDate.value = carried;
+      const chartNative = $("#partnerDateNative");
+      if (chartNative && dateParts(carried)) chartNative.value = carried;
+    }
   }
 
   function setupPartner() {
@@ -904,6 +1026,19 @@
     if (saved.concern) {
       document.querySelectorAll(".chip[data-concern]").forEach((c) =>
         c.setAttribute("aria-pressed", String(c.dataset.concern === saved.concern)));
+    }
+    // A pair remembered on the first screen opens the same way down here.
+    if (saved.partner && dateParts(saved.partner)) {
+      const chartDate = $("#partnerDate");
+      if (chartDate) {
+        chartDate.value = saved.partner;
+        const chartNative = $("#partnerDateNative");
+        if (chartNative) chartNative.value = saved.partner;
+        document.querySelectorAll(".chip[data-compat]").forEach((chip) =>
+          chip.setAttribute("aria-pressed", String(chip.dataset.compat === "pair")));
+        const fields = $("#partnerFields");
+        if (fields) fields.hidden = false;
+      }
     }
     $("#calendar").dispatchEvent(new Event("change"));
   }
@@ -1120,8 +1255,7 @@
   setupCalendar();
   setupPartner();
   setupHook();
-  setupDemoBirthCarry();
-  setupReel();
+  setupDemoBirthCarry();  setupReel();
   setupReaders();
   setupDateField();
   restore();
