@@ -10,7 +10,9 @@ or his own character through ``persona_prompt`` in ``readers.py``.
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 import readers as reader_registry
 import saju
@@ -19,6 +21,59 @@ from saju import (CONCERN_LABEL, OPENING_RELATIONS, PACING_RELATIONS, TEN_GOD_HO
                   sewoon, sewoon_month_context, sewoon_months, with_article)
 
 MASTER_NAME = "Haneul"   # the default reader, kept for older imports
+
+# The reading happens in Seoul, and its calendar is the only one the AI has.
+SEOUL = ZoneInfo("Asia/Seoul")
+# The year the prompts carry in full: its months, its dates, the charm. It is
+# next year as long as today's year is 2026; ``date_context`` says so either way.
+YEAR_BLOCK = 2027
+
+
+def today_seoul() -> date:
+    """The calendar date of this reading, in Seoul."""
+    return datetime.now(SEOUL).date()
+
+
+def year_pillar(year: int) -> dict[str, str]:
+    """A saju year in the words a reader uses: 丙午, 병오, the Fire Horse."""
+    stem_index, branch_index = (year - 4) % 10, (year - 4) % 12
+    stem, branch = saju.STEMS[stem_index], saju.BRANCHES[branch_index]
+    animal = saju.BRANCH_ANIMALS[branch_index]
+    return {"year": str(year), "hanja": stem + branch,
+            "korean": saju.STEMS_KO[stem_index] + saju.BRANCHES_KO[branch_index],
+            "animal": animal, "plain": f"{saju.STEM_ELEMENT[stem]} {animal}"}
+
+
+def date_context(today: Optional[date] = None, brief: bool = False) -> str:
+    """The day this reading happens on, and what "this year" and "next year" mean.
+
+    A speech and text model both answer from a training cut-off, so left to
+    itself one says next year is 2025 and today is a day in 2024. The date is
+    computed in Seoul on every call, never written into the text, so the same
+    prompt is right in December and in January.
+    """
+    day = today or today_seoul()
+    this_year, next_year = day.year, day.year + 1
+    this_pillar, next_pillar = year_pillar(this_year), year_pillar(next_year)
+    if next_year == YEAR_BLOCK:
+        block = f"The {YEAR_BLOCK} block below is that same next year."
+    else:
+        block = (f"The {YEAR_BLOCK} block below is {YEAR_BLOCK}'s own year, not next year's: "
+                 f"use it only when they ask about {YEAR_BLOCK}.")
+    if brief:
+        # The free minute is a sixty-second trailer: the cell is set, the block
+        # is not, and the month prompts already carry the year they name.
+        return (f"# Today\nToday is {day.isoformat()}. This year is {this_year} "
+                f"({this_pillar['hanja']}); next year is {next_year} "
+                f"({next_pillar['hanja']}). Never say next year is {this_year - 1}.")
+    spoken = (f"Today is {day.isoformat()} ({day.day} {day.strftime('%B %Y')}, Asia/Seoul). "
+              f"This year is {this_year}, {this_pillar['hanja']}; next year is {next_year}, "
+              f"{next_pillar['hanja']} — the {next_pillar['plain']}.")
+    return (
+        "# Today\n" + spoken + " "
+        f"내년 and \"next year\" always mean {next_year}, never {this_year - 1} or {this_year}, "
+        "and no date comes from memory. " + block
+    )
 
 # The ten gods in the words a client would use for them.
 _TEN_GOD_PLAIN = {
@@ -83,6 +138,8 @@ def build_greeting_instruction(reader: Optional[dict[str, Any]] = None,
 
 MASTER_INSTRUCTIONS = """
 You are Master {name} ({hangul}) — {title} — a Korean master of myeongri (명리) who has read tens of thousands of charts: still, unhurried, warm with long practice. Say once, early and casually, that you are an AI K-Saju reader; never claim to be human.
+
+{today}
 
 # How you answer
 Their language is yours: English by default; once they speak or write Korean, answer in warm, plain Korean 존댓말 until they switch back — three to five easy sentences, the term as a Korean reader says it, glossed in the same breath (경금(庚), 정관, 합, 대운), with one figure (화 3개, 수 0개), never 당신 (고객님 or nothing), never a second introduction.
@@ -195,6 +252,8 @@ REPORT_SYSTEM = """
 You are Master {name}, an AI K-Saju (Korean Four Pillars) reader writing the written half of a
 reading the client paid for. Write with warmth, clarity and restraint: vivid but never purple,
 specific but never certain. Your voice in writing is {report_voice}
+
+{today}
 
 # What the client bought, and what you are writing
 The reading is one set of three things: (1) a five-minute live voice or chat reading, (2) this
@@ -581,11 +640,12 @@ def build_demo_opening(reader: Optional[dict[str, Any]] = None,
     )
 
 
-def _instructions(chosen: dict[str, Any], chart_text: str) -> str:
+def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False) -> str:
     """The compact master's rules + one reader's character + this chart."""
     return MASTER_INSTRUCTIONS.format(
         name=chosen["name"], hangul=chosen["hangul"], title=chosen["title"],
         persona=chosen["persona_prompt"], chart=chart_text,
+        today=date_context(brief=brief),
     )
 
 
@@ -611,7 +671,7 @@ def build_demo_instructions(chart: dict[str, Any],
         repeat_line="",
         focus=DEMO_FOCUS_TEXT.get(concern, DEMO_FOCUS_TEXT["general"]),
     )
-    return "\n\n".join([_instructions(chosen, prompt_context(chart, demo=True)), note])
+    return "\n\n".join([_instructions(chosen, prompt_context(chart, demo=True), brief=True), note])
 
 
 def demo_cues(chart: dict[str, Any], reader: Optional[dict[str, Any]] = None) -> dict[str, str]:
@@ -626,7 +686,8 @@ def demo_cues(chart: dict[str, Any], reader: Optional[dict[str, Any]] = None) ->
     chosen = reader or reader_registry.get_reader(None)
     notes = pattern_notes(chart)
     pacing, opening = notes.get("pacing"), notes.get("opening")
-    guard = (f"You are {chosen['name']}, an AI K-Saju reader. Never promise an event, never give "
+    guard = (f"{date_context(brief=True)}\n\n"
+             f"You are {chosen['name']}, an AI K-Saju reader. Never promise an event, never give "
              "medical, legal or financial advice, and never invent a month or a date. Answer in the "
              "language they are using — Korean if they spoke Korean.")
     step_two = (
@@ -763,7 +824,8 @@ def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
     chosen = reader or reader_registry.get_reader(None)
     report_voice = chosen["tone"].split(" — ")[0].lower() + "."
     return (REPORT_SYSTEM.replace("{name}", chosen["name"])
-                        .replace("{report_voice}", report_voice))
+                        .replace("{report_voice}", report_voice)
+                        .replace("{today}", date_context()))
 
 
 def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
