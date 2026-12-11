@@ -428,3 +428,102 @@ def test_a_breath_is_not_the_seeker_taking_the_floor(client):
     fillers = fillers[:fillers.index("]);")]
     for real in ("네", "예", "왜", "yes", "no", "ok"):
         assert '"' + real + '"' not in fillers, real
+
+
+# ---------------------------------------------------------------------------
+# The room that showed every word and said nothing
+# ---------------------------------------------------------------------------
+
+def test_the_first_tap_unlocks_the_room_with_a_real_sound(client):
+    """An <audio> with no `src` refuses play(), and the phone remembers it.
+
+    The unlock ran on an empty element on every phone, so the one muted play that
+    buys the right to speak later never happened: the answer was fetched, printed
+    and never heard. The unlock now plays a real (silent) WAV, and the element is
+    left unmuted at full volume — a sticky `muted = true` is the same silence with
+    a playing element behind it.
+    """
+    script = client.get("/static/consult.js").text
+    # The tiny WAV the element can actually decode, pinned byte for byte.
+    assert "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA" in script
+    assert "if (!player.src) player.src = SILENT_WAV;" in script
+    # The unlock is only counted once the play settled, so a refusal is retried.
+    unlock = script[script.index("function unlockAudio("):]
+    unlock = unlock[:unlock.index("function finishSpeaking(")]
+    assert "const settle = () => {" in unlock
+    settle = unlock[unlock.index("const settle = () => {"):]
+    settle = settle[:settle.index("const played = player.play();")]
+    assert "state.unlocked = true;" in settle
+    refused = unlock[unlock.index(".catch(() => {"):]
+    assert "state.unlocked = true;" not in refused
+    assert "player.muted = false;" in unlock and "player.volume = 1;" in unlock
+    # Speaking is never done through a muted or zero-volume element.
+    speak = script[script.index("async function speakTurn("):]
+    speak = speak[:speak.index("async function voiceAnswer(")]
+    assert speak.index("player.src = state.speakingUrl;") < speak.index("player.muted = false;")
+    assert "player.volume = 1;" in speak
+    # A play() that resolves on a paused element is caught a beat later.
+    assert "offerSound()" in speak[script.index("setStatus(\"speaking\");"):] or "offerSound();" in speak
+
+
+def test_a_held_answer_is_never_left_held(client):
+    """`speech_started` pauses the file; nothing used to resume it.
+
+    If the ear heard a sound and handed back no words — an empty transcript, a
+    `speech_stopped` with nothing after it, a recognizer hiccup — `resumeSpeaking`
+    was never called and the reading stayed paused for the rest of the visit.
+    A held answer now carries on by itself: 2.5s after the hold, and 4s after the
+    ear says the sound ended, unless the seeker is still talking.
+    """
+    script = client.get("/static/consult.js").text
+    assert "const BARGE_RECOVERY_MS = 2500;" in script
+    assert "function armResume(ms, tries)" in script and "function clearResume()" in script
+    # The hold itself arms the recovery.
+    pause = script[script.index("function pauseSpeaking("):]
+    pause = pause[:pause.index("const BARGE_RECOVERY_MS")]
+    assert "armResume();" in pause
+    # A person still mid-question keeps the hold: the microphone is the signal.
+    assert "function micIsLoud()" in script
+    assert "if (attempt < 6 && micIsLoud()) { armResume(1200, attempt + 1); return; }" in script
+    # An empty transcript hands the floor back instead of ending in silence.
+    handler = script[script.index('case "conversation.item.input_audio_transcription.completed"'):]
+    handler = handler[:handler.index('case "input_audio_buffer.speech_started"')]
+    empty = handler[handler.index("if (!heard) {"):handler.index("if (!heard) {") + 160]
+    assert "resumeSpeaking();" in empty
+    # And both doors out of a turn take the timer with them.
+    for name, end in (("function stopSpeaking(quiet) {", "function pauseSpeaking()"),
+                      ("function finishSpeaking() {", "/* The reader is cut off at once")):
+        body = script[script.index(name):]
+        body = body[:body.index(end)]
+        assert "clearResume();" in body, name
+    # The ear saying the sound ended restarts the clock, not the hold.
+    stopped = script[script.index('case "input_audio_buffer.speech_stopped":'):]
+    stopped = stopped[:stopped.index('case "output_audio_buffer.started":')]
+    assert "armResume(4000);" in stopped
+
+
+def test_the_sound_button_is_where_a_phone_shows_it(client):
+    """The tap that fixes a blocked room must be on screen, not near the bottom edge.
+
+    It used to be a small pill at `bottom: 18px` inside the room — under the
+    message box on a phone, which is what "the sound does not work" looked like.
+    It now sits over the page above the message box, full width and pulsing, and
+    the status line under the reader's name says what to press.
+    """
+    script = client.get("/static/consult.js").text
+    offer = script[script.index("function offerSound()"):]
+    offer = offer[:offer.index("async function requestMic(")]
+    assert 'button.id = "soundUnlock";' in offer
+    assert "document.body.appendChild(button);" in offer
+    assert "Tap to hear " in offer
+    # The tap itself unlocks, and retries the unlock if the first one was refused.
+    assert "unlockAudio();" in offer
+    assert "el.muted = false;" in offer and "el.volume = 1;" in offer
+    assert "tap the gold 🔊 button" in offer
+    css = client.get("/static/styles.css").text
+    rule = css[css.index(".sound-unlock {"):]
+    rule = rule[:rule.index("}")]
+    assert "position: fixed;" in rule
+    assert "bottom: calc(92px" in rule
+    assert "z-index: 60" in rule
+    assert "soundUnlockPulse" in css

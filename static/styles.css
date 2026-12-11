@@ -1726,12 +1726,23 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .hook-aside-note { display: block; margin-top: 12px; font-size: 11.5px; color: var(--muted-2); line-height: 1.5; }
 }
 
-/* The one tap a browser sometimes still wants before the reader's voice plays. */
+/* The one tap a browser sometimes still wants before the reader's voice plays.
+   It sits over the page just above the message box — where a thumb already is —
+   and keeps pulsing until it is used: a room that has gone quiet has to say, in
+   plain words, how to make it speak again. */
 .sound-unlock {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40;
-  box-shadow: 0 14px 30px -14px rgba(60, 40, 15, 0.7);
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 60; width: min(92vw, 440px); max-width: calc(100vw - 24px);
+  padding: 12px 18px; font-size: 15px; justify-content: center; text-align: center;
+  box-shadow: 0 16px 34px -12px rgba(60, 40, 15, 0.8);
+  animation: soundUnlockPulse 1.8s ease-in-out infinite;
 }
+@keyframes soundUnlockPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) { .sound-unlock { animation: none; } }
 
 /* Tighter first screen: the sub-line uses the hero lead's own rhythm, and an
    empty status line takes no height until there is something to say. */
