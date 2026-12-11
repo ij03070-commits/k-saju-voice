@@ -47,7 +47,7 @@ load_dotenv(BASE_DIR / ".env")
 import httpx  # noqa: E402
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import (HTMLResponse, JSONResponse, PlainTextResponse,  # noqa: E402
-                               RedirectResponse, Response)
+                               RedirectResponse, Response, StreamingResponse)
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 from jinja2 import ChoiceLoader, FileSystemLoader  # noqa: E402
@@ -2019,34 +2019,8 @@ async def api_consult_chat(request: Request):
                          "remaining_sec": left, "turns": len(turns)})
 
 
-@app.post("/api/consult/voice-turn")
-async def api_consult_voice_turn(request: Request):
-    """One spoken turn of a reading, answered by the master's text model.
-
-    The room's ears are the Realtime session: it hears the seeker, finds the end
-    of the turn and transcribes it, and the browser sends that transcript here.
-    The answer is written by ``gpt-4.1`` from the same master's prompt the typed
-    room uses — the whole chart, the ten gods, the 격국/용신, the 대운 and the 2027
-    months — and is spoken afterwards by ``/api/consult/speak``, word for word, so
-    the bubble on screen, the voice in the ear and the written report are one text.
-
-    ``mode`` says what the turn is:
-
-    * ``answer`` — the seeker asked something (``message``, or ``audio`` which is
-      transcribed here first)
-    * ``opening`` — the first line of the reading (``directive`` is the opening
-      instruction the room already holds, with this chart's facts in it)
-    * ``cue`` — a timed line of the free minute (``directive`` is the cue, computed
-      with this chart's two months)
-
-    The turns are written back to the session, so the report a paid reading earns
-    is built from exactly what was said, spoken or typed.
-    """
-    try:
-        payload = await request.json()
-    except Exception:
-        raise HTTPException(400, "Invalid JSON body.")
-
+def _voice_turn_room(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+    """The reading a spoken turn is allowed to answer in, or the refusal."""
     session = _session_for(payload, request)
     if not session:
         raise HTTPException(404, "This reading could not be found.")
@@ -2061,11 +2035,17 @@ async def api_consult_voice_turn(request: Request):
         raise HTTPException(429, "Too many turns. Please wait a moment.")
     if not realtime.configured():
         raise HTTPException(503, "The reading service is not configured yet (missing API key).")
-
-    left = chat_remaining_seconds(session)
-    if left <= 0:
+    if chat_remaining_seconds(session) <= 0:
         raise HTTPException(410, "The minutes for this reading are used up.")
+    return session
 
+
+async def _voice_turn_brief(payload: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
+    """What this turn is: the question, the talk so far, and the master's prompt.
+
+    Shared by the whole-turn endpoint and the streamed one, so a turn is heard,
+    counted and written down the same way whichever door the room came through.
+    """
     mode = str(payload.get("mode") or "answer").strip().lower()
     if mode not in ("answer", "opening", "cue"):
         mode = "answer"
@@ -2105,9 +2085,47 @@ async def api_consult_voice_turn(request: Request):
         messages = chat_messages(turns)
     else:
         messages = [{"role": "user", "content": "(The seeker has just joined and is listening. Speak now.)"}]
+    return {"mode": mode, "message": message, "utterance": utterance, "turns": turns,
+            "instructions": instructions, "messages": messages}
+
+
+@app.post("/api/consult/voice-turn")
+async def api_consult_voice_turn(request: Request):
+    """One spoken turn of a reading, answered by the master's text model.
+
+    The room's ears are the Realtime session: it hears the seeker, finds the end
+    of the turn and transcribes it, and the browser sends that transcript here.
+    The answer is written by ``gpt-4.1`` from the same master's prompt the typed
+    room uses — the whole chart, the ten gods, the 격국/용신, the 대운 and the 2027
+    months — and is spoken afterwards by ``/api/consult/speak``, word for word, so
+    the bubble on screen, the voice in the ear and the written report are one text.
+
+    ``mode`` says what the turn is:
+
+    * ``answer`` — the seeker asked something (``message``, or ``audio`` which is
+      transcribed here first)
+    * ``opening`` — the first line of the reading (``directive`` is the opening
+      instruction the room already holds, with this chart's facts in it)
+    * ``cue`` — a timed line of the free minute (``directive`` is the cue, computed
+      with this chart's two months)
+
+    The turns are written back to the session, so the report a paid reading earns
+    is built from exactly what was said, spoken or typed.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+
+    session = _voice_turn_room(payload, request)
+    left = chat_remaining_seconds(session)
+    brief = await _voice_turn_brief(payload, session)
+    mode = brief["mode"]
+    turns = brief["turns"]
+    utterance = brief["utterance"]
 
     try:
-        answer = await realtime.chat_reply(instructions, messages)
+        answer = await realtime.chat_reply(brief["instructions"], brief["messages"])
     except realtime.RealtimeError as exc:
         log.error("Voice turn failed for session %s: %s", session["id"], exc)
         raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
@@ -2126,6 +2144,106 @@ async def api_consult_voice_turn(request: Request):
         "utterance": utterance,
         "speak_voice": readers.get_reader(session.get("reader_id") or "")["voice"],
     })
+
+
+def _sse(event: str, data: dict[str, Any]) -> str:
+    """One server-sent event."""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@app.post("/api/consult/voice-turn-stream")
+async def api_consult_voice_turn_stream(request: Request):
+    """One spoken turn, written and spoken sentence by sentence.
+
+    The room used to wait for the whole answer before the first word: gpt-4.1
+    wrote three to five sentences, the whole text went to the speech model, and
+    only then did the first syllable play. Here the answer is streamed as the
+    model writes it, and every finished sentence is sent to the browser the
+    moment it exists — so the first sentence is being heard while the rest is
+    still being typed, and the browser fetches the next sentences' audio while
+    the one before is playing.
+
+    The turn is written to the session as it grows (``index`` is fixed up front
+    with a placeholder), so ``/api/consult/speak?part=n`` reads exactly the words
+    the room is hearing and the report is still built from what was said. The
+    whole-turn endpoint stays as it was for a browser that does not stream.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON body.")
+
+    session = _voice_turn_room(payload, request)
+    left = chat_remaining_seconds(session)
+    brief = await _voice_turn_brief(payload, session)
+    mode = brief["mode"]
+    turns = brief["turns"]
+    utterance = brief["utterance"]
+    voice = readers.get_reader(session.get("reader_id") or "")["voice"]
+
+    # The turn exists before its words do, so every sentence can be asked for by
+    # its turn's index while it is still being written.
+    turns.append({"role": "master", "text": "", "at": ""})
+    index = len(turns) - 1
+    store.save_turns(session["id"], turns)
+
+    async def events():
+        started = time.time()
+        text = ""
+        sent = 0
+        meta: dict[str, Any] = {}
+        failure = ""
+        yield _sse("start", {"index": index, "mode": mode, "voice": voice})
+        try:
+            async for delta in realtime.chat_reply_stream(brief["instructions"],
+                                                          brief["messages"], meta=meta):
+                text += delta
+                parts = realtime.split_sentences(text, final=False)
+                while sent < len(parts):
+                    turns[index]["text"] = text
+                    store.save_turns(session["id"], turns)
+                    yield _sse("sentence", {"index": index, "part": sent, "text": parts[sent]})
+                    sent += 1
+        except realtime.RealtimeError as exc:
+            failure = str(exc)
+            log.error("Streamed voice turn failed for session %s: %s", session["id"], exc)
+
+        if not text.strip():
+            # Nothing was said: the turn never happened, and the minutes stay.
+            turns.pop()
+            store.save_turns(session["id"], turns)
+            yield _sse("error", {"detail": "The reader could not answer just now. Your minutes "
+                                          "are kept — try again in a moment."})
+            return
+
+        parts = realtime.split_sentences(text, final=True)
+        turns[index]["text"] = text
+        store.save_turns(session["id"], turns)
+        while sent < len(parts):
+            yield _sse("sentence", {"index": index, "part": sent, "text": parts[sent]})
+            sent += 1
+        log.info("Streamed voice turn %s (%s, %s, %s chars in %s parts, %ss left)",
+                 session["id"], mode, meta.get("model") or "", len(text), len(parts), left)
+        yield _sse("done", {
+            "reply": text,
+            "model": meta.get("model") or realtime.VOICE_BRAIN_MODEL,
+            "mode": mode,
+            "index": index,
+            "parts": len(parts),
+            "remaining_sec": left,
+            "turns": len(turns),
+            "utterance": utterance,
+            "speak_voice": voice,
+            "partial": bool(failure),
+            "elapsed_sec": round(time.time() - started, 2),
+        })
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no",
+                 "X-Voice": voice, "X-Turn": str(index)},
+    )
 
 
 def _decode_audio(payload: dict[str, Any]) -> Optional[bytes]:
@@ -2167,11 +2285,17 @@ def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any
 
 @app.post("/api/consult/speak")
 async def api_consult_speak(request: Request):
-    """The master's last turn, read aloud — exactly the text on screen.
+    """The master's turn, read aloud — exactly the text on screen.
 
-    Nothing is taken from the request but which turn to say: the words come from
+    Nothing is taken from the request but which words to say: the words come from
     the session's own transcript, so the speech endpoint cannot be used as a free
     text-to-speech proxy, and the audio can never drift from the written record.
+
+    ``part`` asks for one sentence of the turn by its number, which is how the
+    room starts talking before the rest of the answer exists: the server does the
+    cutting (``realtime.split_sentences``), so a sentence is the same sentence
+    whether it is asked for first or last. Without ``part`` the whole turn is read
+    as before.
     """
     try:
         payload = await request.json()
@@ -2202,20 +2326,33 @@ async def api_consult_speak(request: Request):
         raise HTTPException(404, "That turn has nothing to say.")
 
     chosen = readers.get_reader(session.get("reader_id") or "")
+    parts = realtime.split_sentences(text, final=True)
+    headers = {"Cache-Control": "no-store", "X-Voice": chosen["voice"],
+               "X-Turn": str(index), "X-Turn-Parts": str(len(parts))}
+    if payload.get("part") is not None:
+        try:
+            part = int(payload.get("part"))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Unknown part of that turn.")
+        if part < 0 or part >= len(parts):
+            raise HTTPException(404, "That sentence is not in this turn.")
+        text = parts[part]
+        headers["X-Turn-Part"] = str(part)
     try:
         speech = await realtime.speak(text, chosen["voice"])
     except realtime.RealtimeError as exc:
         log.error("Speech failed for session %s: %s", session["id"], exc)
         raise HTTPException(503, "The reader's voice is unavailable just now.")
-    log.info("Spoken turn %s[%s] (%s, %s, %s bytes)", session["id"], index, speech["model"],
-             speech["voice"], speech["bytes"])
+    headers["X-TTS-Model"] = speech["model"]
+    log.info("Spoken turn %s[%s]%s (%s, %s, %s bytes)", session["id"], index,
+             "" if payload.get("part") is None else f" part {payload.get('part')}",
+             speech["model"], speech["voice"], speech["bytes"])
     return Response(
         content=speech["audio"],
         media_type={"mp3": "audio/mpeg", "opus": "audio/ogg", "aac": "audio/aac",
                     "flac": "audio/flac", "wav": "audio/wav",
                     "pcm": "audio/L16"}.get(speech["format"], "audio/mpeg"),
-        headers={"Cache-Control": "no-store", "X-TTS-Model": speech["model"],
-                 "X-Voice": speech["voice"], "X-Turn": str(index)},
+        headers=headers,
     )
 
 
@@ -2955,7 +3092,11 @@ async def health():
             # How the room's ear is tuned: the threshold that decides what counts
             # as a voice, the breath it waits for, and the noise filter.
             "vad": realtime.vad_settings(),
-            "endpoints": {"turn": "/api/consult/voice-turn", "speak": "/api/consult/speak"},
+            "endpoints": {"turn": "/api/consult/voice-turn",
+                          "stream": "/api/consult/voice-turn-stream",
+                          "speak": "/api/consult/speak"},
+            "sentences": {"part_min_chars": realtime.SPEECH_PART_MIN_CHARS,
+                          "streamed": True},
         },
         "report_model": realtime.REPORT_MODEL,
         "email": notify.mode(),

@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import time
-from typing import Any, Optional
+from typing import Any, AsyncIterator, Optional
 
 import httpx
 
@@ -97,6 +97,100 @@ NOISE_REDUCTION = (os.getenv("OPENAI_REALTIME_NOISE_REDUCTION", "near_field") or
 
 class RealtimeError(RuntimeError):
     """Raised when OpenAI refuses or cannot be reached."""
+
+
+# ---------------------------------------------------------------------------
+# Sentences, so the room can start talking before the answer is finished
+# ---------------------------------------------------------------------------
+
+# A sentence shorter than this is carried into the next one before it is spoken:
+# the speech model reads a whole sentence as one clip and a bare "Yes." lands in
+# the room as a strange little bark. 24 characters is "그래요, 그렇습니다." — short
+# enough that a real sentence stays its own part, long enough that a fragment
+# never does.
+SPEECH_PART_MIN_CHARS = int(os.getenv("OPENAI_TTS_PART_MIN_CHARS", "24"))
+# What ends a sentence in the two languages the masters speak.
+_TERMINALS = ".!?。！？…"
+# Marks that belong to the sentence they close: "He said \"go.\""
+_CLOSERS = "\"'”’)]}"
+# A full stop after one of these is not the end of a sentence. Kept short: only
+# the forms a master actually writes, since "No." alone is a real sentence.
+_ABBREVIATIONS = {
+    "mr", "mrs", "ms", "dr", "prof", "st", "sr", "jr", "vs", "etc",
+    "e.g", "i.e", "u.s", "a.m", "p.m", "no", "fig", "inc", "ltd", "co",
+}
+
+
+def _is_abbreviation(piece: str) -> bool:
+    word = piece.rstrip(_TERMINALS + _CLOSERS).rsplit(" ", 1)[-1].lower()
+    return word in _ABBREVIATIONS
+
+
+def _raw_sentences(text: str) -> tuple[list[str], str]:
+    """The finished sentences of ``text``, and the sentence still being written.
+
+    A sentence is finished when its end mark is followed by a space or by nothing
+    — so ``4.1``, ``e.g.x`` and the dots inside a URL stay inside their sentence —
+    and when the mark does not belong to an abbreviation (``Mr. Kim``).
+    """
+    out: list[str] = []
+    buf = ""
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        buf += ch
+        i += 1
+        if ch not in _TERMINALS:
+            continue
+        while i < n and text[i] in _TERMINALS:      # "?!", "…"
+            buf += text[i]
+            i += 1
+        while i < n and text[i] in _CLOSERS:        # \"go.\"  (the quote is ours)
+            buf += text[i]
+            i += 1
+        nxt = text[i] if i < n else ""
+        if nxt and not nxt.isspace():
+            continue                                # inside a word: 4.1, e.g.x
+        if ch == "." and _is_abbreviation(buf):
+            continue                                # Mr. Kim, e.g. this
+        out.append(buf.strip())
+        buf = ""
+        while i < n and text[i].isspace():
+            i += 1
+    return out, buf.strip()
+
+
+def split_sentences(text: str, *, final: bool = True,
+                    min_chars: Optional[int] = None) -> list[str]:
+    """An answer's sentences, grouped so that none is too short to speak.
+
+    The cut has to be the same one every time the same words are read: the room
+    asks for a sentence by its number and the server finds it in the turn it has
+    stored, so a text written in two passes is still spoken in the same pieces.
+
+    ``final=False`` is the answer still being written: a sentence with no end
+    mark yet is left out, and the parts that are returned are exactly the first
+    parts of the final list — which is what lets the room hear part 3 while part
+    4 is still being typed by the model.
+    """
+    floor = SPEECH_PART_MIN_CHARS if min_chars is None else int(min_chars)
+    sentences, tail = _raw_sentences(text or "")
+    parts: list[str] = []
+    buf = ""
+    for sentence in sentences:
+        buf = f"{buf} {sentence}".strip() if buf else sentence
+        if len(buf) >= floor:
+            parts.append(buf)
+            buf = ""
+    if final:
+        if tail:
+            buf = f"{buf} {tail}".strip() if buf else tail
+        if buf:
+            # The last words are heard whatever their length: there is no next
+            # sentence for a short one to lean on.
+            parts.append(buf)
+    return parts
 
 
 def _api_key() -> str:
@@ -323,6 +417,59 @@ async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
         raise RealtimeError("The text model returned an empty answer.")
     return {"text": text, "model": data.get("model") or chosen_model,
             "usage": data.get("usage") or {}}
+
+
+async def chat_reply_stream(instructions: str, messages: list[dict[str, str]], *,
+                            model: Optional[str] = None, max_tokens: Optional[int] = None,
+                            temperature: float = 0.85,
+                            meta: Optional[dict[str, Any]] = None) -> AsyncIterator[str]:
+    """The same turn as ``chat_reply``, handed over as it is written.
+
+    One text piece at a time, in the order the model writes it: the room cuts the
+    pieces into sentences and speaks each one the moment it is finished, instead
+    of waiting for the whole answer and then for the whole answer to be read
+    aloud. ``meta`` is filled with the model that actually answered (the API
+    names a dated snapshot), for the log and the reply.
+    """
+    if not configured():
+        raise RealtimeError("OPENAI_API_KEY is not configured on the server.")
+    chosen_model = model or CHAT_MODEL
+    body = {
+        "model": chosen_model,
+        "temperature": temperature,
+        "max_tokens": int(max_tokens or CHAT_MAX_TOKENS),
+        "messages": [{"role": "system", "content": instructions}, *messages],
+        "stream": True,
+    }
+    timeout = httpx.Timeout(60.0, connect=10.0)
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            async with client.stream("POST", f"{OPENAI_BASE}/chat/completions",
+                                     headers=_headers(), json=body) as resp:
+                if resp.status_code >= 400:
+                    detail = (await resp.aread()).decode("utf-8", "replace")[:300]
+                    raise RealtimeError(f"Chat model error {resp.status_code}: {detail}")
+                async for line in resp.aiter_lines():
+                    line = line.strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(data)
+                    except ValueError:      # a keep-alive or a comment
+                        continue
+                    if isinstance(meta, dict) and event.get("model"):
+                        meta["model"] = event["model"]
+                    choices = event.get("choices") or []
+                    if not choices:
+                        continue
+                    delta = (choices[0].get("delta") or {}).get("content")
+                    if delta:
+                        yield delta
+    except httpx.HTTPError as exc:
+        raise RealtimeError(f"The text model could not be reached: {exc}") from exc
 
 
 async def transcribe_audio(audio: bytes, filename: str = "turn.webm",
