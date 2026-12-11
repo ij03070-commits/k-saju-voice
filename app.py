@@ -1941,6 +1941,9 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
                             "/start")
     log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
              max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
+    # The free minute gets the chemistry it shows, never the whole calculation:
+    # the months and the two-chart comparison are what the five minutes open.
+    sent_compat = (saju.compatibility_hook(compat) if (compat and is_demo) else compat)
     return JSONResponse({
         "session_id": claimed["id"],
         "client_secret": secret["client_secret"],
@@ -1949,7 +1952,7 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "max_seconds": max_seconds,
         "chart": chart,
         "partner_chart": partner_chart,
-        "compatibility": compat,
+        "compatibility": sent_compat,
         # the talisman only a paid reading earns; the free minute gets the promise
         **talisman_context(chart, paid=not is_demo),
         "reader": readers.public_card(chosen),
@@ -2203,6 +2206,10 @@ async def api_consult_chat(request: Request):
                     if session.get("kind") == "demo"
                     else prompts.build_master_instructions(chart, chosen,
                                                           partner_chart=partner_chart))
+    if session.get("kind") == "demo":
+        # The free minute's length holds for a typed turn too: the sixty seconds
+        # cannot carry a paragraph, and a paragraph on screen eats the offer.
+        instructions += prompts.DEMO_TURN_NOTE
     try:
         answer = await realtime.chat_reply(instructions, chat_messages(turns))
     except realtime.RealtimeError as exc:
@@ -2700,27 +2707,33 @@ async def compose_report(chart: dict[str, Any], transcript: str, chosen: dict[st
         report = prompts.complete_report({}, chart, transcript, chosen, parts=parts,
                                          generated_by="fallback")
     if report and partner_chart:
-        report["compatibility"] = compatibility_report(chart, partner_chart)
+        # The paid set carries the whole pair; the free minute's report carries the
+        # chemistry it just showed and names what the five minutes open.
+        report["compatibility"] = compatibility_report(chart, partner_chart, full=paid)
     return report
 
 
-def compatibility_report(chart: dict[str, Any], partner_chart: dict[str, Any]) -> dict[str, Any]:
+def compatibility_report(chart: dict[str, Any], partner_chart: dict[str, Any], *,
+                         full: bool = True) -> dict[str, Any]:
     """The compatibility half of a written report: calculated facts, always present.
 
     The template, the .md download and the mail each render this one object, so a
     two-person report says the same thing in all three places and never depends on
-    the writing model having remembered to include it.
+    the writing model having remembered to include it. ``full=False`` is the free
+    minute's report: the chemistry and the one insight it already showed, with the
+    months and the two-chart comparison left to the paid set.
     """
     compat = saju.build_compatibility(chart, partner_chart)
     return {
         "hook": saju.compatibility_hook(compat),
-        "sections": saju.compatibility_sections(compat),
+        "sections": saju.compatibility_sections(compat) if full else [],
         "months": compat["months"],
         "harmony": compat["harmony"],
         "people": compat["people"],
         "day_master": compat["day_master"],
         "day_branch": compat["day_branch"],
         "partner_chart": partner_chart,
+        "paid": full,
     }
 
 

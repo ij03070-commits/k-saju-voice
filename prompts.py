@@ -674,7 +674,8 @@ charts are below, and the calculated meeting between them is in "THE TWO OF YOU"
   answer: that is where the pair can lean, and what they can do for each other.
 - When they ask about the year or about timing, use only the shared 2027 windows in that block, with
   their dates: the month that opens for both, the month that asks both to pace. Never attach a 2027
-  date to a question that did not ask about the year.
+  date to a question that did not ask about the year, and never call 2027 "this year" — the date
+  block says which year is this one.
 - Never give a verdict on the relationship, never a number as fate (if you use the harmony figure,
   say it is only the sum of the relations above), never advise staying or leaving, and never predict
   a break-up, a marriage date, a pregnancy or any event. You describe the pair's weather; the choice
