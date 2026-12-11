@@ -730,7 +730,8 @@ below. Do not say what the move is, do not name the months yet, and never hint a
 - Both people may be listening: never take a side.
 - Never dodge a yes or a no about the pair ("will it work?", "결혼할 수 있을까요?"): the one sentence
   gives the direction the two charts lean — "this year is an easy season for you two", "this is a
-  patient stretch" — then the mark behind it. Never "I cannot say" and never only a soothing line.""".strip()
+  patient stretch" — then the mark behind it. Never "I cannot say" and never only a soothing line.
+""".strip()
 
 
 def partner_context(chart: dict[str, Any]) -> str:
