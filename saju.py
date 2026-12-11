@@ -1845,3 +1845,572 @@ def recent_context(chart: dict[str, Any], years: tuple[int, ...] = (2025, 2026))
             f"against their Day Master, and its branch {info['branch']} meets their {hit['pillar']} "
             f"branch {hit['branch']} with "
             + ", ".join(_brief(item) for item in hit["relations"]) + ".")
+
+
+# ---------------------------------------------------------------------------
+# 두 사람의 궁합 · 2-person compatibility
+# ---------------------------------------------------------------------------
+# Two charts read against each other, by the ordinary rules Korean readers pair
+# people with: the Day Masters' stems (合 · 生 · 剋 · 比), the Day branches — the
+# spouse palace (배우자궁) — meeting as 六合 · 三合 · 方合 · 沖 · 刑 · 破 · 害, the
+# element one person carries and the other is thin in, the 용신 each chart asks for,
+# and the 2027 months that treat both people the same way at once. Everything is
+# calculated from the two charts already drawn; nothing is guessed about anyone.
+
+# 방합: the seasonal combinations, which a single chart rarely completes and two
+# charts can easily meet across.
+DIRECTIONAL = (("寅", "卯", "辰", "Wood"), ("巳", "午", "未", "Fire"),
+               ("申", "酉", "戌", "Metal"), ("亥", "子", "丑", "Water"))
+
+STEM_KIND_WEIGHT = {"combine": 20, "a_generates_b": 12, "b_generates_a": 12,
+                    "same": 5, "a_controls_b": -6, "b_controls_a": -6, "clash": -8}
+BRANCH_KIND_WEIGHT = {"six-combination": 24, "trine": 18, "directional": 12,
+                      "same": 3, "harm": -8, "punishment": -10, "clash": -16,
+                      "neutral": 0}
+
+
+def _stem_korean(stem: str) -> str:
+    return STEMS_KO[STEMS.index(stem)] if stem in STEMS else stem
+
+
+def _branch_korean(branch: str) -> str:
+    return BRANCHES_KO[BRANCHES.index(branch)] if branch in BRANCHES else branch
+
+
+def _bare_article(text: str) -> str:
+    """'a cut jewel' → 'cut jewel', so it can follow 'your' or 'their'."""
+    for article in ("a ", "an ", "the "):
+        if text.startswith(article):
+            return text[len(article):]
+    return text
+
+
+def day_master_pair(day_a: str, day_b: str) -> dict[str, Any]:
+    """How two Day Master stems meet: 天干合, one generating the other, 剋, or 比.
+
+    The pair is read in both directions as well as together: the ten-god each day
+    master is to the other is the classical way to say what one person *is* to the
+    other (재성·관성 are the spouse stars), so both names are carried.
+    """
+    element_a, element_b = STEM_ELEMENT[day_a], STEM_ELEMENT[day_b]
+    same_polarity = STEM_YINYANG[day_a] == STEM_YINYANG[day_b]
+    to_b = ten_god(day_a, day_b)
+    to_a = ten_god(day_b, day_a)
+    hanja = f"{day_a}{day_b}"
+    if STEM_COMBINE.get(day_a) == day_b:
+        made = STEM_COMBINE_ELEMENT.get(day_a, "")
+        kind = "combine"
+        english = f"stem combination (天干合 {hanja}) into {made}"
+        korean = f"{_stem_korean(day_a)}{_stem_korean(day_b)}합(合)"
+        line = (f"Your day master {day_a} and their {day_b} combine (天干合 {hanja}) into {made}: "
+                "the two of you lock together on contact, the way a key meets its own lock.")
+        if STEM_CLASH.get(day_a) == day_b:
+            line = line
+    elif STEM_CLASH.get(day_a) == day_b:
+        kind = "clash"
+        english = f"stem clash (天干沖 {hanja})"
+        korean = f"{_stem_korean(day_a)}{_stem_korean(day_b)}충(沖)"
+        line = (f"Your day master {day_a} and their {day_b} clash (天干沖 {hanja}): strong pull, "
+                "quick friction — the pair that argues and then cannot stay away.")
+    elif element_a == element_b:
+        kind = "same"
+        korean = "비견" if same_polarity else "겁재"
+        english = f"the same element ({element_a})"
+        line = (f"Both day masters are {element_a} — {day_a} and {day_b} read each other like a "
+                "mirror: instant understanding, and the same blind spot twice.")
+    elif GENERATES[element_a] == element_b:
+        kind = "a_generates_b"
+        english = f"yours generates theirs ({element_a} → {element_b})"
+        korean = "상생(相生)"
+        line = (f"Your {element_a} day master feeds their {element_b} one: you pour into them "
+                "without being asked, and they grow in your weather.")
+    elif GENERATES[element_b] == element_a:
+        kind = "b_generates_a"
+        english = f"theirs generates yours ({element_b} → {element_a})"
+        korean = "상생(相生)"
+        line = (f"Their {element_b} day master feeds your {element_a} one: they steady you, and "
+                "being near them quietly refills what your chart spends.")
+    elif CONTROLS[element_a] == element_b:
+        kind = "a_controls_b"
+        english = f"yours controls theirs ({element_a} → {element_b})"
+        korean = "상극(相剋)"
+        line = (f"Your {element_a} day master presses on their {element_b} one: you set the shape "
+                "of things, and they feel the weight of your standards.")
+    else:
+        kind = "b_controls_a"
+        english = f"theirs controls yours ({element_b} → {element_a})"
+        korean = "상극(相剋)"
+        line = (f"Their {element_b} day master presses on your {element_a} one: they set the pace, "
+                "and you do the adjusting.")
+    return {
+        "a": day_a, "b": day_b, "hanja": hanja, "kind": kind,
+        "english": english, "korean": korean,
+        "to_b": {"english": to_b[0], "korean": to_b[1]},
+        "to_a": {"english": to_a[0], "korean": to_a[1]},
+        "weight": STEM_KIND_WEIGHT.get(kind, 0),
+        "line": line,
+    }
+
+
+def day_branch_pair(branch_a: str, branch_b: str) -> dict[str, Any]:
+    """How the two Day branches — the spouse palaces — meet.
+
+    The strongest meeting wins as ``kind``; every meeting found is kept in
+    ``relations`` so the reader can name the second one when it matters.
+    """
+    relations = branch_relations(branch_a, branch_b)
+    joined = " ".join(relations)
+    kind, weight = "neutral", 0
+    if branch_a == branch_b:
+        kind, weight = "same", BRANCH_KIND_WEIGHT["same"]
+    if "six-combination" in joined and BRANCH_KIND_WEIGHT["six-combination"] > weight:
+        kind, weight = "six-combination", BRANCH_KIND_WEIGHT["six-combination"]
+    if "trine affinity" in joined and BRANCH_KIND_WEIGHT["trine"] > weight:
+        kind, weight = "trine", BRANCH_KIND_WEIGHT["trine"]
+    for first, second, third, element in DIRECTIONAL:
+        members = (first, second, third)
+        if branch_a in members and branch_b in members and branch_a != branch_b:
+            if BRANCH_KIND_WEIGHT["directional"] > weight:
+                kind, weight = "directional", BRANCH_KIND_WEIGHT["directional"]
+            if f"{element} directional combination" not in " ".join(relations):
+                missing = [m for m in members if m not in (branch_a, branch_b)][0]
+                relations.append(f"{element} directional combination (方合 {element}局) — "
+                                 f"complete only with {missing}")
+            break
+    # A clash or punishment outranks a small harmony only in severity, never
+    # hides it: the hardest relation is what a reader names first.
+    for needle, name in (("clash", "clash"), ("punishment", "punishment"), ("harm", "harm")):
+        if needle in joined and BRANCH_KIND_WEIGHT[name] < weight:
+            kind, weight = name, BRANCH_KIND_WEIGHT[name]
+    english = {
+        "six-combination": "six-combination (六合) — the spouse palaces click",
+        "trine": "trine affinity (三合) — the spouse palaces belong to one family of elements",
+        "directional": "directional combination (方合) — the spouse palaces share a season",
+        "same": "the same Day branch (伏吟) — the spouse palaces are one note struck twice",
+        "clash": "clash (沖) — the spouse palaces pull in opposite directions",
+        "punishment": "punishment (刑) — the spouse palaces repeat one knot",
+        "harm": "harm (害) — the spouse palaces rub, quietly and constantly",
+        "neutral": "no combination, clash, harm or punishment between the Day branches",
+    }[kind]
+    line = {
+        "six-combination": (f"Your Day branches {branch_a} and {branch_b} form a six-combination "
+                            "(六合): the bond Korean readers call a natural marriage tie — "
+                            "two people who settle into each other without negotiating."),
+        "trine": (f"Your Day branches {branch_a} and {branch_b} sit in the same trine (三合): "
+                  "you move in the same direction and keep the same rhythm, almost by accident."),
+        "directional": (f"Your Day branches {branch_a} and {branch_b} share a directional "
+                        "combination (方合): you come from the same season of temperament."),
+        "same": (f"Both Day branches are {branch_a}: one note struck twice — deep recognition, "
+                 "and the same argument returning in the same words."),
+        "clash": (f"Your Day branches {branch_a} and {branch_b} clash (沖): the bond that pulls "
+                  "hard and bounces hard — magnetic, and never quiet for long."),
+        "punishment": (f"Your Day branches {branch_a} and {branch_b} punish (刑): the same knot "
+                       "tied twice — a pattern the two of you keep repeating until it is named."),
+        "harm": (f"Your Day branches {branch_a} and {branch_b} harm (害): a small constant rubbing "
+                 "— it does not break the bond, but it leaves the grain standing up."),
+        "neutral": (f"Your Day branches {branch_a} and {branch_b} simply stand side by side: "
+                    "nothing pulls and nothing cuts, so the bond is what the two of you build."),
+    }[kind]
+    return {
+        "a": branch_a, "b": branch_b, "kind": kind, "weight": weight,
+        "relations": relations,
+        "english": english, "korean": {
+            "six-combination": "육합(六合)", "trine": "삼합(三合)", "directional": "방합(方合)",
+            "same": "복음(伏吟)", "clash": "충(沖)", "punishment": "형(刑)", "harm": "해(害)",
+            "neutral": ""}[kind],
+        "line": line,
+    }
+
+
+def _element_gifts(source: dict[str, Any], target: dict[str, Any]) -> dict[str, Any]:
+    """What one chart carries that the other is thin in — the 용신 question, counted."""
+    thin = set(target.get("missing_elements") or [])
+    weakest = target.get("weakest_element")
+    if weakest:
+        thin.add(weakest)
+    counts = source.get("elements") or {}
+    gives = sorted(element for element in thin if counts.get(element, 0) > 0)
+    balance = yongsin(target)
+    wanted = {balance.get("primary"), balance.get("secondary")} - {None}
+    feeds_yongsin = sorted(wanted & {element for element in gives})
+    return {
+        "gives": gives,
+        "counts": {element: counts.get(element, 0) for element in gives},
+        "yongsin": sorted(wanted),
+        "feeds_yongsin": feeds_yongsin,
+        "thin": sorted(thin),
+    }
+
+
+def _month_favour(month: dict[str, Any]) -> int:
+    """Whether a 2027 month treats one chart kindly: openings up, friction down."""
+    kinds = " ".join(month.get("day_relations") or [])
+    score = 0
+    if "six-combination" in kinds or "trine affinity" in kinds:
+        score += 2
+    if "clash" in kinds:
+        score -= 2
+    elif "punishment" in kinds or "harm" in kinds:
+        score -= 1
+    if month.get("supplies"):
+        score += 1
+    if month.get("heaps"):
+        score -= 1
+    return score
+
+
+def _month_reading(month: dict[str, Any], score: int) -> str:
+    kinds = ", ".join(_brief(item) for item in month.get("day_relations") or []) or "no meeting"
+    bits = [f"{month['hanja']} ({month['starts']} → {month['ends']})"]
+    bits.append(kinds)
+    if month.get("supplies"):
+        bits.append("supplies " + ", ".join(month["supplies"]))
+    if month.get("heaps"):
+        bits.append("heaps " + ", ".join(month["heaps"]))
+    bits.append("opens" if score > 0 else ("asks for pacing" if score < 0 else "neutral"))
+    return " · ".join(bits)
+
+
+def compatible_months(chart_a: dict[str, Any], chart_b: dict[str, Any],
+                      year: int = 2027) -> dict[str, Any]:
+    """The 2027 months read for both charts at once.
+
+    A month is kept as *good* when it opens a door for both people in the same
+    month, *careful* when it presses on both, and *split* when it treats one kindly
+    and the other hard — the month a couple has to talk about rather than avoid.
+    """
+    months_a = sewoon_months(year, chart_a)
+    months_b = sewoon_months(year, chart_b)
+    good: list[dict[str, Any]] = []
+    careful: list[dict[str, Any]] = []
+    split: list[dict[str, Any]] = []
+    for month_a, month_b in zip(months_a, months_b):
+        a_score, b_score = _month_favour(month_a), _month_favour(month_b)
+        item = {
+            "hanja": month_a["hanja"], "korean": month_a["korean"], "animal": month_a["animal"],
+            "starts": month_a["starts"], "ends": month_a["ends"],
+            "jeol": month_a["jeol"], "jeol_english": month_a["jeol_english"],
+            "score_a": a_score, "score_b": b_score,
+            "a": _month_reading(month_a, a_score), "b": _month_reading(month_b, b_score),
+        }
+        if a_score >= 1 and b_score >= 1:
+            good.append(item)
+        elif a_score <= -1 and b_score <= -1:
+            careful.append(item)
+        elif a_score * b_score < 0:
+            split.append(item)
+    best = max(good, key=lambda item: item["score_a"] + item["score_b"], default=None)
+    hardest = min(careful, key=lambda item: item["score_a"] + item["score_b"], default=None)
+    return {"year": year, "good": good, "careful": careful, "split": split,
+            "best": best, "hardest": hardest}
+
+
+def _harmony_band(score: int) -> tuple[str, str]:
+    if score >= 78:
+        return "strong", "a bond that mostly carries itself"
+    if score >= 64:
+        return "warm", "a bond that works when it is spoken to"
+    if score >= 50:
+        return "workable", "a bond that asks for some translating"
+    if score >= 38:
+        return "mixed", "a bond with real pull and real wear"
+    return "demanding", "a bond that asks a lot of both people"
+
+
+def build_compatibility(chart_a: dict[str, Any], chart_b: dict[str, Any],
+                        year: int = 2027) -> dict[str, Any]:
+    """Two charts read against each other, as structured facts (never a verdict).
+
+    ``chart_a`` is the seeker, ``chart_b`` the partner. The result carries the
+    calculated relations, the element each person gives the other, the 2027 month
+    windows both charts share, and a harmony figure that is only the sum of those
+    stated parts — never a prediction about the people.
+    """
+    dm_a, dm_b = chart_a["day_master"], chart_b["day_master"]
+    day_a = (chart_a["pillars"].get("day") or {}).get("branch") or ""
+    day_b = (chart_b["pillars"].get("day") or {}).get("branch") or ""
+    name_a = (chart_a.get("input") or {}).get("name") or "You"
+    name_b = (chart_b.get("input") or {}).get("name") or "Your partner"
+
+    stems = day_master_pair(dm_a["stem"], dm_b["stem"])
+    branches = day_branch_pair(day_a, day_b)
+    gives_a_to_b = _element_gifts(chart_a, chart_b)
+    gives_b_to_a = _element_gifts(chart_b, chart_a)
+    months = compatible_months(chart_a, chart_b, year)
+
+    gift_points = 0
+    for gift in (gives_a_to_b, gives_b_to_a):
+        if gift["gives"]:
+            gift_points += 6 if max(gift["counts"].values() or [0]) >= 2 else 3
+    balance_a, balance_b = yongsin(chart_a), yongsin(chart_b)
+    shared_yongsin = sorted({balance_a["primary"], balance_b["primary"]} &
+                            set(gives_a_to_b["gives"] + gives_b_to_a["gives"]))
+    score = 50 + stems["weight"] + branches["weight"] + gift_points + (5 if shared_yongsin else 0)
+    score = max(20, min(96, score))
+    band, band_line = _harmony_band(score)
+
+    plain_a = (chart_a.get("plain") or {}).get("day") or {}
+    plain_b = (chart_b.get("plain") or {}).get("day") or {}
+
+    facts: list[str] = [stems["line"], branches["line"]]
+    if gives_a_to_b["gives"]:
+        facts.append(f"{name_a}'s chart supplies {', '.join(gives_a_to_b['gives'])} that "
+                     f"{name_b} is thin in.")
+    if gives_b_to_a["gives"]:
+        facts.append(f"{name_b}'s chart supplies {', '.join(gives_b_to_a['gives'])} that "
+                     f"{name_a} is thin in.")
+    if not gives_a_to_b["gives"] and not gives_b_to_a["gives"]:
+        facts.append("Neither chart carries the element the other is short of; the balance is "
+                     "made by what the two of you do, not by what you are made of.")
+    if gives_a_to_b["feeds_yongsin"]:
+        facts.append(f"{name_a} carries the element {name_b}'s balancing element asks for "
+                     f"({', '.join(gives_a_to_b['feeds_yongsin'])}).")
+    if gives_b_to_a["feeds_yongsin"]:
+        facts.append(f"{name_b} carries the element {name_a}'s balancing element asks for "
+                     f"({', '.join(gives_b_to_a['feeds_yongsin'])}).")
+    if shared_yongsin:
+        facts.append(f"Both charts ask for {', '.join(shared_yongsin)} — the same element steadies "
+                     "both of you, so a shared practice helps twice.")
+
+    def month_line(item: Optional[dict[str, Any]]) -> str:
+        if not item:
+            return ""
+        return (f"{item['hanja']} {item['korean']} ({item['animal']} month), "
+                f"{item['starts']} → {item['ends']}")
+
+    if months["best"]:
+        facts.append(f"The {year} month that opens a door for both of you at once: "
+                     f"{month_line(months['best'])}.")
+    if months["hardest"]:
+        facts.append(f"The {year} month that asks the most of both of you: "
+                     f"{month_line(months['hardest'])} — pace it, do not fear it.")
+    if months["good"]:
+        facts.append("Months that treat both charts kindly: "
+                     + "; ".join(month_line(item) for item in months["good"]) + ".")
+    if months["careful"]:
+        facts.append("Months that press on both charts: "
+                     + "; ".join(month_line(item) for item in months["careful"]) + ".")
+    if months["split"]:
+        facts.append("Months that treat one of you kindly and the other hard: "
+                     + "; ".join(month_line(item) for item in months["split"]) + ".")
+    if not months["good"] and not months["careful"]:
+        facts.append(f"No {year} month opens or presses on both charts in the same month; the "
+                     "year is read one month at a time for each of you.")
+
+    # The free minute's line: two day-master images, one sentence of chemistry,
+    # said in pictures rather than in terms — the hanja and the Korean names sit
+    # on the screen and in the reader's chart block, not in the first sentence.
+    image_a = _bare_article(plain_a.get("short") or f"{dm_a['hanja']} {dm_a['roman']}")
+    image_b = _bare_article(plain_b.get("short") or f"{dm_b['hanja']} {dm_b['roman']}")
+    plain_stem = {
+        "combine": f"they lock together (天干合 {stems['hanja']})",
+        "clash": "they pull hard and bounce hard (天干沖)",
+        "same": f"the same element, {dm_a['element']} — a mirror pair",
+        "a_generates_b": f"your {STEM_ELEMENT[dm_a['stem']]} feeds their {STEM_ELEMENT[dm_b['stem']]}",
+        "b_generates_a": f"their {STEM_ELEMENT[dm_b['stem']]} feeds your {STEM_ELEMENT[dm_a['stem']]}",
+        "a_controls_b": f"your {STEM_ELEMENT[dm_a['stem']]} presses on their {STEM_ELEMENT[dm_b['stem']]}",
+        "b_controls_a": f"their {STEM_ELEMENT[dm_b['stem']]} presses on your {STEM_ELEMENT[dm_a['stem']]}",
+    }.get(stems["kind"], "their elements simply meet")
+    plain_branch = {
+        "six-combination": "and the spouse palaces click (六合)",
+        "trine": "and the spouse palaces share a trine (三合)",
+        "directional": "and the spouse palaces share a season (方合)",
+        "same": "and the spouse palaces are one note struck twice",
+        "clash": "and the spouse palaces clash (沖)",
+        "punishment": "and the spouse palaces repeat one knot (刑)",
+        "harm": "and the spouse palaces quietly rub (害)",
+    }.get(branches["kind"], "")
+    day_line = (f"Your {image_a} ({dm_a['hanja']} {dm_a['roman']}, {dm_a['yin_yang']} "
+                f"{dm_a['element']}) meets their {image_b} ({dm_b['hanja']} {dm_b['roman']}, "
+                f"{dm_b['yin_yang']} {dm_b['element']}) — {plain_stem}"
+                + (f", {plain_branch}." if plain_branch else "."))
+    if branches["kind"] in ("six-combination", "trine", "directional"):
+        one_line = (f"The bond itself is the strong part: your Day branches {day_a} and {day_b} "
+                    f"{branches['korean'] or 'meet well'} — {band_line}.")
+    elif gives_a_to_b["gives"] or gives_b_to_a["gives"]:
+        fed = sorted(set(gives_a_to_b["gives"] + gives_b_to_a["gives"]))
+        one_line = (f"The bond is built on what you hand each other: {', '.join(fed)} "
+                    f"{'fills' if len(fed) == 1 else 'fill'} a gap in the other's chart — "
+                    f"{band_line}.")
+    elif branches["kind"] in ("clash", "punishment", "harm"):
+        one_line = (f"The pull is real and so is the wear: your Day branches {day_a} and {day_b} "
+                    f"{branches['korean'] or 'meet under friction'} — {band_line}.")
+    else:
+        one_line = (f"Nothing in the two charts decides this bond either way — {band_line}, "
+                    "and the rest is what the two of you make of it.")
+
+    return {
+        "year": year,
+        "people": {
+            "a": {"name": name_a, "day_master": dm_a, "day_branch": day_a,
+                  "four_pillars": chart_a.get("four_pillars", ""),
+                  "elements": chart_a.get("elements") or {},
+                  "missing": chart_a.get("missing_elements") or [],
+                  "yongsin": balance_a},
+            "b": {"name": name_b, "day_master": dm_b, "day_branch": day_b,
+                  "four_pillars": chart_b.get("four_pillars", ""),
+                  "elements": chart_b.get("elements") or {},
+                  "missing": chart_b.get("missing_elements") or [],
+                  "yongsin": balance_b},
+        },
+        "day_master": stems,
+        "day_branch": branches,
+        "elements": {"a_to_b": gives_a_to_b, "b_to_a": gives_b_to_a,
+                     "shared_yongsin": shared_yongsin},
+        "months": months,
+        "harmony": {"score": score, "band": band, "line": band_line},
+        "day_line": day_line,
+        "one_line": one_line,
+        "line": f"{stems['line']} {branches['line']}",
+        "facts": facts,
+    }
+
+
+def compatibility_hook(compat: dict[str, Any]) -> dict[str, Any]:
+    """The free-minute half of a compatibility reading: the chemistry, one insight.
+
+    Two lines only — what the two day masters are to each other, and the one thing
+    the charts say about the bond — so the sixty seconds have something true to open
+    on without giving away the months the five paid minutes sell.
+    """
+    return {
+        "day_line": compat.get("day_line", ""),
+        "one_line": compat.get("one_line", ""),
+        "korean": (compat.get("day_master") or {}).get("korean", ""),
+        "band": (compat.get("harmony") or {}).get("band", ""),
+        "score": (compat.get("harmony") or {}).get("score"),
+        "best_month": (compat.get("months") or {}).get("best"),
+        "hardest_month": (compat.get("months") or {}).get("hardest"),
+        "a_name": (compat.get("people") or {}).get("a", {}).get("name", "You"),
+        "b_name": (compat.get("people") or {}).get("b", {}).get("name", "Your partner"),
+    }
+
+
+def compatibility_context(compat: dict[str, Any]) -> str:
+    """The compatibility block handed to the AI reader, beside both charts.
+
+    Written the same way as the chart block: every line is a calculated fact the
+    reader may quote, and the harmony figure is named as the sum of those facts
+    rather than as a verdict on two people.
+    """
+    dm = compat["day_master"]
+    branch = compat["day_branch"]
+    people = compat["people"]
+    name_a, name_b = people["a"]["name"], people["b"]["name"]
+    months = compat["months"]
+    lines = [
+        "# THE TWO OF YOU (calculated — treat as fact)",
+        f"{name_a}: {people['a']['day_master']['hanja']} "
+        f"({people['a']['day_master']['roman']}, {people['a']['day_master']['yin_yang']} "
+        f"{people['a']['day_master']['element']}) day master · Day branch {people['a']['day_branch']} "
+        f"· {people['a']['four_pillars']}",
+        f"{name_b}: {people['b']['day_master']['hanja']} "
+        f"({people['b']['day_master']['roman']}, {people['b']['day_master']['yin_yang']} "
+        f"{people['b']['day_master']['element']}) day master · Day branch {people['b']['day_branch']} "
+        f"· {people['b']['four_pillars']}",
+        f"Day masters: {dm['english']} ({dm['korean']}) — {name_a} reads as "
+        f"{dm['to_b']['english']} ({dm['to_b']['korean']}) to {name_b}, and {name_b} reads as "
+        f"{dm['to_a']['english']} ({dm['to_a']['korean']}) to {name_a}.",
+        f"Spouse palaces (Day branches): {branch['english']}"
+        + (f" ({branch['korean']})" if branch["korean"] else "") + ".",
+    ]
+    gifts = compat["elements"]
+    if gifts["a_to_b"]["gives"]:
+        lines.append(f"{name_a} supplies {', '.join(gifts['a_to_b']['gives'])} that {name_b} is thin in.")
+    if gifts["b_to_a"]["gives"]:
+        lines.append(f"{name_b} supplies {', '.join(gifts['b_to_a']['gives'])} that {name_a} is thin in.")
+    if gifts["shared_yongsin"]:
+        lines.append(f"Both charts ask for {', '.join(gifts['shared_yongsin'])}.")
+    if months["good"]:
+        lines.append("Months that open for both: " + "; ".join(
+            f"{item['hanja']} {item['starts']}→{item['ends']}" for item in months["good"]))
+    if months["careful"]:
+        lines.append("Months that ask pacing from both: " + "; ".join(
+            f"{item['hanja']} {item['starts']}→{item['ends']}" for item in months["careful"]))
+    if months["split"]:
+        lines.append("Months that treat one kindly and the other hard: " + "; ".join(
+            f"{item['hanja']} {item['starts']}→{item['ends']} ({name_a} {item['score_a']:+d}, "
+            f"{name_b} {item['score_b']:+d})" for item in months["split"]))
+    if not months["good"] and not months["careful"]:
+        lines.append(f"No {compat['year']} month opens or presses on both charts at once.")
+    lines.append(f"Calculated harmony, from the relations above only: {compat['harmony']['score']}/100 "
+                 f"({compat['harmony']['band']}) — {compat['harmony']['line']}. It is a sum of the "
+                 "stated relations, never a verdict on the two people.")
+    return "\n".join(lines)
+
+
+def compatibility_sections(compat: dict[str, Any]) -> list[dict[str, str]]:
+    """The written compatibility section a two-chart report always carries.
+
+    Built entirely from the engine so it is complete even when the writing model
+    is unavailable: the two day masters, the spouse palaces, the elements each
+    gives the other, and the 2027 months both charts meet.
+    """
+    dm = compat["day_master"]
+    branch = compat["day_branch"]
+    people = compat["people"]
+    name_a, name_b = people["a"]["name"], people["b"]["name"]
+    months = compat["months"]
+
+    def month_text(item: Optional[dict[str, Any]]) -> str:
+        if not item:
+            return ""
+        return (f"{item['hanja']} ({item['korean']}, {item['animal']} month) "
+                f"{item['starts']} → {item['ends']}")
+
+    day_body = (
+        f"{name_a}'s day master is {people['a']['day_master']['hanja']} "
+        f"({people['a']['day_master']['roman']}, {people['a']['day_master']['yin_yang']} "
+        f"{people['a']['day_master']['element']}); {name_b}'s is "
+        f"{people['b']['day_master']['hanja']} ({people['b']['day_master']['roman']}, "
+        f"{people['b']['day_master']['yin_yang']} {people['b']['day_master']['element']}). "
+        f"{dm['line']}\n\n"
+        f"Read the other way: to {name_b}, {name_a} is {dm['to_b']['english']} "
+        f"({dm['to_b']['korean']}); to {name_a}, {name_b} is {dm['to_a']['english']} "
+        f"({dm['to_a']['korean']})."
+    )
+    bond_body = (
+        f"The Day branch is the spouse palace. {name_a}'s is {people['a']['day_branch']}, "
+        f"{name_b}'s is {people['b']['day_branch']}: {branch['english']} ({branch['korean']}). "
+        f"{branch['line']}"
+    )
+    gifts = compat["elements"]
+    gift_bits = []
+    if gifts["a_to_b"]["gives"]:
+        gift_bits.append(f"{name_a} carries {', '.join(gifts['a_to_b']['gives'])}, which {name_b}'s "
+                         "chart is thin in")
+    if gifts["b_to_a"]["gives"]:
+        gift_bits.append(f"{name_b} carries {', '.join(gifts['b_to_a']['gives'])}, which {name_a}'s "
+                         "chart is thin in")
+    if gifts["shared_yongsin"]:
+        gift_bits.append(f"both charts ask for {', '.join(gifts['shared_yongsin'])}")
+    element_body = ("- " + ";\n- ".join(gift_bits) + ".") if gift_bits else (
+        "Neither chart supplies the element the other is short of. That is not a fault in the "
+        "bond — it means the balance comes from what the two of you do, not from what you are "
+        "made of.")
+    if months["best"] or months["hardest"] or months["good"] or months["careful"]:
+        rows = []
+        if months["best"]:
+            rows.append(f"- The month that opens a door for both at once: {month_text(months['best'])}.")
+        if months["hardest"]:
+            rows.append(f"- The month that asks the most of both: {month_text(months['hardest'])} — "
+                        "a season to pace, not to fear.")
+        if months["good"]:
+            rows.append("- Months that treat both kindly: "
+                        + "; ".join(month_text(item) for item in months["good"]) + ".")
+        if months["careful"]:
+            rows.append("- Months that press on both: "
+                        + "; ".join(month_text(item) for item in months["careful"]) + ".")
+        if months["split"]:
+            rows.append("- Months that treat one of you kindly and the other hard: "
+                        + "; ".join(month_text(item) for item in months["split"]) + ".")
+        month_body = "\n".join(rows)
+    else:
+        month_body = (f"No {compat['year']} month opens or presses on both charts in the same "
+                      "month, so the year is read one month at a time for each of you.")
+    return [
+        {"heading": "Compatibility — the two Day Masters", "body": day_body},
+        {"heading": "Compatibility — the two spouse palaces", "body": bond_body},
+        {"heading": "Compatibility — what each gives the other", "body": element_body},
+        {"heading": f"Compatibility — the {compat['year']} months you share", "body": month_body},
+    ]

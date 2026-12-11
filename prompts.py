@@ -619,7 +619,12 @@ def build_demo_opening(reader: Optional[dict[str, Any]] = None,
     day_line = (hook or {}).get("day_line") or ""
     if day_line:
         blocks.append("The day line already on their screen, to say in your own words:\n" + day_line)
-    if chart:
+    if chart and (hook or {}).get("one_line"):
+        # A two-person minute: the pair is the subject, so the second thing said
+        # is the one insight about the two of them, already on their screen.
+        blocks.append("The one insight about the pair, already on their screen, in your own "
+                      "words:\n" + (hook or {}).get("one_line", ""))
+    elif chart:
         hits = inner_patterns(chart)
         if hits:
             blocks.append("The sharpest true thing about this chart, if it still fits in the same "
@@ -649,15 +654,85 @@ def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False) 
     )
 
 
+# ---------------------------------------------------------------------------
+# Two charts in one reading · compatibility
+# ---------------------------------------------------------------------------
+# A compatibility reading is the same master reading two charts instead of one.
+# The rules do not change (language, three to five sentences, the chart as fact,
+# no fear, no verdict); what changes is that the pair — the two day masters, the
+# two spouse palaces, the element each gives the other, the shared 2027 months —
+# is the subject, and the reader must never take a side.
+
+COMPAT_NOTE = """# THIS READING IS FOR TWO PEOPLE (compatibility)
+Two people are in this room: the seeker and the partner whose birth details they brought. Both
+charts are below, and the calculated meeting between them is in "THE TWO OF YOU".
+- Open on the pair, not on one chart. The first sentence names the two day masters as two pictures and
+  what they do to each other in one verb — combine, feed, press, mirror.
+- Then the spouse palaces: the two Day branches. Korean readers read the Day branch as 배우자궁, the
+  marriage palace. Say the meeting as the bond's weather, never as a verdict.
+- The element exchange (who carries what the other is short of) is the practical half of every
+  answer: that is where the pair can lean, and what they can do for each other.
+- When they ask about the year or about timing, use only the shared 2027 windows in that block, with
+  their dates: the month that opens for both, the month that asks both to pace. Never attach a 2027
+  date to a question that did not ask about the year.
+- Never give a verdict on the relationship, never a number as fate (if you use the harmony figure,
+  say it is only the sum of the relations above), never advise staying or leaving, and never predict
+  a break-up, a marriage date, a pregnancy or any event. You describe the pair's weather; the choice
+  is theirs.
+- Answer in their language under the same rules as above. In Korean, say 일간, 배우자궁, 합, 충 and
+  gloss each once in the same breath; in English, the picture first and the term second.
+- Both people may be listening. Never take a side, never say anything about one of them that would
+  be cruel overheard by the other, and never address one person as if the other were absent.""".strip()
+
+COMPAT_DEMO_NOTE = """# THIS IS THE FREE MINUTE OF A TWO-PERSON READING
+Two charts, sixty seconds, three steps. ONE sentence a turn, then stop.
+## Step 1 — the chemistry (0 to 20s)
+One sentence: their day master as a picture, the seeker's day master as a picture, and what the two
+do to each other in one verb. Use the exact pair from "THE TWO OF YOU" below. End there.
+## Step 2 — the one insight (20 to 45s)
+One sentence: the sharpest calculated fact about the pair — the two spouse palaces' meeting, or the
+element one carries that the other is short of — said as what it looks like in a life. No hanja, no
+codes, no score.
+## Step 3 — the door (45 to 60s)
+One sentence: the shared 2027 months and the exact reading of them open in the five minutes right
+below. Do not say what the move is, do not name the months yet, and never hint at harm.
+## Never
+- Never a verdict ("you are not compatible"), never a score as fate, never advice to stay or leave.
+- No fear, no promise about marriage, money, health or exams, never an event, never a date that is
+  not in the block.
+- Both people may be listening: never take a side.""".strip()
+
+
+def partner_context(chart: dict[str, Any]) -> str:
+    """The partner's chart block, labelled as theirs rather than as the seeker's."""
+    text = saju.prompt_context(chart)
+    return text.replace("# THE SEEKER'S CHART", "# THEIR PARTNER'S CHART", 1)
+
+
+def compatibility_block(chart: dict[str, Any], partner_chart: dict[str, Any]
+                        ) -> tuple[dict[str, Any], str]:
+    """(the calculated compatibility, the text block that carries it to the model)."""
+    compat = saju.build_compatibility(chart, partner_chart)
+    text = "\n\n".join([partner_context(partner_chart), saju.compatibility_context(compat)])
+    return compat, text
+
+
 def build_demo_instructions(chart: dict[str, Any],
-                            reader: Optional[dict[str, Any]] = None) -> str:
+                            reader: Optional[dict[str, Any]] = None,
+                            partner_chart: Optional[dict[str, Any]] = None) -> str:
     """The one-minute free preview: the same master, a sixty-second shape.
 
     The chart block is the free minute's own — the quick hits it opens on,
     without the year pillar or the month windows the notes already carry — so
-    the whole prompt stays inside the length a low-latency model can hold.
+    the whole prompt stays inside the length a low-latency model can hold. A
+    two-person preview gets both charts' quick hits and the chemistry note
+    instead of the month steps: the minute sells the pair, not one chart.
     """
     chosen = reader or reader_registry.get_reader(None)
+    if partner_chart:
+        compat, block = compatibility_block(chart, partner_chart)
+        base = _instructions(chosen, saju.prompt_context(chart, demo=True), brief=True)
+        return "\n\n".join([base, COMPAT_DEMO_NOTE, block, _compat_demo_facts(compat)])
     dm = chart["day_master"]
     concern = chart["input"].get("concern", "general")
     notes = pattern_notes(chart)
@@ -674,16 +749,39 @@ def build_demo_instructions(chart: dict[str, Any],
     return "\n\n".join([_instructions(chosen, prompt_context(chart, demo=True), brief=True), note])
 
 
-def demo_cues(chart: dict[str, Any], reader: Optional[dict[str, Any]] = None) -> dict[str, str]:
+def _compat_demo_facts(compat: dict[str, Any]) -> str:
+    """The two lines the free minute may say, in its own short block."""
+    hook = saju.compatibility_hook(compat)
+    months = compat.get("months") or {}
+    bits = ["# THE PAIR, IN ONE LINE EACH (calculated — treat as fact)",
+            "Day masters: " + hook["day_line"]]
+    if hook["one_line"]:
+        bits.append("The one insight: " + hook["one_line"])
+    if months.get("best"):
+        best = months["best"]
+        bits.append(f"The {compat['year']} month that opens for both: {best['hanja']} "
+                    f"{best['korean']} ({best['starts']} to {best['ends']}).")
+    if months.get("hardest"):
+        hard = months["hardest"]
+        bits.append(f"The {compat['year']} month that asks both to pace: {hard['hanja']} "
+                    f"{hard['korean']} ({hard['starts']} to {hard['ends']}).")
+    return "\n".join(bits)
+
+
+def demo_cues(chart: dict[str, Any], reader: Optional[dict[str, Any]] = None,
+              partner_chart: Optional[dict[str, Any]] = None) -> dict[str, str]:
     """The two timed cues the room sends at ~20 s and ~45 s, facts included.
 
     A Realtime ``response.create`` may carry its own ``instructions``, and those
     replace the session's for that turn — so a cue that only says "name the two
     months" leaves the reader without the chart, and it either refuses or invents
     a month. Every cue here is self-contained: the month, the day it begins, what
-    its stem means, and the line the minute may not cross.
+    its stem means, and the line the minute may not cross. A two-person minute's
+    cues carry the pair instead.
     """
     chosen = reader or reader_registry.get_reader(None)
+    if partner_chart:
+        return _compat_demo_cues(chart, partner_chart, chosen)
     notes = pattern_notes(chart)
     pacing, opening = notes.get("pacing"), notes.get("opening")
     guard = (f"{date_context(brief=True)}\n\n"
@@ -717,23 +815,80 @@ def demo_cues(chart: dict[str, Any], reader: Optional[dict[str, Any]] = None) ->
     return {"step2": step_two, "step3": step_three}
 
 
+def _compat_demo_cues(chart: dict[str, Any], partner_chart: dict[str, Any],
+                      chosen: dict[str, Any]) -> dict[str, str]:
+    """The two timed cues of a two-person free minute, each self-contained."""
+    compat = saju.build_compatibility(chart, partner_chart)
+    hook = saju.compatibility_hook(compat)
+    months = compat.get("months") or {}
+    guard = (f"{date_context(brief=True)}\n\n"
+             f"You are {chosen['name']}, an AI K-Saju reader reading two charts at once. Never give a "
+             "verdict on the relationship, never a score as fate, never advise staying or leaving, "
+             "and never invent a month or a date. Answer in the language they are using — Korean if "
+             "they spoke Korean.")
+    best = months.get("best") or {}
+    hard = months.get("hardest") or {}
+    step_two = (
+        f"{guard}\n\nStep two of the free minute, the one insight about the pair. ONE short sentence, "
+        "twenty words at most, then stop and wait. Take one real reaction to anything they said inside "
+        "that sentence, then say this, as what it looks like in a life, never as a verdict:\n"
+        f"{hook['one_line']}\n"
+        "No hanja, no codes, no score. End on the insight, not on advice."
+    )
+    if best:
+        best_line = (f"{best['hanja']} {best['korean']} ({best['animal']} month), "
+                     f"{human_date(best['starts'])} to {human_date(best['ends'])}")
+    else:
+        best_line = "(no month this year opens for both charts)"
+    if hard:
+        hard_line = (f"{hard['hanja']} {hard['korean']} ({hard['animal']} month), "
+                     f"{human_date(hard['starts'])} to {human_date(hard['ends'])}")
+    else:
+        hard_line = "(no month this year presses on both charts)"
+    step_three = (
+        f"{guard}\n\nStep three, the last seconds of the free minute, and no new ground. ONE short "
+        "sentence, under fifteen words: say that the shared 2027 months — the one that opens for both "
+        "and the one that asks both to pace — are opened, with their dates, in the five minutes right "
+        "below. If it is tight, keep only 'tap it below and I will pick up from here'. Do not name a "
+        "month yet, do not say what the move is, and do not add a second sentence.\n"
+        f"The months, for your eyes only if they ask: opens — {best_line}; paces — {hard_line}."
+    )
+    return {"step2": step_two, "step3": step_three}
+
+
 def build_master_instructions(chart: dict[str, Any],
-                              reader: Optional[dict[str, Any]] = None) -> str:
+                              reader: Optional[dict[str, Any]] = None,
+                              partner_chart: Optional[dict[str, Any]] = None) -> str:
     """The paid reading's instructions: the rules, the reader, and the chart.
 
     Short on purpose. The founder's note was that a 7,700-word prompt buried the
     one thing the model had to look at: at this length the calculated chart is
     nearly half of what it reads, and the four moves are the only method in it.
+
+    With a partner chart the rules stay exactly as they are and the pair is added
+    after them: the partner's own chart, the calculated meeting of the two, and the
+    two-person note that keeps the reader from taking a side.
     """
     chosen = reader or reader_registry.get_reader(None)
-    return _instructions(chosen, prompt_context(chart))
+    base = _instructions(chosen, prompt_context(chart))
+    if partner_chart:
+        _, block = compatibility_block(chart, partner_chart)
+        return "\n\n".join([base, COMPAT_NOTE, block])
+    return base
 
 
 def build_chat_opening(chart: Optional[dict[str, Any]] = None,
-                       reader: Optional[dict[str, Any]] = None) -> str:
+                       reader: Optional[dict[str, Any]] = None,
+                       partner_chart: Optional[dict[str, Any]] = None) -> str:
     """The first line of a typed reading: the chart is open, the floor is theirs."""
     chosen = reader or reader_registry.get_reader(None)
     name = chosen["name"]
+    if chart and partner_chart:
+        mine = ((chart.get("plain") or {}).get("day") or {}).get("short") or "your day master"
+        theirs = ((partner_chart.get("plain") or {}).get("day") or {}).get("short") or "their day master"
+        return (f"Hi, I'm {name}, your AI K-Saju reader — I have both charts open: yours reads like "
+                f"{mine}, theirs like {theirs}. Would you like me to start with what the two of you "
+                "are to each other?")
     if chart:
         # The first line a buyer reads is a plain picture, never a hanja: the
         # chart's own one-word feel ("cold steel") is the only door in.
@@ -770,7 +925,8 @@ to keep going, so do not start over.
 def build_continuation_instructions(chart: dict[str, Any],
                                     reader: Optional[dict[str, Any]] = None,
                                     turns: Optional[list[dict[str, Any]]] = None,
-                                    minutes: int = 5) -> str:
+                                    minutes: int = 5,
+                                    partner_chart: Optional[dict[str, Any]] = None) -> str:
     """The same reader and chart, with the conversation so far carried over.
 
     A Realtime session lives as long as one connection, so continuing means a new
@@ -778,7 +934,7 @@ def build_continuation_instructions(chart: dict[str, Any],
     picks up the thread instead of starting the five minutes again.
     """
     chosen = reader or reader_registry.get_reader(None)
-    base = build_master_instructions(chart, chosen)
+    base = build_master_instructions(chart, chosen, partner_chart=partner_chart)
     said = transcript_text(turns or [], chosen)[-6000:]
     if not said:
         said = "(The first five minutes were mostly listening; there is no transcript to hand over.)"
@@ -828,10 +984,24 @@ def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
                         .replace("{today}", date_context()))
 
 
-def build_report_prompt(chart: dict[str, Any], transcript: str) -> str:
+def build_report_prompt(chart: dict[str, Any], transcript: str,
+                        partner_chart: Optional[dict[str, Any]] = None) -> str:
     concern = CONCERN_LABEL.get(chart["input"].get("concern", "general"), "Life reading (overall)")
+    extra = ""
+    if partner_chart:
+        compat, block = compatibility_block(chart, partner_chart)
+        extra = ("\n\n## The partner's chart and the calculated meeting of the two "
+                 "(calculated — treat as fact)\n" + block
+                 + "\n\n## This set is for two people\n"
+                 "This reading was bought as a compatibility reading. As well as the fixed sections, "
+                 "write ONE extra section, headed exactly \"Compatibility — The Two of You\", placed "
+                 "straight after \"Your Five Elements\", that reads the two charts against each other: "
+                 "the two day masters, the two spouse palaces, what each carries that the other is "
+                 "short of, and the shared 2027 months with their dates. Never a verdict, never a "
+                 "score as fate, never advice to stay or leave, and never an event or a date that is "
+                 "not in the block.")
     return REPORT_USER.format(
-        chart=prompt_context(chart),
+        chart=prompt_context(chart) + extra,
         concern=concern,
         transcript=transcript.strip() or "(no transcript captured — the voice reading was cut short)",
     )

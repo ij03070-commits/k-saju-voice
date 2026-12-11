@@ -283,11 +283,17 @@ def _talisman_lines(talisman: dict | None) -> list[str]:
 
 
 def report_email(chart: dict, report: dict, url: str, brand: str = "",
-                 note: str = "", talisman: dict | None = None) -> tuple[str, str, str]:
-    """The written set in one mail: Part 1, Part 2, and the charm that is Part 3."""
+                 note: str = "", talisman: dict | None = None,
+                 compatibility: dict | None = None) -> tuple[str, str, str]:
+    """The written set in one mail: Part 1, Part 2, and the charm that is Part 3.
+
+    A two-person reading adds its calculated compatibility section, between the
+    written parts and the charm, so the pair is in the mail and not only on the page.
+    """
     brand = brand or _cfg()["brand"]
     subject = f"Your {brand} report — {report.get('headline', 'Four Pillars reading')}"
     parts = [part for part in (report.get("parts") or []) if part.get("sections")]
+    compat = compatibility or report.get("compatibility") or {}
     charm_lines = _talisman_lines(talisman)
     lines = [report.get("headline", ""), "", report.get("summary", ""), ""]
     if note:
@@ -304,6 +310,12 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
                 lines += [section["heading"].upper(), section["body"], ""]
     else:
         for section in report.get("sections", []):
+            lines += [section["heading"].upper(), section["body"], ""]
+    if compat:
+        hook = compat.get("hook") or {}
+        lines += ["COMPATIBILITY - THE TWO OF YOU", hook.get("day_line", ""),
+                  hook.get("one_line", ""), ""]
+        for section in compat.get("sections") or []:
             lines += [section["heading"].upper(), section["body"], ""]
     lines += ["PART 3 OF 3 - YOUR PERSONAL 2027 KOREAN 부적", *charm_lines, "",
               f"Open the report page to keep it on your phone: {url}#talisman", ""]
@@ -346,6 +358,24 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
         )
     charm = "".join(f'<p style="color:#e6e8ef;line-height:1.7;font-size:14px;margin:0 0 8px">{para}</p>'
                     for para in charm_lines)
+    if compat:
+        hook = compat.get("hook") or {}
+        compat_html = "".join(
+            f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
+            f'margin:20px 0 8px">{section["heading"]}</h2>'
+            + "".join(f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px">{para}</p>'
+                      for para in str(section["body"]).split("\n\n") if para.strip())
+            for section in compat.get("sections") or []
+        )
+        body += (f'<div style="margin:30px 0 0;padding-top:16px;border-top:1px solid #2a3150">'
+                 f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+                 f'COMPATIBILITY</div>'
+                 f'<h1 style="font-family:Georgia,serif;font-weight:500;font-size:23px;margin:6px 0 6px">'
+                 f'The two of you</h1>'
+                 f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px">'
+                 f'{hook.get("day_line", "")}</p>'
+                 f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px">'
+                 f'{hook.get("one_line", "")}</p>{compat_html}</div>')
     body += (f'<div style="margin:30px 0 0;padding:18px;border:1px solid #6b5527;border-radius:12px;'
              f'background:linear-gradient(180deg,#201a11,#151a2b)">'
              f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
