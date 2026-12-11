@@ -63,8 +63,7 @@
     </div>
 
     <h3 style="font-size:17px;margin-top:18px">2027 — the {{ summary.year.animal|lower }} year</h3>
-    <p><b style="color:var(--text)">{{ summary.year.hanja }}</b> · {{ summary.year.label }}.
-      {{ summary.year.theme }}{% if summary.year.god %} Read against your chart it arrives as
+    <p><b style="color:var(--text)">{{ summary.year.hanja }}</b> · {{ summary.year.label }}, {{ summary.year.theme }}.{% if summary.year.god %} Read against your chart it arrives as
       <b style="color:var(--text)">{{ summary.year.god }}</b>{% if summary.year.god_meaning %} — {{ summary.year.god_meaning }}{% endif %}.{% endif %}</p>
 
     {% if summary.month.animal %}
