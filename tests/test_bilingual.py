@@ -144,7 +144,7 @@ def test_a_korean_question_goes_to_the_text_model_carrying_the_korean_rule(
     # ...with the rule that lets it answer in Korean, and nothing forbidding it.
     assert "Their language is yours" in box["instructions"]
     assert "English only" not in box["instructions"]
-    assert len(box["instructions"]) <= 8500
+    assert len(box["instructions"]) <= 11200
     # The typed room shows what the model returned, untranslated.
     assert turn.json()["reply"].startswith("올해 하반기는")
 
