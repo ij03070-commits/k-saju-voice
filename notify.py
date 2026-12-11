@@ -259,6 +259,50 @@ def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
                                              "For guidance and reflection only.")
 
 
+def talisman_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[str, str, str]:
+    """The private page where a $3.99 talisman buyer makes their charm.
+
+    There is no reading to start and nothing to spend: the link opens the page
+    where the buyer enters a birth date and one wish, and the 2027 부적 is drawn
+    from that chart on the spot, ready to save to a phone. The link keeps
+    working, so the mail says to keep it.
+    """
+    brand = brand or _cfg()["brand"]
+    subject = f"Your 2027 {brand} talisman — one step left"
+    lost = (f"\nKeep this email. If you lose the page, open {retrieve_url} and enter the "
+            f"email address you paid with.\n" if retrieve_url else "")
+    text = (
+        f"Thank you for your {brand} talisman.\n\n"
+        f"Open your private page and enter your birth date, birth time (or \"unknown\"), "
+        f"gender and the one wish you want carried into 2027:\n{link}\n\n"
+        "Your 부적 (bujeok) is drawn from that chart — your day master in the red seal, the "
+        "2027 month you breathe again beneath it, one warm line for the year — and your one-page "
+        "2027 summary sits beside it. Save the PNG (1080 x 1920, cut 9:16) to your lock screen.\n"
+        "Nothing on it identifies you: no birth date, no hour, no name.\n"
+        f"{lost}\n"
+        "For guidance and reflection only — not medical, legal or financial advice.\n"
+    )
+    lost_html = (f'<p style="color:#8a90a8;font-size:12px;line-height:1.6">Lost the page? Go to '
+                 f'<a href="{retrieve_url}" style="color:#e8c88a">{retrieve_url}</a> and enter the '
+                 f'email address you paid with.</p>' if retrieve_url else "")
+    body = f"""<p style="margin:26px 0">
+    <a href="{link}" style="display:inline-block;background:#e8c88a;color:#141728;text-decoration:none;
+    padding:13px 22px;border-radius:999px;font-weight:600">Make my 2027 talisman</a></p>
+  <p style="color:#c8cbd9;line-height:1.7;font-size:14px">On the page: your birth date, birth time
+  (or "unknown"), gender and the one wish you want carried into 2027. Your 부적 is drawn from that
+  chart — your day master in the red seal, the 2027 month you breathe again beneath it, one warm line
+  for the year — with a one-page 2027 summary beside it. Save the PNG (1080 x 1920, cut 9:16) to your
+  lock screen. Nothing on it identifies you: no birth date, no hour, no name.</p>
+  <p style="color:#8a90a8;font-size:12px;line-height:1.6">This page keeps working — keep this email.
+  If the button does not open, paste this address into your browser:<br>{link}</p>
+  {lost_html}"""
+    html = _shell(brand, "K·SAJU · KOREAN FORTUNE & DESTINY",
+                  "One step left for your talisman",
+                  "Thank you — your 2027 부적 is made from your own chart, and it takes one minute to ask "
+                  "for it.", body, "For guidance and reflection only. Not medical, legal or financial advice.")
+    return subject, text, html
+
+
 def _talisman_lines(talisman: dict | None) -> list[str]:
     """The charm, said in the mail the way it is drawn on the sheet."""
     made = talisman or {}
