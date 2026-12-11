@@ -51,6 +51,17 @@
     }
     const gender = carriedGender();
     if (gender && gender !== "unspecified") params.set("gender", gender);
+    // A pair typed on the chart form travels into the free minute too, so the
+    // visitor never types the second birthday twice.
+    const partner = partnerFormState();
+    if (partner) {
+      params.set("partner_dob", partner.dob);
+      if (partner.calendar !== "solar") params.set("partner_calendar", partner.calendar);
+      if (partner.leap) params.set("partner_leap", "1");
+      if (partner.birth_time) params.set("partner_birth_time", partner.birth_time);
+      if (partner.gender !== "unspecified") params.set("partner_gender", partner.gender);
+      if (partner.name) params.set("partner_name", partner.name);
+    }
     const query = params.toString();
     return query ? `/demo?${query}` : "/demo";
   }
@@ -702,6 +713,149 @@
     }, true);
   }
 
+  /* ---------- one chart or two: the partner's details ----------
+   * The compatibility mode is the only thing that opens the second person's
+   * fields, so the one-person screen keeps exactly the friction it had. The
+   * partner's date is read the same way the visitor's is: digits or a native
+   * picker, solar or Korean lunar, and the lunar conversion shown before any
+   * payment — a lunar date read as solar draws the wrong second chart too. */
+  function compatMode() {
+    const active = document.querySelector(".chip[data-compat][aria-pressed='true']");
+    return active ? active.dataset.compat : "solo";
+  }
+
+  function partnerGender() {
+    const active = document.querySelector("[data-pgender][aria-pressed='true']");
+    return active ? active.dataset.pgender : "unspecified";
+  }
+
+  function partnerIso() {
+    const field = $("#partnerDate");
+    return field ? isoFromDateText(field.value) : "";
+  }
+
+  function partnerFormState() {
+    if (compatMode() !== "pair") return null;
+    const iso = partnerIso();
+    if (!iso || !dateParts(iso)) return null;
+    const timeField = $("#partnerTime");
+    const timeValue = timeField ? timeField.value : "";
+    const calendar = ($("#partnerCalendar") && $("#partnerCalendar").value) || "solar";
+    return {
+      dob: iso,
+      calendar: calendar,
+      leap: !!($("#partnerLeap") && $("#partnerLeap").checked && calendar === "lunar"),
+      birth_time: timeValue || "",
+      gender: partnerGender(),
+      name: ($("#partnerName") && $("#partnerName").value.trim()) || ""
+    };
+  }
+
+  function setupPartner() {
+    const fields = $("#partnerFields");
+    if (!fields) return;
+    const dateText = $("#partnerDate");
+    const dateNative = $("#partnerDateNative");
+    const calendar = $("#partnerCalendar");
+    const leapHint = $("#pLeapHint");
+    const preview = $("#partnerSolarPreview");
+
+    document.querySelectorAll(".chip[data-compat]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip[data-compat]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+        fields.hidden = chip.dataset.compat !== "pair";
+        if (!fields.hidden) {
+          const first = $("#partnerDate");
+          if (first) { try { first.focus(); } catch (e) { /* focus is a nicety */ } }
+        }
+      });
+    });
+
+    document.querySelectorAll(".chip[data-pcalendar]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        calendar.value = chip.dataset.pcalendar === "lunar" ? "lunar" : "solar";
+        document.querySelectorAll(".chip[data-pcalendar]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+        if (leapHint) leapHint.hidden = calendar.value !== "lunar";
+        showPartnerConversion();
+      });
+    });
+
+    document.querySelectorAll("[data-pgender]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("[data-pgender]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+      });
+    });
+
+    // Typed digits become a date, and the native picker follows both ways.
+    if (dateText) {
+      dateText.addEventListener("input", () => {
+        const digits = dateText.value.replace(/\D/g, "").slice(0, 8);
+        let shaped = digits;
+        if (digits.length > 4) shaped = digits.slice(0, 4) + "-" + digits.slice(4);
+        if (digits.length > 6) shaped = shaped.slice(0, 7) + "-" + digits.slice(6);
+        dateText.value = shaped;
+        const iso = partnerIso();
+        if (dateNative && dateParts(iso)) dateNative.value = iso;
+        showPartnerConversion();
+      });
+    }
+    if (dateNative) {
+      dateNative.addEventListener("change", () => {
+        if (!dateNative.value) return;
+        if (dateText) dateText.value = dateNative.value;
+        showPartnerConversion();
+      });
+    }
+    const leapBox = $("#partnerLeap");
+    if (leapBox) leapBox.addEventListener("change", showPartnerConversion);
+
+    let timer = 0;
+    let seq = 0;
+    function showPartnerConversion() {
+      if (!preview || !calendar) return;
+      if (calendar.value !== "lunar") {
+        preview.hidden = true;
+        preview.textContent = "";
+        preview.classList.remove("bad");
+        return;
+      }
+      const iso = partnerIso();
+      if (!iso || !dateParts(iso)) {
+        preview.hidden = true;
+        return;
+      }
+      const leap = !!($("#partnerLeap") && $("#partnerLeap").checked);
+      const mine = ++seq;
+      preview.hidden = false;
+      preview.classList.remove("bad");
+      preview.textContent = "Converting…";
+      fetch(`/api/lunar-to-solar?date=${encodeURIComponent(iso)}&leap=${leap ? "true" : "false"}`)
+        .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+        .then(({ ok, data }) => {
+          if (mine !== seq) return;
+          if (!ok) {
+            preview.classList.add("bad");
+            preview.textContent = data.detail
+              || "That lunar date does not exist — check the day or the leap month.";
+            return;
+          }
+          preview.classList.remove("bad");
+          preview.textContent = `→ Solar ${data.solar} · 양력 변환`;
+        })
+        .catch(() => { if (mine === seq) { preview.hidden = true; } });
+    }
+    // A slow typist's last keystroke wins over the request it replaced.
+    if (dateText) {
+      dateText.addEventListener("keyup", () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(showPartnerConversion, 300);
+      });
+    }
+  }
+
   function formState() {
     const parts = dateParts(isoFromDateText($("#birthDate").value));
     if (!parts) return null;
@@ -854,6 +1008,26 @@
     const demoLink = $("#demoLink");
     if (demoLink) demoLink.href = demoHref(concern);
 
+    const compat = data.compatibility;
+    if (compat) {
+      $("#compatDay").textContent = compat.day_line || "";
+      $("#compatOne").textContent = compat.one_line || "";
+      const bits = [];
+      const months = compat.months || {};
+      const label = (month) => month
+        ? `${month.hanja} ${month.animal} month · ${month.starts} → ${month.ends}` : "";
+      if (months.best) bits.push(`Opens a door for both: ${label(months.best)}`);
+      if (months.hardest) bits.push(`Asks both to pace: ${label(months.hardest)}`);
+      const monthLine = $("#compatMonths");
+      if (monthLine && bits.length) {
+        monthLine.textContent = bits.join(" · ");
+        monthLine.hidden = false;
+      }
+      $("#chartCompat").hidden = false;
+    } else {
+      $("#chartCompat").hidden = true;
+    }
+
     showLockedCharm(data.talisman_preview);
 
     const elements = $("#chartElements");
@@ -910,14 +1084,22 @@
       msg.textContent = "Please use a birth year between 1900 and 2050.";
       return;
     }
+    const partner = partnerFormState();
+    if (compatMode() === "pair" && !partner) {
+      msg.className = "form-msg bad";
+      msg.textContent = "Add your partner's date of birth as YYYY-MM-DD to read the two of you.";
+      const field = $("#partnerDate");
+      if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
+      return;
+    }
     button.disabled = true;
     msg.className = "form-msg";
-    msg.textContent = "Calculating your K-Saju…";
+    msg.textContent = partner ? "Calculating both charts…" : "Calculating your K-Saju…";
     try {
       const response = await fetch("/api/chart-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ birth })
+        body: JSON.stringify(partner ? { birth, partner } : { birth })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not calculate the chart.");
@@ -936,6 +1118,7 @@
   buildTimezones();
   setupChips();
   setupCalendar();
+  setupPartner();
   setupHook();
   setupDemoBirthCarry();
   setupReel();

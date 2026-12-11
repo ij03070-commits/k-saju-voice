@@ -445,8 +445,151 @@
         gender: selectedGender(),
         tz_offset: Number(valueOf("#tz") || 9),
         concern: selectedConcern()
-      }
+      },
+      partner: partnerFormState() || undefined
     };
+  }
+
+  /* ---------- one chart or two: the partner's details ----------
+   * The same shape the landing page uses: the pair's fields are hidden until the
+   * compatibility mode is chosen, and the partner's lunar date gets the same live
+   * conversion the seeker's gets. Without a partner the room is unchanged. */
+  function compatMode() {
+    const active = document.querySelector(".chip[data-compat][aria-pressed='true']");
+    return active ? active.dataset.compat : "solo";
+  }
+
+  function partnerFormState() {
+    if (compatMode() !== "pair" || !$("#partnerDate")) return null;
+    const iso = isoFromDateText($("#partnerDate").value);
+    if (!iso || !dateParts(iso)) return null;
+    const timeValue = valueOf("#partnerTime");
+    const calendar = valueOf("#partnerCalendar") || "solar";
+    const active = document.querySelector("[data-pgender][aria-pressed='true']");
+    return {
+      dob: iso,
+      calendar: calendar,
+      leap: checkedOf("#partnerLeap") && calendar === "lunar",
+      birth_time: timeValue || "",
+      gender: active ? active.dataset.pgender : "unspecified",
+      name: valueOf("#partnerName").trim()
+    };
+  }
+
+  function setCompatMode(pair) {
+    document.querySelectorAll(".chip[data-compat]").forEach((chip) =>
+      chip.setAttribute("aria-pressed", String((chip.dataset.compat === "pair") === pair)));
+    const fields = $("#partnerFields");
+    if (fields) fields.hidden = !pair;
+  }
+
+  function setupPartner() {
+    const fields = $("#partnerFields");
+    if (!fields) return;
+    const dateText = $("#partnerDate");
+    const dateNative = $("#partnerDateNative");
+    const calendar = $("#partnerCalendar");
+    const preview = $("#partnerSolarPreview");
+    const leapHint = $("#pLeapHint");
+
+    document.querySelectorAll(".chip[data-compat]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        setCompatMode(chip.dataset.compat === "pair");
+        if (fields.hidden === false && dateText) {
+          try { dateText.focus(); } catch (e) { /* focus is a nicety */ }
+        }
+      });
+    });
+    document.querySelectorAll(".chip[data-pcalendar]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        calendar.value = chip.dataset.pcalendar === "lunar" ? "lunar" : "solar";
+        document.querySelectorAll(".chip[data-pcalendar]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+        if (leapHint) leapHint.hidden = calendar.value !== "lunar";
+        showPartnerConversion();
+      });
+    });
+    document.querySelectorAll("[data-pgender]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("[data-pgender]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+      });
+    });
+    if (dateText) {
+      dateText.addEventListener("input", () => {
+        const digits = dateText.value.replace(/\D/g, "").slice(0, 8);
+        let shaped = digits;
+        if (digits.length > 4) shaped = digits.slice(0, 4) + "-" + digits.slice(4);
+        if (digits.length > 6) shaped = shaped.slice(0, 7) + "-" + digits.slice(6);
+        dateText.value = shaped;
+        const iso = isoFromDateText(shaped);
+        if (dateNative && dateParts(iso)) dateNative.value = iso;
+        showPartnerConversion();
+      });
+    }
+    if (dateNative) {
+      dateNative.addEventListener("change", () => {
+        if (!dateNative.value) return;
+        if (dateText) dateText.value = dateNative.value;
+        showPartnerConversion();
+      });
+    }
+    if ($("#partnerLeap")) {
+      $("#partnerLeap").addEventListener("change", showPartnerConversion);
+    }
+
+    let seq = 0;
+    function showPartnerConversion() {
+      if (!preview || !calendar) return;
+      if (calendar.value !== "lunar") {
+        preview.hidden = true;
+        preview.textContent = "";
+        preview.classList.remove("bad");
+        return;
+      }
+      const iso = dateText ? isoFromDateText(dateText.value) : "";
+      if (!iso || !dateParts(iso)) { preview.hidden = true; return; }
+      const leap = !!($("#partnerLeap") && $("#partnerLeap").checked);
+      const mine = ++seq;
+      preview.hidden = false;
+      preview.classList.remove("bad");
+      preview.textContent = "Converting…";
+      fetch(`/api/lunar-to-solar?date=${encodeURIComponent(iso)}&leap=${leap ? "true" : "false"}`)
+        .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+        .then(({ ok, data }) => {
+          if (mine !== seq) return;
+          if (!ok) {
+            preview.classList.add("bad");
+            preview.textContent = data.detail
+              || "That lunar date does not exist — check the day or the leap month.";
+            return;
+          }
+          preview.classList.remove("bad");
+          preview.textContent = `→ Solar ${data.solar} · 양력 변환`;
+        })
+        .catch(() => { if (mine === seq) preview.hidden = true; });
+    }
+    // A compatibility link arrives with both people already in it.
+    const carried = (window.KSAJU && window.KSAJU.prefillPartner) || {};
+    if (carried.dob) {
+      setCompatMode(true);
+      if (dateText) dateText.value = carried.dob;
+      if (dateNative && dateParts(carried.dob)) dateNative.value = carried.dob;
+      if (carried.calendar === "lunar" && calendar) {
+        calendar.value = "lunar";
+        if (leapHint) leapHint.hidden = false;
+        if (carried.leap && $("#partnerLeap")) $("#partnerLeap").checked = true;
+        document.querySelectorAll(".chip[data-pcalendar]").forEach((chip) =>
+          chip.setAttribute("aria-pressed", String(chip.dataset.pcalendar === "lunar")));
+      }
+      if (carried.birth_time && $("#partnerTime")) $("#partnerTime").value = carried.birth_time;
+      if (carried.gender) {
+        document.querySelectorAll("[data-pgender]").forEach((chip) =>
+          chip.setAttribute("aria-pressed", String(chip.dataset.pgender === carried.gender)));
+      }
+      if (carried.name && $("#partnerName")) $("#partnerName").value = carried.name;
+      showPartnerConversion();
+    }
   }
 
   /* ---------- room UI ---------- */
@@ -953,10 +1096,22 @@
     ["#transcript", "#typeBox", "#demoTease", "#chartStrip"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     ["#roomBar", "#stageSub"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     const offer = DEMO_OFFER[demoConcern()] || DEMO_OFFER.general;
+    const compat = state.startData && state.startData.compatibility;
     const title = $("#upsellTitle");
-    if (title) title.textContent = offer.title;
+    if (title) {
+      // A two-person minute ends on the pair: the chemistry stays on screen, and
+      // the five minutes are sold as the months both charts share.
+      title.textContent = compat
+        ? "That is the chemistry between your two charts. The months you share — the one that " +
+          "opens a door for both and the one that asks both to pace — open in the five minutes below."
+        : offer.title;
+    }
     const hook = $("#upsellHook");
-    if (hook) hook.textContent = `${state.readerName} can see ${offer.hook}.`;
+    if (hook) {
+      hook.textContent = compat
+        ? (compat.one_line || `${state.readerName} can read the two of you together.`)
+        : `${state.readerName} can see ${offer.hook}.`;
+    }
     showTalismanPreview("#demoTalisman");
     panel.scrollIntoView({ block: "nearest" });
   }
@@ -2195,7 +2350,8 @@
             /* how the visitor chose to begin: the room is counted as a chat or
              * a voice reading, so the two doors can be compared */
             entry_mode: useMic ? "voice" : "chat",
-            birth: birthPayload.birth
+            birth: birthPayload.birth,
+            partner: birthPayload.partner || null
           })
         });
         const data = await response.json();
@@ -2326,24 +2482,31 @@
     card.hidden = false;
     card.classList.remove("loading");
     const day = $("#rhDay");
-    if (day) day.textContent = hook.day_line || "";
+    if (day) {
+      // A two-person minute opens on the pair: the chemistry line, then the one
+      // insight, both already on the card before the reader says them.
+      day.textContent = hook.one_line
+        ? `${hook.day_line || ""} ${hook.one_line}`.trim() : (hook.day_line || "");
+    }
     const pace = $("#rhPace");
     const opens = $("#rhOpen");
-    if (hook.caution && pace) {
+    const paceMonth = hook.caution || hook.hardest_month;
+    const openMonth = hook.opening || hook.best_month;
+    if (paceMonth && pace) {
       pace.hidden = false;
       pace.querySelector("b").textContent =
-        `${hook.caution.animal} month · ${hook.caution.hanja}`;
+        `${paceMonth.animal} month · ${paceMonth.hanja}`;
       pace.querySelector("span.rh-dates").textContent =
-        `${hook.caution.starts} → ${hook.caution.ends}`;
+        `${paceMonth.starts} → ${paceMonth.ends}`;
     } else if (pace) {
       pace.hidden = true;
     }
-    if (hook.opening && opens) {
+    if (openMonth && opens) {
       opens.hidden = false;
       opens.querySelector("b").textContent =
-        `${hook.opening.animal} month · ${hook.opening.hanja}`;
+        `${openMonth.animal} month · ${openMonth.hanja}`;
       opens.querySelector("span.rh-dates").textContent =
-        `${hook.opening.starts} → ${hook.opening.ends}`;
+        `${openMonth.starts} → ${openMonth.ends}`;
     } else if (opens) {
       opens.hidden = true;
     }
@@ -2583,6 +2746,14 @@
       msg.textContent = "Please use a birth year between 1900 and 2050.";
       return true;
     }
+    if (compatMode() === "pair" && !payload.partner) {
+      msg.className = "form-msg bad";
+      msg.textContent = "Add your partner's date of birth as YYYY-MM-DD to read the two of you.";
+      const field = $("#partnerDate");
+      if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
+      return true;
+    }
+    if (!payload.partner) delete payload.partner;
     return false;
   }
 
@@ -2948,6 +3119,7 @@
   buildTimezones();
   setupChips();
   setupCalendar();
+  setupPartner();
   setupReaderPick();
   setupDateField();
   setupEntryChoice();
