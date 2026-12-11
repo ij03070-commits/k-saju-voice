@@ -2224,9 +2224,21 @@ def build_compatibility(chart_a: dict[str, Any], chart_b: dict[str, Any],
                 f"{dm_a['element']}) meets their {image_b} ({dm_b['hanja']} {dm_b['roman']}, "
                 f"{dm_b['yin_yang']} {dm_b['element']}) — {plain_stem}"
                 + (f", {plain_branch}." if plain_branch else "."))
+    # The one insight is said in English words on the English page: the Korean term
+    # belongs to the chart block and to a Korean answer, not to this sentence.
+    branch_plain = {
+        "six-combination": "click as a six-combination (六合)",
+        "trine": "share a trine (三合)",
+        "directional": "share a season (方合)",
+        "same": "are one note struck twice",
+        "clash": "clash (沖)",
+        "punishment": "repeat one knot (刑)",
+        "harm": "rub quietly (害)",
+        "neutral": "meet with nothing pulling or cutting",
+    }[branches["kind"]]
     if branches["kind"] in ("six-combination", "trine", "directional"):
         one_line = (f"The bond itself is the strong part: your Day branches {day_a} and {day_b} "
-                    f"{branches['korean'] or 'meet well'} — {band_line}.")
+                    f"{branch_plain} — {band_line}.")
     elif gives_a_to_b["gives"] or gives_b_to_a["gives"]:
         fed = sorted(set(gives_a_to_b["gives"] + gives_b_to_a["gives"]))
         one_line = (f"The bond is built on what you hand each other: {', '.join(fed)} "
@@ -2234,7 +2246,7 @@ def build_compatibility(chart_a: dict[str, Any], chart_b: dict[str, Any],
                     f"{band_line}.")
     elif branches["kind"] in ("clash", "punishment", "harm"):
         one_line = (f"The pull is real and so is the wear: your Day branches {day_a} and {day_b} "
-                    f"{branches['korean'] or 'meet under friction'} — {band_line}.")
+                    f"{branch_plain} — {band_line}.")
     else:
         one_line = (f"Nothing in the two charts decides this bond either way — {band_line}, "
                     "and the rest is what the two of you make of it.")
@@ -2371,8 +2383,7 @@ def compatibility_sections(compat: dict[str, Any]) -> list[dict[str, str]]:
     )
     bond_body = (
         f"The Day branch is the spouse palace. {name_a}'s is {people['a']['day_branch']}, "
-        f"{name_b}'s is {people['b']['day_branch']}: {branch['english']} ({branch['korean']}). "
-        f"{branch['line']}"
+        f"{name_b}'s is {people['b']['day_branch']}: {branch['english']}. {branch['line']}"
     )
     gifts = compat["elements"]
     gift_bits = []
