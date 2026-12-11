@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }} — your 2027 talisman</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+</head>
+<body>
+<div class="wrap wrap-narrow" style="padding-top:24px;padding-bottom:48px">
+  <div class="topbar"><a class="brand" href="/"><span class="dot"></span><b>K·SAJU</b></a></div>
+
+  {% if state == 'ready' %}
+  <!-- The product itself: a 2027 부적 cut from this chart, 1080 × 1920, drawn here
+       on the buyer's own device from the same engine a paid reading uses. The
+       page keeps working, so it can be opened again and saved again. -->
+  <div class="report-card" style="padding:30px 26px">
+    <div class="eyebrow" style="text-align:center">Your 2027 부적 · bujeok</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:12px 0 8px;text-align:center">
+      Your talisman is made</h1>
+    <p style="color:var(--muted);margin:0 auto 8px;max-width:36em;text-align:center">
+      Brushed from your own chart — your day master pressed into the red seal, the 2027 month you
+      breathe again written beneath it, one line for the year. {% if masked %}Made for the purchase
+      at <b style="color:var(--text)">{{ masked }}</b>.{% endif %}</p>
+  </div>
+
+  <section class="talisman" id="talisman" data-talisman="talismanJson" style="margin-top:18px">
+    <h2 class="sr-only">Your 2027 Korean lucky talisman</h2>
+    <div class="talisman-frame">
+      <canvas role="img" aria-label="Your 2027 Korean talisman, cut from your birth chart"></canvas>
+    </div>
+    <div class="talisman-actions">
+      <button class="btn btn-gold" type="button" data-talisman-save>Save my wallpaper</button>
+      <button class="btn btn-ghost" type="button" data-talisman-share hidden>Pass it on</button>
+    </div>
+    <p class="talisman-note" data-talisman-note role="status" aria-live="polite">
+      1080 × 1920 PNG, cut 9:16 for your lock screen. Nothing on it identifies you.</p>
+  </section>
+
+  {% if summary %}
+  <div class="report-card" style="margin-top:22px">
+    <div class="eyebrow">Your one-page 2027 summary</div>
+    <h2 style="margin-top:8px">What your chart says about the year ahead</h2>
+
+    <h3 style="font-size:17px;margin-top:18px">Your day master</h3>
+    <p>{{ summary.day_master }}.</p>
+    <p style="margin-top:8px">{{ summary.day_line }}</p>
+
+    <h3 style="font-size:17px;margin-top:18px">The weather of your chart</h3>
+    <p>Born in {{ summary.season }}, with {{ summary.dominant }} the loudest element{% if summary.missing %},
+      and {{ summary.missing|join(' and ') }} the one your chart holds none of{% endif %}.</p>
+    <div style="margin:14px 0 4px">
+      {% for element in summary.elements %}
+      <div style="display:flex;align-items:center;gap:10px;margin:6px 0">
+        <span style="min-width:64px;font-size:13px;color:var(--muted)">{{ element.name }}</span>
+        <span style="flex:1;height:6px;border-radius:999px;background:var(--line-soft);overflow:hidden">
+          <span style="display:block;height:100%;width:{{ element.percent }}%;background:var(--gold)"></span>
+        </span>
+        <span style="min-width:42px;text-align:right;font-size:12px;color:var(--muted-2)">{{ element.percent }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <h3 style="font-size:17px;margin-top:18px">2027 — the {{ summary.year.animal|lower }} year</h3>
+    <p><b style="color:var(--text)">{{ summary.year.hanja }}</b> · {{ summary.year.label }}.
+      {{ summary.year.theme }}{% if summary.year.god %} Read against your chart it arrives as
+      <b style="color:var(--text)">{{ summary.year.god }}</b>{% if summary.year.god_meaning %} — {{ summary.year.god_meaning }}{% endif %}.{% endif %}</p>
+
+    {% if summary.month.animal %}
+    <h3 style="font-size:17px;margin-top:18px">The month you breathe again</h3>
+    <p>The {{ summary.month.animal|lower }} month · {{ summary.month.hanja }}{% if summary.month.window %}, {{ summary.month.window }}{% endif %} —
+      the window your talisman is built on.</p>
+    {% endif %}
+    {% if summary.line %}<p style="margin-top:10px">{{ summary.line }}</p>{% endif %}
+
+    {% if summary.wish %}
+    <h3 style="font-size:17px;margin-top:18px">The wish you carried in</h3>
+    <p style="font-family:var(--serif);font-size:17px;color:var(--gold)">“{{ summary.wish }}”</p>
+    <p class="notice">Kept with your talisman, the way a wish is kept on paper — not written into the
+      picture itself, so the wallpaper stays safe to show anyone.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="notice" style="margin-top:18px;text-align:center">
+    <a href="/talisman-claim?token={{ token }}&edit=1">Use different birth details</a> ·
+    <a href="/retrieve">Find this page again</a> · <a href="/">Back to K-Saju</a>
+  </div>
+  <p class="notice" style="margin-top:6px;text-align:center">For inspiration and self-reflection only —
+    not medical, legal or financial advice.</p>
+
+  {% elif state == 'form' %}
+  <div class="report-card" style="padding:30px 26px">
+    <div class="eyebrow" style="text-align:center">Your 2027 부적 · bujeok</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:28px;margin:12px 0 8px;text-align:center">
+      One step, and it is yours</h1>
+    <p style="color:var(--muted);margin:0 auto 18px;max-width:36em;text-align:center">
+      Your talisman is drawn from your birth chart, so it needs the date you were born — and the
+      hour, if you know it. Nothing you type here appears on the picture: no birth date, no hour,
+      no name.</p>
+
+    {% if error %}<div class="form-msg bad" style="margin-bottom:14px">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/talisman-claim" style="max-width:460px;margin:0 auto">
+      <input type="hidden" name="token" value="{{ token }}">
+
+      <div class="field">
+        <label class="lbl" for="birth_date">Date of birth</label>
+        <input type="date" id="birth_date" name="birth_date" required
+               min="1900-01-01" max="2030-12-31"
+               value="{% if birth.year is defined and birth.year %}{{ '%04d-%02d-%02d' % (birth.year, birth.month, birth.day) }}{% endif %}"
+               style="width:100%">
+        <div class="hint">The calendar the date is written in:</div>
+        <label class="checkline" style="display:inline-block;margin-right:14px">
+          <input type="radio" name="calendar" value="solar" {% if birth.calendar != 'lunar' %}checked{% endif %}> Solar (양력)
+        </label>
+        <label class="checkline" style="display:inline-block">
+          <input type="radio" name="calendar" value="lunar" {% if birth.calendar == 'lunar' %}checked{% endif %}> Lunar (음력)
+        </label>
+        <label class="checkline" style="display:block;margin-top:6px">
+          <input type="checkbox" name="leap" value="1" {% if birth.leap %}checked{% endif %}> Lunar leap month (윤달)
+        </label>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="lbl" for="birth_time">Birth time <span class="opt">(optional)</span></label>
+        <input type="time" id="birth_time" name="birth_time" style="width:100%"
+               value="{% if birth.hour is defined and birth.hour is not none %}{{ '%02d:%02d' % (birth.hour, birth.minute or 0) }}{% endif %}">
+        <label class="checkline" style="display:block;margin-top:6px">
+          <input type="checkbox" name="time_unknown" value="1"
+                 {% if not birth.time_known %}checked{% endif %}> I don’t know my birth time
+        </label>
+        <div class="hint">Without an hour the chart is drawn from three pillars — still a real
+          chart, just a little quieter.</div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="lbl">Gender <span class="opt">(optional)</span></label>
+        <label class="checkline" style="display:inline-block;margin-right:14px">
+          <input type="radio" name="gender" value="female" {% if birth.gender == 'female' %}checked{% endif %}> Female
+        </label>
+        <label class="checkline" style="display:inline-block;margin-right:14px">
+          <input type="radio" name="gender" value="male" {% if birth.gender == 'male' %}checked{% endif %}> Male
+        </label>
+        <label class="checkline" style="display:inline-block">
+          <input type="radio" name="gender" value="unspecified"
+                 {% if birth.gender not in ('female', 'male') %}checked{% endif %}> Prefer not to say
+        </label>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="lbl" for="wish">The one wish you carry into 2027</label>
+        <textarea id="wish" name="wish" rows="3" maxlength="200" style="width:100%"
+                  placeholder="One sentence — the thing you want most from the year.">{{ wish }}</textarea>
+        <div class="hint">It is kept beside your talisman, in your own words — never written into
+          the picture, so the wallpaper stays safe to show anyone.</div>
+      </div>
+
+      <button class="btn btn-gold" type="submit" style="width:100%;margin-top:6px">Make my talisman</button>
+      <p class="notice" style="text-align:center;margin-top:10px">Your {{ price }} purchase is already
+        paid. This page keeps working — you can come back and change the details.</p>
+    </form>
+  </div>
+
+  {% elif state == 'revoked' %}
+  <div class="report-card" style="padding:34px 26px;text-align:center">
+    <div class="eyebrow">K·SAJU</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:26px;margin:12px 0 10px">
+      This talisman page has been closed</h1>
+    <p style="color:var(--muted);margin:0 auto;max-width:34em">This purchase was refunded, so its page
+      no longer opens. If you think that is a mistake, reply to your Gumroad receipt and a person
+      will pick it up.</p>
+    <p style="margin-top:16px"><a class="btn btn-ghost" href="/">Back to K-Saju</a></p>
+  </div>
+
+  {% else %}
+  <div class="report-card" style="padding:34px 26px;text-align:center">
+    <div class="eyebrow">K·SAJU</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:26px;margin:12px 0 10px">
+      This link does not open a page</h1>
+    <p style="color:var(--muted);margin:0 auto;max-width:34em">The address is incomplete or out of
+      date. Open the link from your talisman email again, or enter the address you paid with on the
+      page below.</p>
+    <p style="margin-top:16px">
+      <a class="btn btn-gold" href="{{ retrieve_url }}">Find my page</a>
+      <a class="btn btn-ghost" href="/">Back to K-Saju</a>
+    </p>
+  </div>
+  {% endif %}
+
+  <footer class="site site-mini">{% include "_legal.html" %}</footer>
+</div>
+
+{% if state == 'ready' and talisman %}
+<script type="application/json" id="talismanJson">{{ talisman|tojson }}</script>
+<script src="/static/talisman.js?v={{ asset_v }}" defer></script>
+{% endif %}
+<script>
+(function () {
+  // The time field and its "I don't know" box say the same thing, so each one
+  // clears the other: a buyer who ticks the box is not asked for a time, and a
+  // buyer who types one is not told the chart is missing it.
+  var time = document.getElementById('birth_time');
+  var unknown = document.querySelector('input[name="time_unknown"]');
+  if (!time || !unknown) return;
+  unknown.addEventListener('change', function () {
+    if (unknown.checked) { time.value = ''; time.disabled = true; }
+    else { time.disabled = false; time.focus(); }
+  });
+  if (unknown.checked) time.disabled = true;
+  time.addEventListener('input', function () {
+    if (time.value) unknown.checked = false;
+  });
+})();
+</script>
+</body>
+</html>
