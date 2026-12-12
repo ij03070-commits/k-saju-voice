@@ -591,6 +591,14 @@
               report, and it is yours to keep all year. And it is the old kind of gift: a charm passed
               on to your partner or to someone you love keeps its meaning, and the wish travels with
               the sheet.</p>
+            {% if talisman_gift_url %}
+            <p class="tp-body" style="margin-top:8px;font-size:13px">Want it cut for a particular hope?
+              The charm on its own comes in four wishes — 💖 Eternal Love &amp; Bond · 💰 Wealth &amp;
+              Opportunity · 🎯 Exam &amp; Career Triumph · 🛡️ Protection &amp; Peace — for
+              <a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">{{ talisman_gift_price }}</a>{% if couple_talisman_url %};
+              or both charts at once with the
+              <a href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Couple Set · {{ couple_talisman_price }} (2 talismans)</a>{% endif %}.</p>
+            {% endif %}
           </div>
         </div>
         <div class="upsell-note"><span id="upsellNoteLead">The card form opens in a new tab, straight to Gumroad —

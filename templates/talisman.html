@@ -27,6 +27,11 @@
       Only yours — one sheet, one chart, and no second copy of it anywhere — and sealed with the
       ancient energy K-Saju read out of your chart: the old wish that 2027's heavy weather turn
       aside at your door and clear luck find its way in.</p>
+    {% if summary and summary.type %}
+    <p style="color:var(--gold);margin:14px auto 0;max-width:36em;text-align:center;font-size:15px">
+      {{ summary.type.emoji }} <b>{{ summary.type.title }}</b> · <span class="hanja-inline">{{ summary.type.hanja }}</span>
+      — {{ summary.type.intent }}</p>
+    {% endif %}
   </div>
 
   <section class="talisman" id="talisman" data-talisman="talismanJson" style="margin-top:18px">
@@ -43,13 +48,19 @@
       all year — and pass it on when the year treats you well.</p>
     <p class="talisman-gift">Don't keep it only for yourself — a second charm can be cut for your
       partner or for someone you love, from their own chart, with the same wish in it.
-      {% if talisman_gift_url %}<a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Gift one · {{ talisman_gift_price }}</a>{% endif %}</p>
+      {% if talisman_gift_url %}<a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Gift one · {{ talisman_gift_price }}</a>{% endif %}
+      {% if couple_talisman_url %}<a href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Or both at once — Couple Set · {{ couple_talisman_price }} (2 talismans)</a>{% endif %}</p>
   </section>
 
   {% if summary %}
   <div class="report-card" style="margin-top:22px">
     <div class="eyebrow">Your one-page 2027 summary</div>
     <h2 style="margin-top:8px">What your chart says about the year ahead</h2>
+
+    <h3 style="font-size:17px;margin-top:18px">The wish this charm was cut for</h3>
+    <p><b style="color:var(--text)">{{ summary.type.emoji }} {{ summary.type.title }}</b>
+      · <span class="hanja-inline">{{ summary.type.hanja }}</span> {{ summary.type.korean }} —
+      {{ summary.type.intent }}</p>
 
     <h3 style="font-size:17px;margin-top:18px">Your day master</h3>
     <p>{{ summary.day_master }}.</p>
@@ -119,6 +130,21 @@
 
     <form method="post" action="/talisman-claim" style="max-width:460px;margin:0 auto">
       <input type="hidden" name="token" value="{{ token }}">
+
+      <div class="field">
+        <label class="lbl">What is the charm for?</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+          {% for t in types %}
+          <label class="checkline" style="display:block;border:1px solid var(--line-soft);border-radius:10px;padding:10px 10px">
+            <input type="radio" name="talisman_type" value="{{ t.key }}" {% if chosen_type == t.key %}checked{% endif %}>
+            <b style="font-size:14px">{{ t.emoji }} {{ t.title }}</b>
+            <span style="display:block;margin-top:4px;font-size:12px;color:var(--muted-2)">{{ t.intent }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="hint">The wish is pressed into its own seal on the sheet, beside your day master.
+          Your chart decides everything else.</div>
+      </div>
 
       <div class="field">
         <label class="lbl" for="birth_date">Date of birth</label>

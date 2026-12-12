@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }} — your two 2027 talismans</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+</head>
+<body>
+<div class="wrap wrap-narrow" style="padding-top:24px;padding-bottom:48px">
+  <div class="topbar"><a class="brand" href="/"><span class="dot"></span><b>K·SAJU</b></a></div>
+
+  {% if state == 'ready' %}
+  <!-- The couple set: two 2027 부적 cut from two charts, sealed with one shared
+       wish. Each sheet keeps what is that person's own — their day master in the
+       red seal, their element's sheet, the month their chart opens in — and the
+       pair adds the month that opens for both at once. A page, not a reading:
+       nothing here identifies either person. -->
+  <div class="report-card" style="padding:30px 26px">
+    <div class="eyebrow" style="text-align:center">Two charts, two charms · 부적</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:30px;margin:12px 0 8px;text-align:center">
+      Your two talismans are made</h1>
+    <p style="color:var(--muted);margin:0 auto 8px;max-width:36em;text-align:center">
+      One cut for you, one for the person you love — each from its own chart, each with its own day
+      master pressed into the red seal, and both sealed with the same wish. {% if masked %}Made for
+      the purchase at <b style="color:var(--text)">{{ masked }}</b>.{% endif %}</p>
+    {% if compat and compat.one_line %}
+    <p style="color:var(--gold);margin:16px auto 0;max-width:38em;text-align:center;font-size:15px;line-height:1.6">
+      {{ compat.one_line }}</p>
+    {% endif %}
+    {% if compat and compat.best %}
+    <p style="color:var(--muted);margin:10px auto 0;max-width:38em;text-align:center;font-size:14px">
+      The 2027 month that opens for both of you at once:
+      <b style="color:var(--text)">{{ compat.best.animal }} month · {{ compat.best.hanja }}</b>{% if compat.best.window %},
+      {{ compat.best.window }}{% endif %}.
+      {% if compat.good|length > 1 %}Also kind to you both:
+      {% for month in compat.good[1:] %}{{ month.animal }}{% if not loop.last %} · {% endif %}{% endfor %}.{% endif %}
+    </p>
+    {% endif %}
+    {% if summary_mine and summary_mine.type %}
+    <p style="color:var(--muted-2);margin:12px auto 0;max-width:38em;text-align:center;font-size:13px">
+      {{ summary_mine.type.emoji }} {{ summary_mine.type.title }} ·
+      <span class="hanja-inline">{{ summary_mine.type.hanja }}</span> — {{ summary_mine.type.intent }}</p>
+    {% endif %}
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:18px">
+    <section class="talisman" id="talismanMine" data-talisman="talismanMineJson">
+      <h2 class="sr-only">Your 2027 Korean talisman</h2>
+      <p class="talisman-lede" style="text-align:center">💖 <b>Yours</b>{% if summary_mine %} ·
+        <span class="hanja-inline">{{ summary_mine.type.hanja }}</span> {{ summary_mine.type.title }}{% endif %}</p>
+      <div class="talisman-frame">
+        <canvas role="img" aria-label="Your 2027 Korean talisman, cut from your birth chart"></canvas>
+      </div>
+      <div class="talisman-actions">
+        <button class="btn btn-gold" type="button" data-talisman-save>Save mine</button>
+        <button class="btn btn-ghost" type="button" data-talisman-share hidden>Send it on</button>
+      </div>
+      <p class="talisman-note" data-talisman-note role="status" aria-live="polite">
+        1080 × 1920 PNG, cut 9:16 for a lock screen. Nothing on it identifies you.</p>
+    </section>
+
+    <section class="talisman" id="talismanPartner" data-talisman="talismanPartnerJson">
+      <h2 class="sr-only">Your partner's 2027 Korean talisman</h2>
+      <p class="talisman-lede" style="text-align:center">💖 <b>Your partner's</b>{% if summary_partner %} ·
+        <span class="hanja-inline">{{ summary_partner.type.hanja }}</span> {{ summary_partner.type.title }}{% endif %}</p>
+      <div class="talisman-frame">
+        <canvas role="img" aria-label="Your partner's 2027 Korean talisman, cut from their birth chart"></canvas>
+      </div>
+      <div class="talisman-actions">
+        <button class="btn btn-gold" type="button" data-talisman-save>Save my partner’s</button>
+        <button class="btn btn-ghost" type="button" data-talisman-share hidden>Send it on</button>
+      </div>
+      <p class="talisman-note" data-talisman-note role="status" aria-live="polite">
+        1080 × 1920 PNG, cut 9:16 for a lock screen. Nothing on it identifies them.</p>
+    </section>
+  </div>
+
+  <div class="report-card" style="margin-top:22px">
+    <div class="eyebrow">The two charts, side by side</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:12px">
+      {% if summary_mine %}
+      <div>
+        <p style="margin:0;color:var(--muted-2);font-size:13px">You</p>
+        <p style="margin:6px 0 0"><b style="color:var(--text)">{{ summary_mine.day_master }}</b></p>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:14px">{{ summary_mine.day_line }}</p>
+        {% if summary_mine.month.animal %}
+        <p style="margin:8px 0 0;color:var(--muted);font-size:14px">Your chart opens in the
+          {{ summary_mine.month.animal|lower }} month · {{ summary_mine.month.hanja }}{% if summary_mine.month.window %},
+          {{ summary_mine.month.window }}{% endif %}.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if summary_partner %}
+      <div>
+        <p style="margin:0;color:var(--muted-2);font-size:13px">Your partner</p>
+        <p style="margin:6px 0 0"><b style="color:var(--text)">{{ summary_partner.day_master }}</b></p>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:14px">{{ summary_partner.day_line }}</p>
+        {% if summary_partner.month.animal %}
+        <p style="margin:8px 0 0;color:var(--muted);font-size:14px">Their chart opens in the
+          {{ summary_partner.month.animal|lower }} month · {{ summary_partner.month.hanja }}{% if summary_partner.month.window %},
+          {{ summary_partner.month.window }}{% endif %}.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% if compat and compat.hardest %}
+    <p style="margin:16px 0 0;color:var(--muted);font-size:14px">The month that asks the most of you
+      both: <b style="color:var(--text)">{{ compat.hardest.animal }} month</b>{% if compat.hardest.window %},
+      {{ compat.hardest.window }}{% endif %} — paced together, not feared.</p>
+    {% endif %}
+    {% if wish %}
+    <h3 style="font-size:17px;margin-top:18px">The wish carried for the two of you</h3>
+    <p style="font-family:var(--serif);font-size:17px;color:var(--gold)">“{{ wish }}”</p>
+    <p class="notice">Kept beside your talismans, the way a wish is kept on paper — not written into
+      the pictures, so both wallpapers stay safe to show anyone.</p>
+    {% endif %}
+  </div>
+
+  <div class="notice" style="margin-top:18px;text-align:center">
+    <a href="/talisman-claim?token={{ token }}&edit=1">Use different birth details</a> ·
+    <a href="/retrieve">Find this page again</a> · <a href="/">Back to K-Saju</a>
+  </div>
+  <p class="notice" style="margin-top:6px;text-align:center">For inspiration and self-reflection only —
+    not medical, legal or financial advice.</p>
+
+  {% elif state == 'form' %}
+  <div class="report-card" style="padding:30px 26px">
+    <div class="eyebrow" style="text-align:center">Two charts, two charms · 부적</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:28px;margin:12px 0 8px;text-align:center">
+      Two charts, two charms, one wish</h1>
+    <p style="color:var(--muted);margin:0 auto 18px;max-width:36em;text-align:center">
+      A charm is cut from a chart, so this needs both of your birth dates — and the hours, if you know
+      them. Nothing you type here appears on either picture: no birth date, no hour, no name. Two
+      talismans are made, each with its own day master in the red seal, sealed together with the one
+      wish you write at the end.</p>
+    <p style="color:var(--muted-2);margin:0 auto 18px;max-width:36em;text-align:center;font-size:13px">
+      Giving it as a gift? Enter <b style="color:var(--text)">their</b> details in Person 2 — the
+      second charm is cut for their chart, and nothing of theirs is printed on it.</p>
+
+    {% if error %}<div class="form-msg bad" style="margin-bottom:14px">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/talisman-claim" style="max-width:560px;margin:0 auto">
+      <input type="hidden" name="token" value="{{ token }}">
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px">
+        {% for person in [
+            {'tag': 'a', 'title': 'Person 1 — you', 'data': birth_a, 'partner': false},
+            {'tag': 'b', 'title': 'Person 2 — your partner', 'data': birth_b, 'partner': true}] %}
+        <div style="border:1px solid var(--line-soft);border-radius:12px;padding:14px">
+          <p style="margin:0 0 10px"><b style="color:var(--text)">💖 {{ person.title }}</b></p>
+          <div class="field">
+            <label class="lbl" for="date_{{ person.tag }}">Date of birth</label>
+            <input type="date" id="date_{{ person.tag }}" name="date_{{ person.tag }}" required
+                   min="1900-01-01" max="2030-12-31"
+                   value="{% if person.data.year is defined and person.data.year %}{{ '%04d-%02d-%02d' % (person.data.year, person.data.month, person.data.day) }}{% endif %}"
+                   style="width:100%">
+            <label class="checkline" style="display:inline-block;margin-right:12px">
+              <input type="radio" name="calendar_{{ person.tag }}" value="solar" {% if person.data.calendar != 'lunar' %}checked{% endif %}> Solar (양력)
+            </label>
+            <label class="checkline" style="display:inline-block">
+              <input type="radio" name="calendar_{{ person.tag }}" value="lunar" {% if person.data.calendar == 'lunar' %}checked{% endif %}> Lunar (음력)
+            </label>
+            <label class="checkline" style="display:block;margin-top:6px">
+              <input type="checkbox" name="leap_{{ person.tag }}" value="1" {% if person.data.leap %}checked{% endif %}> Lunar leap month (윤달)
+            </label>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label class="lbl" for="time_{{ person.tag }}">Birth time <span class="opt">(optional)</span></label>
+            <input type="time" id="time_{{ person.tag }}" name="time_{{ person.tag }}" style="width:100%"
+                   value="{% if person.data.hour is defined and person.data.hour is not none %}{{ '%02d:%02d' % (person.data.hour, person.data.minute or 0) }}{% endif %}">
+            <label class="checkline" style="display:block;margin-top:6px">
+              <input type="checkbox" name="time_unknown_{{ person.tag }}" value="1"
+                     {% if not person.data.time_known %}checked{% endif %}> I don’t know this birth time
+            </label>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label class="lbl">Gender <span class="opt">(optional)</span></label>
+            <label class="checkline" style="display:inline-block;margin-right:12px">
+              <input type="radio" name="gender_{{ person.tag }}" value="female" {% if person.data.gender == 'female' %}checked{% endif %}> Female
+            </label>
+            <label class="checkline" style="display:inline-block;margin-right:12px">
+              <input type="radio" name="gender_{{ person.tag }}" value="male" {% if person.data.gender == 'male' %}checked{% endif %}> Male
+            </label>
+            <label class="checkline" style="display:inline-block">
+              <input type="radio" name="gender_{{ person.tag }}" value="unspecified"
+                     {% if person.data.gender not in ('female', 'male') %}checked{% endif %}> Prefer not to say
+            </label>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="field" style="margin-top:18px">
+        <label class="lbl">What is the set for?</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+          {% for t in types %}
+          <label class="checkline" style="display:block;border:1px solid var(--line-soft);border-radius:10px;padding:10px">
+            <input type="radio" name="talisman_type" value="{{ t.key }}" {% if chosen_type == t.key %}checked{% endif %}>
+            <b style="font-size:14px">{{ t.emoji }} {{ t.title }}</b>
+            <span style="display:block;margin-top:4px;font-size:12px;color:var(--muted-2)">{{ t.intent }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="hint">The couple set is cut for the bond first — keep Love &amp; Bond, or choose the
+          wish you would rather have pressed into both sheets.</div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="lbl" for="wish">The one wish you carry into 2027 for the two of you</label>
+        <textarea id="wish" name="wish" rows="3" maxlength="200" style="width:100%"
+                  placeholder="One sentence — what you want most for the two of you this year.">{{ wish }}</textarea>
+        <div class="hint">It is kept beside both talismans, in your own words — never written into the
+          pictures, so the wallpapers stay safe to show anyone.</div>
+      </div>
+
+      <button class="btn btn-gold" type="submit" style="width:100%;margin-top:6px">Make our two talismans</button>
+      <p class="notice" style="text-align:center;margin-top:10px">Your {{ price }} purchase is already
+        paid. This page keeps working — you can come back and change either set of details.</p>
+    </form>
+  </div>
+
+  {% elif state == 'revoked' %}
+  <div class="report-card" style="padding:34px 26px;text-align:center">
+    <div class="eyebrow">K·SAJU</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:26px;margin:12px 0 10px">
+      This page has been closed</h1>
+    <p style="color:var(--muted);margin:0 auto;max-width:34em">This purchase was refunded, so its page
+      no longer opens. If you think that is a mistake, reply to your Gumroad receipt and a person
+      will pick it up.</p>
+    <p style="margin-top:16px"><a class="btn btn-ghost" href="/">Back to K-Saju</a></p>
+  </div>
+
+  {% else %}
+  <div class="report-card" style="padding:34px 26px;text-align:center">
+    <div class="eyebrow">K·SAJU</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:26px;margin:12px 0 10px">
+      This link does not open a page</h1>
+    <p style="color:var(--muted);margin:0 auto;max-width:34em">The address is incomplete or out of
+      date. Open the link from your talisman email again, or enter the address you paid with on the
+      page below.</p>
+    <p style="margin-top:16px">
+      <a class="btn btn-gold" href="{{ retrieve_url }}">Find my page</a>
+      <a class="btn btn-ghost" href="/">Back to K-Saju</a>
+    </p>
+  </div>
+  {% endif %}
+
+  <footer class="site site-mini">{% include "_legal.html" %}</footer>
+</div>
+
+{% if state == 'ready' and talisman_mine and talisman_partner %}
+<script type="application/json" id="talismanMineJson">{{ talisman_mine|tojson }}</script>
+<script type="application/json" id="talismanPartnerJson">{{ talisman_partner|tojson }}</script>
+<script src="/static/talisman.js?v={{ asset_v }}" defer></script>
+{% endif %}
+{% if state == 'form' %}
+<script>
+(function () {
+  // Each time field and its "I don't know" box say the same thing, so each one
+  // clears the other — for either person.
+  ['a', 'b'].forEach(function (tag) {
+    var time = document.getElementById('time_' + tag);
+    var unknown = document.querySelector('input[name="time_unknown_' + tag + '"]');
+    if (!time || !unknown) return;
+    unknown.addEventListener('change', function () {
+      if (unknown.checked) { time.value = ''; time.disabled = true; }
+      else { time.disabled = false; time.focus(); }
+    });
+    if (unknown.checked) time.disabled = true;
+    time.addEventListener('input', function () {
+      if (time.value) unknown.checked = false;
+    });
+  });
+})();
+</script>
+{% endif %}
+</body>
+</html>
