@@ -84,7 +84,7 @@ SILENCE_MS = int(os.getenv("OPENAI_REALTIME_SILENCE_MS", "1100"))
 # default is 0.5, and it heard a breath, a chair, a passing car or the room's own
 # speaker as the start of a turn: it paused the reader mid-answer and spent a
 # model call on "아". 0.72 waits for a real voice without asking anyone to shout.
-VAD_THRESHOLD = float(os.getenv("OPENAI_REALTIME_VAD_THRESHOLD", "0.72"))
+VAD_THRESHOLD = float(os.getenv("OPENAI_REALTIME_VAD_THRESHOLD", "0.55"))
 # The audio kept from just before the turn was detected, so the first syllable is
 # in the transcript rather than clipped off it.
 PREFIX_PADDING_MS = int(os.getenv("OPENAI_REALTIME_PREFIX_MS", "300"))
