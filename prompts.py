@@ -687,6 +687,33 @@ an event.
 """.strip()
 
 
+def compat_friction_note(compat: dict[str, Any]) -> str:
+    """The same permission for a two-person reading, with the pair's own window.
+
+    In a pair the month to be careful in is the one that asks pacing from both, and
+    the friction is the spouse palaces' meeting — neither is left to the model to
+    pick out of a list of eleven months, which is how a live reading named a month
+    that was not among them at all.
+    """
+    months = compat.get("months") or {}
+    hard = months.get("hardest")
+    if hard:
+        window = (f"The pair's month to be careful in is {hard['hanja']} ({hard['animal']}), "
+                  f"{human_date(hard['starts'])} to {human_date(hard['ends'])} — the month that asks "
+                  "pacing from both of them.")
+    else:
+        window = ("No month this year asks pacing from both of them: say that plainly, then name the "
+                  "month that opens for both.")
+    return (
+        "# 형·충·해, and the pair's month to be careful in (사고수)\n"
+        "Answer it, never refuse it, never soften it into \"not much\". " + window + " Their own "
+        "weather is the spouse palaces' meeting in THE TWO OF YOU — name that too. Never a month only "
+        "one of them meets, never a trine month, never a verdict on the relationship. Then one care "
+        "point for the two of them (a busy week, a long drive, a tired evening's argument) and one "
+        "move: leave slack, say the plain thing kindly. Uneven ground, never an event."
+    )
+
+
 def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False) -> str:
     """The compact master's rules + one reader's character + this chart."""
     return MASTER_INSTRUCTIONS.format(
@@ -930,8 +957,8 @@ def build_master_instructions(chart: dict[str, Any],
     chosen = reader or reader_registry.get_reader(None)
     base = _instructions(chosen, prompt_context(chart))
     if partner_chart:
-        _, block = compatibility_block(chart, partner_chart)
-        return "\n\n".join([base, COMPAT_NOTE, block, FRICTION_NOTE])
+        compat, block = compatibility_block(chart, partner_chart)
+        return "\n\n".join([base, COMPAT_NOTE, block, compat_friction_note(compat)])
     return base + "\n\n" + FRICTION_NOTE
 
 
