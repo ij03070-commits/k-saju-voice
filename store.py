@@ -664,17 +664,18 @@ def revoke_extension(sale_id: str) -> bool:
 def create_talisman_order(*, sale_id: str, email: str = "",
                           amount_cents: Optional[int] = None,
                           currency: str = "", token: Optional[str] = None,
-                          kind: str = "single") -> dict[str, Any]:
+                          kind: str = "single",
+                          talisman_type: Optional[str] = None) -> dict[str, Any]:
     order_id = new_id("tal")
     token = token or new_token()
     created = now()
     with _connect() as conn:
         conn.execute(
             """INSERT INTO talisman_orders (id, sale_id, token, email, amount_cents, currency,
-                                             status, kind, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+                                             status, kind, talisman_type, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (order_id, sale_id, token, email, amount_cents, currency, "issued",
-             "couple" if kind == "couple" else "single", iso(created)),
+             "couple" if kind == "couple" else "single", talisman_type, iso(created)),
         )
     return get_talisman_order(order_id) or {}
 

@@ -479,6 +479,66 @@ templates.env.globals["couple_talisman_url"] = GUMROAD_COUPLE_URL
 templates.env.globals["couple_talisman_price"] = COUPLE_PRICE_LABEL
 templates.env.globals["wish_types"] = talisman.wish_type_list()
 
+GUMROAD_SINGLE_WISH_OPTIONS: dict[str, str] = {
+    "love": "QGzgIxXauQBAxG5PXRgNyg==",
+    "wealth": "rFVr7aJKcEraw6wlhLacZA==",
+    "success": "0F8U0BZWW6f1ri3ojLOuEQ==",
+    "protection": "iIn--WzYpvhkOqOxI-u2Gw==",
+    "blessing": "5Z_X0giX1BquFrNqWuPi6g==",
+}
+GUMROAD_COUPLE_WISH_OPTIONS: dict[str, str] = {
+    "love": "h-vXV_aTe_nwM_QxJOErdQ==",
+    "wealth": "sXyuKVbr2ccythxyuuqC7Q==",
+    "success": "H6R-kEZCpmkYHXx7oNM-fA==",
+    "protection": "s4i9cYCZ9VBMo6w7jqlojA==",
+    "blessing": "qhjhwDdBRxsNNyC_0ubeJg==",
+}
+
+
+def _talisman_wish_urls(base: str, options_map: dict[str, str]) -> dict[str, str]:
+    base = (base or "").strip()
+    if not base:
+        return {}
+    sep = "&" if "?" in base else "?"
+    urls: dict[str, str] = {}
+    for wish_key, opt in options_map.items():
+        urls[wish_key] = f"{base}{sep}option={quote(opt)}&kwish={quote(wish_key)}&wanted=true"
+    return urls
+
+
+templates.env.globals["talisman_single_urls"] = _talisman_wish_urls(
+    GUMROAD_TALISMAN_URL, GUMROAD_SINGLE_WISH_OPTIONS
+)
+templates.env.globals["talisman_couple_urls"] = _talisman_wish_urls(
+    GUMROAD_COUPLE_URL, GUMROAD_COUPLE_WISH_OPTIONS
+)
+
+
+def _gumroad_talisman_type(data: dict[str, Any], params: dict[str, str]) -> Optional[str]:
+    variant_bits: list[str] = []
+    for k, v in data.items():
+        if k == "variants" or k.startswith("variants["):
+            if isinstance(v, (list, tuple)):
+                variant_bits.extend(str(x) for x in v if x)
+            elif v:
+                variant_bits.append(str(v))
+    joined = " ".join(variant_bits).lower()
+    if joined:
+        if "緣" in joined or "eternal love" in joined or "love & bond" in joined:
+            return "love"
+        if "財" in joined or "wealth" in joined:
+            return "wealth"
+        if "成" in joined or "exam" in joined or "career" in joined:
+            return "success"
+        if "安" in joined or "protection" in joined:
+            return "protection"
+        if "福" in joined or "overall peace" in joined or "blessing" in joined:
+            return "blessing"
+    kwish = (params.get("kwish") or data.get("kwish") or "").strip().lower()
+    if kwish in talisman.WISH_TYPES:
+        return kwish
+    return None
+
 
 def asset_version() -> str:
     """The `?v=` on every /static link: a string that changes with the files.
@@ -3661,6 +3721,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     # 4. The $7.99 couple set: two charts, two charms, one shared wish.
     #    It opens its own two-person page and never mints a reading or a single
     #    charm. The sale id keys the row, so a repeated ping is a no-op.
+    chosen_wish = _gumroad_talisman_type(data, params) if (couple_sale or talisman_sale) else None
     if couple_sale:
         existing = store.get_talisman_by_order(sale_id)
         if existing:
@@ -3668,13 +3729,14 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
                                  "order": existing["id"], "status": existing["status"]})
         order = store.create_talisman_order(sale_id=sale_id, email=email,
                                             amount_cents=amount, currency=currency,
-                                            kind="couple")
+                                            kind="couple", talisman_type=chosen_wish)
         background.add_task(analytics.note, request.headers.get("user-agent", ""),
                             analytics.PAY_PING, "/talisman-claim")
         link = f"{base_url(request)}/talisman-claim?token={order['token']}"
         background.add_task(deliver_talisman_access, order["id"], email, link, True)
-        log.info("Couple talisman order %s created from Gumroad sale %s (%s %s, test=%s)",
-                 order["id"], sale_id, amount if amount is not None else "?", currency or "?", test)
+        log.info("Couple talisman order %s created from Gumroad sale %s (%s %s, wish=%s, test=%s)",
+                 order["id"], sale_id, amount if amount is not None else "?", currency or "?",
+                 chosen_wish or "default", test)
         return JSONResponse({"ok": True, "couple": True, "talismans": 2, "order": order["id"],
                              "status": "issued"})
 
@@ -3687,13 +3749,15 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
             return JSONResponse({"ok": True, "duplicate": True, "talisman": True,
                                  "order": existing["id"], "status": existing["status"]})
         order = store.create_talisman_order(sale_id=sale_id, email=email,
-                                            amount_cents=amount, currency=currency)
+                                            amount_cents=amount, currency=currency,
+                                            talisman_type=chosen_wish)
         background.add_task(analytics.note, request.headers.get("user-agent", ""),
                             analytics.PAY_PING, "/talisman-claim")
         link = f"{base_url(request)}/talisman-claim?token={order['token']}"
         background.add_task(deliver_talisman_access, order["id"], email, link)
-        log.info("Talisman order %s created from Gumroad sale %s (%s %s, test=%s)",
-                 order["id"], sale_id, amount if amount is not None else "?", currency or "?", test)
+        log.info("Talisman order %s created from Gumroad sale %s (%s %s, wish=%s, test=%s)",
+                 order["id"], sale_id, amount if amount is not None else "?", currency or "?",
+                 chosen_wish or "default", test)
         return JSONResponse({"ok": True, "talisman": True, "order": order["id"],
                              "status": "issued"})
 
