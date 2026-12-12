@@ -389,25 +389,28 @@
         energy K-Saju reads out of it — the wish a Korean 부적 has always carried, that the year's heavy
         weather turn aside at your door and clear luck find its way in.</p>
       <p>A <b>부적</b> (bujeok) is the paper charm a Korean keeps for the year ahead: cinnabar
-        (<span class="hanja-inline">朱砂</span>) brushed on golden paper (<span class="hanja-inline">괴황지</span>),
-        the seven stars of the Big Dipper above and the charm's own seals below. Yours is not bought
-        from a temple — your day master is pressed into it in red, and the 2027 month you breathe
-        again is written under it. One sheet is cut for one chart: no two are the same, and the copy
-        you get exists for you alone.</p>
+        (<span class="hanja-inline">朱砂</span>) and sepia ink brushed on warm golden hanji
+        (<span class="hanja-inline">괴황지</span>), a single great sigil laid on in bold cinnabar brush —
+        a few heavy strokes, and the wide silence of the paper around them — the charm's own seals below. Yours is not bought from a
+        temple — your day master is pressed into it in red, and the 2027 month you breathe again is
+        written under it. One sheet is cut for one chart: no two are the same, and the copy you get
+        exists for you alone.</p>
       <p>It is sized for your phone — <b>9:16, 1080 × 1920</b> — so it saves straight into your camera
         roll and sits on your lock screen all year, with the head of the sheet left quiet for the clock.
         And it is the quietest thing you will own this year: a page of Korean art to anyone else, and
         a note to yourself every time the screen lights.</p>
       <ul class="tp-list">
         <li><b>One of five, cut to your element</b> — a 부적 is cut for an element before it is cut for a
-          person. <span class="hanja-inline">木</span> Wood keeps pine-green at the edge and the colour of
-          new growth; <span class="hanja-inline">火</span> Fire glows ember-warm; <span class="hanja-inline">土</span>
-          Earth carries the mountain's ochre; <span class="hanja-inline">金</span> Metal is the clean gold
-          sheet; <span class="hanja-inline">水</span> Water runs night ink along the frame. Your day
-          master picks yours — the sheet you keep is the one your element answers.</li>
+          person, and the element is the aura the painting is washed in. <span class="hanja-inline">木</span>
+          Wood runs pine-green through the gold; <span class="hanja-inline">火</span> Fire burns ember-warm;
+          <span class="hanja-inline">土</span> Earth carries the mountain's ochre;
+          <span class="hanja-inline">金</span> Metal keeps the clean gold; <span class="hanja-inline">水</span>
+          Water sinks it into deep night blue. Your day master picks yours — the charm you keep is the
+          one your element answers.</li>
         <li><b>Your day master, cut into the seal</b> (<span class="hanja-inline">庚</span> · Geng) —
           pressed in cinnabar at the foot of the charm, the mark that makes it yours</li>
-        <li><b>The seven stars (북두칠성)</b> and the charm's own seals, brushed by hand</li>
+        <li><b>The seven stars (북두칠성)</b> where the wish carries them, and the charm's own seals,
+          brushed by hand</li>
         <li><b>Your 2027 month that breathes again</b>, with its dates, one warm line for the year,
           and your five elements (<span class="hanja-inline">木 火 土 金 水</span>) marked beneath</li>
         <li><b>A secret charm (비밀 부적)</b> — your name, birth date and birth hour are not printed
@@ -416,23 +419,15 @@
           written under it for you. That is what makes it worth the lock screen: it says something to
           you, and nothing to anyone else.</li>
       </ul>
-      <!-- Four wishes, one charm each: the purpose is chosen when the charm is
-           ordered, and it is pressed into a second seal on the sheet beside the
-           day master. The pair is offered in the same breath — two charts, two
-           charms, one shared wish. -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 6px">
-        {% for t in wish_types %}
-        <div style="border:1px solid var(--line-soft);border-radius:12px;padding:12px 13px">
-          <div style="font-size:18px;line-height:1">{{ t.emoji }}</div>
-          <div style="font-family:var(--serif);font-size:15px;color:var(--text);margin-top:8px">
-            {{ t.title }} <span class="hanja-inline">{{ t.hanja }}</span></div>
-          <div style="font-size:12px;line-height:1.5;color:var(--muted-2);margin-top:4px">{{ t.intent }}</div>
-        </div>
-        {% endfor %}
-      </div>
-      <p class="tp-fine" style="margin-top:2px">Four wishes, one charm each <span class="hanja-inline">— 緣 · 財 · 成 · 安</span>.
-        Choose yours when you order: the wish is cut into its own seal, your day master keeps the other,
-        and your chart decides everything else.{% if talisman_gift_url %} One charm on its own is
+      <!-- Four wishes, four charms: the purpose is chosen when the charm is
+           ordered, and it is not a label on the same picture — a bond is drawn
+           round and tied, money behind a storehouse gate, an exam with a stair
+           that climbs, a quiet year inside a shield. The four are laid out to the
+           right, drawn from this same sample chart. The pair is offered in the
+           same breath — two charts, two charms, one shared wish. -->
+      <p class="tp-fine" style="margin-top:14px">Four wishes, four charms <span class="hanja-inline">— 緣 · 財 · 成 · 安</span>.
+        Choose yours when you order: the wish is the painting itself — its sigil, its silhouette and
+        the way the brush moves — your day master keeps its seal, and your chart decides everything else.{% if talisman_gift_url %} One charm on its own is
         <a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">{{ talisman_gift_price }}</a>{% endif %}{% if couple_talisman_url %};
         the two of you at once — <a href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Couple Set · {{ couple_talisman_price }} (2 talismans)</a>{% endif %}.</p>
       <p class="tp-gift"><b>And it is the old kind of gift.</b> Don't keep it only for yourself: when
@@ -451,20 +446,40 @@
         it. Every reading is an AI K-Saju reading: for reflection and enjoyment, never advice.</p>
     </div>
 
-    <div class="tp-stage">
-      <figure class="tp-phone">
-        <div class="tp-screen" data-talisman="talismanSampleJson">
-          <canvas role="img" aria-label="Sample 2027 Korean lucky talisman, 부적, made for a phone lock screen"></canvas>
-          <span class="tp-clock" aria-hidden="true">9:41</span>
-        </div>
-        <figcaption>
-          <span class="tp-chip">9:16 · 1080 × 1920</span>
-          Sample · the charm your five minutes end on, made for your lock screen
-        </figcaption>
-      </figure>
+    <!-- The four charms, side by side, all cut from the sample chart: the same
+         day master, the same sheet, the same month — four different charms. Each
+         is drawn in the browser from a JSON the page carries, so what a visitor
+         sees is the real thing at a smaller size, not a picture of one. -->
+    <div class="tp-stage tp-gallery">
+      <div class="tp-wish-grid">
+        {% for wish in talisman_wishes %}
+        <figure class="tp-wish">
+          <div class="tp-wish-screen" data-talisman="talismanWishesJson" data-talisman-index="{{ loop.index0 }}"
+               data-talisman-scale="0.66">
+            <canvas role="img" aria-label="Sample 2027 Korean talisman for {{ wish.wish_title }}, 부적, made for a phone lock screen"></canvas>
+          </div>
+          <figcaption>
+            <span class="tp-wish-head">
+              <span class="tp-wish-hanja">{{ wish.wish_hanja }}</span>
+              <b class="tp-wish-title">{{ wish.wish_title }}</b>
+            </span>
+            <span class="tp-wish-intent">{{ wish.wish_intent }}</span>
+            <span class="tp-wish-buy">
+              {% if talisman_gift_url %}<a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Single · {{ talisman_gift_price }}</a>{% endif %}
+              {% if couple_talisman_url %}<a href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Couple set · {{ couple_talisman_price }} (2)</a>{% endif %}
+            </span>
+          </figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <p class="tp-stage-note">
+        <span class="tp-chip">9:16 · 1080 × 1920</span>
+        All four drawn from one sample chart. Yours is drawn from yours — and lives on your lock screen.
+      </p>
     </div>
 
     <script type="application/json" id="talismanSampleJson">{{ talisman_sample|tojson }}</script>
+    <script type="application/json" id="talismanWishesJson">{{ talisman_wishes|tojson }}</script>
   </section>
 
   <section class="block" id="readers">
