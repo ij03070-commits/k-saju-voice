@@ -496,8 +496,8 @@
             </span>
             <span class="tp-wish-intent">{{ wish.wish_intent }}</span>
             <span class="tp-wish-buy">
-              {% if talisman_gift_url %}<a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Single · {{ talisman_gift_price }}</a>{% endif %}
-              {% if couple_talisman_url %}<a href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Couple set · {{ couple_talisman_price }} (2)</a>{% endif %}
+              {% if talisman_gift_url %}<a href="{{ talisman_single_urls.get(wish.wish_type, talisman_gift_url) }}" target="_blank" rel="noopener">Single · {{ talisman_gift_price }}</a>{% endif %}
+              {% if couple_talisman_url %}<a href="{{ talisman_couple_urls.get(wish.wish_type, couple_talisman_url) }}" target="_blank" rel="noopener">Couple set · {{ couple_talisman_price }} (2)</a>{% endif %}
             </span>
           </figcaption>
         </figure>
