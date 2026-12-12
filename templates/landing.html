@@ -129,6 +129,14 @@
           <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; people</button>
         </div>
 
+        <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
+          <span class="hook-cta-main">Start my free 1-min reading →</span>
+          <span class="hook-cta-sub">Live chat or voice · opens right away, no signup or card</span>
+        </button>
+        <div class="form-msg" id="hookMsg" role="status"></div>
+        <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
+          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the whole set · no subscription</div>
+
         <!-- The reward, and the charm itself beside it so the promise is something they
              can see: the minute names the month and stops one line short, and the five
              minutes that finish it come with the charm. Not a list of three. -->
@@ -153,13 +161,6 @@
               art, and only you know the line.</div>
           </div>
         </div>
-        <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
-          <span class="hook-cta-main">Sit with me for a minute — free</span>
-          <span class="hook-cta-sub">Warm 1-min live reading · opens right away</span>
-        </button>
-        <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
-          <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} for {% endif %}the whole set · no subscription</div>
-        <div class="form-msg" id="hookMsg" role="status"></div>
       </form>
 
       <div class="hook-trust">
@@ -460,6 +461,7 @@
           {% endif %}
         </div>
       </div>
+      <p class="tp-checkout-reassure">⚡ <b>Instant delivery via Gumroad:</b> Pay by Card or PayPal → redirected right back here in ~30 sec to enter your birth date and get your reading or lock-screen talisman (also sent to your email).</p>
 
       <p class="tp-gift"><b>And it is the old kind of gift.</b> Don't keep it only for yourself: when
         yours sits on your lock screen, pass it on to your partner or to someone you love — a charm given
