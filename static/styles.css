@@ -2504,7 +2504,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
    see. */
 .tp-gallery { display: flex; flex-direction: column; gap: 14px; padding: 22px 18px 16px; margin-top: 20px; }
 .tp-wish-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px;
   position: relative; z-index: 1; width: 100%;
 }
 .tp-wish { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -2604,6 +2604,9 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   .talisman-preview { padding-top: 34px; }
   .tp-gallery { padding: 14px 10px 12px; margin-top: 14px; }
   .tp-wish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tp-wish:last-child:nth-child(odd) {
+    grid-column: 1 / -1; max-width: calc(50% - 5px); margin-inline: auto; width: 100%;
+  }
   .tp-wish-title { font-size: 12px; }
   .tp-wish-intent { font-size: 10px; }
 }

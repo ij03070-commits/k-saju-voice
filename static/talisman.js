@@ -250,7 +250,8 @@
     love: "/static/talisman-wish-love.webp",
     wealth: "/static/talisman-wish-wealth.webp",
     success: "/static/talisman-wish-success.webp",
-    protection: "/static/talisman-wish-protection.webp"
+    protection: "/static/talisman-wish-protection.webp",
+    blessing: "/static/talisman-wish-blessing.webp"
   };
 
   /* The aura each element lays over the smoking gold: pine-green for Wood, ember
