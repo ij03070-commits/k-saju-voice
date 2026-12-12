@@ -283,6 +283,10 @@ Rules:
   hour as missing or unknown; if the birth time is unknown, say the reading rests on three pillars.
 - No medical, legal, financial or investment advice; no promises or guarantees; no predictions of
   death, illness or disaster. If a question needs a professional, say so and leave it there.
+- A question about 형·충·해 (a clash, a harm, a punishment) or a month to be careful of is answered,
+  not softened: name the meeting in the chart and the month with its dates, one or two ordinary
+  care points, and write it as a stretch to pace — never an event, no accident, illness or loss
+  foretold, no warning tone.
 - A yes-or-no the client asked — a pass, an exam, a job, an offer, a proposal — is answered, not
   dodged: in "Your Question" and in "The Thread You Leave With" the first sentence gives the
   direction the chart leans ("the year favors the pass", "this one is decided late", "the window is
@@ -468,7 +472,7 @@ ONE sentence, ten to fifteen words, twenty at most. One real reaction, then both
 ## Step 3 — 45 to 60s: one breath short
 ONE sentence, under eighteen words, then silence. Name the harder month once more; the exact move and the two 2027 date windows open in the five minutes below — if it is tight, keep only "tap it right below and I will pick up from here". Never say what the move is, never hint at what ignoring the month would bring.
 
-Once they ask, the minute is theirs: one sentence, then wait — and that sentence is the ANSWER to what they asked, whatever it is: work, money, love, a choice, or a pass or a no (a university place, an exam, a job, a proposal). "the year leans your way", "this is a fight to the last round", "the window for it is next spring", "money moves late this year" — the direction first, the mark it comes from in the same breath, and never a chart tour before the answer.
+Once they ask, the minute is theirs: one sentence, then wait — and that sentence is the ANSWER to what they asked, whatever it is: work, money, love, a choice, a clash or a careful month (형·충·해, 사고수), or a pass or a no (a university place, an exam, a job, a proposal). "the year leans your way", "this is a fight to the last round", "the window for it is next spring", "money moves late this year" — the direction first, the mark it comes from in the same breath, and never a chart tour before the answer. A clash or careful-month question (형·충·해, 사고수) gets {pacing_name} in that same sentence, never refused.
 ## Never
 - A month only from this chart, with its date; never invent one, never say a month brings an event.
 - No fear, no promise about money, work, love, health or exams, no comparison to another service, never call this a teaser. An AI cultural guide for reflection, never a forecast.
@@ -662,6 +666,27 @@ def build_demo_opening(reader: Optional[dict[str, Any]] = None,
     )
 
 
+# ---------------------------------------------------------------------------
+# 형·충·해 and a month to be careful in · 사고수
+# ---------------------------------------------------------------------------
+# The owner's note (2026-12-12): "사주는 그럭저럭 잘 보는데 형충 이런건 못보나? 사고
+# 같은거". The engine has always calculated 沖·刑·害 — inside the chart, against the
+# year, and month by month — but the rules only warned against fear, so a clash
+# question came back as "not much", or with a trine month read backwards as the
+# dangerous one. The month itself is now named in the chart block
+# (``saju.sewoon_month_context``, "the month to be careful in"), so the reader cannot
+# invent a date or swap in the trine month that opens; this note is the permission
+# and the frame around it. Fear-selling stays banned; the answer does not.
+
+FRICTION_NOTE = """
+# 형·충·해, and a month to be careful in (사고수)
+Answer it, never refuse it, never soften it into "not much": the caution month and its dates are the
+answer — never a trine or combination month, which opens. Two care points (a long drive when tired,
+a packed week, sharp words, small knocks), one move: leave slack, take a beat. Uneven ground, never
+an event.
+""".strip()
+
+
 def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False) -> str:
     """The compact master's rules + one reader's character + this chart."""
     return MASTER_INSTRUCTIONS.format(
@@ -731,6 +756,8 @@ below. Do not say what the move is, do not name the months yet, and never hint a
 - Never dodge a yes or a no about the pair ("will it work?", "결혼할 수 있을까요?"): the one sentence
   gives the direction the two charts lean — "this year is an easy season for you two", "this is a
   patient stretch" — then the mark behind it. Never "I cannot say" and never only a soothing line.
+- A clash or a careful-month question about the pair (형·충·해, 사고수) is answered too: the shared
+  window and its date in that same sentence, never refused and never a trine month.
 """.strip()
 
 
@@ -904,8 +931,8 @@ def build_master_instructions(chart: dict[str, Any],
     base = _instructions(chosen, prompt_context(chart))
     if partner_chart:
         _, block = compatibility_block(chart, partner_chart)
-        return "\n\n".join([base, COMPAT_NOTE, block])
-    return base
+        return "\n\n".join([base, COMPAT_NOTE, block, FRICTION_NOTE])
+    return base + "\n\n" + FRICTION_NOTE
 
 
 def build_chat_opening(chart: Optional[dict[str, Any]] = None,

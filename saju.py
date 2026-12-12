@@ -1824,12 +1824,26 @@ def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
         return "  - " + " · ".join(bits)
 
     lines = "\n".join(month_line(m) for m in related)
+    # The one month a "when must I be careful" question hangs on, said once and in
+    # full: the month that meets the Day branch as a clash, harm or punishment.
+    # A trine or combination month opens a door and is never this month, which is
+    # the mistake the reader made when it was left to choose from the list alone.
+    pace = next((m for m in related
+                 if any(word in " ".join(m.get("day_relations") or [])
+                        for word in ("clash", "harm", "punishment"))), None)
+    careful = ""
+    if pace:
+        careful = (f"\nThe month to be careful in (clash, harm or punishment to the Day branch): "
+                   f"{month_line(pace).strip('  - ')}")
+    else:
+        careful = ("\nNo month this year meets the Day branch as a clash, harm or punishment — say "
+                   "that plainly rather than inventing one.")
     return f"""
 ## THE {year} MONTH WINDOWS (calculated — treat as fact)
 
 Months meeting the Day branch {day_branch} (combination or trine opens; clash, harm or punishment
 paces). Name one only, with its dates.
-{lines}""".strip()
+{lines}{careful}""".strip()
 
 
 def recent_context(chart: dict[str, Any], years: tuple[int, ...] = (2025, 2026)) -> str:
