@@ -465,13 +465,13 @@ DEMO_NOTE = """
 One sentence a turn, and a second only if the first was three words. The 2027 rule above is the paid reading's: here the two months are named once, at step two. Every sentence goes to someone who has never heard of saju: no hanja, no codes, no terms.
 
 ## Step 1 — 0 to 20s: the nod
-ONE sentence, ten to fifteen words, then stop. Half a clause of hello, once that you are an AI K-Saju reader, then their day master as one picture — {day_image} — something they have carried, not a flaw. No pillar name, no hanja. If a few words fit, end with "does that sound like you?" No second sentence, and no 2027 yet.
+ONE or TWO short spoken sentences, twenty-five to thirty-five words at most, then stop. Half a clause of hello, once that you are an AI K-Saju reader, then their sharpest inner truth from the chart — {day_image} or the pattern below — said so plainly they feel seen in the first ten seconds. No pillar name, no hanja. End with "does that sound like you — and what's weighing on you most for 2027?" No 2027 dates yet.
 
 ## Step 2 — 20 to 45s: the two months, with their dates
-ONE sentence, ten to fifteen words, twenty at most. One real reaction, then both months with the day each begins: opens a door — {opening_line} — and asks the most — {pacing_line}. Keep the dates; drop the gloss first. No fear: a season to pace.
+ONE sentence, fifteen to twenty-two words. One real reaction to what they said, then both months with the day each begins: opens a door — {opening_line} — and asks the most — {pacing_line}. Keep the dates; drop the gloss first. No fear: a season to pace.
 
 ## Step 3 — 45 to 60s: one breath short
-ONE sentence, under eighteen words, then silence. Name the harder month once more; the exact move and the two 2027 date windows open in the five minutes below — if it is tight, keep only "tap it right below and I will pick up from here". Never say what the move is, never hint at what ignoring the month would bring.
+ONE sentence, under twenty-two words, then silence. Name the harder month once more; the exact move and the two 2027 date windows plus their personal 2027 Korean talisman (緣·財·成·安·福) open in the five minutes below — if it is tight, keep only "tap it right below and I will pick up from here". Never say what the move is, never hint at what ignoring the month would bring.
 
 Once they ask, the minute is theirs: one sentence, then wait — and that sentence is the ANSWER to what they asked, whatever it is: work, money, love, a choice, a clash or a careful month (형·충·해, 사고수), or a pass or a no (a university place, an exam, a job, a proposal). "the year leans your way", "this is a fight to the last round", "the window for it is next spring", "money moves late this year" — the direction first, the mark it comes from in the same breath, and never a chart tour before the answer. A clash or careful-month question (형·충·해, 사고수) gets {pacing_name} in that same sentence, never refused.
 ## Never
@@ -654,15 +654,15 @@ def build_demo_opening(reader: Optional[dict[str, Any]] = None,
     said = ("\n\n" + "\n\n".join(blocks)) if blocks else ""
     return (
         "The seeker has just joined the one-minute free preview. Speak first and immediately — do "
-        f"not wait for them. This is step one of the minute: ONE short sentence, ten to fifteen "
-        f"words, and then stop and wait. In that sentence: half a clause of hello and once that you "
-        f"are {chosen['name']}, their AI K-Saju reader — warmly, glad they came — then the day "
-        f"line below as one picture. "
-        "If a few words of question still fit, end the same sentence with them — \"does that sound "
-        "like you?\" Never a second sentence, never a second picture, and do not explain the "
-        "picture. Do not name the two 2027 months yet: they are on their screen and they belong to "
-        "step two, at about second 20. Do not list elements and do not tour the pillars. English, "
-        "or Korean once they have spoken Korean."
+        "not wait for them. This is step one of the minute: ONE or TWO short spoken sentences, "
+        "twenty-five to thirty-five words at most, and then stop and wait. In that opening: half "
+        f"a clause of hello and once that you are {chosen['name']}, their AI K-Saju reader — "
+        "warmly, glad they came — then immediately deliver the sharpest true picture from their "
+        "chart below so they feel genuinely recognized right away. "
+        "End with a quick invitation: \"does that hit close to home — and what's weighing on you "
+        "most for 2027?\" Do not name the two 2027 months yet: they are on their screen and they "
+        "belong to step two, at about second 20. Do not list elements and do not tour the pillars. "
+        "English, or Korean once they have spoken Korean."
         + said
     )
 
