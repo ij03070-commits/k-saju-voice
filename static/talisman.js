@@ -28,37 +28,29 @@
   var W = 1080;
   var H = 1920;
 
-  /* The sheets: five paintings, one for each element a Day Master can be made
-   * of. A Korean charm is cut for an element before it is cut for a person, so
-   * the painting under the seal is the buyer's own — pine-green at the edge for
-   * Wood, ember light for Fire, the mountain's ochre for Earth, night ink for
-   * Water, and the clean gold sheet the service was born with for Metal. The
-   * server names the sheet in `element_art`; this map is only the fallback. */
-  var ART = {
-    wood: "/static/talisman-art-wood.webp",
-    fire: "/static/talisman-art-fire.webp",
-    earth: "/static/talisman-art-earth.webp",
-    metal: "/static/talisman-art.webp",
-    water: "/static/talisman-art-water.webp"
-  };
+  /* The sheet is a painting now, not a paper: four wishes, four paintings,
+   * each with its own sigil (WISH_ART below). The element a Day Master is made
+   * of still colours the charm — not by swapping the picture but by washing it
+   * in that element's aura (ELEMENT_TINT below), so the same love charm is
+   * green-edged for Wood and night-blue for Water. */
 
-  /* The plain paper each sheet falls back to when its painting cannot be
-   * fetched: [light, deep] of the same element, so even the fallback is that
-   * person's sheet and not a generic one. */
+  /* The plain ground each sheet falls back to when its painting cannot be
+   * fetched: [centre, edge] of warm hanji gold, so even the fallback is the
+   * same warm sheet and not a different white page. */
   var TONES = {
-    wood: ["#f7ecc8", "#e3c257"],
-    fire: ["#fbe0a8", "#d98b0c"],
-    earth: ["#f0dcae", "#c69111"],
-    metal: ["#f6c42a", "#d99b06"],
-    water: ["#f5e3b4", "#d5a112"]
+    wood: ["#f7e3a6", "#dcae2c"],
+    fire: ["#f9e0a8", "#d99a1c"],
+    earth: ["#f3dda6", "#cf9a22"],
+    metal: ["#f8de8f", "#d9a41a"],
+    water: ["#f4e2b2", "#cfa32c"]
   };
 
-  var PAPER = "#efb70e";
-  var PAPER_LIGHT = "#f6e0b4";
-  var RED = "#a51f13";
-  var RED_DEEP = "#7e150c";
-  var GOLD = "#8e621c";
-  var INK = "#3a2418";
+  var PAPER = "#eebc2a";
+  var PAPER_LIGHT = "#fdf3dc";
+  var RED = "#9d1f13";
+  var RED_DEEP = "#6d2413";
+  var GOLD = "#8a5a22";
+  var INK = "#3a2a1c";
 
   /* The five elements, in the order a Korean chart lists them. */
   var ELEMENTS = [["Wood", "木"], ["Fire", "火"], ["Earth", "土"],
@@ -66,9 +58,9 @@
 
   /* Where the charm keeps its parts on the sheet. */
   var L = {
-    sealX: 895,          // the Day Master's seal, pressed at the foot of the column
-    sealY: 1210,
-    sealSize: 152,
+    sealX: 906,          // the Day Master's seal, pressed at the foot of the column
+    sealY: 1288,
+    sealSize: 86,
     dividerY: 1502,
     identityY: 1540,
     monthY: 1588,
@@ -84,9 +76,12 @@
 
   /* ---------- small helpers ---------- */
 
-  function serif(size, italic) {
-    return (italic ? "italic " : "") + "400 " + size +
-      "px Georgia, 'Times New Roman', 'Nanum Myeongjo', 'Noto Serif KR', " +
+  /* The printed hand on the charm: a warm, round-shouldered serif rather than a
+   * bony one. Cormorant and Lora are loaded by the page (styles.css); Georgia
+   * and the Korean serifs are the fallback, so the sheet never goes cold. */
+  function serif(size, italic, weight) {
+    return (italic ? "italic " : "") + (weight || 500) + " " + size +
+      "px 'Cormorant Garamond', 'Lora', Georgia, 'Nanum Myeongjo', 'Noto Serif KR', " +
       "'Apple SD Gothic Neo', 'Malgun Gothic', serif";
   }
 
@@ -186,17 +181,6 @@
   var bases = {};              // src → { state: 0 loading | 1 ready | -1 gave up, img }
   var mounted = [];
 
-  /* Which sheet this chart is printed on: the one the server named, else the
-   * one its element names, else the clean gold sheet. */
-  function artOf(data) {
-    if (data && data.element_art) return data.element_art;
-    var said = String((data && data.element) || "").toLowerCase();
-    for (var name in ART) {
-      if (ART.hasOwnProperty(name) && said.indexOf(name) !== -1) return ART[name];
-    }
-    return ART.metal;
-  }
-
   function toneOf(data) {
     var said = String((data && data.element) || "").toLowerCase();
     for (var name in TONES) {
@@ -216,7 +200,7 @@
       entry.img = img;
       entry.state = 1;
       for (var i = 0; i < mounted.length; i += 1) {
-        if (artOf(mounted[i].data) === src) drawInto(mounted[i]);
+        if (wishArtOf(mounted[i].data) === src) drawInto(mounted[i]);
       }
     };
     img.onerror = function () { entry.state = -1; };
@@ -227,25 +211,172 @@
   /* If the asset cannot be fetched, the sheet is still a sheet: the element's
    * own paper, a red rule and a gold hairline, drawn here instead. */
   function fallbackPaper(ctx, tone) {
-    var paper = ctx.createRadialGradient(W / 2, 760, 80, W / 2, 900, 1180);
+    var paper = ctx.createRadialGradient(W / 2, 700, 60, W / 2, 980, 1240);
     paper.addColorStop(0, tone[0]);
-    paper.addColorStop(0.55, PAPER);
+    paper.addColorStop(0.6, PAPER);
     paper.addColorStop(1, tone[1]);
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
 
     var rand = seeded(20270315);
     for (var i = 0; i < 2400; i += 1) {
-      ctx.fillStyle = "rgba(120,80,20," + (rand() * 0.05).toFixed(3) + ")";
+      ctx.fillStyle = "rgba(214,170,96," + (rand() * 0.05).toFixed(3) + ")";
       ctx.fillRect(rand() * W, rand() * H, 1.6, 1.6);
     }
-    ctx.strokeStyle = GOLD;
+    ctx.strokeStyle = "rgba(196,150,80,0.7)";
     ctx.lineWidth = 2;
     ctx.strokeRect(33, 33, W - 67, H - 67);
-    ctx.strokeStyle = RED;
+    ctx.strokeStyle = "rgba(180,54,34,0.85)";
     ctx.lineWidth = 3;
     ctx.strokeRect(47, 47, W - 95, H - 95);
   }
+
+  /* ---------- the wish: four charms, four paintings ---------- */
+
+  /* A charm is cut for a purpose, and the purpose is not a label stuck on the
+   * same picture. Each of the four is its own painted sheet (a 9:16 painting,
+   * see tools/make_talisman_wishes.py): warm golden hanji, cinnabar and
+   * sepia ink, one great sigil laid on with a wide loaded brush, a few heavy
+   * blunt strokes and the silence of the paper left around them —
+   *
+   *   love        緣  a heart-knot of two thick ribbons, one gold, side strokes in
+   *   wealth      財  a wide coin-ring holding one huge money sigil (horizontal)
+   *   success     成  three loaded strokes leaping the diagonal, the seven stars
+   *   protection  安  an eight-sided fence of gate posts around one tall sigil
+   *
+   * The four read as four different charms from across a room: the silhouette
+   * says which one it is before a word of English is read. */
+  var WISH_ART = {
+    love: "/static/talisman-wish-love.webp",
+    wealth: "/static/talisman-wish-wealth.webp",
+    success: "/static/talisman-wish-success.webp",
+    protection: "/static/talisman-wish-protection.webp"
+  };
+
+  /* The aura each element lays over the smoking gold: pine-green for Wood, ember
+   * for Fire, the mountain's ochre for Earth, clean gold for Metal, night indigo
+   * for Water. A wash, not a filter — the painting stays the painting. */
+  var ELEMENT_TINT = {
+    wood: "rgba(70, 132, 78, 0.20)",
+    fire: "rgba(196, 62, 28, 0.18)",
+    earth: "rgba(176, 118, 34, 0.20)",
+    metal: "rgba(236, 196, 96, 0.10)",
+    water: "rgba(56, 86, 150, 0.22)"
+  };
+  var ELEMENT_EDGE = {
+    wood: "rgba(60, 122, 74, 0.30)",
+    fire: "rgba(190, 68, 34, 0.26)",
+    earth: "rgba(170, 114, 34, 0.28)",
+    metal: "rgba(214, 168, 66, 0.18)",
+    water: "rgba(56, 84, 146, 0.32)"
+  };
+
+  /* Which painting this charm is. The server names it in `wish_art`; the map
+   * above is the fallback, so a page cached between deploys still draws. */
+  function wishArtOf(data) {
+    var key = String((data && data.wish_type) || "").toLowerCase();
+    if (WISH_ART[key]) return WISH_ART[key];
+    return (data && data.wish_art) || WISH_ART.love;
+  }
+
+  function elementName(data) {
+    var said = String((data && data.element_key) || (data && data.element) || "").toLowerCase();
+    for (var name in ELEMENT_TINT) {
+      if (ELEMENT_TINT.hasOwnProperty(name) && said.indexOf(name) !== -1) return name;
+    }
+    return "metal";
+  }
+
+  function tintOf(data) {
+    return ELEMENT_TINT[elementName(data)];
+  }
+
+  /* The painting, the element's aura, and the two scrims that keep the English
+   * small print readable on so busy a sheet: one under the year at the head,
+   * one under the reading at the foot. */
+  function paintWish(ctx, data) {
+    var art = loadBase(wishArtOf(data));
+    if (art.state === 1 && art.img) {
+      ctx.drawImage(art.img, 0, 0, W, H);
+    } else {
+      fallbackPaper(ctx, toneOf(data));
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = tintOf(data);
+    ctx.fillRect(0, 0, W, H);
+
+    /* The element also breathes in from the edge of the sheet: a soft wash off
+     * the border, the way the old element sheets carried their colour in the
+     * frame. The painting itself does not move. */
+    var edge = ELEMENT_EDGE[elementName(data)];
+    var depth = 150;
+    var sides = [
+      ctx.createLinearGradient(0, 0, depth, 0),
+      ctx.createLinearGradient(W, 0, W - depth, 0),
+      ctx.createLinearGradient(0, 0, 0, depth),
+      ctx.createLinearGradient(0, H, 0, H - depth)
+    ];
+    for (var i = 0; i < sides.length; i += 1) {
+      sides[i].addColorStop(0, edge);
+      sides[i].addColorStop(1, "rgba(0,0,0,0)");
+    }
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = sides[0]; ctx.fillRect(0, 0, depth, H);
+    ctx.fillStyle = sides[1]; ctx.fillRect(W - depth, 0, depth, H);
+    ctx.fillStyle = sides[2]; ctx.fillRect(0, 0, W, depth);
+    ctx.fillStyle = sides[3]; ctx.fillRect(0, H - depth, W, depth);
+    ctx.globalAlpha = 1;
+
+    /* And the double rule the old element sheets carried at the frame: the one
+     * place the element is allowed to say its name outright. */
+    if (elementName(data) !== "metal") {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = ELEMENT_EDGE[elementName(data)];
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(24, 24, W - 49, H - 49);
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(34, 34, W - 69, H - 69);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    var head = ctx.createLinearGradient(0, 0, 0, 210);
+    head.addColorStop(0, "rgba(250,232,186,0.72)");
+    head.addColorStop(1, "rgba(250,232,186,0)");
+    ctx.fillStyle = head;
+    ctx.fillRect(0, 0, W, 210);
+
+    /* The foot is a wash of the same paper, not a shadow: the small print sits
+     * in the sheet the way a note is written on hanji. */
+    var foot = ctx.createLinearGradient(0, 1340, 0, H);
+    foot.addColorStop(0, "rgba(248,226,170,0)");
+    foot.addColorStop(0.40, "rgba(248,226,170,0.52)");
+    foot.addColorStop(0.78, "rgba(248,226,170,0.86)");
+    foot.addColorStop(1, "rgba(248,226,170,0.93)");
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, 1340, W, H - 1340);
+
+    /* A soft pool of the same paper under the wish's name, so a ribbon or a
+     * tassel that reaches this far fades into the sheet instead of crossing the
+     * letters — an ellipse, because a straight edge would read as a band. */
+    ctx.save();
+    ctx.translate(W / 2, 1478);
+    ctx.scale(1, 0.34);
+    var pool = ctx.createRadialGradient(0, 0, 30, 0, 0, 640);
+    pool.addColorStop(0, "rgba(248,226,170,0.90)");
+    pool.addColorStop(0.62, "rgba(248,226,170,0.62)");
+    pool.addColorStop(1, "rgba(248,226,170,0)");
+    ctx.fillStyle = pool;
+    ctx.beginPath();
+    ctx.arc(0, 0, 640, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
 
   /* ---------- the Day Master's seal ---------- */
 
@@ -258,19 +389,30 @@
     var y0 = cy - size / 2;
     var radius = size * 0.045;
 
+    /* Nobody presses a seal square: a degree or two, and the whole impression —
+     * block, cut line and character — sits in the paper instead of on it. */
     ctx.save();
-    ctx.shadowColor = "rgba(104,20,8,0.22)";
-    ctx.shadowBlur = 7;
-    ctx.shadowOffsetX = 1;
-    ctx.shadowOffsetY = 3;
+    ctx.translate(cx, cy);
+    ctx.rotate((rand() - 0.5) * 0.055);
+    ctx.translate(-cx, -cy);
+
+    ctx.save();
+    ctx.shadowColor = "rgba(60,20,8,0.18)";
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
 
     var ink = ctx.createLinearGradient(0, y0, 0, y0 + size);
-    ink.addColorStop(0, "rgba(196,52,30,0.93)");
-    ink.addColorStop(0.6, "rgba(178,36,20,0.94)");
-    ink.addColorStop(1, "rgba(158,26,14,0.95)");
+    ink.addColorStop(0, "rgba(178,44,26,0.86)");
+    ink.addColorStop(0.55, "rgba(156,30,17,0.88)");
+    ink.addColorStop(1, "rgba(132,20,11,0.90)");
     ctx.fillStyle = ink;
+    /* The block is ink on paper, not a sticker on top of it: multiplied in, so
+     * the sheet's fibre and the brushwork underneath still show through. */
+    ctx.globalCompositeOperation = "multiply";
     roundRect(ctx, x0, y0, size, size, radius);
     ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
     ctx.restore();
 
     /* The impression itself: the ink laid unevenly, some corners lighter, the
@@ -323,7 +465,7 @@
     ctx.beginPath();
     roundRect(ctx, x0, y0, size, size, radius);
     ctx.clip();
-    for (var j = 0; j < 70; j += 1) {
+    for (var j = 0; j < 150; j += 1) {
       var side = rand();
       var ex;
       var ey;
@@ -334,12 +476,13 @@
         ex = (rand() < 0.5 ? x0 : x0 + size) + (rand() - 0.5) * size * 0.05;
         ey = y0 + rand() * size;
       }
-      var r = rand() * size * 0.012 + 0.5;
-      ctx.fillStyle = "rgba(242,208,154," + (0.10 + rand() * 0.35).toFixed(2) + ")";
+      var r = rand() * size * 0.020 + 0.5;
+      ctx.fillStyle = "rgba(236,202,150," + (0.18 + rand() * 0.50).toFixed(2) + ")";
       ctx.beginPath();
       ctx.arc(ex, ey, r, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
     ctx.restore();
   }
 
@@ -354,11 +497,26 @@
     if (!data.year_hanja) return;
     ctx.save();
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(150,34,18,0.58)";
+    /* A soft pool of the same paper behind the year, so the printed line stays
+     * legible where the charm's own script runs up to the head — an ellipse, so
+     * it has no edge to see. */
+    ctx.save();
+    ctx.translate(centre, 96);
+    ctx.scale(1, 0.20);
+    var lamp = ctx.createRadialGradient(0, 0, 10, 0, 0, 330);
+    lamp.addColorStop(0, "rgba(250,234,190,0.72)");
+    lamp.addColorStop(0.55, "rgba(250,234,190,0.46)");
+    lamp.addColorStop(1, "rgba(250,234,190,0)");
+    ctx.fillStyle = lamp;
+    ctx.beginPath();
+    ctx.arc(0, 0, 330, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "rgba(150,34,18,0.72)";
     ctx.font = hanjaFont(21, 600);
     var span = tracked(ctx, label, centre, 106, 10, "center");
     var gap = span / 2 + 26;
-    ctx.strokeStyle = "rgba(142,98,28,0.42)";
+    ctx.strokeStyle = "rgba(146,100,40,0.38)";
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(centre - 252, 98);
@@ -366,7 +524,7 @@
     ctx.moveTo(centre + gap, 98);
     ctx.lineTo(centre + 252, 98);
     ctx.stroke();
-    ctx.fillStyle = "rgba(142,98,28,0.5)";
+    ctx.fillStyle = "rgba(146,100,40,0.5)";
     diamond(ctx, centre - 260, 98, 3);
     diamond(ctx, centre + 260, 98, 3);
     ctx.restore();
@@ -388,9 +546,9 @@
     var title = String(data.wish_title || "").toUpperCase();
     if (!title) return;
     ctx.save();
-    ctx.fillStyle = "rgba(132,24,12,0.86)";
-    ctx.font = serif(22, false);
-    tracked(ctx, title, W / 2, 1488, 7.8, "center");
+    ctx.fillStyle = "rgba(126,32,18,0.92)";
+    ctx.font = serif(23, false, 600);
+    tracked(ctx, title, W / 2, 1488, 5.4, "center");
     ctx.restore();
   }
 
@@ -399,7 +557,7 @@
   /* The rule between the charm and its small print. */
   function divider(ctx, y) {
     var centre = W / 2;
-    ctx.strokeStyle = "rgba(142,98,28,0.55)";
+    ctx.strokeStyle = "rgba(146,100,40,0.45)";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(centre - 196, y);
@@ -409,7 +567,7 @@
     ctx.stroke();
     ctx.fillStyle = RED;
     diamond(ctx, centre, y, 7);
-    ctx.fillStyle = "rgba(142,98,28,0.6)";
+    ctx.fillStyle = "rgba(146,100,40,0.5)";
     diamond(ctx, centre - 212, y, 3);
     diamond(ctx, centre + 212, y, 3);
   }
@@ -426,10 +584,10 @@
       var mine = own.indexOf(name.toLowerCase()) !== -1;
       var x = start + i * gap;
       ctx.font = hanjaFont(mine ? 27 : 22);
-      ctx.fillStyle = mine ? RED : "rgba(88,58,32,0.46)";
+      ctx.fillStyle = mine ? "rgba(140,26,14,0.95)" : "rgba(112,80,46,0.42)";
       ctx.fillText(glyph, x, y);
       if (mine) {
-        ctx.fillStyle = "rgba(142,98,28,0.9)";
+        ctx.fillStyle = "rgba(150,102,40,0.8)";
         diamond(ctx, x, y - 24, 3.5);
       }
     }
@@ -446,24 +604,24 @@
                     String(data.title || "").toUpperCase()];
     var say = [];
     for (var i = 0; i < identity.length; i += 1) if (identity[i]) say.push(identity[i]);
-    ctx.fillStyle = "rgba(126,28,16,0.92)";
-    ctx.font = serif(21, false);
+    ctx.fillStyle = "rgba(118,38,22,0.92)";
+    ctx.font = serif(22, false, 600);
     tracked(ctx, say.join("   ·   "), centre, L.identityY, 6.4, "center");
 
-    ctx.fillStyle = "rgba(96,58,28,0.72)";
-    ctx.font = serif(17, true);
+    ctx.fillStyle = "rgba(112,76,42,0.72)";
+    ctx.font = serif(18, true);
     ctx.fillText(String(data.breath_label || "The month you breathe again").toLowerCase(),
                  centre, L.labelY);
 
-    ctx.fillStyle = RED_DEEP;
-    ctx.font = serif(42, false);
+    ctx.fillStyle = "rgba(132,28,16,0.96)";
+    ctx.font = serif(44, false, 600);
     ctx.fillText(data.breath || "", centre, L.monthY);
 
-    ctx.fillStyle = "rgba(84,54,30,0.72)";
-    ctx.font = serif(19, false);
+    ctx.fillStyle = "rgba(96,66,38,0.72)";
+    ctx.font = serif(20, true);
     tracked(ctx, data.breath_dates || "", centre, L.datesY, 3.2, "center");
 
-    ctx.fillStyle = "rgba(58,36,24,0.92)";
+    ctx.fillStyle = "rgba(58,40,26,0.9)";
     paragraph(ctx, data.line || "", centre, L.lineY, 830, 26, L.lineLead, 3, function (size) {
       return serif(size, true);
     });
@@ -489,7 +647,7 @@
   /* Where the paid part of the sheet lives: the month, its dates and the one
    * warm line. A preview keeps the seal and the year and covers exactly this
    * band, so what a visitor sees is a real charm with its heart still shut. */
-  var LOCK = { top: 1558, bottom: 1770, inset: 44 };
+  var LOCK = { top: 1568, bottom: 1774, inset: 44 };
 
   /* Writing that is there but not readable: strokes in the places the month,
    * its dates and the three lines sit, out of focus. The month and the line are
@@ -599,14 +757,14 @@
     roundRect(ctx, x, y, w, h, 20);
     ctx.clip();
     var veil = ctx.createLinearGradient(0, y, 0, y + h);
-    veil.addColorStop(0, "rgba(46,20,9,0.42)");
-    veil.addColorStop(0.42, "rgba(28,12,5,0.58)");
-    veil.addColorStop(1, "rgba(46,20,9,0.40)");
+    veil.addColorStop(0, "rgba(252,240,212,0.66)");
+    veil.addColorStop(0.42, "rgba(250,234,200,0.80)");
+    veil.addColorStop(1, "rgba(252,240,212,0.60)");
     ctx.fillStyle = veil;
     ctx.fillRect(x, y, w, h);
     var sheen = ctx.createRadialGradient(W / 2, y + h * 0.26, 24, W / 2, y + h * 0.42, w * 0.55);
-    sheen.addColorStop(0, "rgba(252,232,188,0.16)");
-    sheen.addColorStop(0.6, "rgba(252,232,188,0.05)");
+    sheen.addColorStop(0, "rgba(255,250,236,0.30)");
+    sheen.addColorStop(0.6, "rgba(255,250,236,0.10)");
     sheen.addColorStop(1, "rgba(252,232,188,0)");
     ctx.fillStyle = sheen;
     ctx.fillRect(x, y, w, h);
@@ -615,11 +773,11 @@
     ghostWriting(ctx, rand);
 
     ctx.save();
-    ctx.strokeStyle = "rgba(238,206,138,0.74)";
+    ctx.strokeStyle = "rgba(150,106,46,0.60)";
     ctx.lineWidth = 2.4;
     roundRect(ctx, x, y, w, h, 20);
     ctx.stroke();
-    ctx.strokeStyle = "rgba(120,70,24,0.40)";
+    ctx.strokeStyle = "rgba(150,106,46,0.30)";
     ctx.lineWidth = 1;
     roundRect(ctx, x + 8, y + 8, w - 16, h - 16, 14);
     ctx.stroke();
@@ -632,16 +790,16 @@
     var pillW = 214;
     var pillH = 46;
     var pillY = y + h * 0.80;
-    ctx.fillStyle = "rgba(20,9,4,0.55)";
+    ctx.fillStyle = "rgba(255,248,232,0.88)";
     roundRect(ctx, W / 2 - pillW / 2, pillY - pillH * 0.62, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(238,206,138,0.70)";
+    ctx.strokeStyle = "rgba(150,106,46,0.55)";
     ctx.lineWidth = 1.6;
     roundRect(ctx, W / 2 - pillW / 2, pillY - pillH * 0.62, pillW, pillH, pillH / 2);
     ctx.stroke();
-    ctx.fillStyle = "rgba(250,236,204,0.96)";
-    ctx.font = serif(18, false);
-    tracked(ctx, "LOCKED", W / 2, pillY, 8.4, "center");
+    ctx.fillStyle = "rgba(118,34,18,0.95)";
+    ctx.font = serif(19, false, 600);
+    tracked(ctx, "LOCKED", W / 2, pillY, 6.8, "center");
     ctx.restore();
   }
 
@@ -654,18 +812,14 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
 
-    var sheet = loadBase(artOf(data));
-    if (sheet.state === 1 && sheet.img) {
-      ctx.drawImage(sheet.img, 0, 0, W, H);
-    } else {
-      fallbackPaper(ctx, toneOf(data));
-    }
-
+    /* The wish's own painting, washed in this chart's element, then the two
+     * seals over it: the day master on the right, the wish on the left. */
+    paintWish(ctx, data);
     /* The chart's own mark: the Day Master, cut into a seal and pressed at the
      * foot of the charm's right-hand column, and the wish's mark mirrored on the
      * left. */
     seal(ctx, L.sealX, L.sealY, L.sealSize, data.glyph || "", rand);
-    wishSeal(ctx, W - L.sealX, L.sealY, 132, data.wish_hanja || "", rand);
+    wishSeal(ctx, W - L.sealX, L.sealY, L.sealSize, data.wish_hanja || "", rand);
     wishLine(ctx, data);
 
     /* The year at the head, and what the charm is in English at the foot. */
@@ -679,7 +833,7 @@
     if (!canvas) return;
     /* A preview is drawn at half size on purpose: a smaller sheet is not worth
      * keeping, and the lock is already burnt into what there is. */
-    var scale = entry.data && entry.data.locked ? 0.5 : 1;
+    var scale = (entry.data && entry.data.locked ? 0.5 : 1) * (entry.scale || 1);
     canvas.width = Math.round(W * scale);
     canvas.height = Math.round(H * scale);
     var ctx = canvas.getContext("2d");
@@ -688,10 +842,11 @@
     draw(ctx, entry.data);
   }
 
-  function render(canvas, talisman) {
+  function render(canvas, talisman, options) {
     if (!canvas) return null;
-    loadBase(artOf(talisman));
-    var entry = { canvas: canvas, data: talisman };
+    loadBase(wishArtOf(talisman));
+    var entry = { canvas: canvas, data: talisman,
+                  scale: (options && options.scale) || 1 };
     var found = false;
     for (var i = 0; i < mounted.length; i += 1) {
       if (mounted[i].canvas === canvas) { mounted[i] = entry; found = true; }
@@ -744,7 +899,7 @@
     var shareBtn = root.querySelector("[data-talisman-share]");
     var note = root.querySelector("[data-talisman-note]");
     if (!canvas) return null;
-    render(canvas, talisman);
+    render(canvas, talisman, opts);
     root.hidden = false;
 
     /* A locked preview is never kept: no file, no share sheet, no button that
@@ -802,7 +957,9 @@
   }
 
   /* A page can carry its talisman as JSON in a <script type="application/json">;
-   * every [data-talisman="<that id>"] block is mounted from it. */
+   * every [data-talisman="<that id>"] block is mounted from it. A source that
+   * holds a list — the four wishes laid side by side — is read with
+   * [data-talisman-index], so one block of JSON can dress a whole gallery. */
   function boot() {
     var roots = document.querySelectorAll("[data-talisman]");
     for (var i = 0; i < roots.length; i += 1) {
@@ -811,7 +968,22 @@
       if (!source) continue;
       var talisman = null;
       try { talisman = JSON.parse(source.textContent || "null"); } catch (error) { talisman = null; }
-      mount(root, talisman);
+      if (Object.prototype.toString.call(talisman) === "[object Array]") {
+        var index = parseInt(root.getAttribute("data-talisman-index") || "0", 10) || 0;
+        talisman = talisman[index] || talisman[0] || null;
+      }
+      mount(root, talisman, {
+        scale: parseFloat(root.getAttribute("data-talisman-scale") || "0") || 1
+      });
+    }
+
+    /* The printed hand is a webfont (Cormorant Garamond). A canvas bakes in
+     * whatever font is ready when it draws, so once the fonts arrive every
+     * mounted sheet is drawn again — nobody keeps a charm in the fallback. */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        for (var j = 0; j < mounted.length; j += 1) drawInto(mounted[j]);
+      });
     }
   }
 

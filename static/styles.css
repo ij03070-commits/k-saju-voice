@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');
 :root {
   /* Warm hanji / ivory paper theme */
   --ink: #faf6ee;          /* page paper */
@@ -2413,9 +2414,9 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hook-gift-art canvas { display: block; width: 100%; height: auto; }
 
 .talisman-preview {
-  display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  gap: 36px; align-items: center; padding: 46px 0 14px;
+  display: block; padding: 46px 0 14px;
 }
+.talisman-preview .tp-copy { max-width: 54em; }
 .tp-eyebrow {
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase;
   color: var(--gold); font-weight: 700;
@@ -2446,19 +2447,22 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .tp-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .tp-fine { font-size: 11.5px; color: var(--muted-2); margin: 12px 0 0; max-width: 40em; }
 
+.talisman-preview {
+  --serif: 'Cormorant Garamond', 'Lora', Georgia, 'Nanum Myeongjo', 'Noto Serif KR', serif;
+}
 .tp-stage {
   position: relative; display: flex; align-items: center; justify-content: center;
   padding: 14px 10px 12px; border-radius: 24px; overflow: hidden;
-  border: 1px solid rgba(230, 201, 155, 0.26);
+  border: 1px solid rgba(154, 107, 47, 0.26);
   background:
-    radial-gradient(110% 80% at 50% -6%, rgba(255, 138, 92, 0.20), transparent 60%),
-    radial-gradient(80% 70% at 4% 104%, rgba(230, 201, 155, 0.10), transparent 62%),
-    linear-gradient(168deg, #0d1526 0%, #080b14 55%, #140b09 100%);
-  box-shadow: 0 32px 64px -40px rgba(6, 8, 14, 0.85), inset 0 1px 0 rgba(255, 240, 214, 0.06);
+    radial-gradient(110% 80% at 50% -6%, rgba(255, 208, 140, 0.38), transparent 62%),
+    radial-gradient(80% 70% at 4% 104%, rgba(196, 148, 84, 0.16), transparent 62%),
+    linear-gradient(168deg, #fbf2dc 0%, #f6ead0 55%, #f2e2c2 100%);
+  box-shadow: 0 26px 52px -38px rgba(92, 66, 32, 0.45), inset 0 1px 0 rgba(255, 252, 242, 0.9);
 }
 .tp-stage::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45;
-  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 7px);
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .30;
+  background: repeating-linear-gradient(115deg, rgba(150, 110, 50, 0.035) 0 1px, transparent 1px 7px);
 }
 .tp-phone {
   position: relative; z-index: 1; margin: 0;
@@ -2484,16 +2488,74 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 }
 .tp-phone figcaption {
   display: flex; flex-wrap: wrap; gap: 7px 9px; align-items: center; justify-content: center;
-  font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #a99d88;
+  font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: #8a7250;
   text-align: center;
 }
 .tp-chip {
-  color: #e8cfa4; border: 1px solid rgba(230, 201, 155, 0.32); border-radius: 999px;
+  color: #7c5a2c; border: 1px solid rgba(154, 107, 47, 0.34); border-radius: 999px;
   padding: 2px 8px; letter-spacing: .06em;
 }
+/* The four charms, side by side (부적 4종).
+
+   One chart cut four ways: a bond, money, an exam, a quiet year. The pictures do
+   the selling here, so the grid is quiet — dark panels, the charm at the top,
+   the name and the two prices under it. Two columns at every width: a charm is
+   read as a picture before it is read as a name, and four across is too small to
+   see. */
+.tp-gallery { display: flex; flex-direction: column; gap: 14px; padding: 22px 18px 16px; margin-top: 20px; }
+.tp-wish-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+  position: relative; z-index: 1; width: 100%;
+}
+.tp-wish { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tp-wish-screen {
+  position: relative; border-radius: 11px; overflow: hidden; background: #f2e5c6;
+  aspect-ratio: 9 / 16;
+  box-shadow:
+    0 18px 32px -20px rgba(88, 62, 30, 0.55),
+    0 0 0 1px rgba(198, 160, 96, 0.55),
+    0 0 0 3px rgba(255, 250, 238, 0.85);
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .5s ease;
+}
+.tp-wish:hover .tp-wish-screen {
+  transform: translateY(-3px);
+  box-shadow:
+    0 24px 40px -20px rgba(88, 62, 30, 0.58),
+    0 0 0 1px rgba(198, 160, 96, 0.7),
+    0 0 0 3px rgba(255, 250, 238, 0.9),
+    0 0 26px -8px rgba(214, 158, 72, 0.45);
+}
+.tp-wish-screen canvas { display: block; width: 100%; height: auto; }
+.tp-wish figcaption { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tp-wish-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tp-wish-hanja {
+  font-family: 'Noto Serif KR', var(--serif); font-size: 16px; color: #8f5a22;
+  line-height: 1; flex: 0 0 auto; letter-spacing: 0;
+}
+.tp-wish-title {
+  font-family: var(--serif); font-size: 15px; font-weight: 600; color: #3a2a1c;
+  line-height: 1.2; letter-spacing: .01em;
+}
+.tp-wish-intent { font-size: 11px; line-height: 1.5; color: #6e5b45; }
+.tp-wish-buy { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
+.tp-wish-buy a {
+  font-family: var(--serif); font-size: 12px; letter-spacing: .04em;
+  color: #8f2a16; text-decoration: none; border-bottom: 1px solid rgba(143, 42, 22, 0.3);
+  padding-bottom: 1px;
+}
+.tp-wish-buy a:hover { color: #a8321c; border-bottom-color: rgba(168, 50, 28, 0.65); }
+.tp-stage-note {
+  position: relative; z-index: 1; margin: 2px 0 0; display: flex; flex-wrap: wrap;
+  gap: 6px 8px; align-items: center; justify-content: center; text-align: center;
+  font-size: 11px; letter-spacing: .05em; color: #7f6a4c;
+}
+
 @media (max-width: 900px) {
-  .talisman-preview { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 34px; }
-  .tp-stage { order: -1; padding: 22px 14px 16px; }
+  .talisman-preview { padding-top: 34px; }
+  .tp-gallery { padding: 14px 10px 12px; margin-top: 14px; }
+  .tp-wish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tp-wish-title { font-size: 12px; }
+  .tp-wish-intent { font-size: 10px; }
 }
 @media (max-width: 520px) {
   .tp-screen { width: min(292px, 74vw); }
