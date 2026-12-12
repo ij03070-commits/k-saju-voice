@@ -53,8 +53,13 @@ WISH_TYPES = {
         "hanja": "安", "korean": "평안",
         "intent": "For a year that passes quietly at your door.",
     },
+    "blessing": {
+        "key": "blessing", "emoji": "✨", "title": "Overall Peace & Blessing",
+        "hanja": "福", "korean": "만사형통",
+        "intent": "For a gentle, steady year across all of life.",
+    },
 }
-WISH_TYPE_ORDER = ("love", "wealth", "success", "protection")
+WISH_TYPE_ORDER = ("love", "wealth", "success", "protection", "blessing")
 DEFAULT_WISH_TYPE = "love"
 
 
@@ -89,6 +94,7 @@ WISH_ART = {
     "wealth": "/static/talisman-wish-wealth.webp",
     "success": "/static/talisman-wish-success.webp",
     "protection": "/static/talisman-wish-protection.webp",
+    "blessing": "/static/talisman-wish-blessing.webp",
 }
 DEFAULT_ART = WISH_ART[DEFAULT_WISH_TYPE]
 
