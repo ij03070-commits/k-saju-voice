@@ -2537,13 +2537,63 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   line-height: 1.2; letter-spacing: .01em;
 }
 .tp-wish-intent { font-size: 11px; line-height: 1.5; color: #6e5b45; }
-.tp-wish-buy { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
+.tp-wish-buy { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tp-wish-buy a {
-  font-family: var(--serif); font-size: 12px; letter-spacing: .04em;
-  color: #8f2a16; text-decoration: none; border-bottom: 1px solid rgba(143, 42, 22, 0.3);
-  padding-bottom: 1px;
+  font-family: var(--serif); font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+  color: #8f2a16; text-decoration: none;
+  border: 1px solid rgba(143, 42, 22, 0.28); border-radius: 999px;
+  padding: 4px 10px; background: rgba(255, 250, 238, 0.85);
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
-.tp-wish-buy a:hover { color: #a8321c; border-bottom-color: rgba(168, 50, 28, 0.65); }
+.tp-wish-buy a:hover {
+  color: #fff; background: #8f2a16; border-color: #8f2a16;
+}
+.tp-price-strip {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  margin: 16px 0 4px;
+}
+.tp-tier {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 13px; border-radius: 14px;
+  border: 1px solid var(--line); background: rgba(255, 252, 245, 0.72);
+}
+.tp-tier-best {
+  border-color: rgba(184, 134, 59, 0.65);
+  background: linear-gradient(180deg, #fffdf7, #f9eed7);
+  box-shadow: 0 12px 26px -18px rgba(138, 92, 24, 0.45);
+}
+.tp-tier-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.tp-tier-name { font-family: var(--serif); font-size: 13.5px; font-weight: 600; color: var(--text); }
+.tp-tier-tag {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+  font-family: var(--sans); font-style: normal; font-size: 9.5px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  background: #8c1c12; color: #fdf3dd; vertical-align: middle;
+}
+.tp-tier-price { font-family: var(--serif); font-size: 18px; font-weight: 700; color: var(--gold); }
+.tp-tier-desc { font-size: 11.5px; line-height: 1.45; color: var(--muted); margin: 0; flex: 1; }
+.tp-tier-btn {
+  display: inline-block; text-align: center; margin-top: 4px;
+  padding: 7px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  text-decoration: none; color: #8f2a16; background: #fff;
+  border: 1px solid rgba(143, 42, 22, 0.35);
+  transition: background .15s ease, color .15s ease;
+}
+.tp-tier-btn:hover { background: #8f2a16; color: #fff; border-color: #8f2a16; }
+.tp-tier-btn-gold {
+  background: var(--gold); color: #fff; border-color: var(--gold);
+}
+.tp-tier-btn-gold:hover { background: #8f5a22; border-color: #8f5a22; color: #fff; }
+.talisman-tier-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px;
+}
+.talisman-tier-card { display: flex; flex-direction: column; gap: 8px; }
+.talisman-tier-card p { font-size: 13.5px; color: var(--muted); margin: 0 0 8px; flex: 1; }
+.talisman-tier-price { font-family: var(--serif); font-size: 32px; color: var(--gold); line-height: 1.1; }
+@media (max-width: 780px) {
+  .tp-price-strip { grid-template-columns: 1fr; }
+  .talisman-tier-grid { grid-template-columns: 1fr; }
+}
 .tp-stage-note {
   position: relative; z-index: 1; margin: 2px 0 0; display: flex; flex-wrap: wrap;
   gap: 6px 8px; align-items: center; justify-content: center; text-align: center;
