@@ -2258,6 +2258,12 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 }
 .talisman-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .talisman-actions .btn { min-width: 176px; justify-content: center; }
+.talisman-gift {
+  font-size: 13.5px; color: var(--muted-2); margin: 14px auto 0; max-width: 32em; line-height: 1.55;
+  text-align: center;
+}
+.talisman-gift a { color: var(--gold); font-weight: 600; text-decoration: none; }
+.talisman-gift a:hover, .talisman-gift a:focus-visible { text-decoration: underline; }
 .talisman-note {
   font-family: var(--serif); font-style: italic; font-size: 13.5px; color: var(--muted-2);
   margin: 16px auto 0; max-width: 30em; line-height: 1.5;
@@ -2420,6 +2426,18 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   margin: 8px 0 10px; letter-spacing: -.01em;
 }
 .talisman-preview p { color: var(--muted); font-size: 15px; margin: 0 0 12px; max-width: 40em; }
+.talisman-preview .tp-lead {
+  font-family: var(--serif); font-size: 17.5px; line-height: 1.62; color: #4a2f18;
+  margin: 0 0 14px; max-width: 34em;
+  padding-left: 14px; border-left: 2px solid rgba(140, 28, 18, 0.35);
+}
+.talisman-preview .tp-gift {
+  margin: 0 0 16px; padding: 12px 15px; border-radius: 10px;
+  border: 1px solid rgba(230, 201, 155, 0.22);
+  background: linear-gradient(180deg, rgba(255, 190, 120, 0.055), rgba(255, 190, 120, 0.015));
+  font-size: 14px; color: var(--muted);
+}
+.talisman-preview .tp-gift b { color: var(--text); }
 .talisman-preview .hanja-inline { color: #8c1c12; font-weight: 600; }
 .tp-list { list-style: none; margin: 2px 0 18px; padding: 0; display: grid; gap: 8px; }
 .tp-list li { position: relative; padding-left: 22px; font-size: 13.5px; color: var(--muted); }

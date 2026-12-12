@@ -255,7 +255,9 @@
          on it that would identify them. -->
     <section class="talisman" id="talisman" data-talisman="talismanJson">
       <h2 class="sr-only">Your 2027 Korean lucky talisman</h2>
-      <p class="talisman-lede">부적 · bujeok — the paper charm a Korean keeps for the year ahead:
+      <p class="talisman-lede">Only yours — cut for this chart and for no other, and sealed with the
+        ancient energy K-Saju read out of it: the old wish that 2027's heavy weather turn aside at your
+        door and clear luck find its way in. 부적 · bujeok — the paper charm a Korean keeps for the year ahead:
         cinnabar on golden paper, the Big Dipper above and the charm's own seals below.
         {{ reader.name }} pressed your day master into its red seal, with the month you breathe again
         beneath it and a line to come back to when the year gets loud. The paper under it is one of five
@@ -272,6 +274,9 @@
         <button class="btn btn-gold" type="button" data-talisman-save>Keep my talisman</button>
         <button class="btn btn-ghost" type="button" data-talisman-share hidden>Pass it on</button>
       </div>
+      <p class="talisman-gift">Don't keep it only for yourself — a second charm can be cut for your
+        partner or for someone you love, from their own chart, with the same wish in it.
+        {% if talisman_gift_url %}<a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Gift one · {{ talisman_gift_price }}</a>{% endif %}</p>
       <p class="talisman-note" data-talisman-note role="status" aria-live="polite">Save to your phone ·
         made for your lock screen · and small enough for the person who needs it more than you do
         today.</p>
@@ -288,7 +293,9 @@
           Korean <span class="hanja-inline">부적</span> (bujeok) brushed in cinnabar on golden paper, with
           your own day master pressed into its seal and the 2027 month you breathe again beneath it. It is
           made for your chart alone and for nobody else's, on the one of five sheets your element answers,
-          it comes with the written report, made for your phone's lock screen, and it is yours to keep.</p>
+          it comes with the written report, made for your phone's lock screen, and it is yours to keep.
+          It is sealed with the old wish, too: that 2027's heavy weather turn aside at your door and clear
+          luck find its way in — and it is the old kind of gift, so one can be cut for someone you love.</p>
         <a class="btn btn-gold" href="/#pricing">Sit the five minutes — {{ price }}</a>
       </div>
     </section>

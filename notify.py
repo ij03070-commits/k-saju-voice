@@ -279,6 +279,8 @@ def talisman_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[
         "2027 month you breathe again beneath it, one warm line for the year — and your one-page "
         "2027 summary sits beside it. Save the PNG (1080 x 1920, cut 9:16) to your lock screen.\n"
         "Nothing on it identifies you: no birth date, no hour, no name.\n"
+        "Only yours — one sheet, one chart, and no second copy of it anywhere — made to turn "
+        "2027's heavy weather aside and draw clear luck your way.\n"
         f"{lost}\n"
         "For guidance and reflection only — not medical, legal or financial advice.\n"
     )
@@ -292,7 +294,9 @@ def talisman_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[
   (or "unknown"), gender and the one wish you want carried into 2027. Your 부적 is drawn from that
   chart — your day master in the red seal, the 2027 month you breathe again beneath it, one warm line
   for the year — with a one-page 2027 summary beside it. Save the PNG (1080 x 1920, cut 9:16) to your
-  lock screen. Nothing on it identifies you: no birth date, no hour, no name.</p>
+  lock screen. Nothing on it identifies you: no birth date, no hour, no name.<br>
+  Only yours — one sheet, one chart, and no second copy of it anywhere — made to turn 2027's heavy
+  weather aside and draw clear luck your way.</p>
   <p style="color:#8a90a8;font-size:12px;line-height:1.6">This page keeps working — keep this email.
   If the button does not open, paste this address into your browser:<br>{link}</p>
   {lost_html}"""

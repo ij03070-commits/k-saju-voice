@@ -456,6 +456,11 @@ templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates"
                                      FileSystemLoader(str(BASE_DIR))])
 # The footer's Contact link is in every page, so the address is a global.
 templates.env.globals["contact_email"] = CONTACT_EMAIL
+# The $3.99 charm on its own is a real gift path: a buyer who has one can have a
+# second cut for a partner or a friend. The pages that offer it read these, and
+# the line simply disappears where the product URL is not configured.
+templates.env.globals["talisman_gift_url"] = GUMROAD_TALISMAN_URL
+templates.env.globals["talisman_gift_price"] = TALISMAN_PRICE_LABEL
 
 
 def asset_version() -> str:
