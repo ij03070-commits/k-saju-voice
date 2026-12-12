@@ -53,7 +53,7 @@ file, one OpenAI key.
 | Storage | `store.py` | SQLite sessions: token, birth data, chart, transcript, report, email status |
 | Email | `notify.py` | SMTP (Gmail app password) or an HTTPS webhook for hosts that block SMTP |
 | Front end | `templates/`, `static/` | Warm hanji (ivory) landing page, live consultation room, printable report |
-| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_art.py`, `tools/make_element_arts.py` | The 부적 a paid reading ends on: cinnabar on golden paper (괴황지), the Big Dipper above and a painted charm below, with the Day Master pressed into a red seal — one of five element sheets, sealed and lettered in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
+| 2027 talisman | `talisman.py`, `static/talisman.js`, `tools/make_talisman_wishes.py` | The 부적 a paid reading ends on: cinnabar and sepia ink on warm golden hanji (괴황지), one of four painted charms (love, wealth, success, protection), washed in the Day Master's element and sealed with the Day Master's character in the buyer's browser from the server's own chart, kept as a 1080×1920 lock-screen PNG |
 | Tests | `tests/` | 358 engine/API/analytics/UI tests + two opt-in live OpenAI tests |
 | Sample | [`samples/sample-report.md`](samples/sample-report.md) | What a finished report looks like |
 
@@ -706,24 +706,48 @@ are ready` and offers the room, never the card form again.
 ## The 2027 talisman (부적)
 
 A reading ends and the tab closes. What a buyer carries out is a talisman: **“Your 2027 Korean
-lucky talisman”** — cinnabar (朱砂) brushed on golden paper (괴황지): the seven stars of the Big
-Dipper above, the charm's own seals and brushwork below, and the buyer's Day Master cut into a red
-seal (낙관) at the foot of the right-hand column. The painting and the paper are one art asset
-(`assets/bujeok-source.png` composed by `tools/make_talisman_art.py`); the seal and the English
-small print are drawn as a 1080×1920 PNG in the buyer's own browser, so nothing leaves the device
-and the image is theirs to keep or pass on.
+lucky talisman”** — cinnabar (朱砂) and sepia ink on warm golden hanji (괴황지), a single great sigil
+laid on in bold brush, the wide silence of the paper around it, the charm's seals, and the buyer's
+Day Master cut into a red seal (낙관) at the foot of the right-hand column. The painting is an art
+asset; the seals and the English small print are drawn over it as a 1080×1920 PNG in the buyer's own
+browser, so nothing leaves the device and the image is theirs to keep or pass on.
 
-- **Five sheets, one for each element.** A Korean charm is cut for an element before it is cut for
-  a person, so the painting under the seal is the buyer's own: 木 Wood (`talisman-art-wood.webp`, new
-  green and pine at the edge), 火 Fire (`talisman-art-fire.webp`, ember-warm gold),
-  土 Earth (`talisman-art-earth.webp`, heavy ochre), 水 Water (`talisman-art-water.webp`, night ink
-  along the frame) and 金 Metal (`talisman-art.webp`, the clean gold sheet the service began with).
-  The four new paintings are `assets/talisman-element-*.webp`, mounted to 1080×1920 by
-  `tools/make_element_arts.py`, which also brings the foot of every sheet to the same printed gold
-  (solved per painting, feathered away from the border) so the gold small print reads on all five.
-  `talisman.ELEMENT_ART` names the sheet, `build_talisman` carries it as `element_art` (a locked
-  preview carries it too — the paper is not the paid part), and `static/talisman.js` loads, draws
-  and falls back to the element's own tone on it.
+- **Four wishes, four paintings — not one picture with a different seal.** A Korean 부적 is bought
+  for a purpose, so the purpose is the whole painting: 💖 `love` (緣) a heart-shaped love-knot of two
+  thick ribbons, one cinnabar and one antique gold, with two side strokes closing in; 💰 `wealth` (財)
+  a wide coin-ring holding one huge bold money sigil — the horizontal, centered one of the four;
+  🎯 `success` (成) three great loaded strokes leaping up the diagonal under the seven stars of the
+  Big Dipper; 🛡 `protection` (安) an eight-sided fence of gate posts around one tall guardian sigil.
+  Each is a 9:16 painting on warm golden hanji, hand-brushed with a wide loaded brush — a few heavy
+  blunt strokes and a great deal of empty paper, never a field of small glyphs —
+  `assets/talisman-wish-src/{wish}.jpg` is the source and
+  `tools/make_talisman_wishes.py` fits it to the 1080×1920 sheet and writes
+  `static/talisman-wish-{wish}.webp`. `talisman.WISH_ART` names the four, `build_talisman` carries
+  the chosen one as `wish_art` (a locked preview carries it too — the painting is not the paid part),
+  and `static/talisman.js` (`WISH_ART`, `paintWish`) draws it, washes it and lays the seals over it.
+  The four silhouettes are different enough to tell apart at thumbnail size.
+
+- **Five elements, one aura.** A Korean charm is cut for an element before it is cut for a person,
+  and here the element is not a different sheet but a wash over the painting: 木 Wood runs
+  pine-green through the gold, 火 Fire burns ember-warm, 土 Earth carries the mountain's ochre,
+  金 Metal keeps the clean gold, and 水 Water sinks it into deep night blue (`ELEMENT_TINT` in
+  `static/talisman.js`, set from `element_key`). The painting's own paper, border and brushwork stay
+  exactly as painted; only the light over them changes.
+
+- **What is on it, and nothing else:** the wish's painting, the year (丁未年) at the head, the Day
+  Master cut into the red seal at the right and the wish's character mirrored at the left, then the
+  chart's reading kept to the English small print at the foot: the wish's name, the Day Master's
+  picture (`GENG · YANG METAL · COLD STEEL`), the 2027 month the chart opens in with its calculated
+  dates, one warm sentence, the five elements (木 火 土 金 水) with the chart's own marked, the brand
+  line and the address. A dark scrim runs under the small print so it stays readable on so busy a
+  sheet. The charm is 9:16 (1080×1920) on purpose: the head of the sheet is kept quiet for a phone's
+  lock-screen clock, so it can be saved to the camera roll and kept there.
+
+- **The four are shown, not described.** The landing page lays the four side by side, all cut from the
+  same sample chart (`talisman.sample_talisman_set`), each with its name, its one line and its prices
+  (`Single · $3.99`, `Couple set · $7.99 (2)`): two columns on a phone, four across on a desktop.
+  Each canvas is the real renderer at 0.66 scale, not a mock-up — a visitor sees exactly what the
+  choice of wish changes before paying for anything.
 
 - **Paid only, and it is the offer's last line.** The free minute is *promised* it — “Stay for the
   full five minutes and ⟨reader⟩ cuts you a 2027 Korean lucky talisman (부적 · bujeok) from your own
@@ -731,13 +755,6 @@ and the image is theirs to keep or pass on.
   and the share button exist only on the paid end screen (the five minutes running out) and on the
   paid report. The gate is in `app.talisman_context(chart, paid=…)`, not in the page: a free session
   is never sent the talisman's payload at all.
-- **What is on it, and nothing else:** the painted charm — the seven stars, the charm's own seals
-  and the brushwork — with the Day Master cut into the red seal and the chart's reading kept to the
-  English small print at the foot: the Day Master's picture (`GENG · YANG METAL · COLD STEEL`), the
-  2027 month the chart opens in with its calculated dates, one warm sentence, the five elements
-  (木 火 土 金 水) with the chart's own marked, the brand line and the address. The charm is 9:16
-  (1080×1920) on purpose: the head of the sheet is kept quiet for a phone's lock-screen clock,
-  so it can be saved to the camera roll and kept there.
   The landing page shows the sample chart's own charm beside the promise (the same drawing, no
   file to keep); the free minute and the free report are promised it, and only a paid reading is
   given it.

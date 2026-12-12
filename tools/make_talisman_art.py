@@ -9,7 +9,11 @@ fifth left quiet for a lock-screen clock. The Day Master's seal and the English
 small print are added in the browser (`static/talisman.js`), because they come
 from the buyer's chart.
 
-    python tools/make_talisman_art.py     # writes static/talisman-art.webp
+    python tools/make_talisman_art.py     # writes assets/mounted/metal.webp
+
+The painted sheet is a build step, not a served asset: since the four wishes
+became four charms, the sheet the browser loads is the paper alone
+(the wish paintings in `tools/make_talisman_wishes.py` replaced this sheet).
 
 The output is 1080×1920 (9:16), the shape of a phone screen.
 """
@@ -24,8 +28,9 @@ from PIL import Image, ImageDraw, ImageFilter
 W, H = 1080, 1920
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "assets" / "bujeok-source.png"
-OUT_WEBP = ROOT / "static" / "talisman-art.webp"
-OUT_PNG = ROOT / "talisman-art.png"
+MOUNTED = ROOT / "assets" / "mounted"
+OUT_WEBP = MOUNTED / "metal.webp"
+OUT_PNG = MOUNTED / "metal.png"
 
 # The painting, cropped to its strokes with a breath of paper around them.
 ART_BOX = (51, 249, 866, 1317)      # left, top, right, bottom in the source
@@ -208,13 +213,19 @@ def frame(img: Image.Image) -> None:
         draw.line([(cx, cy + sy * 26), (cx, cy + sy * 96)], fill=GOLD_LIGHT, width=1)
 
 
-def main() -> None:
+def mounted() -> Image.Image:
+    """The clean gold sheet with the painting laid on it, 1080×1920."""
     sheet = paper_field()
     sheet = painting_layer(sheet)
     img = Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8))
     frame(img)
     # A last, very light film so the printed rules sit in the paper, not on it.
-    img = img.filter(ImageFilter.GaussianBlur(0.2))
+    return img.filter(ImageFilter.GaussianBlur(0.2))
+
+
+def main() -> None:
+    MOUNTED.mkdir(parents=True, exist_ok=True)
+    img = mounted()
     img.save(OUT_PNG)
     img.save(OUT_WEBP, quality=90, method=6)
     print(f"wrote {OUT_PNG.relative_to(ROOT)} and {OUT_WEBP.relative_to(ROOT)} "

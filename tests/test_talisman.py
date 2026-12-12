@@ -363,45 +363,40 @@ def element_chart(payload, element):
     return chart_of(payload, day=ELEMENT_BIRTHS[element])
 
 
-def test_each_day_master_gets_its_own_element_sheet(birth_payload):
-    seen = {}
-    for element in ELEMENT_BIRTHS:
-        chart = element_chart(birth_payload, element)
-        assert chart["day_master"]["element"] == element
-        made = talisman.build_talisman(chart)
-        assert made["element_key"] == element.lower()
-        assert made["element_art"] == talisman.ELEMENT_ART[element.lower()]
-        seen[element] = made["element_art"]
-    # Five elements, five distinct sheets.
-    paths = list(seen.values())
-    assert len(set(paths)) == 5
-    for path in paths:
+def test_each_wish_gets_its_own_painting(birth_payload):
+    """Four wishes, four paintings — not one picture with a different seal."""
+    seen = []
+    for wish in talisman.WISH_TYPE_ORDER:
+        made = talisman.build_talisman(chart_of(birth_payload), wish_for=wish)
+        assert made["wish_art"] == talisman.WISH_ART[wish]
+        seen.append(made["wish_art"])
+    assert len(set(seen)) == 4
+    for path in seen:
         assert (REPO / path.lstrip("/")).is_file(), path
 
 
-def test_an_unknown_element_falls_back_to_the_clean_gold_sheet():
-    assert talisman.element_art("") == talisman.DEFAULT_ART
-    assert talisman.element_art(None) == talisman.DEFAULT_ART
-    assert talisman.element_art("aether") == talisman.DEFAULT_ART
-    assert talisman.element_art("Water") == talisman.ELEMENT_ART["water"]
-    assert talisman.element_art(" metal ") == talisman.ELEMENT_ART["metal"]
+def test_an_unknown_wish_falls_back_to_the_bond():
+    assert talisman.wish_art("") == talisman.WISH_ART["love"]
+    assert talisman.wish_art(None) == talisman.WISH_ART["love"]
+    assert talisman.wish_art("aether") == talisman.WISH_ART["love"]
+    assert talisman.wish_art("Wealth") == talisman.WISH_ART["wealth"]
+    assert talisman.wish_art(" protection ") == talisman.WISH_ART["protection"]
 
 
-def test_the_locked_preview_keeps_the_sheet_of_the_chart_it_was_cut_from(birth_payload):
-    for element in ELEMENT_BIRTHS:
-        chart = element_chart(birth_payload, element)
-        assert (talisman.preview_talisman(chart)["element_art"]
-                == talisman.build_talisman(chart)["element_art"])
-    # The sheet is not the paid part: a preview names its paper like the full one.
+def test_the_locked_preview_keeps_the_painting_of_the_wish_it_was_cut_from(birth_payload):
+    for wish in talisman.WISH_TYPE_ORDER:
+        chart = chart_of(birth_payload)
+        assert (talisman.preview_talisman(chart, wish_for=wish)["wish_art"]
+                == talisman.build_talisman(chart, wish_for=wish)["wish_art"])
+    # The painting is not the paid part: a preview names its charm like the full one.
     preview = talisman.preview_talisman(chart_of(birth_payload))
-    assert preview["element_art"] == talisman.ELEMENT_ART["metal"]
+    assert preview["wish_art"] == talisman.WISH_ART["love"]
     assert preview["breath"] == "" and preview["line"] == ""
 
-
-def test_the_page_offers_one_sheet_for_each_element():
+def test_the_page_shows_the_four_paintings():
     page = flat((REPO / "templates" / "landing.html").read_text(encoding="utf-8"))
-    assert "One of five, cut to your element" in page
+    assert "Four wishes, four charms" in page
     assert "A secret charm (비밀 부적)" in page
     script = (REPO / "static" / "talisman.js").read_text(encoding="utf-8")
-    for element in ("wood", "fire", "earth", "metal", "water"):
-        assert talisman.ELEMENT_ART[element].split("/")[-1] in script, element
+    for wish in talisman.WISH_TYPE_ORDER:
+        assert talisman.WISH_ART[wish].split("/")[-1] in script, wish
