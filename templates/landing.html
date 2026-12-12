@@ -425,11 +425,42 @@
            that climbs, a quiet year inside a shield. The four are laid out to the
            right, drawn from this same sample chart. The pair is offered in the
            same breath — two charts, two charms, one shared wish. -->
-      <p class="tp-fine" style="margin-top:14px">Four wishes, four charms <span class="hanja-inline">— 緣 · 財 · 成 · 安</span>.
-        Choose yours when you order: the wish is the painting itself — its sigil, its silhouette and
-        the way the brush moves — your day master keeps its seal, and your chart decides everything else.{% if talisman_gift_url %} One charm on its own is
-        <a href="{{ talisman_gift_url }}" target="_blank" rel="noopener">{{ talisman_gift_price }}</a>{% endif %}{% if couple_talisman_url %};
-        the two of you at once — <a href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Couple Set · {{ couple_talisman_price }} (2 talismans)</a>{% endif %}.</p>
+      <!-- Three clear ways to get a 2027 charm: standalone, couple, or bundled in the $4.99 full set -->
+      <div class="tp-price-strip" aria-label="2027 Talisman pricing options">
+        {% if talisman_gift_url %}
+        <div class="tp-tier">
+          <div class="tp-tier-top">
+            <span class="tp-tier-name">Single Charm</span>
+            <span class="tp-tier-price">{{ talisman_gift_price }}</span>
+          </div>
+          <p class="tp-tier-desc">1 personal 2027 <span class="hanja-inline">부적</span> (choose 緣·財·成·安). Lock-screen PNG.</p>
+          <a class="tp-tier-btn" href="{{ talisman_gift_url }}" target="_blank" rel="noopener">Order 1 · {{ talisman_gift_price }} →</a>
+        </div>
+        {% endif %}
+        {% if couple_talisman_url %}
+        <div class="tp-tier">
+          <div class="tp-tier-top">
+            <span class="tp-tier-name">Couple Set (2)</span>
+            <span class="tp-tier-price">{{ couple_talisman_price }}</span>
+          </div>
+          <p class="tp-tier-desc">2 custom charms — yours &amp; your partner's charts, one shared wish.</p>
+          <a class="tp-tier-btn" href="{{ couple_talisman_url }}" target="_blank" rel="noopener">Order 2 · {{ couple_talisman_price }} →</a>
+        </div>
+        {% endif %}
+        <div class="tp-tier tp-tier-best">
+          <div class="tp-tier-top">
+            <span class="tp-tier-name">Full Set <em class="tp-tier-tag">Best Value</em></span>
+            <span class="tp-tier-price">{{ price }}</span>
+          </div>
+          <p class="tp-tier-desc">5-min live reading + Full report + <b>1 <span class="hanja-inline">부적</span> included</b> (just +$1 more).</p>
+          {% if checkout_url %}
+          <a class="tp-tier-btn tp-tier-btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book Full Set · {{ price }} →</a>
+          {% else %}
+          <a class="tp-tier-btn tp-tier-btn-gold" href="#pricing">Book Full Set · {{ price }} →</a>
+          {% endif %}
+        </div>
+      </div>
+
       <p class="tp-gift"><b>And it is the old kind of gift.</b> Don't keep it only for yourself: when
         yours sits on your lock screen, pass it on to your partner or to someone you love — a charm given
         away keeps its meaning, and the wish travels with the sheet. The person who needs it most this
@@ -1074,7 +1105,7 @@
     <div class="section-head">
       <div>
         <h2>One reading, one price</h2>
-        <p>No subscription, no upsell, no credits that expire.</p>
+        <p>Three clear ways in — no subscription, no upsell, no credits that expire.</p>
       </div>
     </div>
     <div class="price-grid">
@@ -1119,6 +1150,29 @@
           for reflection and enjoyment. It is not medical, legal, financial or psychological advice.</p>
       </div>
     </div>
+    {% if talisman_gift_url or couple_talisman_url %}
+    <div class="talisman-tier-grid" aria-label="Standalone 2027 talisman options">
+      {% if talisman_gift_url %}
+      <div class="card talisman-tier-card">
+        <div class="eyebrow">Talisman only · 1 charm</div>
+        <div class="talisman-tier-price">{{ talisman_gift_price }}</div>
+        <p>One 2027 Korean <span class="hanja-inline">부적</span> cut from your chart — choose
+          <span class="hanja-inline">緣 · 財 · 成 · 安</span>, sealed with your day master and 2027
+          opening month (1080×1920 lock screen).</p>
+        <a class="btn btn-ghost" href="{{ talisman_gift_url }}" target="_blank" rel="noopener" style="width:100%">Order 1 Talisman · {{ talisman_gift_price }}</a>
+      </div>
+      {% endif %}
+      {% if couple_talisman_url %}
+      <div class="card talisman-tier-card">
+        <div class="eyebrow">Couple talisman set · 2 charms</div>
+        <div class="talisman-tier-price">{{ couple_talisman_price }}</div>
+        <p>Two custom 2027 <span class="hanja-inline">부적</span>s in one order — one cut for your
+          chart and one for your partner's, to save or gift together.</p>
+        <a class="btn btn-ghost" href="{{ couple_talisman_url }}" target="_blank" rel="noopener" style="width:100%">Couple Set · {{ couple_talisman_price }} (2 talismans)</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
   </section>
 
   <section class="block">
