@@ -3,7 +3,7 @@
 The charm itself is one painting per element — cinnabar (朱砂) brushed on
 golden paper (괴황지) — kept as `assets/talisman-element-{wood,fire,earth,water}.webp`.
 Metal needs no painting of its own: it is the sheet the service was born with
-(`static/talisman-art.webp`, made by `tools/make_talisman_art.py`), the plain
+(`assets/mounted/metal.webp`, made by `tools/make_talisman_art.py`), the plain
 clean gold the other four are read against.
 
 This script does the mounting only: the generated painting is brought to
@@ -15,7 +15,7 @@ a slow ramp and is feathered away from the outer border, so the frame still
 closes at the bottom edge instead of ending in a seam. The Day Master's seal and
 the small print are drawn in the browser (`static/talisman.js`).
 
-    python tools/make_element_arts.py     # writes static/talisman-art-*.webp
+    python tools/make_element_arts.py     # writes assets/mounted/{wood,fire,earth,water}.webp
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from PIL import Image
 W, H = 1080, 1920
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-STATIC = ROOT / "static"
+MOUNTED = ASSETS / "mounted"
 
 ELEMENTS = ("wood", "fire", "earth", "water")
 
@@ -96,7 +96,8 @@ def wash_strength(pixels: np.ndarray, mask: np.ndarray) -> float:
     return float(np.clip(strength, 0.0, ceiling))
 
 
-def mount(element: str) -> Path:
+def sheet_for(element: str) -> Image.Image:
+    """The element's painting on its 1080×1920 sheet, its foot brought to the print tone."""
     sheet = source(element).resize((W, H), Image.LANCZOS)
     pixels = np.asarray(sheet, dtype=np.float32)
     mask = foot_mask()
@@ -104,11 +105,14 @@ def mount(element: str) -> Path:
     strength = wash_strength(pixels, mask)
     mix = (mask * strength)[:, :, None]
     pixels = pixels * (1.0 - mix) + PRINT_TONE[None, None, :] * mix
+    return Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), "RGB")
 
-    out = Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), "RGB")
-    path = STATIC / f"talisman-art-{element}.webp"
+
+def mount(element: str) -> Path:
+    out = sheet_for(element)
+    MOUNTED.mkdir(parents=True, exist_ok=True)
+    path = MOUNTED / f"{element}.webp"
     out.save(path, "WEBP", quality=86, method=6)
-    print(f"  {element}: wash {strength:.2f}")
     return path
 
 
