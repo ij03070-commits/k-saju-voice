@@ -383,7 +383,7 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
 
 async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
                      model: Optional[str] = None, max_tokens: Optional[int] = None,
-                     temperature: float = 0.85) -> dict[str, Any]:
+                     temperature: float = 0.35) -> dict[str, Any]:
     """One typed turn from the text model: the master's instructions, the talk so far.
 
     The Realtime API is built for speech and answers best in that register; a
@@ -421,7 +421,7 @@ async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
 
 async def chat_reply_stream(instructions: str, messages: list[dict[str, str]], *,
                             model: Optional[str] = None, max_tokens: Optional[int] = None,
-                            temperature: float = 0.85,
+                            temperature: float = 0.35,
                             meta: Optional[dict[str, Any]] = None) -> AsyncIterator[str]:
     """The same turn as ``chat_reply``, handed over as it is written.
 
@@ -635,7 +635,7 @@ async def generate_report(chart: dict[str, Any], transcript: str,
 
     body = {
         "model": REPORT_MODEL,
-        "temperature": 0.8,
+        "temperature": 0.35,
         "max_tokens": 2600,
         "response_format": {"type": "json_object"},
         "messages": [
