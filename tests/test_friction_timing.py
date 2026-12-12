@@ -115,6 +115,22 @@ def test_the_continuation_and_the_pair_carry_it_too():
     assert "clash or a careful-month question about the pair" in pair_demo
 
 
+def test_the_pair_is_told_its_own_month_to_be_careful_in():
+    """A live reading named a month the pair's block did not contain: 乙巳."""
+    mine, theirs = chart_of(FULL_BIRTH), chart_of(PARTNER_BIRTH)
+    compat = saju.build_compatibility(mine, theirs)
+    hard = compat["months"]["hardest"]
+    text = flat(prompts.build_master_instructions(mine, partner_chart=theirs))
+    assert "The pair's month to be careful in is" in text
+    assert f"{hard['hanja']} ({hard['animal']}), " + prompts.human_date(hard["starts"]) in text
+    assert prompts.human_date(hard["ends"]) in text
+    others = [m["hanja"] for m in saju.sewoon_months(2027, mine)
+              if m["hanja"] != hard["hanja"]]
+    caution = text.split("The pair's month to be careful in is", 1)[1].split(" Their own", 1)[0]
+    for hanja in others:
+        assert hanja not in caution, hanja
+
+
 def test_the_written_report_answers_it_as_well():
     system = flat(prompts.build_report_system())
     assert "형·충·해" in system
