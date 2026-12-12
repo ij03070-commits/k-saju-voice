@@ -524,6 +524,8 @@
       if (saved.leap === true) extras.leap = "1";
     }
     if (saved.timeKnown === true && saved.time) extras.birth_time = saved.time;
+    const hookTimeEl = $("#hookBirthTime");
+    if (hookTimeEl && hookTimeEl.value) extras.birth_time = hookTimeEl.value;
     return extras;
   }
 
@@ -613,6 +615,8 @@
     // A different date is a different chart: the calendar and hour remembered
     // for the old one are not carried over to it.
     const sameDate = saved.date === iso;
+    const hookTimeEl = $("#hookBirthTime");
+    const hookTime = hookTimeEl ? hookTimeEl.value : "";
     const payload = Object.assign({}, saved, {
       date: iso,
       concern,
@@ -620,11 +624,8 @@
       calendar: sameDate ? (saved.calendar || "solar") : "solar",
       leap: sameDate && saved.leap === true,
       tz: saved.tz !== undefined ? saved.tz : -new Date().getTimezoneOffset() / 60,
-      // No hour was asked for on this screen, so a remembered one is kept and
-      // nothing is invented: the chart is drawn from three pillars until one
-      // is given in the open fields below.
-      timeKnown: sameDate && saved.timeKnown === true,
-      time: sameDate ? (saved.time || "") : "",
+      timeKnown: hookTime ? true : (sameDate && saved.timeKnown === true),
+      time: hookTime || (sameDate ? (saved.time || "") : ""),
       // The second chart, kept only while the pair is chosen: a solo reading
       // leaves nothing of the partner behind.
       partner: partner && dateParts(partner) ? partner : ""
@@ -637,6 +638,7 @@
     if (!form) return;
     const field = $("#hookDob");
     const native = $("#hookDobNative");
+    const hookTimeEl = $("#hookBirthTime");
 
     // A remembered date is offered back, so a returning visitor only taps.
     if (field && !field.value) {
@@ -644,7 +646,20 @@
       if (saved && dateParts(saved.date)) {
         field.value = saved.date;
         if (native) native.value = saved.date;
+        if (hookTimeEl && saved.timeKnown === true && saved.time) hookTimeEl.value = saved.time;
       }
+    }
+    if (hookTimeEl) {
+      hookTimeEl.addEventListener("change", () => {
+        const date = carriedBirth();
+        if (date) saveBirth(date, hookConcern(), hookGender(), carriedPartner());
+        const calcTime = $("#birthTime");
+        const calcUnknown = $("#timeKnown");
+        if (calcTime && hookTimeEl.value) {
+          calcTime.value = hookTimeEl.value;
+          if (calcUnknown) calcUnknown.checked = false;
+        }
+      });
     }
     // The topic answered last time stays answered.
     const remembered = rememberedBirth();
