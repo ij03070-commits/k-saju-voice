@@ -79,25 +79,23 @@ LEGAL_LINE = "AI K-Saju · for reflection, not advice"
 # The service's own address, when the request does not carry one.
 DEFAULT_SITE = "k-saju-voice.onrender.com"
 
-# The five sheets a Day Master can be given. A Korean 부적 is cut for an element
-# before it is cut for a person, and the painting carries that: pine-green at the
-# edge for Wood, ember light for Fire, the mountain's ochre for Earth, night ink
-# for Water, and for Metal the clean gold sheet the service was born with.
-# Wood, Fire, Earth and Water are their own painting (assets/talisman-element-*.webp,
-# mounted by tools/make_element_arts.py) — the browser picks the one the chart asks for.
-ELEMENT_ART = {
-    "wood": "/static/talisman-art-wood.webp",
-    "fire": "/static/talisman-art-fire.webp",
-    "earth": "/static/talisman-art-earth.webp",
-    "metal": "/static/talisman-art.webp",
-    "water": "/static/talisman-art-water.webp",
+# The four paintings a charm can be: one per wish, not one per element. A
+# Korean 부적 is cut for a purpose before it is cut for a person, and the sheet
+# shows it — a love charm's two ribbons knotted into a tassel, a wealth charm's
+# treasure vase, a success charm's blade of peaks, a protection charm's Dipper
+# over a thunder-gate. tools/make_talisman_wishes.py paints and ships them.
+WISH_ART = {
+    "love": "/static/talisman-wish-love.webp",
+    "wealth": "/static/talisman-wish-wealth.webp",
+    "success": "/static/talisman-wish-success.webp",
+    "protection": "/static/talisman-wish-protection.webp",
 }
-DEFAULT_ART = ELEMENT_ART["metal"]
+DEFAULT_ART = WISH_ART[DEFAULT_WISH_TYPE]
 
-def element_art(element: Optional[str]) -> str:
-    """The sheet for a Day Master's element, and the clean gold one if unknown."""
-    key = str(element or "").strip().lower()
-    return ELEMENT_ART.get(key, DEFAULT_ART)
+
+def wish_art(wish_for: Optional[str]) -> str:
+    """The painting for a wish, and the bond's painting if the wish is unknown."""
+    return WISH_ART.get(wish_type(wish_for), DEFAULT_ART)
 
 
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
@@ -223,8 +221,11 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
         "glyph": master.get("hanja") or stem,
         "roman": master.get("roman") or "",
         "element": f"{master.get('yin_yang') or ''} {master.get('element') or ''}".strip(),
-        # The sheet this chart's charm is printed on: one of the five elements.
-        "element_art": element_art(master.get("element")),
+        # The painting this wish is: one of four. The day master's element is
+        # not a different sheet any more — it is the aura the browser washes
+        # over this painting, so the same love charm reads green for Wood and
+        # night-blue for Water.
+        "wish_art": wish_art(purpose["key"]),
         "element_key": str(master.get("element") or "").strip().lower(),
         "title": _title(image),
         "trait": trait,
@@ -307,8 +308,27 @@ def sample_talisman(site: str = DEFAULT_SITE) -> Optional[dict[str, Any]]:
     Same person as the sample report beside it, so a visitor comparing the two sees
     one chart, read twice.
     """
+    chart = _sample_chart()
+    return build_talisman(chart, site=site) if chart else None
+
+
+def sample_talisman_set(site: str = DEFAULT_SITE) -> list[dict[str, Any]]:
+    """The four charms the landing page lays side by side — one per wish.
+
+    One chart, cut four ways: the same day master, the same sheet, the same month,
+    and four different charms. A visitor sees what the choice of wish actually
+    changes before they pay for it, which is the whole point of offering four.
+    """
+    chart = _sample_chart()
+    if not chart:
+        return []
+    made = [build_talisman(chart, site=site, wish_for=key) for key in WISH_TYPE_ORDER]
+    return [charm for charm in made if charm]
+
+
+def _sample_chart() -> Optional[dict[str, Any]]:
+    """The chart both samples are read from — the one the sample report shows."""
     try:
-        chart = saju.build_chart(saju.BirthInput.from_dict(dict(SAMPLE_BIRTH)))
+        return saju.build_chart(saju.BirthInput.from_dict(dict(SAMPLE_BIRTH)))
     except (KeyError, ValueError, saju.SajuError):
         return None
-    return build_talisman(chart, site=site)

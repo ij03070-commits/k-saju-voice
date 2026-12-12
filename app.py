@@ -963,6 +963,9 @@ async def landing(request: Request, background: BackgroundTasks):
         # The charm the five minutes end on, shown on the first screen as the sample
         # chart's own talisman — promised, not handed over: no file leaves the page.
         "talisman_sample": talisman.sample_talisman(talisman_site()),
+        # The four wishes, laid side by side on the same sample chart: what the
+        # choice of charm actually changes, shown before anything is paid for.
+        "talisman_wishes": talisman.sample_talisman_set(talisman_site()),
         "commit": COMMIT,
     })
 
