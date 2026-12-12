@@ -14,8 +14,18 @@
   <div id="thanksRoot" data-state="{{ state }}" data-sale="{{ sale_id or '' }}"
        class="report-card" style="padding:40px 28px">
 
-    {% if state == 'talisman' %}
+    {% if state == 'talisman' or state == 'talisman_couple' %}
     <div class="eyebrow" style="text-align:center">Payment received</div>
+    {% if state == 'talisman_couple' %}
+    <h1 class="thanks-title">Your two talismans are one step away</h1>
+    <p class="thanks-lead">
+      Thank you{% if masked %} — the purchase was made with <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
+      This is the {{ price }} couple set: two charts, two charms, one shared wish. Enter both of your
+      birth dates (and hours, if you know them) and the one wish you want carried into 2027, and a
+      2027 <span class="hanja-inline">부적</span> is drawn for each of you on the spot — your day master
+      in one red seal, theirs in the other, and the same wish pressed into both.
+    </p>
+    {% else %}
     <h1 class="thanks-title">Your talisman is one step away</h1>
     <p class="thanks-lead">
       Thank you{% if masked %} — the purchase was made with <b style="color:var(--text)">{{ masked }}</b>{% endif %}.
@@ -24,10 +34,11 @@
       One sheet, one chart, and no second copy of it anywhere — sealed with the old wish that 2027's
       heavy weather turn aside at your door and clear luck find its way in.
     </p>
+    {% endif %}
 
     {% if link %}
     <div class="thanks-cta">
-      <a class="btn btn-gold" id="startBtn" href="{{ link }}">Make my talisman →</a>
+      <a class="btn btn-gold" id="startBtn" href="{{ link }}">{% if state == 'talisman_couple' %}Make our two talismans →{% else %}Make my talisman →{% endif %}</a>
       <div class="thanks-sub">No second charge · your birth details never appear on the picture</div>
     </div>
 

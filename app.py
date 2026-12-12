@@ -156,6 +156,17 @@ GUMROAD_TALISMAN_SLUG = os.getenv("GUMROAD_TALISMAN_SLUG", "k-saju-talisman").st
 GUMROAD_TALISMAN_SHORT_ID = os.getenv("GUMROAD_TALISMAN_SHORT_ID", "dqsmfy").strip()
 TALISMAN_URL_PARAM = "ktalisman"
 TALISMAN_PRICE_LABEL = "$3.99"
+# The couple set: the same custom charm twice, one cut for each chart, at twice
+# the single price. It is its own Gumroad product and its own kind of order, so a
+# couple sale can never mint a single charm and a single sale can never open a
+# two-chart page. Recognised by its own identifiers, never by price.
+GUMROAD_COUPLE_URL = os.getenv("GUMROAD_COUPLE_URL",
+                               "https://ijaydreamer66.gumroad.com/l/k-saju-couple-talisman").strip()
+GUMROAD_COUPLE_PRODUCT_ID = os.getenv("GUMROAD_COUPLE_PRODUCT_ID", "").strip()
+GUMROAD_COUPLE_SLUG = os.getenv("GUMROAD_COUPLE_SLUG", "k-saju-couple-talisman").strip().lower()
+GUMROAD_COUPLE_SHORT_ID = os.getenv("GUMROAD_COUPLE_SHORT_ID", "").strip()
+COUPLE_URL_PARAM = "kcouple"
+COUPLE_PRICE_LABEL = "$7.99"
 GUMROAD_SELLER_ID = os.getenv("GUMROAD_SELLER_ID", "").strip()
 GUMROAD_PRODUCT_ID = os.getenv("GUMROAD_PRODUCT_ID", "").strip()
 # Ping signing (X-Gumroad-Signature: t=…,v1=…) — off by default on Gumroad.
@@ -461,6 +472,12 @@ templates.env.globals["contact_email"] = CONTACT_EMAIL
 # the line simply disappears where the product URL is not configured.
 templates.env.globals["talisman_gift_url"] = GUMROAD_TALISMAN_URL
 templates.env.globals["talisman_gift_price"] = TALISMAN_PRICE_LABEL
+# The couple set is offered beside it, everywhere the single charm is: two charts,
+# two charms, one shared wish. The wishes a charm can be cut for are the same list
+# the claim page offers, so a page never has to repeat them by hand.
+templates.env.globals["couple_talisman_url"] = GUMROAD_COUPLE_URL
+templates.env.globals["couple_talisman_price"] = COUPLE_PRICE_LABEL
+templates.env.globals["wish_types"] = talisman.wish_type_list()
 
 
 def asset_version() -> str:
@@ -743,6 +760,10 @@ def is_talisman_ping(product_id: str, permalink: str, url_params: dict[str, str]
     """
     if GUMROAD_TALISMAN_PRODUCT_ID:
         return bool(product_id) and hmac.compare_digest(product_id, GUMROAD_TALISMAN_PRODUCT_ID)
+    # The couple set is a different product at a different price: its sale must
+    # never be read as one charm, whatever its name says.
+    if _couple_identifiers(product_id, permalink, short_id, product_name, url_params):
+        return False
     if product_id:
         if GUMROAD_PRODUCT_ID and hmac.compare_digest(product_id, GUMROAD_PRODUCT_ID):
             return False
@@ -758,6 +779,39 @@ def is_talisman_ping(product_id: str, permalink: str, url_params: dict[str, str]
     if "talisman" in (product_name or "").strip().lower():
         return True
     return bool(url_params.get(TALISMAN_URL_PARAM))
+
+
+def _couple_identifiers(product_id: str, permalink: str, short_id: str, product_name: str,
+                        url_params: dict[str, str]) -> bool:
+    """Does this ping carry the couple set's own marks?
+
+    Never by price: a discounted couple sale is still a couple sale. The reading,
+    the extension and the single charm are ruled out first by their pinned ids, so
+    a ping that carries one of them is never a couple sale even when a name or a
+    link parameter says otherwise.
+    """
+    if product_id:
+        for pinned in (GUMROAD_PRODUCT_ID, GUMROAD_EXTENSION_PRODUCT_ID, GUMROAD_TALISMAN_PRODUCT_ID):
+            if pinned and hmac.compare_digest(product_id, pinned):
+                return False
+    slug = (permalink or "").strip().lower()
+    if slug and GUMROAD_COUPLE_SLUG and slug.split("/")[-1] == GUMROAD_COUPLE_SLUG:
+        return True
+    if (short_id or "").strip() and GUMROAD_COUPLE_SHORT_ID \
+            and short_id.strip() == GUMROAD_COUPLE_SHORT_ID:
+        return True
+    name = (product_name or "").strip().lower()
+    if "couple" in name and "talisman" in name:
+        return True
+    return bool(url_params.get(COUPLE_URL_PARAM))
+
+
+def is_couple_talisman_ping(product_id: str, permalink: str, url_params: dict[str, str],
+                           short_id: str = "", product_name: str = "") -> bool:
+    """Tell the $7.99 couple set from the single charm and from every other sale."""
+    if GUMROAD_COUPLE_PRODUCT_ID:
+        return bool(product_id) and hmac.compare_digest(product_id, GUMROAD_COUPLE_PRODUCT_ID)
+    return _couple_identifiers(product_id, permalink, short_id, product_name, url_params)
 
 
 def url_parameters(data: dict[str, Any]) -> dict[str, str]:
@@ -948,13 +1002,14 @@ async def thanks(request: Request, sale_id: str = ""):
     # the private chart page instead of a start button, and never waits for one.
     talisman_order = store.get_talisman_by_order(sale_id) if sale_id else None
     if talisman_order:
+        couple = talisman_order.get("kind") == "couple"
         return templates.TemplateResponse(request, "thanks.html", {
-            "brand": BRAND, "state": "talisman",
+            "brand": BRAND, "state": "talisman_couple" if couple else "talisman",
             "masked": _mask_email(talisman_order.get("email") or ""),
             "link": (f"{base}/talisman-claim?token={talisman_order['token']}"
                      if talisman_order.get("status") != "revoked" else ""),
             "emailed": (talisman_order.get("email_status") or "").startswith("sent"),
-            "price": TALISMAN_PRICE_LABEL,
+            "price": COUPLE_PRICE_LABEL if couple else TALISMAN_PRICE_LABEL,
             "sale_id": sale_id,
             "retrieve_url": f"{base}/retrieve",
         })
@@ -1138,15 +1193,20 @@ def talisman_retrieval_rows(orders: list[dict[str, Any]], base: str) -> list[dic
     """A talisman purchase, for /retrieve: its private page, or why it is closed."""
     rows: list[dict[str, str]] = []
     for order in orders:
+        couple = order.get("kind") == "couple"
         if order.get("status") == "revoked":
-            rows.append({"label": "Talisman — refunded", "url": "",
+            rows.append({"label": "Couple talismans — refunded" if couple else "Talisman — refunded",
+                         "url": "",
                          "note": "This purchase was refunded, so its page no longer opens.",
                          "kind": "revoked"})
             continue
-        rows.append({"label": "Open your 2027 talisman",
+        rows.append({"label": "Open your two 2027 talismans" if couple
+                     else "Open your 2027 talisman",
                      "url": f"{base}/talisman-claim?token={order['token']}",
-                     "note": ("Your custom page keeps working — enter or check your birth details and "
-                              "save the wallpaper again."),
+                     "note": (("Your couple page keeps working — enter or check both sets of birth "
+                               "details and save both wallpapers again.") if couple else
+                              ("Your custom page keeps working — enter or check your birth details and "
+                               "save the wallpaper again.")),
                      "kind": "talisman"})
     return rows
 
@@ -1270,19 +1330,21 @@ TALISMAN_DATE_RE = re.compile(r"(?P<y>\d{4})\s*[-./]\s*(?P<m>\d{1,2})\s*[-./]\s*
 TALISMAN_TIME_RE = re.compile(r"(?P<h>\d{1,2})\s*:\s*(?P<mi>\d{2})")
 
 
-def talisman_summary(chart: dict[str, Any], wish: str = "") -> dict[str, Any]:
+def talisman_summary(chart: dict[str, Any], wish: str = "",
+                     wish_for: str = talisman.DEFAULT_WISH_TYPE) -> dict[str, Any]:
     """The one page of 2027 that comes with the wallpaper — all of it calculated.
 
     Nothing here is written for the moment: the Day Master's picture, the season
     and element balance, the 2027 pillar read against this chart, and the month
-    window the charm itself is built on. The wish is the only thing the buyer
-    wrote, and it is repeated back, never interpreted.
+    window the charm itself is built on. The wish and the purpose are the only
+    things the buyer chose, and they are repeated back, never interpreted.
     """
     plain = saju.plain_chart(chart, 2027)
     year = saju.sewoon(2027, chart)
     month = talisman.breathing_month(chart, 2027) or {}
     percents = chart.get("element_percent") or {}
     counts = chart.get("elements") or {}
+    purpose = talisman.WISH_TYPES[talisman.wish_type(wish_for)]
     return {
         "day_master": plain["day_master"],
         "day_line": plain["day"]["line"],
@@ -1301,8 +1363,66 @@ def talisman_summary(chart: dict[str, Any], wish: str = "") -> dict[str, Any]:
                   "starts": month.get("starts") or "", "ends": month.get("ends") or "",
                   "window": talisman._window(month) if month.get("starts") else ""},
         "line": talisman.comfort_line(chart, month) if chart.get("day_master") else "",
+        "type": {"key": purpose["key"], "emoji": purpose["emoji"], "title": purpose["title"],
+                 "hanja": purpose["hanja"], "korean": purpose["korean"],
+                 "intent": purpose["intent"]},
         "wish": wish,
     }
+
+
+def _claim_type(form: Any) -> str:
+    """The purpose chosen on the claim form, kept to the four the engine knows."""
+    try:
+        raw = form.get("talisman_type")
+    except AttributeError:
+        raw = ""
+    return talisman.wish_type(str(raw or ""))
+
+
+def _birth_from_fields(raw_date: str, raw_time: str, time_unknown: bool, calendar: str,
+                       gender: str, leap: bool, wish: str = "") -> tuple[dict[str, Any],
+                                                                        Optional[dict[str, Any]], str]:
+    """One person's four fields, read into (birth details, chart, error).
+
+    The checks are the ones the reading uses: a real calendar date inside the
+    engine's range, solar or lunar, an hour only when it was actually given, and
+    never an invented one. An error is a sentence for the buyer, not an exception.
+    """
+    birth: dict[str, Any] = {"calendar": calendar if calendar in ("solar", "lunar") else "solar",
+                             "leap": bool(leap), "gender": gender,
+                             "time_known": not time_unknown, "wish": wish}
+    match = TALISMAN_DATE_RE.search(raw_date)
+    if not match:
+        return birth, None, "Enter the date of birth as YYYY-MM-DD."
+    year, month, day = int(match.group("y")), int(match.group("m")), int(match.group("d"))
+    birth.update(year=year, month=month, day=day)
+
+    hour: Optional[int] = None
+    minute = 0
+    if not time_unknown:
+        clock = TALISMAN_TIME_RE.search(raw_time)
+        if not clock:
+            return birth, None, ("Enter the birth time, or tick “I don’t know my birth time” — "
+                                 "the chart is then drawn from three pillars.")
+        hour, minute = int(clock.group("h")), int(clock.group("mi"))
+        birth.update(hour=hour, minute=minute)
+
+    try:
+        drawn = saju.BirthInput.from_dict({
+            "calendar": birth["calendar"], "year": year, "month": month, "day": day,
+            "leap": birth["leap"], "time_known": birth["time_known"],
+            "hour": hour, "minute": minute, "gender": gender, "tz_offset": 9.0,
+            "concern": "new_year",
+        })
+        drawn.validate()
+        chart = saju.build_chart(drawn)
+    except (saju.SajuError, ValueError) as exc:
+        return birth, None, str(exc) or "That date could not be read — please check it."
+    return birth, chart, ""
+
+
+def _claim_template(couple: bool) -> str:
+    return "talisman-couple.html" if couple else "talisman.html"
 
 
 def _talisman_page_context(request: Request, order: Optional[dict[str, Any]] = None,
@@ -1318,8 +1438,63 @@ def _talisman_page_context(request: Request, order: Optional[dict[str, Any]] = N
         "error": "",
         "birth": (order or {}).get("birth") or {},
         "wish": (order or {}).get("wish") or "",
+        "types": talisman.wish_type_list(),
+        "chosen_type": talisman.wish_type((order or {}).get("talisman_type") or ""),
         "talisman": None,
         "summary": None,
+    }
+
+
+def _couple_page_context(request: Request, order: Optional[dict[str, Any]] = None,
+                         token: str = "") -> dict[str, Any]:
+    base = base_url(request)
+    return {
+        "brand": BRAND,
+        "state": "form",
+        "token": token,
+        "masked": _mask_email((order or {}).get("email") or ""),
+        "price": COUPLE_PRICE_LABEL,
+        "retrieve_url": f"{base}/retrieve",
+        "error": "",
+        "birth_a": (order or {}).get("birth") or {},
+        "birth_b": (order or {}).get("partner_birth") or {},
+        "wish": (order or {}).get("wish") or "",
+        "types": talisman.wish_type_list(),
+        "chosen_type": talisman.wish_type((order or {}).get("talisman_type") or ""),
+        "talisman_mine": None,
+        "talisman_partner": None,
+        "summary_mine": None,
+        "summary_partner": None,
+        "compat": None,
+    }
+
+
+def _compat_view(compat: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """The pair's reading, cut down to what the couple page may show.
+
+    The four pillars and the two birth charts stay out of the page entirely: the
+    page says what the calculated relation is and which month opens for both, and
+    nothing that would print either person's chart.
+    """
+    data = compat or {}
+    months = data.get("months") or {}
+    harmony = data.get("harmony") or {}
+
+    def month_view(item: Optional[dict[str, Any]]) -> dict[str, str]:
+        if not item:
+            return {}
+        return {"animal": item.get("animal") or "", "hanja": item.get("hanja") or "",
+                "window": talisman._window(item) if item.get("starts") else ""}
+
+    return {
+        "one_line": data.get("one_line") or "",
+        "day_line": data.get("day_line") or "",
+        "band": harmony.get("band") or "",
+        "band_line": harmony.get("line") or "",
+        "score": harmony.get("score"),
+        "best": month_view(months.get("best")),
+        "good": [month_view(item) for item in (months.get("good") or [])][:4],
+        "hardest": month_view(months.get("hardest")),
     }
 
 
@@ -1327,22 +1502,40 @@ def _talisman_page_context(request: Request, order: Optional[dict[str, Any]] = N
 async def talisman_claim(request: Request, token: str = "", edit: int = 0):
     token = token.strip()
     order = store.get_talisman_by_token(token) if token else None
-    context = _talisman_page_context(request, order, token)
+    couple = bool(order and order.get("kind") == "couple")
+    page = _claim_template(couple)
+    context = (_couple_page_context if couple else _talisman_page_context)(request, order, token)
     if not order:
         context["state"] = "invalid"
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=404)
+        return templates.TemplateResponse(request, page, context, status_code=404)
     if order.get("status") == "revoked":
         context["state"] = "revoked"
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=410)
+        return templates.TemplateResponse(request, page, context, status_code=410)
+    wish_for = talisman.wish_type(order.get("talisman_type") or "")
     chart = order.get("chart")
+    if couple:
+        partner_chart = order.get("partner_chart")
+        if chart and partner_chart and not edit:
+            compat = order.get("compat") or saju.build_compatibility(chart, partner_chart)
+            mine, partner = talisman.build_couple_talismans(chart, partner_chart, compat,
+                                                            site=talisman_site(), wish_for=wish_for)
+            context.update(state="ready", talisman_mine=mine, talisman_partner=partner,
+                           compat=_compat_view(compat),
+                           summary_mine=talisman_summary(chart, order.get("wish") or "", wish_for),
+                           summary_partner=talisman_summary(partner_chart, "", wish_for),
+                           wish=order.get("wish") or "", chosen_type=wish_for)
+            return templates.TemplateResponse(request, page, context)
+        context["state"] = "form"
+        return templates.TemplateResponse(request, page, context)
     if chart and not edit:
         context.update(state="ready",
-                       talisman=talisman.build_talisman(chart, site=talisman_site()),
-                       summary=talisman_summary(chart, order.get("wish") or ""),
-                       wish=order.get("wish") or "")
-        return templates.TemplateResponse(request, "talisman.html", context)
+                       talisman=talisman.build_talisman(chart, site=talisman_site(),
+                                                        wish_for=wish_for),
+                       summary=talisman_summary(chart, order.get("wish") or "", wish_for),
+                       wish=order.get("wish") or "", chosen_type=wish_for)
+        return templates.TemplateResponse(request, page, context)
     context["state"] = "form"
-    return templates.TemplateResponse(request, "talisman.html", context)
+    return templates.TemplateResponse(request, page, context)
 
 
 @app.post("/talisman-claim", response_class=HTMLResponse)
@@ -1356,13 +1549,17 @@ async def talisman_claim_submit(request: Request):
         form = {}
     token = str(form.get("token") or "").strip()
     order = store.get_talisman_by_token(token) if token else None
-    context = _talisman_page_context(request, order, token)
+    couple = bool(order and order.get("kind") == "couple")
+    page = _claim_template(couple)
+    context = (_couple_page_context if couple else _talisman_page_context)(request, order, token)
     if not order:
         context["state"] = "invalid"
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=404)
+        return templates.TemplateResponse(request, page, context, status_code=404)
     if order.get("status") == "revoked":
         context["state"] = "revoked"
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=410)
+        return templates.TemplateResponse(request, page, context, status_code=410)
+    if couple:
+        return _couple_claim_submit(request, form, order, context, token)
 
     raw_date = str(form.get("birth_date") or "").strip()
     raw_time = str(form.get("birth_time") or "").strip()
@@ -1370,51 +1567,58 @@ async def talisman_claim_submit(request: Request):
     calendar = str(form.get("calendar") or "solar").strip().lower()
     gender = str(form.get("gender") or "unspecified").strip().lower()
     wish = " ".join(str(form.get("wish") or "").split())[:200]
+    wish_for = _claim_type(form)
+    birth, chart, error = _birth_from_fields(raw_date, raw_time, time_unknown, calendar,
+                                             gender, bool(form.get("leap")), wish)
+    context.update(birth=birth, wish=wish, chosen_type=wish_for)
+    if error or not chart:
+        context.update(state="form", error=error or "That date could not be read — please check it.")
+        return templates.TemplateResponse(request, page, context, status_code=400)
 
-    birth: dict[str, Any] = {"calendar": calendar if calendar in ("solar", "lunar") else "solar",
-                             "leap": bool(form.get("leap")), "gender": gender,
-                             "time_known": not time_unknown, "wish": wish}
-    context.update(birth=birth, wish=wish)
-
-    match = TALISMAN_DATE_RE.search(raw_date)
-    if not match:
-        context.update(state="form", error="Enter the date of birth as YYYY-MM-DD.")
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=400)
-    year, month, day = int(match.group("y")), int(match.group("m")), int(match.group("d"))
-    birth.update(year=year, month=month, day=day)
-
-    hour: Optional[int] = None
-    minute = 0
-    if not time_unknown:
-        clock = TALISMAN_TIME_RE.search(raw_time)
-        if not clock:
-            context.update(state="form",
-                           error="Enter the birth time, or tick “I don’t know my birth time” — "
-                                 "the chart is then drawn from three pillars.")
-            return templates.TemplateResponse(request, "talisman.html", context, status_code=400)
-        hour, minute = int(clock.group("h")), int(clock.group("mi"))
-        birth.update(hour=hour, minute=minute)
-
-    try:
-        drawn = saju.BirthInput.from_dict({
-            "calendar": birth["calendar"], "year": year, "month": month, "day": day,
-            "leap": birth["leap"], "time_known": birth["time_known"],
-            "hour": hour, "minute": minute, "gender": gender, "tz_offset": 9.0,
-            "concern": "new_year",
-        })
-        drawn.validate()
-        chart = saju.build_chart(drawn)
-    except (saju.SajuError, ValueError) as exc:
-        context.update(state="form", error=str(exc) or "That date could not be read — please check it.")
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=400)
-
-    if not store.claim_talisman(token, birth, chart, wish):
+    if not store.claim_talisman(token, birth, chart, wish, talisman_type=wish_for):
         context["state"] = "revoked"
-        return templates.TemplateResponse(request, "talisman.html", context, status_code=410)
-    log.info("Talisman order %s claimed — chart drawn, wish kept: %s",
-             order["id"], "yes" if wish else "no")
+        return templates.TemplateResponse(request, page, context, status_code=410)
+    log.info("Talisman order %s claimed — chart drawn, wish kept: %s, purpose: %s",
+             order["id"], "yes" if wish else "no", wish_for)
     return RedirectResponse(f"/talisman-claim?token={quote(token)}", status_code=303)
 
+
+def _couple_claim_submit(request: Request, form: Any, order: dict[str, Any],
+                         context: dict[str, Any], token: str) -> HTMLResponse:
+    """Both people's details in one form: two charts, one read between them."""
+    page = _claim_template(True)
+    wish = " ".join(str(form.get("wish") or "").split())[:200]
+    wish_for = _claim_type(form)
+    parsed: dict[str, tuple[dict[str, Any], Optional[dict[str, Any]]]] = {}
+    error = ""
+    for tag, label in (("a", "Person 1 (you)"), ("b", "Person 2 (your partner)")):
+        birth, chart, problem = _birth_from_fields(
+            str(form.get(f"date_{tag}") or "").strip(),
+            str(form.get(f"time_{tag}") or "").strip(),
+            str(form.get(f"time_unknown_{tag}") or "").strip().lower() in TRUTHY,
+            str(form.get(f"calendar_{tag}") or "solar").strip().lower(),
+            str(form.get(f"gender_{tag}") or "unspecified").strip().lower(),
+            bool(form.get(f"leap_{tag}")),
+            wish,
+        )
+        parsed[tag] = (birth, chart)
+        if problem and not error:
+            error = f"{label}: {problem}"
+    context.update(birth_a=parsed["a"][0], birth_b=parsed["b"][0],
+                   wish=wish, chosen_type=wish_for)
+    chart_a, chart_b = parsed["a"][1], parsed["b"][1]
+    if error or not chart_a or not chart_b:
+        context.update(state="form", error=error or "That date could not be read — please check it.")
+        return templates.TemplateResponse(request, page, context, status_code=400)
+
+    compat = saju.build_compatibility(chart_a, chart_b)
+    if not store.claim_couple_talisman(token, parsed["a"][0], chart_a, parsed["b"][0], chart_b,
+                                       compat, wish, wish_for):
+        context["state"] = "revoked"
+        return templates.TemplateResponse(request, page, context, status_code=410)
+    log.info("Couple talisman order %s claimed — two charts, harmony %s, purpose %s",
+             order["id"], (compat.get("harmony") or {}).get("score"), wish_for)
+    return RedirectResponse(f"/talisman-claim?token={quote(token)}", status_code=303)
 
 def reading_over_page(request: Request, session: dict[str, Any]) -> HTMLResponse:
     """The screen a paid reading ends on when its minutes are spent.
@@ -3336,12 +3540,13 @@ async def deliver_gumroad_access(session_id: str, email: str, link: str) -> None
         log.warning("Access link not delivered (%s). Link for %s: %s", status, session_id, link)
 
 
-async def deliver_talisman_access(order_id: str, email: str, link: str) -> None:
+async def deliver_talisman_access(order_id: str, email: str, link: str,
+                                  couple: bool = False) -> None:
     """Send the talisman page after the ping has been acknowledged."""
     status = "no recipient email"
     if email:
         retrieve_url = f"{PUBLIC_BASE_URL}/retrieve" if PUBLIC_BASE_URL else ""
-        subject, text, html = notify.talisman_email(link, BRAND, retrieve_url)
+        subject, text, html = notify.talisman_email(link, BRAND, retrieve_url, couple=couple)
         status = await notify.send(email, subject, text, html)
     store.set_talisman_email_status(order_id, status)
     log.info("Talisman page for %s → %s (%s)", order_id, email or "?", status)
@@ -3390,9 +3595,13 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     product_id = str(data.get("product_id") or "").strip()
     permalink = str(data.get("product_permalink") or data.get("permalink") or "").strip()
     params = url_parameters(data)
-    talisman_sale = is_talisman_ping(product_id, permalink, params,
-                                     short_id=str(data.get("short_product_id") or ""),
-                                     product_name=str(data.get("product_name") or ""))
+    couple_sale = is_couple_talisman_ping(product_id, permalink, params,
+                                          short_id=str(data.get("short_product_id") or ""),
+                                          product_name=str(data.get("product_name") or ""))
+    talisman_sale = (not couple_sale) and is_talisman_ping(
+        product_id, permalink, params,
+        short_id=str(data.get("short_product_id") or ""),
+        product_name=str(data.get("product_name") or ""))
     extension_sale = (not talisman_sale) and is_extension_ping(
         product_id, permalink, params,
         short_id=str(data.get("short_product_id") or ""),
@@ -3402,6 +3611,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         log.warning("Rejected Gumroad ping %s: seller %s is not ours", sale_id, seller_id[:12])
         return JSONResponse({"ok": False, "error": "unknown seller"}, status_code=403)
     if GUMROAD_PRODUCT_ID and product_id and not extension_sale and not talisman_sale \
+            and not couple_sale \
             and not hmac.compare_digest(product_id.encode("utf-8"),
                                         GUMROAD_PRODUCT_ID.encode("utf-8")):
         log.warning("Rejected Gumroad ping %s: product %s is not the reading", sale_id, product_id[:12])
@@ -3445,7 +3655,27 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         except (TypeError, ValueError):
             continue
 
-    # 4. The $3.99 talisman, bought on its own: no reading, no link to one.
+    # 4. The $7.99 couple set: two charts, two charms, one shared wish.
+    #    It opens its own two-person page and never mints a reading or a single
+    #    charm. The sale id keys the row, so a repeated ping is a no-op.
+    if couple_sale:
+        existing = store.get_talisman_by_order(sale_id)
+        if existing:
+            return JSONResponse({"ok": True, "duplicate": True, "couple": True,
+                                 "order": existing["id"], "status": existing["status"]})
+        order = store.create_talisman_order(sale_id=sale_id, email=email,
+                                            amount_cents=amount, currency=currency,
+                                            kind="couple")
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.PAY_PING, "/talisman-claim")
+        link = f"{base_url(request)}/talisman-claim?token={order['token']}"
+        background.add_task(deliver_talisman_access, order["id"], email, link, True)
+        log.info("Couple talisman order %s created from Gumroad sale %s (%s %s, test=%s)",
+                 order["id"], sale_id, amount if amount is not None else "?", currency or "?", test)
+        return JSONResponse({"ok": True, "couple": True, "talismans": 2, "order": order["id"],
+                             "status": "issued"})
+
+    # 5. The $3.99 talisman, bought on its own: no reading, no link to one.
     #    A page of its own is handed over instead, where the buyer enters a birth
     #    date and one wish. The sale id keys the row, so a repeated ping is a no-op.
     if talisman_sale:
@@ -3464,7 +3694,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         return JSONResponse({"ok": True, "talisman": True, "order": order["id"],
                              "status": "issued"})
 
-    # 5. A paid extension: five more minutes for the reading it was bought from.
+    # 6. A paid extension: five more minutes for the reading it was bought from.
     #    The sale id is the key, so a repeated ping can never add a second block.
     if extension_sale:
         existing = store.get_extension_sale(sale_id)
@@ -3497,7 +3727,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     if store.get_by_order(sale_id):
         return JSONResponse({"ok": True, "duplicate": True})
 
-    # 6. A reading sale: one paid session, one one-time link.
+    # 7. A reading sale: one paid session, one one-time link.
     session = store.create_session(kind="paid", email=email, order_id=sale_id,
                                    amount_cents=amount, currency=currency)
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
@@ -3706,6 +3936,17 @@ async def health():
             "short_id": GUMROAD_TALISMAN_SHORT_ID,
             "product_id_pinned": bool(GUMROAD_TALISMAN_PRODUCT_ID),
             "claim_path": "/talisman-claim",
+            "purposes": [item["key"] for item in talisman.wish_type_list()],
+            "couple": {
+                "price": COUPLE_PRICE_LABEL,
+                "checkout_url": GUMROAD_COUPLE_URL or "",
+                "slug": GUMROAD_COUPLE_SLUG,
+                "short_id": GUMROAD_COUPLE_SHORT_ID,
+                "product_id_pinned": bool(GUMROAD_COUPLE_PRODUCT_ID),
+                "talismans": 2,
+                "claim_path": "/talisman-claim",
+                "link_param": COUPLE_URL_PARAM,
+            },
         },
         "saju": {"engine": "lunar-python solar terms (KASI-verified), korean-lunar-calendar",
                  "range": [saju.MIN_YEAR, saju.MAX_YEAR], "jasi_mode": saju.JASI_MODE,

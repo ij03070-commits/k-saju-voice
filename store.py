@@ -104,10 +104,15 @@ CREATE TABLE IF NOT EXISTS talisman_orders (
     amount_cents  INTEGER,
     currency      TEXT,
     status        TEXT NOT NULL DEFAULT 'issued',   -- issued | claimed | revoked
+    kind          TEXT NOT NULL DEFAULT 'single',   -- single | couple (two charms)
+    talisman_type TEXT,                             -- love | wealth | success | protection
     created_at    TEXT NOT NULL,
     claimed_at    TEXT,
     birth_json    TEXT,
     chart_json    TEXT,
+    partner_birth_json TEXT,
+    partner_chart_json TEXT,
+    compat_json   TEXT,
     wish          TEXT,
     email_status  TEXT
 );
@@ -162,6 +167,17 @@ MIGRATIONS = {
     "partner_chart_json": "ALTER TABLE sessions ADD COLUMN partner_chart_json TEXT",
 }
 
+# The talisman table grew a purpose and a second person after it first shipped:
+# the couple set (`kind='couple'`) is the same page with two charts, one shared
+# wish and the compatibility read between them. Existing rows stay single.
+TALISMAN_MIGRATIONS = {
+    "kind": "ALTER TABLE talisman_orders ADD COLUMN kind TEXT NOT NULL DEFAULT 'single'",
+    "talisman_type": "ALTER TABLE talisman_orders ADD COLUMN talisman_type TEXT",
+    "partner_birth_json": "ALTER TABLE talisman_orders ADD COLUMN partner_birth_json TEXT",
+    "partner_chart_json": "ALTER TABLE talisman_orders ADD COLUMN partner_chart_json TEXT",
+    "compat_json": "ALTER TABLE talisman_orders ADD COLUMN compat_json TEXT",
+}
+
 # The sweeper's floor, written once by the first boot that has the sweeper.
 REPORT_WATCH_KEY = "report_watch_since"
 
@@ -190,6 +206,10 @@ def init_db() -> None:
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
         for name, statement in MIGRATIONS.items():
             if name not in columns:
+                conn.execute(statement)
+        talisman_columns = {row["name"] for row in conn.execute("PRAGMA table_info(talisman_orders)")}
+        for name, statement in TALISMAN_MIGRATIONS.items():
+            if name not in talisman_columns:
                 conn.execute(statement)
 
 
@@ -234,7 +254,7 @@ def _row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
         return None
     data = dict(row)
     for key in ("birth_json", "chart_json", "transcript_json", "report_json",
-                "partner_birth_json", "partner_chart_json"):
+                "partner_birth_json", "partner_chart_json", "compat_json"):
         if data.get(key):
             try:
                 data[key.replace("_json", "")] = json.loads(data[key])
@@ -643,16 +663,18 @@ def revoke_extension(sale_id: str) -> bool:
 
 def create_talisman_order(*, sale_id: str, email: str = "",
                           amount_cents: Optional[int] = None,
-                          currency: str = "", token: Optional[str] = None) -> dict[str, Any]:
+                          currency: str = "", token: Optional[str] = None,
+                          kind: str = "single") -> dict[str, Any]:
     order_id = new_id("tal")
     token = token or new_token()
     created = now()
     with _connect() as conn:
         conn.execute(
             """INSERT INTO talisman_orders (id, sale_id, token, email, amount_cents, currency,
-                                             status, created_at)
-               VALUES (?,?,?,?,?,?,?,?)""",
-            (order_id, sale_id, token, email, amount_cents, currency, "issued", iso(created)),
+                                             status, kind, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
+            (order_id, sale_id, token, email, amount_cents, currency, "issued",
+             "couple" if kind == "couple" else "single", iso(created)),
         )
     return get_talisman_order(order_id) or {}
 
@@ -691,7 +713,7 @@ def talisman_orders_for_email(email: str, limit: int = 10) -> list[dict[str, Any
 
 
 def claim_talisman(token: str, birth: dict[str, Any], chart: dict[str, Any],
-                   wish: str = "") -> Optional[dict[str, Any]]:
+                   wish: str = "", talisman_type: str = "") -> Optional[dict[str, Any]]:
     """Remember the birth details and the chart the charm was cut from.
 
     Re-claiming is allowed and simply replaces them: the buyer may come back and
@@ -701,9 +723,35 @@ def claim_talisman(token: str, birth: dict[str, Any], chart: dict[str, Any],
     with _connect() as conn:
         cur = conn.execute(
             "UPDATE talisman_orders SET status='claimed', claimed_at=?, birth_json=?, "
-            "chart_json=?, wish=? WHERE token=? AND status IN ('issued','claimed')",
+            "chart_json=?, wish=?, talisman_type=? WHERE token=? AND status IN ('issued','claimed')",
             (stamp, json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False),
-             (wish or "")[:400], token),
+             (wish or "")[:400], (talisman_type or "")[:24], token),
+        )
+        if cur.rowcount != 1:
+            return None
+    return get_talisman_by_token(token)
+
+
+def claim_couple_talisman(token: str, birth: dict[str, Any], chart: dict[str, Any],
+                          partner_birth: dict[str, Any], partner_chart: dict[str, Any],
+                          compat: dict[str, Any], wish: str = "",
+                          talisman_type: str = "") -> Optional[dict[str, Any]]:
+    """The couple page, claimed: both charts, the read between them, one wish.
+
+    Re-claiming replaces all of it, so either birth time can be corrected and the
+    same pair always draws the same two charms.
+    """
+    stamp = iso(now())
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE talisman_orders SET status='claimed', claimed_at=?, birth_json=?, chart_json=?, "
+            "partner_birth_json=?, partner_chart_json=?, compat_json=?, wish=?, talisman_type=? "
+            "WHERE token=? AND status IN ('issued','claimed')",
+            (stamp, json.dumps(birth, ensure_ascii=False), json.dumps(chart, ensure_ascii=False),
+             json.dumps(partner_birth, ensure_ascii=False),
+             json.dumps(partner_chart, ensure_ascii=False),
+             json.dumps(compat, ensure_ascii=False),
+             (wish or "")[:400], (talisman_type or "")[:24], token),
         )
         if cur.rowcount != 1:
             return None

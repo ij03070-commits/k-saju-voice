@@ -24,6 +24,51 @@ from typing import Any, Optional
 
 import saju
 
+# The four wishes a charm can be cut for. A Korean 부적 is bought for a purpose —
+# a bond, money, an exam, a quiet year — and the sheet says which one it was cut
+# for: the wish's own character pressed into a second seal, and its name written
+# in English at the foot of the painting. The chart still decides everything else
+# (the day master's seal, the month it breathes in, the sheet it is printed on),
+# so two people who choose the same wish still keep two different charms.
+#
+# Written as a gift, never as a promise: no outcome is claimed, no fear is sold.
+WISH_TYPES = {
+    "love": {
+        "key": "love", "emoji": "💖", "title": "Eternal Love & Bond",
+        "hanja": "緣", "korean": "인연",
+        "intent": "For a bond that stays warm through every season.",
+    },
+    "wealth": {
+        "key": "wealth", "emoji": "💰", "title": "Wealth & Opportunity",
+        "hanja": "財", "korean": "재물",
+        "intent": "For doors to open where the work is honest.",
+    },
+    "success": {
+        "key": "success", "emoji": "🎯", "title": "Exam & Career Triumph",
+        "hanja": "成", "korean": "성취",
+        "intent": "For the effort to land where it is aimed.",
+    },
+    "protection": {
+        "key": "protection", "emoji": "🛡️", "title": "Protection & Peace",
+        "hanja": "安", "korean": "평안",
+        "intent": "For a year that passes quietly at your door.",
+    },
+}
+WISH_TYPE_ORDER = ("love", "wealth", "success", "protection")
+DEFAULT_WISH_TYPE = "love"
+
+
+def wish_type(raw: Optional[str]) -> str:
+    """The chosen purpose, or the bond — the one the couple set is cut for first."""
+    key = str(raw or "").strip().lower()
+    return key if key in WISH_TYPES else DEFAULT_WISH_TYPE
+
+
+def wish_type_list() -> list[dict[str, str]]:
+    """The four purposes, in the order a buyer is offered them."""
+    return [dict(WISH_TYPES[key]) for key in WISH_TYPE_ORDER]
+
+
 # The line the whole service signs off on.
 BRAND_LINE = "Your warm friend, looking ahead to a brighter future."
 
@@ -149,7 +194,7 @@ def comfort_line(chart: dict[str, Any], month: dict[str, Any]) -> str:
 
 
 def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
-                   year: int = 2027) -> Optional[dict[str, Any]]:
+                   year: int = 2027, wish_for: str = DEFAULT_WISH_TYPE) -> Optional[dict[str, Any]]:
     """Everything the talisman draws, or None when there is no chart to draw from.
 
     Deliberately narrow: the charm's script is built from the chart (the Day Master
@@ -165,6 +210,7 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
     stem = master.get("stem") or ""
     image, trait = saju.STEM_PLAIN.get(stem, ("a person", ""))
     month = breathing_month(chart, year) or {}
+    purpose = WISH_TYPES[wish_type(wish_for)]
 
     sewoon = saju.sewoon(year) if year in saju.SEWOON_YEARS else {}
     return {
@@ -188,14 +234,50 @@ def build_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
                    if month.get("animal") and month.get("hanja") else ""),
         "breath_dates": _window(month) if month.get("starts") else "",
         "line": comfort_line(chart, month),
+        # The purpose the charm was bought for: its character in a second seal at
+        # the foot of the left column, its name written under the painting.
+        "wish_type": purpose["key"],
+        "wish_hanja": purpose["hanja"],
+        "wish_title": purpose["title"],
+        "wish_intent": purpose["intent"],
         "kind": KIND_LINE,
         "legal": LEGAL_LINE,
         "site": site,
     }
 
 
+def build_couple_talismans(chart_a: Optional[dict[str, Any]], chart_b: Optional[dict[str, Any]],
+                           compat: Optional[dict[str, Any]] = None, site: str = DEFAULT_SITE,
+                           year: int = 2027,
+                           wish_for: str = "love") -> tuple[Optional[dict[str, Any]],
+                                                             Optional[dict[str, Any]]]:
+    """Two charms cut from two charts, sealed with one shared wish.
+
+    Each sheet keeps what is that person's own — their day master in the red seal,
+    the sheet their element answers, the month their chart opens in, their warm
+    line. What the pair adds is the thing a single charm cannot say: the same wish
+    character pressed into both, and the one 2027 month that opens for both charts
+    at once written where each sheet says *the month you both breathe again*.
+    """
+    mine = build_talisman(chart_a, site=site, year=year, wish_for=wish_for)
+    partner = build_talisman(chart_b, site=site, year=year, wish_for=wish_for)
+    best = ((compat or {}).get("months") or {}).get("best") or {}
+    purpose = WISH_TYPES[wish_type(wish_for)]
+    for made in (mine, partner):
+        if not made:
+            continue
+        made["couple"] = True
+        made["wish_title"] = f"{purpose['title']} · two charts"
+        made["breath_label"] = "The month you both breathe again"
+        if best:
+            made["breath"] = (f"{best.get('animal')} month · {best.get('hanja')}"
+                              if best.get("animal") and best.get("hanja") else "")
+            made["breath_dates"] = _window(best) if best.get("starts") else ""
+    return mine, partner
+
+
 def preview_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
-                     year: int = 2027) -> Optional[dict[str, Any]]:
+                     year: int = 2027, wish_for: str = DEFAULT_WISH_TYPE) -> Optional[dict[str, Any]]:
     """The half of the charm a visitor is shown before they pay for the five minutes.
 
     The same sheet the paid reading makes, minus what the five minutes sell. The
@@ -209,7 +291,7 @@ def preview_talisman(chart: Optional[dict[str, Any]], site: str = DEFAULT_SITE,
     A preview is never a file: it is drawn small, at half size, and the page that
     mounts one wires no keep and no share button.
     """
-    made = build_talisman(chart, site=site, year=year)
+    made = build_talisman(chart, site=site, year=year, wish_for=wish_for)
     if not made:
         return None
     made["locked"] = True
