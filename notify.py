@@ -259,15 +259,19 @@ def retrieve_email(links: Iterable[tuple[str, str]], brand: str = "",
                                              "For guidance and reflection only.")
 
 
-def talisman_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[str, str, str]:
-    """The private page where a $3.99 talisman buyer makes their charm.
+def talisman_email(link: str, brand: str = "", retrieve_url: str = "",
+                   couple: bool = False) -> tuple[str, str, str]:
+    """The private page where a $3.99 (or $7.99 couple) buyer makes their charm.
 
     There is no reading to start and nothing to spend: the link opens the page
     where the buyer enters a birth date and one wish, and the 2027 부적 is drawn
-    from that chart on the spot, ready to save to a phone. The link keeps
-    working, so the mail says to keep it.
+    from that chart on the spot, ready to save to a phone. The couple set asks for
+    two sets of details and hands over two charms sealed with one shared wish.
+    The link keeps working, so the mail says to keep it.
     """
     brand = brand or _cfg()["brand"]
+    if couple:
+        return _couple_talisman_email(link, brand, retrieve_url)
     subject = f"Your 2027 {brand} talisman — one step left"
     lost = (f"\nKeep this email. If you lose the page, open {retrieve_url} and enter the "
             f"email address you paid with.\n" if retrieve_url else "")
@@ -304,6 +308,48 @@ def talisman_email(link: str, brand: str = "", retrieve_url: str = "") -> tuple[
                   "One step left for your talisman",
                   "Thank you — your 2027 부적 is made from your own chart, and it takes one minute to ask "
                   "for it.", body, "For guidance and reflection only. Not medical, legal or financial advice.")
+    return subject, text, html
+
+
+def _couple_talisman_email(link: str, brand: str, retrieve_url: str) -> tuple[str, str, str]:
+    """The couple set's mail: two charts, two charms, one shared wish."""
+    subject = f"Your two 2027 {brand} talismans — one step left"
+    lost = (f"\nKeep this email. If you lose the page, open {retrieve_url} and enter the "
+            f"email address you paid with.\n" if retrieve_url else "")
+    text = (
+        f"Thank you for the {brand} couple talisman set — two charms for the two of you.\n\n"
+        f"Open your private page and enter both birth dates (and birth times, or \"unknown\"), "
+        f"the calendar each one is written in, and the one wish you want carried into 2027 "
+        f"for the two of you:\n{link}\n\n"
+        "Two 부적 (bujeok) are drawn from those two charts — one for each of you, each with its "
+        "own day master in the red seal, the 2027 month you both breathe again written beneath "
+        "it, and the same wish character pressed into both. Save each PNG (1080 x 1920, cut 9:16) "
+        "to a lock screen.\n"
+        "Nothing on either picture identifies you: no birth date, no hour, no name.\n"
+        f"{lost}\n"
+        "For guidance and reflection only — not medical, legal or financial advice.\n"
+    )
+    lost_html = (f'<p style="color:#8a90a8;font-size:12px;line-height:1.6">Lost the page? Go to '
+                 f'<a href="{retrieve_url}" style="color:#e8c88a">{retrieve_url}</a> and enter the '
+                 f'email address you paid with.</p>' if retrieve_url else "")
+    body = f"""<p style="margin:26px 0">
+    <a href="{link}" style="display:inline-block;background:#e8c88a;color:#141728;text-decoration:none;
+    padding:13px 22px;border-radius:999px;font-weight:600">Make our two talismans</a></p>
+  <p style="color:#c8cbd9;line-height:1.7;font-size:14px">On the page: both birth dates, the
+  calendar each one is written in, the birth times (or \"unknown\"), and the one wish you want
+  carried into 2027 for the two of you. Two 부적 are drawn from those two charts — one for each
+  of you, each with its own day master in the red seal, the 2027 month you both breathe again
+  written beneath it, and the same wish character pressed into both. Save each PNG
+  (1080 x 1920, cut 9:16) to a lock screen.<br>
+  Nothing on either picture identifies you: no birth date, no hour, no name.</p>
+  <p style="color:#8a90a8;font-size:12px;line-height:1.6">This page keeps working — keep this email.
+  If the button does not open, paste this address into your browser:<br>{link}</p>
+  {lost_html}"""
+    html = _shell(brand, "K·SAJU · KOREAN FORTUNE & DESTINY",
+                  "One step left for your two talismans",
+                  "Thank you — two charms will be cut from your two charts, and it takes a minute to "
+                  "ask for them.", body,
+                  "For guidance and reflection only. Not medical, legal or financial advice.")
     return subject, text, html
 
 

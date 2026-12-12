@@ -372,6 +372,28 @@
     ctx.restore();
   }
 
+  /* The wish's own seal: the second character a buyer chose — a bond, wealth, an
+   * exam, a quiet year — pressed at the foot of the left column, the day master's
+   * equal and opposite. The two seals together are the charm's whole sentence:
+   * *this person, this wish*. A sheet bought for love reads differently from one
+   * bought for an exam before a word of the small print is read. */
+  function wishSeal(ctx, cx, cy, size, glyph, rand) {
+    if (!glyph) return;
+    seal(ctx, cx, cy, size, glyph, rand);
+  }
+
+  /* The wish's name, said once in English under the painting: what this charm
+   * was cut for, in the buyer's own language. Blank parchment on every sheet. */
+  function wishLine(ctx, data) {
+    var title = String(data.wish_title || "").toUpperCase();
+    if (!title) return;
+    ctx.save();
+    ctx.fillStyle = "rgba(132,24,12,0.86)";
+    ctx.font = serif(22, false);
+    tracked(ctx, title, W / 2, 1488, 7.8, "center");
+    ctx.restore();
+  }
+
   /* ---------- the small print ---------- */
 
   /* The rule between the charm and its small print. */
@@ -640,8 +662,11 @@
     }
 
     /* The chart's own mark: the Day Master, cut into a seal and pressed at the
-     * foot of the charm's right-hand column. */
+     * foot of the charm's right-hand column, and the wish's mark mirrored on the
+     * left. */
     seal(ctx, L.sealX, L.sealY, L.sealSize, data.glyph || "", rand);
+    wishSeal(ctx, W - L.sealX, L.sealY, 132, data.wish_hanja || "", rand);
+    wishLine(ctx, data);
 
     /* The year at the head, and what the charm is in English at the foot. */
     headMark(ctx, data);
