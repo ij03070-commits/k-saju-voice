@@ -1461,24 +1461,25 @@ def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         if notes["shared_kinds"]:
             kind = notes["shared_kinds"][0]
             line = (f"{head} One of them repeats the {RELATION_WORDS[kind]} your own chart already "
-                    "carries. That is the pattern — one minute names it.")
+                    "carries. That is the pattern — the five minutes name it.")
         else:
-            line = f"{head} One asks more of you than the other. One minute says which is which."
+            line = f"{head} One asks more of you than the other. The five minutes say which is which."
     elif notes["pacing"] or notes["opening"]:
         month = notes["opening"] or notes["pacing"]
         line = (f"In 2027 the {month['animal']} month from {month['starts']} meets your {day_branch} "
-                "day branch — the bond Korean readers read closest. One minute says what it asks of you.")
+                "day branch — the bond Korean readers read closest. The five minutes say what it "
+                "asks of you.")
     else:
         s = sewoon(year, chart)
         support = (s.get("element_support") or {}).get(s["stem_element"]) or {}
         percent = support.get("percent")
         if support.get("state") == "missing":
             line = (f"{year} brings {s['stem_element']}, the one element your chart holds none of. "
-                    "One minute says what that door opens onto.")
+                    "The five minutes say what that door opens onto.")
         elif percent:
             line = (f"{s['stem_element']} already fills {round(percent)}% of your chart and {year} adds "
-                    "more of it — the same note, struck louder. One minute says whether to lean on it "
-                    "or pace it.")
+                    "more of it — the same note, struck louder. The five minutes say whether to lean "
+                    "on it or pace it.")
         else:
             line = ""
 
