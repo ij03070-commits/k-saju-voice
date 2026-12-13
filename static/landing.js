@@ -1397,8 +1397,12 @@
       drawPartnerChart(partnerChart);
       renderCompatLock(pairSeal, compat.months || {});
       $("#chartCompat").hidden = false;
+      /* The pair card sits at the very top, so the kicker below it introduces
+       * only the seeker's own chart — never "your K-Saju" over the pair's card. */
+      $("#chartKicker").textContent = "Your four pillars";
     } else {
       $("#chartCompat").hidden = true;
+      $("#chartKicker").textContent = "Your K-Saju · four pillars";
     }
 
     showLockedCharm(data.talisman_preview);

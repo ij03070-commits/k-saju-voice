@@ -2808,7 +2808,10 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
    one lock. The second chart is drawn in the same grid as the first so the two
    read as a pair; below it the lockbox says what the five minutes hold, in the
    same dashed-seal language as the single-chart seals, and opens one door.
+   The pair card leads the result — on a phone it is the first thing after
+   submit, with the seeker's own four pillars below it.
    --------------------------------------------------------------------------- */
+.chart-result > .chart-compat { margin: 0 0 20px; }
 .compat-pillars-head {
   display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
   margin: 16px 0 0; padding-top: 13px;
