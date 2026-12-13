@@ -611,22 +611,41 @@ def _related_cards(paths: list[tuple[str, str, str]]) -> str:
 
 
 def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
-                 cta_label: str = "See my free chart first") -> str:
+                 cta_label: str = "See my free chart first", two: bool = False) -> str:
+    """The offer under a guide: the free chart first, the five minutes second.
+
+    A couple page reads the two charts, so its copy says so — nothing is worse
+    than a page for two people talking about "your chart" in the singular.
+    """
+    if two:
+        intro = (
+            "<p>Both charts are free and stay free — four pillars each, five elements, Ten Gods "
+            "and ten-year luck pillars, no email and no card. The five minutes are the part a "
+            "calculator cannot do: a warm Korean reader takes the two charts and says how you "
+            "meet — where you feed each other and where you rub — out loud, in English.</p>"
+        )
+        items = (f"<li>Your {minutes}-minute reading of the two of you — live voice or chat</li>",
+                 "<li>Your written report of both charts, with the 2027 months you share</li>",
+                 "<li>A 2027 부적 (charm) cut for each of you</li>",
+                 "<li>One payment, no subscription, no signup before the free charts</li>")
+    else:
+        intro = (
+            "<p>The chart itself is free and stays free — four pillars, five elements, Ten Gods "
+            "and your ten-year luck pillars, no email and no card. The five minutes are the part "
+            "a calculator cannot do: a warm Korean reader takes the same chart and says what it "
+            "means for you, out loud, in English, and you can interrupt and ask.</p>"
+        )
+        items = (f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>",
+                 "<li>Your written 2027 report, on screen and emailed</li>",
+                 "<li>Your 2027 부적 (charm) cut to your own chart</li>",
+                 "<li>One payment, no subscription, no signup before the free chart</li>")
     return (
         '<div class="seo-offer">'
         '<div class="seo-offer-copy">'
         '<div class="eyebrow">The reading, after the chart</div>'
-        f"<h2 class=\"seo-offer-title\">{price} for a {minutes}-minute live reading</h2>"
-        "<p>The chart on this page is free and stays free — four pillars, five elements, "
-        "Ten Gods and your ten-year luck pillars, no email and no card. The five minutes "
-        "are the part a calculator cannot do: a warm Korean reader takes the same chart and "
-        "says what it means for you, out loud, in English, and you can interrupt and ask.</p>"
-        "<ul class=\"seo-offer-list\">"
-        f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>"
-        "<li>Your written 2027 report, on screen and emailed</li>"
-        "<li>Your 2027 부적 (charm) cut to your own chart</li>"
-        "<li>One payment, no subscription, no signup before the free chart</li>"
-        "</ul>"
+        f'<h2 class="seo-offer-title">{price} for a {minutes}-minute live reading</h2>'
+        f"{intro}"
+        f'<ul class="seo-offer-list">{"".join(items)}</ul>'
         '<div class="seo-cta-row">'
         f'<a class="btn btn-gold" href="{cta_href}">{cta_label}</a>'
         f'<a class="btn btn-ghost" href="{PAID_CTA}">Book the {minutes} minutes · {price}</a>'
@@ -1204,7 +1223,8 @@ def build_pages(price: str, minutes: int) -> dict[str, dict[str, Any]]:
     for m in DAY_MASTERS:
         pages[f"/day-master/{m['slug']}"] = _day_master_page(m, minutes)
     for page in pages.values():
-        page["offer"] = _offer_block(price, minutes, page["cta"]["href"], page["offer_cta"])
+        page["offer"] = _offer_block(price, minutes, page["cta"]["href"], page["offer_cta"],
+                                     two=page["path"] == "/bazi-compatibility")
         page["related_html"] = _related_cards(page["related"])
     return pages
 
