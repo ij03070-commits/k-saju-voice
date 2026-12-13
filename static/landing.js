@@ -1181,6 +1181,31 @@
     root.hidden = !list.length;
   }
 
+  /* The one question the chart leaves them with, and the door it opens. The two
+   * months are named; their dates are sealed, and this row is where the page says
+   * so with the same badge the lock cards below carry. */
+  function renderCuriosityLock(curiosity) {
+    const host = $("#curiosityLock");
+    if (!host) return;
+    host.textContent = "";
+    if (!curiosity.sealed || !curiosity.sealed_line) {
+      host.hidden = true;
+      return;
+    }
+    if (curiosity.badge) {
+      const badge = document.createElement("span");
+      badge.className = "lock-badge curiosity-badge";
+      badge.setAttribute("aria-label", "dates sealed");
+      badge.textContent = curiosity.badge;
+      host.appendChild(badge);
+    }
+    const text = document.createElement("span");
+    text.className = "curiosity-lock-text";
+    text.textContent = curiosity.sealed_line;
+    host.appendChild(text);
+    host.hidden = false;
+  }
+
   function render(data) {
     const chart = data.chart;
     const plain = chart.plain || {};
@@ -1272,6 +1297,7 @@
     if (curiosity.question && curiosity.line) {
       $("#curiosityQuestion").textContent = curiosity.question;
       $("#curiosityLine").textContent = curiosity.line;
+      renderCuriosityLock(curiosity);
       $("#chartCuriosity").hidden = false;
     }
 
