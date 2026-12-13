@@ -841,6 +841,14 @@
       </form>
 
       <div class="chart-result" id="chartResult">
+        <!-- A first visitor should never meet an empty box: one sample chart is
+             drawn on load, marked as a sample, and replaced the moment they enter
+             their own date. The request carries sample: true, so it is not a
+             visitor's chart on the funnel and does not spend their rate limit. -->
+        <div class="sample-banner" id="sampleBanner" hidden>
+          <span class="sample-tag">Sample chart</span>
+          <span class="sample-copy">Enter your birth date above to replace it with yours.</span>
+        </div>
         <!-- The two of you: both charts on the screen, the chemistry in two lines,
              and everything the five minutes open kept behind one lock. Their four
              pillars are drawn from the date and time just entered, so the second
@@ -899,6 +907,50 @@
         <div class="jeol-line" id="chartJeol"></div>
         <p class="focus-line" id="chartFocus"></p>
         <div id="chartElements"></div>
+
+        <!-- The older layers under the four pillars: the hidden stems inside each
+             branch (藏干), the chart's own combinations and clashes (合·沖·刑),
+             and the symbolic stars (神煞). All of it is table arithmetic on the
+             birth chart; the 2027 calendar stays sealed below. -->
+        <div class="astro-block" id="chartAstro" hidden>
+          <div class="astro-grid">
+            <section class="astro-card" id="astroHidden">
+              <h3 class="astro-title">Hidden Stems <span class="hanja-inline">藏干</span></h3>
+              <div class="hs-table" id="hiddenStems"></div>
+            </section>
+            <section class="astro-card" id="astroInteractions">
+              <h3 class="astro-title">Interactions <span class="hanja-inline">合 · 沖 · 刑</span></h3>
+              <ul class="astro-list" id="natalInteractions"></ul>
+              <p class="astro-empty" id="interactionsEmpty" hidden>No combination or clash among these pillars — each does its work alone.</p>
+            </section>
+            <section class="astro-card" id="astroStars">
+              <h3 class="astro-title">Symbolic Stars <span class="hanja-inline">神煞</span></h3>
+              <ul class="astro-list" id="symbolicStars"></ul>
+              <p class="astro-empty" id="starsEmpty" hidden>No Peach Blossom, Traveling Horse or Canopy lands on these four branches.</p>
+            </section>
+          </div>
+          <!-- The one line that leads a chart to the calendar: the 2027 pillar is
+               drawn against this chart in the paid reading, and the dates stay
+               sealed. It is a promise, not a hidden value. -->
+          <div class="astro-2027" id="astro2027">
+            <span class="lock-seal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+              </svg>
+            </span>
+            <span class="astro-2027-copy"><b>2027 Fire Goat Interactions</b> — exact clash &amp;
+              opportunity dates unlocked in the full reading.</span>
+            <span class="lock-badge" aria-label="sealed">████ 2027</span>
+            {% if checkout_url %}
+            <a class="astro-2027-cta" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+            {% else %}
+            <a class="astro-2027-cta" href="#pricing" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+            {% endif %}
+          </div>
+        </div>
 
         <!-- The decade roadmap: eight ten-year pillars with their ages and years,
              the one being lived marked. Direction and 대운수 come from the engine;
