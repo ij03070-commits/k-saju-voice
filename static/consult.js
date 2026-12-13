@@ -422,6 +422,14 @@
     if ($("#calendar")) $("#calendar").dispatchEvent(new Event("change"));
   }
 
+  /* The birth city saved with the last chart, if there was one. */
+  function savedPlace() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("ksaju.birth") || "null");
+      return (saved && saved.place) || "";
+    } catch (e) { return ""; }
+  }
+
   function readForm() {
     const parts = dateParts(isoFromDateText($("#birthDate").value));
     if (!parts) return null;
@@ -444,7 +452,10 @@
         minute: timeKnown ? minute : 0,
         gender: selectedGender(),
         tz_offset: Number(valueOf("#tz") || 9),
-        concern: selectedConcern()
+        concern: selectedConcern(),
+        /* A birthplace entered on the free chart is the chart they were shown;
+         * the room draws the same one rather than quietly changing the hour. */
+        birth_place: valueOf("#birthPlace") || savedPlace()
       },
       partner: partnerFormState() || undefined
     };
@@ -2374,7 +2385,8 @@
           calendar: birthPayload.birth.calendar, leap: birthPayload.birth.leap,
           tz: birthPayload.birth.tz_offset, concern: birthPayload.birth.concern,
           name: birthPayload.name, email: birthPayload.email,
-          timeKnown: birthPayload.birth.time_known, gender: birthPayload.birth.gender
+          timeKnown: birthPayload.birth.time_known, gender: birthPayload.birth.gender,
+          place: birthPayload.birth.birth_place || ""
         })); } catch (e) { /* ignore */ }
       }
 

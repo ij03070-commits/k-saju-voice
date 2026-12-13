@@ -937,7 +937,8 @@
       leap: !!($("#partnerLeap") && $("#partnerLeap").checked && calendar === "lunar"),
       birth_time: timeValue || "",
       gender: partnerGender(),
-      name: ($("#partnerName") && $("#partnerName").value.trim()) || ""
+      name: ($("#partnerName") && $("#partnerName").value.trim()) || "",
+      birth_place: (($("#partnerPlace") || {}).value || "").trim()
     };
   }
 
@@ -1092,7 +1093,8 @@
       minute: timeKnown ? minute : 0,
       gender: selectedGender(),
       tz_offset: Number($("#tz").value || 9),
-      concern: selectedConcern()
+      concern: selectedConcern(),
+      birth_place: (($("#birthPlace") || {}).value || "").trim()
     };
   }
 
@@ -1107,6 +1109,7 @@
     }
     if (saved.name && $("#name")) $("#name").value = saved.name;
     if (saved.time) $("#birthTime").value = saved.time;
+    if (saved.place && $("#birthPlace")) $("#birthPlace").value = saved.place;
     if (saved.calendar) $("#calendar").value = saved.calendar;
     if (saved.tz !== undefined) $("#tz").value = String(saved.tz);
     if (saved.leap) $("#leap").checked = true;
@@ -1145,6 +1148,7 @@
     const payload = {
       date, time, calendar: birth.calendar, leap: birth.leap, tz: birth.tz_offset,
       timeKnown: birth.time_known, gender: birth.gender, concern: birth.concern,
+      place: birth.birth_place || "",
       name: ($("#name") && $("#name").value.trim()) || ""
     };
     try { localStorage.setItem("ksaju.birth", JSON.stringify(payload)); } catch (e) { /* private mode */ }
@@ -1511,6 +1515,20 @@
       : "";
     notes.push(`Solar ${chart.solar_date}${lunar} · ${chart.input.tz_label}`);
     $("#chartNote").textContent = notes.join(" ");
+
+    // True Solar Time: the one line the correction owes the visitor — the clock
+    // they typed, the sun's time at that longitude, and the place that moved it.
+    const tst = chart.true_solar_time;
+    const tstLine = $("#chartTst");
+    if (tstLine) {
+      if (tst && tst.line) {
+        tstLine.textContent = tst.line;
+        tstLine.hidden = false;
+      } else {
+        tstLine.textContent = "";
+        tstLine.hidden = true;
+      }
+    }
 
     renderLuck(data.luck_pillars);
 
