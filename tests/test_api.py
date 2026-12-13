@@ -2899,7 +2899,7 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert 'id="hookCta"' in body
     assert "Reveal My Free Saju Chart" in body
     assert "Instant Four Pillars" in body
-    assert "You have been carrying a lot" in body and "alone" in body
+    assert "Love, timing, or carrying too much" in body and "alone" in body
 
 
 def test_the_first_screen_offers_the_three_2027_topics(client):
