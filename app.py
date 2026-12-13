@@ -395,6 +395,28 @@ def partner_reading(payload: dict[str, Any]) -> tuple[Optional[dict[str, Any]], 
     return birth.__dict__, chart
 
 
+def sealed_pair_months(months: dict[str, Any]) -> dict[str, Any]:
+    """The pair's 2027 windows as the free chart may hold them: what, never when.
+
+    Each window keeps the branch it belongs to and the favour it earned, so the page
+    can still say one opens a door and one asks for pacing; the dates and the
+    sentences that carry them are the calendar the five minutes sell. A value that
+    sits in the response source is not sealed at all, which is why this is done on
+    the way out rather than left to the page.
+    """
+    keep = ("hanja", "korean", "animal", "jeol", "jeol_english", "score_a", "score_b")
+
+    def one(item: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+        return {key: item[key] for key in keep if key in item} if item else None
+
+    sealed: dict[str, Any] = {"year": months.get("year")}
+    for key in ("good", "careful", "split"):
+        sealed[key] = [one(item) for item in (months.get(key) or [])]
+    for key in ("best", "hardest"):
+        sealed[key] = one(months.get(key))
+    return sealed
+
+
 def compatibility_for(chart: Optional[dict[str, Any]], partner_chart: Optional[dict[str, Any]],
                       *, demo: bool = False) -> Optional[dict[str, Any]]:
     """The calculated pair for a page or a response, or None for one person.
@@ -2251,10 +2273,25 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # the calculated 2027 windows both charts meet, drawn from the engine.
         data["partner"] = partner_birth_dict
         data["partner_chart"] = partner_chart
-        data["compatibility"] = compat
         # A pair is one seal, not three: the month that presses on both charts
         # and the month that opens for both, with the dates kept back.
         data["lock_hooks"] = [saju.pair_lock_hook(compat)]
+        # The pair's card names its two windows and seals them, so the copy of the
+        # months that travels with the free response is sealed the same way. The
+        # paid room and the report recompute the months from the stored charts, so
+        # nothing paid is lost by sealing this one.
+        data["compatibility"] = {
+            **compat,
+            "months": sealed_pair_months(compat.get("months") or {}),
+            # The fact lines are written with the months' dates for the paid screens;
+            # on the free response they carry the seal in the dates' place.
+            "facts": [saju.seal_dates(fact) for fact in (compat.get("facts") or [])],
+        }
+    # The one-more-thing card names the months and keeps their dates; the public
+    # copy of it is passed through the seal once more, so no future phrasing inside
+    # saju.py can put a calendar date back onto the free page.
+    data["chart"]["plain"]["curiosity"] = saju.seal_curiosity(
+        (data["chart"].get("plain") or {}).get("curiosity") or {})
     return JSONResponse(data)
 
 

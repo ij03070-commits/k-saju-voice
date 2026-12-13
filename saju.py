@@ -25,6 +25,7 @@ Conventions (documented on purpose — schools differ)
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
@@ -1442,12 +1443,57 @@ def pattern_notes(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     }
 
 
+# The free chart may name the two months — that is what makes the card feel read —
+# but never their dates. The calendar is the one thing the five minutes add to a
+# chart that has already given away everything else, so both dates are replaced
+# by this seal wherever the free page can see them. The seal strings live here so
+# the one-more-thing card and the three lock cards promise it in the same words.
+SEAL_BADGE = "\u2588\u2588\u2588\u2588 2027"
+CURIOSITY_SEAL_LINE = "Both exact dates unlock inside your five-minute reading."
+CURIOSITY_SEAL_LINE_ONE = "The exact date unlocks inside your five-minute reading."
+
+_DATE_IN_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def seal_dates(text: str) -> str:
+    """Any calendar date in a line the free page can see becomes the seal."""
+    return _DATE_IN_TEXT.sub(SEAL_BADGE, text or "")
+
+
+def _sealed_month(month: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """A 2027 window as the free page may hold it: what meets the Day branch, never when.
+
+    The animal and the branch are what make the card checkable against the chart drawn
+    above it; ``starts`` and ``ends`` are the calendar the five minutes sell.
+    """
+    if not month:
+        return None
+    return {key: month[key] for key in ("animal", "hanja", "day_relations") if key in month}
+
+
+def seal_curiosity(card: dict[str, Any]) -> dict[str, Any]:
+    """The one-more-thing card as the free page may see it: every date sealed.
+
+    The card is written sealed already; this is the second lock, and it sits on the
+    public response so that a future phrasing which slipped a date back into the
+    sentence would still reach the page as a seal and not as the calendar.
+    """
+    sealed = dict(card or {})
+    sealed["line"] = seal_dates(sealed.get("line") or "")
+    sealed["repeat"] = seal_dates(sealed.get("repeat") or "")
+    for key in ("pacing", "opening"):
+        sealed[key] = _sealed_month(sealed.get(key))
+    return sealed
+
+
 def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """The one line that leaves a visitor wanting the reading.
 
     A question they can answer only by staying, and a line built from their own chart:
     the two 2027 windows that meet their Day branch, and — where the chart has one — the
-    same relation already sitting inside it. No fear, no promise, no invented month.
+    same relation already sitting inside it. The months are named by their animals and
+    both dates stay sealed: the calendar is what the five minutes open. No fear, no
+    promise, no invented month.
     """
     question = "Why does the same pattern keep showing up?"
     notes = pattern_notes(chart, year)
@@ -1457,18 +1503,19 @@ def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     if pacing and opening:
         first, second = sorted((pacing, opening), key=lambda m: m["starts"])
         head = (f"Your {day_branch} day branch meets 2027 in two places — the {first['animal']} "
-                f"month from {first['starts']} and the {second['animal']} month from {second['starts']}.")
+                f"month and the {second['animal']} month, both sealed.")
         if notes["shared_kinds"]:
             kind = notes["shared_kinds"][0]
             line = (f"{head} One of them repeats the {RELATION_WORDS[kind]} your own chart already "
-                    "carries. That is the pattern — the five minutes name it.")
+                    "carries. That is the pattern — the five minutes name it, dates and all.")
         else:
-            line = f"{head} One asks more of you than the other. The five minutes say which is which."
+            line = (f"{head} One asks more of you than the other. The five minutes say which is "
+                    "which, dates and all.")
     elif notes["pacing"] or notes["opening"]:
         month = notes["opening"] or notes["pacing"]
-        line = (f"In 2027 the {month['animal']} month from {month['starts']} meets your {day_branch} "
-                "day branch — the bond Korean readers read closest. The five minutes say what it "
-                "asks of you.")
+        line = (f"In 2027 the {month['animal']} month meets your {day_branch} day branch — the bond "
+                "Korean readers read closest. The five minutes give its dates and say what it asks "
+                "of you.")
     else:
         s = sewoon(year, chart)
         support = (s.get("element_support") or {}).get(s["stem_element"]) or {}
@@ -1483,14 +1530,19 @@ def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         else:
             line = ""
 
+    sealed = bool(pacing or opening)
     return {
         "question": question,
         "line": line,
-        "repeat": notes["repeat"],
-        "pacing": pacing and {key: pacing[key] for key in
-                              ("animal", "hanja", "starts", "ends", "day_relations")},
-        "opening": opening and {key: opening[key] for key in
-                                ("animal", "hanja", "starts", "ends", "day_relations")},
+        # The repetition sentence is written for the paid screens with the dates in
+        # it; on the free card it says the same thing with the seal in their place.
+        "repeat": seal_dates(notes["repeat"]),
+        "sealed": sealed,
+        "badge": SEAL_BADGE if sealed else "",
+        "sealed_line": ((CURIOSITY_SEAL_LINE if (pacing and opening) else CURIOSITY_SEAL_LINE_ONE)
+                        if sealed else ""),
+        "pacing": _sealed_month(pacing),
+        "opening": _sealed_month(opening),
     }
 
 
@@ -1506,7 +1558,8 @@ def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
 # can be checked against the chart drawn above it — the visitor who feels seen is
 # feeling the arithmetic, not a horoscope.
 
-SEAL_BADGE = "\u2588\u2588\u2588\u2588 2027"
+# SEAL_BADGE, the one seal string, is defined with the curiosity card above so the
+# free page and these cards promise the same thing in the same words.
 
 # How a 2027 month can meet the Day branch, said in two parts: the verb phrase
 # that names the relation, and the everyday gloss that follows it.
