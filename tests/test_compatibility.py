@@ -470,6 +470,25 @@ def test_the_free_pair_card_draws_their_pillars_and_locks_the_detail(client):
         assert line in page, line
 
 
+def test_the_pair_card_leads_the_result_on_a_phone(client):
+    """A couple asked for the second chart: its card sits above everything else in
+    the result, so the chemistry is on the phone screen before any scrolling."""
+    page = client.get("/").text
+    result = page[page.index('id="chartResult"'):]
+    pair = result.index('id="chartCompat"')
+    assert pair < result.index('id="chartKicker"')
+    assert pair < result.index('id="chartPillars"')
+    assert pair < result.index('id="chartElements"')
+    # Solo mode is untouched: the pair card stays hidden and draws nothing.
+    assert 'id="chartCompat" hidden' in page
+
+
+def test_the_kicker_names_only_the_seekers_own_chart_for_a_pair(client):
+    script = client.get("/static/landing.js").text
+    assert '$("#chartKicker").textContent = "Your four pillars"' in script
+    assert '$("#chartKicker").textContent = "Your K-Saju · four pillars"' in script
+
+
 def test_the_paid_facts_and_the_harmony_figure_stay_off_the_free_page(client):
     """A fact list printed on the free chart answers what the five minutes sell."""
     script = client.get("/static/landing.js").text
