@@ -2330,6 +2330,12 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # The seals: the 2027 month that presses, the one that supplies what the
         # chart lacks, and the element the charm answers — all calculated from
         # the same months the paid reading explains, with the dates kept back.
+        # The marks a reader expects to see on a chart: the ten god over each
+        # pillar, and the ten-year cycles with their ages and years. Both are
+        # the ordinary jeongmyeong arithmetic above; neither carries a month or
+        # a date, so the seal on the 2027 calendar stays where it was.
+        "ten_gods": saju.pillar_ten_gods(chart),
+        "luck_pillars": saju.luck_pillars(chart),
         "lock_hooks": saju.lock_hooks(chart),
     }
     compat = compatibility_for(chart, partner_chart)

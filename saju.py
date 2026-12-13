@@ -540,6 +540,14 @@ TEN_GODS = {
     ("officer", False): ("Direct Officer", "정관"),
 }
 
+# The hanja each god is written with, so a chart can carry the mark a Chinese
+# reader knows beside the English name: 정관 正官, 편관 七殺.
+TEN_GOD_HANJA = {
+    "비견": "比肩", "겁재": "劫財", "식신": "食神", "상관": "傷官",
+    "편재": "偏財", "정재": "正財", "편인": "偏印", "정인": "正印",
+    "편관": "七殺", "정관": "正官",
+}
+
 TEN_GOD_MEANING = {
     "비견": "equals standing beside them — colleagues, siblings, friends — and what self-reliance earns",
     "겁재": "shared resources and rivalry, money moving through other people's hands",
@@ -666,6 +674,49 @@ def branch_ten_gods(chart: dict[str, Any]) -> dict[str, dict[str, str]]:
             continue
         english, korean = ten_god(day_stem, main[0])
         found[key] = {"stem": main[0], "english": english, "korean": korean}
+    return found
+
+
+def pillar_ten_gods(chart: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The ten god standing over each pillar, for the chart anyone can read.
+
+    A pillar's visible stem is the character that carries its public role, so
+    that is the god named on the card: 正官 a duty, 偏財 opportunity that moves.
+    The day pillar is the Day Master itself and is named as such rather than
+    given a relation to itself. The branch's main hidden stem rides along as a
+    second, quieter mark — the reading a reader makes when the stem is not the
+    story — but it never changes the card's headline.
+    """
+    day_stem = chart["day_master"]["stem"]
+    branches = branch_ten_gods(chart)
+    labels = {"year": "Year", "month": "Month", "day": "Day", "hour": "Hour"}
+    found: dict[str, dict[str, Any]] = {}
+    for key in ("year", "month", "day", "hour"):
+        pillar = chart["pillars"].get(key)
+        if not pillar:
+            continue
+        if key == "day":
+            stem_god = {"english": "Day Master", "korean": "일간", "hanja": "日主"}
+        else:
+            english, korean = ten_god(day_stem, pillar["stem"])
+            stem_god = {"english": english, "korean": korean,
+                        "hanja": TEN_GOD_HANJA.get(korean, "")}
+        entry: dict[str, Any] = {
+            "label": labels[key],
+            "hanja": pillar["hanja"],
+            "stem": pillar["stem"],
+            "branch": pillar["branch"],
+            "stem_god": stem_god,
+        }
+        hidden = branches.get(key)
+        if hidden:
+            entry["branch_god"] = {
+                "stem": hidden["stem"],
+                "english": hidden["english"],
+                "korean": hidden["korean"],
+                "hanja": TEN_GOD_HANJA.get(hidden["korean"], ""),
+            }
+        found[key] = entry
     return found
 
 
@@ -872,6 +923,57 @@ def daewoon(chart: dict[str, Any], count: int = 5) -> dict[str, Any]:
         "reason": reason,
         "start": {"years": years, "months": months, "text": f"{years}년 {months}개월" if months else f"{years}년"},
         "cycles": _daewoon_cycles(chart, direction, years, count),
+    }
+
+
+def luck_pillars(chart: dict[str, Any], count: int = 8) -> dict[str, Any]:
+    """The 10-year cycles as a card in a row: pillar, ages, and the year band.
+
+    The same cycles ``daewoon`` calculates — one direction, one 대운수 — written
+    for a screen that shows the shape of a life without explaining any single
+    cycle. What a cycle *does* in a given year is the paid reading's work, so no
+    month and no date is in this block: the decade is named, its weather is not.
+    """
+    direction = daewoon_direction(chart)
+    # With no gender the chart cannot pick a gate; the forward one is drawn and
+    # the block says so, instead of leaving the row blank or guessing silently.
+    gate = direction if direction in ("forward", "backward") else "forward"
+    years, months = _daewoon_start(chart, gate)
+    cycles = _daewoon_cycles(chart, gate, years, count)
+    birth_year = date.fromisoformat(chart["solar_date"]).year
+    row: list[dict[str, Any]] = []
+    for cycle in cycles:
+        god = cycle["ten_god"]
+        row.append({
+            "index": cycle["index"],
+            "hanja": cycle["hanja"],
+            "korean": cycle["korean"],
+            "stem": cycle["stem"],
+            "branch": cycle["branch"],
+            "from_age": cycle["from_age"],
+            "to_age": cycle["to_age"],
+            "ages": cycle["ages"],
+            "from_year": birth_year + cycle["from_age"],
+            "to_year": birth_year + cycle["to_age"],
+            "ten_god": {**god, "hanja": TEN_GOD_HANJA.get(god["korean"], "")},
+            "now": bool(cycle.get("now")),
+            "ellipsis": bool(cycle.get("ellipsis")),
+        })
+    start_text = f"{years}y {months}m" if months else f"{years}y"
+    return {
+        "direction": direction,
+        "gate": gate,
+        "start": {
+            "years": years,
+            "months": months,
+            "text": start_text,
+            "korean": f"{years}년 {months}개월" if months else f"{years}년",
+        },
+        "cycles": row,
+        "current": next((cycle["hanja"] for cycle in row if cycle["now"]), ""),
+        "note": ("" if direction != "undetermined" else
+                 "Birth gender was not given, so these cycles are counted forward; "
+                 "with it, the direction is fixed by the year stem and the gender."),
     }
 
 
