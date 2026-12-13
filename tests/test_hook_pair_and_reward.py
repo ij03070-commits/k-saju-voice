@@ -39,7 +39,7 @@ def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
     sub = flat(slice_between(body, 'class="lead hook-sub"', "</p>"))
     assert "the one thing your 2027 turns on" in sub
     assert "reads the two of you together" in sub
-    assert "The first minute is free" in sub
+    assert "Your free chart comes first" in sub
 
 
 def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
@@ -63,7 +63,7 @@ def test_the_pair_answer_travels_into_the_free_minute(client):
     js = (REPO / "static/landing.js").read_text(encoding="utf-8")
     # The hook form sends the second chart under the room's own prefix...
     assert 'url.searchParams.set("partner_dob"' in js or 'params.set("partner_dob"' in js
-    assert 'params.set("partner_dob", partner)' in js
+    assert 'params.set("partner_dob", partner.dob)' in js
     # ...every card below carries it too...
     assert "carriedPartner" in js
     # ...and a pair without their date is refused in words, never guessed.

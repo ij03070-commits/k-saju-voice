@@ -90,7 +90,8 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="timeKnown"' in body                      # birth time may be unknown
     assert 'data-calendar="lunar"' in body                # Korean lunar input, in the open
     assert 'id="email"' not in body                     # no email wall before the chart
-    assert "Hear 1-Min Free Preview" in body
+    assert "Your free chart comes first" in body
+    assert 'href="/demo' not in body                     # the one-minute preview is not sold
     assert "Sit with me for five minutes — $4.99" in body
     for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
         assert f'>{topic}</button>' in body, topic        # Focus / Topic chips
@@ -310,7 +311,7 @@ def test_chart_actions_appear_below_the_result(client, app_module, monkeypatch):
     body = client.get("/").text
     assert 'class="chart-cta"' in body
     assert 'id="chartHook"' in body
-    assert "Hear 1-Min Free Preview" in body
+    assert 'href="/demo' not in body                    # no route to the one-minute preview
     assert "Sit with me for five minutes" in body
     assert "https://kfortune.gumroad.com/l/ksaju" in body
 
@@ -906,11 +907,13 @@ def test_health_reports_the_one_minute_demo_and_its_caps(client):
     assert data["session_seconds"] == 300          # the paid session is untouched
 
 
-def test_landing_offers_a_one_minute_demo(client):
+def test_landing_offers_the_free_chart_and_no_one_minute_demo(client):
     page = client.get("/")
     assert page.status_code == 200
-    assert "1-minute demo" in page.text
-    assert "3-minute" not in page.text and "3.0-minute" not in page.text
+    # The free door is the chart; the paid door is the full set. Nothing sells a minute.
+    assert "1-minute demo" not in page.text and "1-min" not in page.text
+    assert 'href="/demo' not in page.text
+    assert "See your K-Saju chart" in page.text
     assert "5-minute reading" in page.text         # the paid session still reads five minutes
 
 
@@ -1784,21 +1787,18 @@ def test_master_instructions_are_reader_specific(birth_payload):
     assert len(set(prompts_seen.values())) == 10         # ten different characters
 
 
-def test_every_reader_card_has_its_own_chat_and_voice_doors(client):
-    """One tap decides how the reading starts: typing in the chat, or the microphone."""
+def test_every_reader_card_opens_the_free_chart_with_its_name(client):
+    """One tap chooses the reader; the free chart is the door under every face."""
     import readers as reader_registry
 
     body = client.get("/").text
     for reader in reader_registry.READERS:
-        assert f'/demo?reader={reader["id"]}&amp;mode=chat' in body, reader["id"]
-        assert f'/demo?reader={reader["id"]}&amp;mode=voice' in body, reader["id"]
-        assert f'aria-label="Chat with {reader["name"]} free for one minute"' in body, reader["id"]
-        assert f'aria-label="Talk to {reader["name"]} by voice, free for one minute"' in body, reader["id"]
-    # Both the reel and the full grid carry both doors on every reader.
-    assert body.count('class="roll-enter roll-chat"') == 10
-    assert body.count('class="roll-enter roll-voice"') == 10
-    assert body.count('class="entry-btn entry-chat"') == 10
-    assert body.count('class="entry-btn entry-voice"') == 10
+        assert f'aria-label="Read my free chart with {reader["name"]}"' in body, reader["id"]
+        assert f'aria-label="See your free K-Saju chart with {reader["name"]} first"' in body, reader["id"]
+    assert 'href="/demo' not in body                     # no one-minute door anywhere
+    # Both the reel and the full grid carry the free-chart door on every reader.
+    assert body.count('class="roll-enter roll-chart"') == 10
+    assert body.count('class="entry-btn entry-chart"') == 10
     # The card itself still selects the reader.
     assert 'class="reader-choose"' in body
     assert "Selected ✓" in body
@@ -1821,8 +1821,7 @@ def test_first_screen_rolls_the_ten_faces_in_a_carousel(client):
     body = client.get("/").text
     assert 'id="readerRoll"' in body and 'id="reelTrack"' in body
     assert body.count('class="roll-card') == 10
-    assert body.count('class="roll-enter roll-chat"') == 10   # type on every face
-    assert body.count('class="roll-enter roll-voice"') == 10  # or speak on every face
+    assert body.count('class="roll-enter roll-chart"') == 10  # the free chart on every face
     assert body.count('class="roll-buy"') == 10               # and the price, right there
     for reader_id in ("haneul", "jiwoo", "yuna", "minho", "chaewon",
                       "doyun", "seoyeon", "taeyang", "areum", "jaeho"):
@@ -1847,8 +1846,6 @@ def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
     body = client.get("/").text
     assert "10 K-culture AI readers · <b>$4.99 once</b>" in body
     assert "Calculate my free K-Saju chart" in body
-    assert "Chat — free 1 min" in body
-    assert "Voice — free 1 min" in body
     assert "Book 5-min reading · $4.99" in body
     folded = body.index('<details class="hero-more">')
     folded_block = body[folded:body.index("</details>", folded)]
@@ -1888,7 +1885,7 @@ def test_paid_cta_sits_between_the_lineup_and_the_free_chart(client):
     assert body.index('id="readers"') < body.index('id="reader-offer"')
     assert body.index('id="reader-offer"') < body.index('id="chartForm"')
     assert "Five minutes with a warm friend who reads charts" in body
-    assert 'id="offerReader"' in body and 'id="offerDemo"' in body
+    assert 'id="offerReader"' in body and 'id="offerDemo"' not in body
     # The existing pricing section is untouched.
     assert 'id="pricing"' in body and "One reading, one price" in body
 
@@ -1902,7 +1899,7 @@ def test_paid_cta_uses_the_configured_checkout(client, app_module, monkeypatch):
     assert 'href="https://kfortune.gumroad.com/l/ksaju?wanted=true"' in offer
     assert "$4.99" in offer
     assert "no subscription" in offer.lower()
-    assert "/demo?reader=" in offer          # the free demo stays one tap away
+    assert 'href="/demo' not in offer           # the one-minute demo is gone from the offer
 
 
 # ---------------------------------------------------------------------------
@@ -2666,7 +2663,7 @@ def test_share_description_carries_the_launch_offer(client):
         assert len(lines) == 1, key
         line = lines[0]
         assert "$4.99 Launch Special (was $7.99)" in line, key
-        assert "1-min free trial" in line and "Chat or Voice" in line, key
+        assert "free chart first" in line and "Chat or Voice" in line, key
         assert "no signup" in line, key
 
 
@@ -2674,7 +2671,7 @@ def test_share_description_drops_the_old_price_without_a_launch_offer(client, ap
     monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", app_module.PRICE_LABEL)
     body = client.get("/").text
     line = next(line for line in body.splitlines() if 'property="og:description"' in line)
-    assert "$4.99 · 1-min free trial" in line
+    assert "$4.99 · free chart first" in line
     assert "Launch Special" not in line and "(was" not in line
 
 

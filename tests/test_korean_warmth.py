@@ -247,8 +247,8 @@ def test_the_pages_carry_the_same_warm_identity(client):
     body = flat(client.get("/").text)
     assert "Your warm friend, looking ahead to a brighter future" in body
     assert "You should leave lighter than you came" in body
-    # The hope hook and the free-minute promise are untouched.
-    assert "You have been carrying a lot" in body and "The first minute is free" in body
+    # The hope hook and the free-chart promise are untouched.
+    assert "You have been carrying a lot" in body and "Your free chart comes first" in body
     # The old money-driven hook is gone.
     assert "When does your luck" not in body and "2027 Warning" not in body
     report_page = (REPO / "templates/report.html").read_text(encoding="utf-8")

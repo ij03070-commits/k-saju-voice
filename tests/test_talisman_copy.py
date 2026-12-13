@@ -102,7 +102,7 @@ def test_the_landing_offers_the_charm_as_a_gift(client):
 
 def test_the_hook_reward_carries_the_same_wish(client):
     body = client.get("/").text
-    hook = flat(slice_between(body, 'class="hook" id="hook"', 'id="hookCta"'))
+    hook = flat(slice_between(body, 'class="hook" id="hook"', '</form>'))
     assert "cut for your chart alone" in hook or "cut from your chart alone" in hook
     assert "2027's heavy weather aside" in hook and "clear luck" in hook
 

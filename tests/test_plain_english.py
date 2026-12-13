@@ -128,7 +128,7 @@ def test_the_landing_page_renders_the_plain_lines_and_the_question(client):
     body = client.get("/").text
     assert 'id="chartCuriosity"' in body
     assert 'id="curiosityQuestion"' in body and 'id="curiosityLine"' in body
-    assert "Hear it in the free 1-minute preview" in body
+    assert "Hear the whole of it" in body
 
     script = client.get("/static/landing.js").text
     assert "plain.pillars" in script and 'class="feel"' in script
