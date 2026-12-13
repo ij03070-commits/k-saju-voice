@@ -2240,6 +2240,10 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # Their own charm, half shown: the seal and the year, never the month or
         # the line. Free, and costs nothing to serve — it is drawn in the page.
         "talisman_preview": talisman.preview_talisman(chart, site=talisman_site()),
+        # The seals: the 2027 month that presses, the one that supplies what the
+        # chart lacks, and the element the charm answers — all calculated from
+        # the same months the paid reading explains, with the dates kept back.
+        "lock_hooks": saju.lock_hooks(chart),
     }
     compat = compatibility_for(chart, partner_chart)
     if compat:
@@ -2248,6 +2252,9 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         data["partner"] = partner_birth_dict
         data["partner_chart"] = partner_chart
         data["compatibility"] = compat
+        # A pair is one seal, not three: the month that presses on both charts
+        # and the month that opens for both, with the dates kept back.
+        data["lock_hooks"] = [saju.pair_lock_hook(compat)]
     return JSONResponse(data)
 
 

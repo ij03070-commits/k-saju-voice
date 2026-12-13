@@ -1494,6 +1494,202 @@ def curiosity_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# The seals: what this chart already knows and will not name yet
+# ---------------------------------------------------------------------------
+# The free chart gives a visitor every fact it can check — the pillars, the Day
+# Master, the element balance, the year's ten-god relation. What it keeps back is
+# the month: the calendar fact that turns a chart into a plan. Each card below is
+# one calculated thing (a month that presses on the Day branch, a month that
+# supplies the element the chart lacks, the element the charm answers) with the
+# dates kept for the five minutes. Nothing is invented, and every term on a card
+# can be checked against the chart drawn above it — the visitor who feels seen is
+# feeling the arithmetic, not a horoscope.
+
+SEAL_BADGE = "\u2588\u2588\u2588\u2588 2027"
+
+# How a 2027 month can meet the Day branch, said in two parts: the verb phrase
+# that names the relation, and the everyday gloss that follows it.
+FRICTION_SAY = {
+    "clash": ("clash (\u6c96)", "a stretch of friction that shakes old habits loose"),
+    "punishment": ("repeat a knot (\u5211)", "the same knot tied a second time, so it is worth "
+                                             "noticing which knot it is"),
+    "harm": ("rub (\u5bb3)", "a small constant catching, the grain that wears a thing thin"),
+    "same branch": ("double (\u4f0f\u541f)", "the same note struck twice, so it rings louder"),
+}
+
+
+def _seal(key: str, title: str, body: str, note: str, badge: str = SEAL_BADGE) -> dict[str, str]:
+    return {"key": key, "title": title, "badge": badge, "body": body, "note": note}
+
+
+def _counts_line(chart: dict[str, Any], element: str) -> str:
+    """'0 of 8 characters are Wood' / '1 of 8 characters is Wood'."""
+    counts = chart.get("elements") or {}
+    count = counts.get(element, 0)
+    total = sum(counts.values()) or 1
+    verb = "is" if count == 1 else "are"
+    return f"{count} of {total} characters {verb} {element}"
+
+
+def _watch_seal(chart: dict[str, Any], months: list[dict[str, Any]], year: int) -> dict[str, str]:
+    """The month that presses hardest on the Day branch — named by its branch only.
+
+    The branch of the month is what makes the card checkable ('your \u5348 day branch,\n    the \u5b50 month'); the dates it runs, which are what a plan needs, stay for the
+    five minutes.
+    """
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+    scored: list[tuple[int, str, str, dict[str, Any]]] = []
+    for month in months:
+        for kind in _relation_kinds(month.get("day_relations") or []):
+            if kind in KIND_WEIGHT:
+                scored.append((KIND_WEIGHT[kind], month["starts"], kind, month))
+    if scored:
+        # Heaviest friction first; the earlier month wins a tie, so the card is
+        # stable for the same chart on every request.
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        _, _, kind, month = scored[0]
+        verb, gloss = FRICTION_SAY[kind]
+        body = (f"Your Day branch {day_branch} and 2027's {month['branch']} month "
+                f"{verb} — {gloss}. In that stretch a money or a heart decision is "
+                f"better slept on than made in the heat of it.")
+        note = "Its dates \u2014 and the ten days either side \u2014 are named in your five minutes."
+        return _seal("watch", f"{year} Watch-Out Month", body, note)
+
+    # A chart always has a clashing month among the twelve, so this is only a
+    # guard: say the true thing about the year instead of inventing a month.
+    sewoon_year = sewoon(year, chart)
+    kinds = _relation_kinds((sewoon_year.get("branch_relations") or {}).get("day") or [])
+    if kinds:
+        body = (f"No {year} month meets your Day branch {day_branch} as friction this year; the "
+                f"year itself brings a {RELATION_WORDS[kinds[0]]} to it. The card is still the "
+                f"question a month would ask — when it lands, and how to pace it.")
+    else:
+        body = (f"No {year} month meets your Day branch {day_branch} as friction, and the year's "
+                f"own branch leaves it be: the weight this year sits in the element rather than "
+                f"the calendar.")
+    note = "How the year lands on your chart, month by month, is in your five minutes."
+    return _seal("watch", f"{year} Watch-Out Month", body, note)
+
+
+def _breakthrough_seal(chart: dict[str, Any], months: list[dict[str, Any]], year: int) -> dict[str, str]:
+    """The month that brings the element this chart is thinnest in.
+
+    ``missing_elements`` first (a chart with no Water at all), then the weakest
+    count. A month is preferred when it carries the element in both its stem and
+    its branch, and when it also clicks with the Day branch.
+    """
+    target = (chart.get("missing_elements") or [chart.get("weakest_element") or ""])[0]
+    if not target:
+        return _seal("breakthrough", f"{year} Breakthrough Window",
+                     "Every element is present in this chart, so the year is read by balance "
+                     "rather than by absence.",
+                     "Which month carries the balance forward is in your five minutes.")
+    candidates: list[tuple[int, int, str, dict[str, Any], bool]] = []
+    for month in months:
+        stem_element = STEM_ELEMENT[month["stem"]]
+        branch_element = BRANCH_ELEMENT[month["branch"]]
+        if target not in (stem_element, branch_element):
+            continue
+        both = stem_element == target and branch_element == target
+        opening = _meets(month, OPENING_RELATIONS)
+        candidates.append(((1 if both else 0), (1 if opening else 0), month["starts"], month, both))
+    missing = target in (chart.get("missing_elements") or [])
+    if candidates:
+        candidates.sort(key=lambda item: (-item[0], -item[1], item[2]))
+        _, _, _, month, both = candidates[0]
+        where = (f"in both its stem and its branch" if both
+                 else f"in its {'stem' if STEM_ELEMENT[month['stem']] == target else 'branch'}")
+        opening_note = (" and clicks (\u516d\u5408) with your Day branch"
+                        if _meets(month, OPENING_RELATIONS) else "")
+        if missing:
+            lead = (f"Your chart holds no {target} at all — {_counts_line(chart, target)}. "
+                    f"In {year} one month brings {target} {where}{opening_note}: the window "
+                    f"when a document, a move or a first meeting goes through instead of "
+                    f"sticking.")
+        else:
+            lead = (f"Your chart holds {target} thin — {_counts_line(chart, target)} — the "
+                    f"element you are forever borrowing from other people. In {year} one "
+                    f"month brings {target} {where}{opening_note}: the window when a document, "
+                    f"a move or a first meeting goes through instead of sticking.")
+        note = "The month, and the ten days it runs, open in your five minutes."
+        return _seal("breakthrough", f"{year} Breakthrough Window", lead, note)
+
+    return _seal("breakthrough", f"{year} Breakthrough Window",
+                 f"No {year} month carries the {target} this chart is thin in. The year asks "
+                 f"for it to be built instead — the work, and the people who lend it to you, "
+                 f"are what the five minutes are for.",
+                 "Where it has to be built, and with whom, is in your five minutes.")
+
+
+def _charm_seal(chart: dict[str, Any], year: int) -> dict[str, str]:
+    """The element the chart is thin in, and the line the charm keeps sealed."""
+    master = chart["day_master"]
+    target = (chart.get("missing_elements") or [chart.get("weakest_element") or ""])[0]
+    if not target:
+        target = chart.get("weakest_element") or ""
+    body = (f"{target} is what this chart carries least: {_counts_line(chart, target)}. "
+            f"Your {year} \ubd80\uc801 is washed in {master['element']}, the aura of your "
+            f"{master['hanja']} {master['roman']} Day Master, and the one warm line written "
+            f"under its seal says where to borrow {target} this year, and in which month to ask "
+            f"for it.")
+    note = "The seal is already cut from this chart; the line under it stays sealed until the five minutes."
+    return _seal("charm", f"Hidden Weakness & {year} Talisman", body, note)
+
+
+def lock_hooks(chart: dict[str, Any], year: int = 2027) -> list[dict[str, str]]:
+    """The three seals a one-person free chart ends on: watch, window, charm.
+
+    Calculated from the same ``sewoon_months`` the paid reading uses, so the months
+    named here are the months the five minutes explain. No model call, no cost.
+    """
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+    months = sewoon_months(year, chart) if day_branch else []
+    return [_watch_seal(chart, months, year),
+            _breakthrough_seal(chart, months, year),
+            _charm_seal(chart, year)]
+
+
+def pair_lock_hook(compat: dict[str, Any], year: int = 2027) -> dict[str, str]:
+    """The pair's one seal: the month that presses on both charts, the month that opens.
+
+    Both windows are already calculated in ``compatible_months``; the card names the
+    two Day branches and keeps the month and its dates for the five minutes.
+    """
+    people = compat.get("people") or {}
+    day_a = (people.get("a") or {}).get("day_branch") or ""
+    day_b = (people.get("b") or {}).get("day_branch") or ""
+    months = compat.get("months") or {}
+    best, hardest = months.get("best"), months.get("hardest")
+    title = f"{year} Friction Month vs. Marriage/Bond Peak"
+    if best and hardest:
+        body = (f"Two {year} months are read for the two of you at once: one presses on both "
+                f"charts in the same weeks, and one opens a door for both. Your Day branches "
+                f"{day_a} and {day_b} stand in the middle of it — and the month to pace is not "
+                f"the month to use.")
+        note = "Which is which, with both dates, is named in your five minutes."
+        return _seal("pair", title, body, note)
+    if best:
+        body = (f"One {year} month opens a door for both charts in the same weeks — Day branches "
+                f"{day_a} and {day_b} both answered at once. No month presses on both of you in "
+                f"the same weeks, so the year is gentler than most; the month that is the window "
+                f"is still exactly one.")
+        note = "The month, and the ten days it runs, are named in your five minutes."
+        return _seal("pair", title, body, note)
+    if hardest:
+        body = (f"One {year} month presses on both charts in the same weeks — Day branches "
+                f"{day_a} and {day_b} both asked to pace. No month opens for both at once this "
+                f"year, so the year is read one chart at a time; the month that asks for care is "
+                f"still exactly one.")
+        note = "The month, and the ten days either side, are named in your five minutes."
+        return _seal("pair", title, body, note)
+    body = (f"No {year} month meets both charts the same way — neither opens nor presses on the "
+            f"two of you in the same weeks, so the year is read one month at a time for each of "
+            f"you. Day branches {day_a} and {day_b} are read side by side in your five minutes.")
+    note = "The two calendars, side by side, are in your five minutes."
+    return _seal("pair", title, body, note, badge="")
+
+
 def plain_chart(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """Everything the screens say beside the chart terms, in one block."""
     day = day_pillar_plain(chart)
