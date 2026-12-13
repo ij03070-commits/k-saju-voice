@@ -8,6 +8,7 @@ import json
 import time
 from datetime import timedelta
 from urllib.parse import urlencode
+from xml.etree import ElementTree
 
 import pytest
 
@@ -915,6 +916,51 @@ def test_landing_offers_the_free_chart_and_no_one_minute_demo(client):
     assert 'href="/demo' not in page.text
     assert "See your K-Saju chart" in page.text
     assert "5-minute reading" in page.text         # the paid session still reads five minutes
+
+
+# ---------------------------------------------------------------------------
+# Search engines: robots.txt and sitemap.xml
+# ---------------------------------------------------------------------------
+
+def test_robots_txt_is_plain_text_and_names_the_sitemap(client, app_module):
+    response = client.get("/robots.txt")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/plain; charset=utf-8"
+    lines = response.text.splitlines()
+    assert lines[0] == "User-agent: *"
+    assert "Allow: /" in lines
+    assert "Disallow: /admin/" in lines
+    assert "Disallow: /api/" in lines
+    assert f"Sitemap: {app_module.SITE_URL}/sitemap.xml" in lines
+
+
+def test_sitemap_lists_the_public_pages_and_no_private_room(client, app_module):
+    response = client.get("/sitemap.xml")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/xml; charset=utf-8"
+
+    root = ElementTree.fromstring(response.text)
+    namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    assert root.tag == f"{namespace}urlset"
+    entries = {url.find(f"{namespace}loc").text: url for url in root.findall(f"{namespace}url")}
+
+    home = entries[f"{app_module.SITE_URL}/"]
+    assert home.find(f"{namespace}changefreq").text == "daily"
+    assert home.find(f"{namespace}priority").text == "1.0"
+    assert f"{app_module.SITE_URL}/privacy" in entries
+    assert f"{app_module.SITE_URL}/terms" in entries
+
+    # Nothing a crawler may not open: the ops console, the API, the private
+    # retrieval form, the token pages and the metered free room.
+    for private in ("/admin", "/api", "/retrieve", "/start", "/thanks", "/demo"):
+        assert not any(loc.startswith(f"{app_module.SITE_URL}{private}") for loc in entries), private
+
+
+def test_the_search_engines_are_given_the_shared_address(app_module):
+    """With no PUBLIC_BASE_URL set, the files still name the shared host — never
+    a Render preview address."""
+    assert app_module.CANONICAL_SITE == "https://ksajuvoice.com"
+    assert app_module.SITE_URL == (app_module.PUBLIC_BASE_URL or app_module.CANONICAL_SITE)
 
 
 # ---------------------------------------------------------------------------
