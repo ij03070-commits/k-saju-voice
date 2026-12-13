@@ -40,8 +40,13 @@ def test_the_pages_carry_the_wordmark_the_name_and_the_subtitle(client):
     assert "K·SAJU" in home
     assert "K-Saju" in home
     assert "Korean Fortune & Destiny" in home or "Korean Fortune &amp; Destiny" in home
-    # The title is the first thing a search result shows: one name, no duplicate.
-    assert "<title>K-Saju — Korean Fortune &amp; Destiny" in home
+    # The title is the first thing a search result shows: one name, no duplicate,
+    # and the words an English speaker actually types when they look for it.
+    title = home[home.index("<title>"):home.index("</title>")]
+    assert title.startswith("<title>K-Saju — "), title
+    assert "K-Saju — K-Saju" not in title
+    for word in ("Saju", "BaZi", "Four Pillars", "2027", "Free"):
+        assert word in title, word
     assert "Authentic K-Saju, and a warm friend" not in home
     # The brand is the name now, so a template that appends "K-Saju" to it
     # would print the name twice in one line.
@@ -51,6 +56,25 @@ def test_the_pages_carry_the_wordmark_the_name_and_the_subtitle(client):
         body = client.get(path).text
         assert "K·SAJU" in body, path
         assert "Korean Fortune &" in body, path
+
+
+def test_the_search_metadata_names_what_english_readers_search_for(client):
+    """BaZi and Four Pillars are the words the visitors arrive with; the page says them."""
+    home = client.get("/").text
+    description = next(line for line in home.splitlines()
+                       if '<meta name="description"' in line)
+    for word in ("BaZi", "Four Pillars", "2027", "Free", "Korean Saju"):
+        assert word in description, word
+    # And the same words are visible: under the first screen, and in the FAQ.
+    assert "Korean Saju" in home and "(BaZi" in home
+    assert "Is Korean Saju the same as BaZi (Four Pillars)?" in home
+    # The structured data is on the page and is valid JSON.
+    import json
+    import re
+    block = re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)
+    assert block is not None
+    graph = json.loads(block.group(1))["@graph"]
+    assert {node["@type"] for node in graph} == {"WebSite", "FAQPage"}
 
 
 def test_the_pages_still_send_people_to_the_registered_addresses(client):
