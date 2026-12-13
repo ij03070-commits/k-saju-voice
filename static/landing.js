@@ -540,6 +540,20 @@
     return !!active && active.dataset.hookfor === "pair";
   }
 
+  /* The button under the chips says what the answer is: one chart, or the two
+   * of you read together. Both the lines live on the button as data-* values,
+   * so the copy is written once in the template and a tap only swaps it. */
+  function syncHookCta(pair) {
+    const cta = $("#hookCta");
+    if (!cta) return;
+    const main = cta.querySelector(".hook-cta-main");
+    const sub = cta.querySelector(".hook-cta-sub");
+    const mainText = pair ? cta.dataset.pairMain : cta.dataset.soloMain;
+    const subText = pair ? cta.dataset.pairSub : cta.dataset.soloSub;
+    if (main && mainText) main.textContent = mainText;
+    if (sub && subText) sub.textContent = subText;
+  }
+
   function hookPartnerIso() {
     const field = $("#hookPartnerDob");
     return field ? isoFromDateText(field.value) : "";
@@ -653,6 +667,7 @@
     if (remembered && remembered.partner && dateParts(remembered.partner)) {
       document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((chip) =>
         chip.setAttribute("aria-pressed", String(chip.dataset.hookfor === "pair")));
+      syncHookCta(true);
       const pairFields = $("#hookPartner");
       if (pairFields) pairFields.hidden = false;
       const pairField = $("#hookPartnerDob");
@@ -699,8 +714,8 @@
       });
     });
 
-    // Just me / Me & my partner: the pair opens their date right under the chips,
-    // and the chart form lower down follows the same answer.
+    // For Me (Solo) / Couple Compatibility: the pair opens their date a few fields
+    // below, the button says it, and the chart form lower down follows the same answer.
     document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((chip) => {
       chip.addEventListener("click", () => {
         document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((other) =>
@@ -709,10 +724,16 @@
         const fields = $("#hookPartner");
         if (fields) fields.hidden = !pair;
         syncChartPair(pair);
+        syncHookCta(pair);
         const date = carriedBirth();
         if (pair) {
           const first = $("#hookPartnerDob");
-          if (first) { try { first.focus(); } catch (e) { /* focus is a nicety */ } }
+          if (first) {
+            // The second date sits under the first person's own two fields; bring
+            // it into view before the keyboard opens on it.
+            try { first.scrollIntoView({ block: "nearest" }); } catch (e) { /* older browser */ }
+            try { first.focus(); } catch (e) { /* focus is a nicety */ }
+          }
         }
         if (date) saveBirth(date, hookConcern(), hookGender(), carriedPartner());
       });
@@ -759,7 +780,7 @@
         if (!partner) {
           if (msg) {
             msg.className = "form-msg bad";
-            msg.textContent = "Add their date of birth as YYYY-MM-DD — or tap Just me.";
+            msg.textContent = "Add their date of birth as YYYY-MM-DD — or tap For Me (Solo).";
           }
           const field = $("#hookPartnerDob");
           if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
@@ -884,7 +905,7 @@
   }
 
   /* The first screen's answer, carried into the chart form lower down: a visitor
-   * who said "the two of us" up top should not find "Just me" selected again.
+   * who chose Couple Compatibility up top should not find For Me (Solo) selected again.
    * Only the chips and the second person's date move; the rest of the form is
    * left exactly as it was. */
   function syncChartPair(pair) {
