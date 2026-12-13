@@ -776,7 +776,7 @@ def _calculator_page() -> dict[str, Any]:
     )
     return _page(
         "/bazi-calculator",
-        title="Free BaZi Calculator (Four Pillars of Destiny) — Verified by KASI Astronomical Almanac",
+        title="Free BaZi Calculator (Four Pillars of Destiny) — Aligned with the KASI Almanac",
         description=(
             "Free BaZi calculator: four pillars, five elements, Ten Gods and 10-year luck "
             "pillars in English, no signup — then a 5-minute live reading of your chart, $4.99."
