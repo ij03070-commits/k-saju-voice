@@ -3,25 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ brand }} — Korean Fortune &amp; Destiny, and a warm friend for your 2027</title>
-<meta name="description" content="K-Saju — Korean Fortune &amp; Destiny. A warm Korean friend who reads your K-Saju (Korean Four Pillars): KASI-aligned minute-level solar terms, the Korean lunar calendar, a five-minute live English voice conversation you can interrupt, and a written report you keep. Where 2027 presses, and where it finally lets you breathe. Your free chart comes first — four pillars, five elements and the 2027 months, no signup.">
+<title>{{ brand }} — Free Korean Saju (BaZi) Chart | Live 2027 Four Pillars Reading</title>
+<meta name="description" content="Free Korean Saju (BaZi / Four Pillars of Destiny) birth chart and 2027 preview, then a 5-minute live AI reading in English, the full written report and a 2027 talisman cut to your chart — $4.99, no signup.">
 <link rel="canonical" href="https://ksajuvoice.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ brand }}">
 <meta property="og:url" content="https://ksajuvoice.com/">
-<meta property="og:title" content="{{ brand }} — 2027 Fire Goat (丁未), read aloud live in English">
-<meta property="og:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · free chart first · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
+<meta property="og:title" content="{{ brand }} — Korean Saju (BaZi, Four Pillars): 2027 Fire Goat (丁未), read aloud live in English">
+<meta property="og:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · free chart first · Chat or Voice · no signup. Free Korean Saju (BaZi / Four Pillars) chart and 2027 preview, read aloud live by 10 K-culture AI readers.">
 <meta property="og:image" content="https://ksajuvoice.com/static/og-card.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="K-Saju — Korean Fortune &amp; Destiny · 2027 Fire Goat (丁未) Saju, live chat and voice with 10 K-culture AI readers, $4.99 launch special">
+<meta property="og:image:alt" content="K-Saju — Korean Saju (BaZi / Four Pillars) · 2027 Fire Goat (丁未) chart, live chat and voice with 10 K-culture AI readers, $4.99 launch special">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@kfortune_voice">
-<meta name="twitter:title" content="{{ brand }} — 2027 Fire Goat (丁未), read aloud live in English">
-<meta name="twitter:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · free chart first · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
+<meta name="twitter:title" content="{{ brand }} — Korean Saju (BaZi, Four Pillars): 2027 Fire Goat (丁未), read aloud live in English">
+<meta name="twitter:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · free chart first · Chat or Voice · no signup. Free Korean Saju (BaZi / Four Pillars) chart and 2027 preview, read aloud live by 10 K-culture AI readers.">
 <meta name="twitter:image" content="https://ksajuvoice.com/static/og-card.png">
-<meta name="twitter:image:alt" content="K-Saju — Korean Fortune &amp; Destiny · 2027 Fire Goat (丁未) Saju, live chat and voice with 10 K-culture AI readers, $4.99 launch special">
+<meta name="twitter:image:alt" content="K-Saju — Korean Saju (BaZi / Four Pillars) · 2027 Fire Goat (丁未) chart, live chat and voice with 10 K-culture AI readers, $4.99 launch special">
+<!-- What the page is, in words a search engine can file: an English Korean Saju
+     (BaZi / Four Pillars of Destiny) reading, and the questions people type
+     before they trust one. The FAQ entries repeat the visible FAQ word for word. -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","@id":"https://ksajuvoice.com/#website","name":"K-Saju","alternateName":["K-Saju — Korean Saju (BaZi) chart","Korean Saju","Korean Four Pillars","BaZi reading in English"],"url":"https://ksajuvoice.com/","inLanguage":"en","description":"Free Korean Saju (BaZi / Four Pillars of Destiny) birth chart and 2027 preview, plus a five-minute live AI reading in English, a written report and a 2027 talisman cut to the chart."},
+{"@type":"FAQPage","@id":"https://ksajuvoice.com/#faq","mainEntity":[
+{"@type":"Question","name":"Is Korean Saju the same as BaZi (Four Pillars)?","acceptedAnswer":{"@type":"Answer","text":"Yes — same four pillars, read the Korean way. BaZi (八字, “Four Pillars of Destiny” in English) is the Chinese name for the eight characters your birth date and hour produce, and a Korean Saju chart is built from exactly those: year, month, day and hour. What changes is the calendar and the tradition — every solar term placed to the minute against the KASI almanac and lunar dates converted with the Korean lunar calendar, then read the way Korean readers read them."}},
+{"@type":"Question","name":"What makes this “K-Saju” rather than a Chinese BaZi reading?","acceptedAnswer":{"@type":"Answer","text":"The chart is built the Korean way: the year and month pillars follow minute-level ipchun and jeolgi instants aligned with the KASI almanac, and lunar dates are converted with the Korean lunar calendar, so the same birth date can produce a different year or month pillar than in a Chinese BaZi chart."}},
+{"@type":"Question","name":"Does it work outside Korea?","acceptedAnswer":{"@type":"Answer","text":"Yes. The reading happens in your browser over WebRTC, so there is no international phone call and no app. Pick your birthplace's time zone so the solar-term boundaries land on the right instant."}}
+]}
+]}
+</script>
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 </head>
@@ -56,8 +69,8 @@
       <h1 class="hook-h1">Love, timing, or carrying too much <em>alone</em>?</h1>
       <p class="lead hook-sub">Give one date, and a warm Korean friend names the one thing your 2027
         turns on — the month that presses, and the month where you finally breathe again. Bring
-        your partner's date too and it reads the two of you together. <b>Your free chart comes
-        first</b> — four pillars, five elements and the 2027 months, in English, no signup and no
+        your partner's date too and it reads the two of you together. <b>Your free chart comes first</b>
+        — four pillars, five elements and the 2027 months, in English, no signup and no
         card; the five minutes are {{ price }}, only if you want them. You should leave lighter than
         you came.</p>
       <p class="hook-warm">Your warm friend, looking ahead to a brighter future.</p>
@@ -224,6 +237,11 @@
       <span class="el"><i class="el-water"></i>水 <em>Water</em></span>
       <span class="el-note">2027 is Fire over Earth · your chart says which one answers</span>
     </div>
+
+    <!-- The searcher's own word, said once under the first screen: someone who typed
+         "BaZi" or "Four Pillars" lands here and should recognise the thing. -->
+    <p class="hero-gloss">BaZi and the <b>Four Pillars of Destiny</b> are what English readers
+      call <b>Korean Saju</b> (四柱八字) — the same four pillars, calculated the Korean way.</p>
    </div>
 
     <p class="reel-title">Your <em>K-Saju</em>, read aloud — live. <span>Or choose your reader first:</span></p>
@@ -1272,6 +1290,13 @@
 
   <section class="block">
     <div class="section-head"><div><h2>Questions</h2></div></div>
+    <details class="faq"><summary>Is Korean Saju the same as BaZi (Four Pillars)?</summary>
+      <p>Yes — same four pillars, read the Korean way. BaZi (八字, “Four Pillars of Destiny” in
+        English) is the Chinese name for the eight characters your birth date and hour produce, and
+        a Korean Saju chart is built from exactly those: year, month, day and hour. What changes is
+        the calendar and the tradition — every solar term placed to the minute against the KASI
+        almanac and lunar dates converted with the Korean lunar calendar, then read the way Korean
+        readers read them.</p></details>
     <details class="faq"><summary>What makes this “K-Saju” rather than a Chinese BaZi reading?</summary>
       <p>The chart is built the Korean way: the year and month pillars follow minute-level ipchun
         and jeolgi instants aligned with the KASI almanac, and lunar dates are converted with the
@@ -1314,7 +1339,7 @@
     <div class="cols">
       <div>
         <div class="brand" style="margin-bottom:8px"><span class="dot"></span><b>K·SAJU</b></div>
-        <div>Authentic K-Saju · Korean Fortune &amp; Destiny · Four Pillars read in English</div>
+        <div>Authentic K-Saju · Korean Fortune &amp; Destiny · Four Pillars (BaZi) read in English</div>
       </div>
       <div class="disclaimer">
         For guidance and reflection only. Not medical, legal, financial or professional advice, and
