@@ -207,3 +207,104 @@ def test_the_report_model_has_room_for_the_three_new_sections():
     # Fourteen sections of 55-110 words cannot be cut off mid-JSON.
     assert realtime.generate_report.__doc__
     assert "3600" in open(realtime.__file__, encoding="utf-8").read()
+
+
+# ---------------------------------------------------------------------------
+# 4. The written report is a master's verdict, not a letter from a counsellor
+# ---------------------------------------------------------------------------
+# The owner read the first paid report on 2026-12-14 (rep_f3a1e179f63e4b4c9545):
+# the chart was read correctly, but the prose was a western self-help letter —
+# "You are not alone", "your quiet strength is more than enough", "asking you to
+# slow down". "그렇게해" — sharpen it. The verdict now opens every section, the
+# fortune-cookie lines are refused by name, and the hope has to be a door in the
+# chart. What the model writes cannot be tested here; what it is told can be.
+
+FORTUNE_COOKIE = ("You are not alone", "more than enough", "not against you", "whisper",
+                  "gentle reminder", "your quiet strength", "trust your intuition",
+                  "everything happens for a reason")
+
+
+def test_every_section_opens_on_a_verdict():
+    system = flat(prompts.build_report_system())
+    assert "# Verdict first — every section, without exception" in system
+    assert "The first sentence of every section is the master's finding" in system
+    assert "Say the thing in the first eight words" in system
+    # The openers the reader did not pay for are banned by name.
+    for opener in ('"You may have noticed…"', '"If you have ever felt…"',
+                   '"There is a part of you that…"', '"Life has a way of…"',
+                   '"In your chart…" as the first three words'):
+        assert opener in system, opener
+    # The judgment sections are each told to open on their finding, not to warm up.
+    for heading in ("Your Four Pillars", "Who You Are at the Core", "Your Five Elements",
+                    "The Stems Hidden in Your Branches", "The Stars Your Chart Carries",
+                    "The Ten Years You Are Living", "2027 New Year", "The Months to Breathe",
+                    "What to Practise for the Next 90 Days"):
+        clause = system.split(f'"{heading}', 1)[1][:420]
+        assert "open on" in clause, heading
+    # The four life lines carry their verdict inside the first sentence.
+    assert "then the verdict on that line in the same first sentence" in system
+
+
+def test_the_fortune_cookie_lines_are_refused_by_name():
+    system = flat(prompts.build_report_system())
+    assert "# The lines this report never writes" in system
+    for line in FORTUNE_COOKIE:
+        assert line in system, line
+    assert "A verdict that is true of this chart is worth more than a kindness" in system
+    # The same refusal rides in the user turn, where the writing actually happens.
+    user = flat(prompts.build_report_prompt(chart_of(BIRTH), ""))
+    for line in ("more than enough", "not against you", "whisper", "gentle reminder"):
+        assert line in user, line
+
+
+def test_the_report_is_read_from_the_letters_not_from_the_tone():
+    system = flat(prompts.build_report_system())
+    assert "# The evidence rule — a reading, not an adjective" in system
+    assert "Every claim hangs on at least two named marks and one structure" in system
+    assert "Letter and consequence in one breath" in system
+    for matter in ("신강·신약", "조후", "격국", "용신", "희신", "지장간", "신살", "대운", "세운"):
+        assert matter in system, matter
+    # The union of an older layer and a newer one, in one breath, is the model:
+    assert "戊申 decade is 正印" in system and "辛 day master" in system
+    assert "If a stranger could have written the sentence about anyone" in system
+    assert ('"You are a caring person" and "2027 is a year of new beginnings" are not readings'
+            in system)
+
+
+def test_the_hope_is_the_chart_s_way_out_not_a_warmer_tone():
+    system = flat(prompts.build_report_system())
+    assert "# Kind saju — sharp is not cold" in system
+    assert "Hope has to come from the chart, not from the tone" in system
+    assert '"It will be alright" is not hope' in system
+    for door in ("용신·희신", "the 合 that resolves the 沖", "the ninety-day practice"):
+        assert door in system, door
+    # Sharp is never fear, and the letter still blesses.
+    assert "never a warning" in system
+    assert "kind saju" in system
+    letter = system.split('14. "A Warm Letter for You"', 1)[1].split("Reply with JSON", 1)[0]
+    assert "Its first line is the master's parting verdict" in letter
+    assert "a blessing rather than a promise or an offer" in letter
+    assert "the hard weather is the season turning and not their fault" in letter
+
+
+def test_the_schema_and_the_three_parts_survive_the_sharper_tone():
+    headings = [spec["heading"] for spec in prompts.REPORT_SECTIONS if spec.get("heading")]
+    system = flat(prompts.build_report_system())
+    json_part = system.split("Reply with JSON only", 1)[1]
+    # The example the model copies lists every heading, in the fixed order, last one too.
+    order = [json_part.index(f'"{heading}"') for heading in headings]
+    assert order == sorted(order)
+    assert headings[-1] == "A Warm Letter for You"
+    assert "Each body is 55-110 words" in system and "Total under 1,550 words" in system
+    # Parts 1 and 2 are still what the report writes; the 부적 is still Part 3, untouched.
+    assert "Part 2 is the full saju summary" in system
+    assert "The 부적 is Part 3" in flat(prompts.build_report_prompt(chart_of(BIRTH), ""))
+    # And the set still renders: every promised section, from the chart, when the model is lost.
+    report = prompts.fallback_report(chart_of({**BIRTH, "concern": "new_year"}), "")
+    written = [section["heading"] for section in report["sections"]]
+    assert written == headings
+
+
+def test_the_sharper_report_prompt_still_fits_its_model():
+    """Sharper is not longer: the rules stay tight enough for one model to hold."""
+    assert len(prompts.build_report_system()) <= 20000, len(prompts.build_report_system())
