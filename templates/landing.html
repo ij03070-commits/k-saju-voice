@@ -124,6 +124,13 @@
                      aria-label="Pick their date of birth from a calendar" tabindex="-1">
             </span>
           </div>
+          <!-- Their hour, asked the same way as their own: optional, never guessed.
+               When it is given the second chart has its Hour pillar, and the pair
+               card below shows it; left empty, the hour is simply not drawn. -->
+          <div class="hook-dob hook-time hook-partner-time">
+            <label class="lbl" for="hookPartnerTime">Their birth time <em class="opt">(optional · leave blank if unsure)</em></label>
+            <input type="time" id="hookPartnerTime">
+          </div>
           <p class="hint" id="hookPartnerHint">The second chart, read with yours — where the two of you
             meet in 2027, and the one thing one of you carries for both.</p>
         </div>
@@ -804,6 +811,56 @@
         <p class="focus-line" id="chartFocus"></p>
         <div id="chartElements"></div>
         <div class="chart-note" id="chartNote"></div>
+
+        <!-- The two of you: both charts on the screen, the chemistry in two lines,
+             and everything the five minutes open kept behind one lock. Their four
+             pillars are drawn from the date and time just entered, so the second
+             chart is visibly theirs — the clash/support detail, the 2027 windows
+             and the harmony figure stay in the paid reading. -->
+        <div class="chart-hook chart-compat" id="chartCompat" hidden>
+          <div class="hook-eyebrow">The two of you, read together</div>
+          <p class="hook-head" id="compatDay"></p>
+          <p class="hook-detail" id="compatOne"></p>
+
+          <div class="compat-pillars-head">
+            <span class="compat-pillars-title">Their four pillars</span>
+            <span class="compat-pillars-sub" id="compatPillarsSub"></span>
+          </div>
+          <div class="chart-grid compat-grid" id="compatPillars"></div>
+          <p class="dm-line compat-dm" id="compatDayMaster"></p>
+
+          <div class="compat-lockbox" id="compatLockbox">
+            <div class="compat-lockbox-top">
+              <span class="lock-seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+                </svg>
+              </span>
+              <span class="compat-lockbox-title">Locked in the 5-min reading</span>
+              <span class="lock-badge" id="compatLockBadge" hidden>████ 2027</span>
+            </div>
+            <p class="compat-seal" id="compatSealBody" hidden></p>
+            <p class="compat-seal-note" id="compatSealNote" hidden></p>
+            <ul class="compat-lockbox-list">
+              <li><b id="compatLockMonthsTitle">The exact 2027 months</b>
+                <span id="compatLockMonthsText">— which one presses on both charts, which one opens a door for both</span></li>
+              <li><b>Deep Five-Element clash &amp; support</b> between your two Day Masters — what each
+                gives the other, and what each quietly drains</li>
+              <li><b>What each of you carries</b> for the other in 2027 — the part one feels
+                and the other cannot name</li>
+            </ul>
+            {% if checkout_url %}
+            <a class="compat-lockbox-cta" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
+            {% else %}
+            <a class="compat-lockbox-cta" href="#pricing" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
+            {% endif %}
+            <p class="compat-lockbox-fine">The 5 minutes · the written 2027 report · the charm —
+              {{ price }} once, no subscription.</p>
+          </div>
+        </div>
         <div class="chart-hook" id="chartHook" hidden>
           <div class="hook-eyebrow">Your 2027 Fire Goat, read against this chart</div>
           <p class="hook-head" id="hookHead"></p>
@@ -822,14 +879,6 @@
           {% else %}
           <a class="curiosity-cta" href="#pricing" id="curiosityCta">Hear the whole of it — the five minutes are {{ price }} →</a>
           {% endif %}
-        </div>
-
-        <div class="chart-hook chart-compat" id="chartCompat" hidden>
-          <div class="hook-eyebrow">The two of you, read together</div>
-          <p class="hook-head" id="compatDay"></p>
-          <p class="hook-detail" id="compatOne"></p>
-          <p class="hook-detail compat-months" id="compatMonths" hidden></p>
-          <a class="curiosity-cta" href="#pricing" id="compatCta">Read the two of you side by side →</a>
         </div>
 
         <!-- The seals: the 2027 month that presses on this chart, the month that
