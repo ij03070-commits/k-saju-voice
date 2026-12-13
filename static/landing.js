@@ -786,7 +786,44 @@
         }
       }
       saveBirth(iso, concern, hookGender(), partner);
-      if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
+      if (msg) { msg.className = "form-msg"; msg.textContent = "Calculating your free Saju chart…"; }
+      const chartForm = $("#chartForm");
+      if (chartForm) {
+        const bd = $("#birthDate");
+        const bdn = $("#birthDateNative");
+        if (bd) bd.value = iso;
+        if (bdn) bdn.value = iso;
+        const bt = $("#birthTime");
+        const hookBt = $("#hookBirthTime");
+        const ut = $("#unknownTime");
+        if (hookBt && hookBt.value) {
+          if (bt) bt.value = hookBt.value;
+          if (ut) ut.checked = false;
+        } else if (ut) {
+          ut.checked = true;
+          if (bt) bt.value = "";
+        }
+        const cal = $("#calendarType");
+        if (cal) cal.value = extras.calendar || "solar";
+        const leap = $("#leapMonth");
+        if (leap) leap.checked = extras.leap === "1";
+        if (partner) {
+          const pd = $("#partnerDate");
+          const pdn = $("#partnerDateNative");
+          if (pd) pd.value = partner;
+          if (pdn) pdn.value = partner;
+          const pairTab = document.querySelector('.compat-tab[data-compat="pair"]');
+          if (pairTab) pairTab.click();
+        } else {
+          const soloTab = document.querySelector('.compat-tab[data-compat="solo"]');
+          if (soloTab) soloTab.click();
+        }
+        chartForm.dispatchEvent(new Event("submit", { cancelable: true }));
+        setTimeout(() => {
+          if (msg) msg.textContent = "";
+        }, 1200);
+        return;
+      }
       const params = new URLSearchParams({ mode: "chat", dob: iso, concern });
       if (partner) params.set("partner_dob", partner);
       const gender = hookGender();
