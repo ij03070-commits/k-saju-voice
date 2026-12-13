@@ -6,6 +6,7 @@
 <title>{{ brand }} — {{ report.headline or 'Your saju report' }}</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/dossier.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 </head>
 <body>
@@ -93,11 +94,45 @@
     </div>
     <div class="report-meta">{{ created }} · Korean Saju (사주팔자) · {{ reader.name }}, K-Saju AI reader</div>
 
+    {# The chart this reading was written on, at the head of the dossier: the
+       four pillars, the day master the whole reading turns on, and the 2027
+       year as a seal. Drawn only when the session carries a chart. #}
+    {% if chart and chart.pillars %}
+    <div class="dossier-banner">
+      <div class="db-head">
+        <span class="db-title">Original chart <b>原局</b> · four pillars</span>
+      </div>
+      <div class="db-pillars">
+        {% for key, label in [('year', 'Year'), ('month', 'Month'), ('day', 'Day'), ('hour', 'Hour')] %}
+          {% set pillar = chart.pillars.get(key) %}
+          <div{% if key == 'day' %} class="dm"{% endif %}>
+            <em>{{ label }}</em>
+            <b>{{ pillar.hanja if pillar else '—' }}</b>
+            <small>{{ pillar.roman if pillar else 'unknown' }}</small>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="db-foot">
+        {% if chart.day_master %}
+        <span class="db-dm">Day master <b>{{ chart.day_master.hanja }} {{ chart.day_master.roman }}</b>
+          — {{ chart.day_master.yin_yang }} {{ chart.day_master.element }}{% if chart.season %}, born in the
+          {{ chart.season|lower }} season{% endif %}</span>
+        {% endif %}
+        <span class="db-dm">{{ chart.solar_date }}{% if chart.input and chart.input.tz_label %} · {{ chart.input.tz_label }}{% endif %}</span>
+        <span class="db-year">
+          <span class="db-year-seal">丁未</span>
+          <span class="db-year-txt">2027 · Fire Goat<b>read against this chart</b></span>
+        </span>
+      </div>
+    </div>
+    {% endif %}
+
     <ol class="set-strip" aria-label="What this reading includes">
       <li><span class="ss-n">1</span><span class="ss-t"><b>Your 5-minute reading</b><em>written down</em></span></li>
       <li><span class="ss-n">2</span><span class="ss-t"><b>Full Saju Summary</b><em>your whole chart</em></span></li>
       <li><span class="ss-n">3</span><span class="ss-t"><b>Your 2027 부적</b><em>9:16 for your phone</em></span></li>
     </ol>
+    <div class="dossier-rule" aria-hidden="true"><span></span></div>
   </section>
 
   <div class="report-body">
