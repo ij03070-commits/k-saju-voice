@@ -44,10 +44,10 @@ def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
 
 def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     body = client.get("/").text
-    hook = slice_between(body, 'class="hook" id="hook"', 'id="hookCta"')
+    hook = slice_between(body, 'class="hook" id="hook"', 'class="hook-aside"')
     text = flat(hook)
     # The charm is the decided reward, named with the reading it comes with...
-    assert "It ends on" in text and "the answer, and a charm to keep" in text
+    assert "Free chart first, then" in text and "the answer, and a charm to keep" in text
     assert "$4.99" in text
     assert "the 2027 부적" in text or "부적 beside them" in text
     assert "Full Saju Summary" in text
