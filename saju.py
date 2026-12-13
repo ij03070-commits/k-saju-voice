@@ -1716,29 +1716,33 @@ def pair_lock_hook(compat: dict[str, Any], year: int = 2027) -> dict[str, str]:
     best, hardest = months.get("best"), months.get("hardest")
     title = f"{year} Friction Month vs. Marriage/Bond Peak"
     if best and hardest:
-        body = (f"Two {year} months are read for the two of you at once: one presses on both "
-                f"charts in the same weeks, and one opens a door for both. Your Day branches "
-                f"{day_a} and {day_b} stand in the middle of it — and the month to pace is not "
-                f"the month to use.")
-        note = "Which is which, with both dates, is named in your five minutes."
+        body = (f"Two months of {year} set the weather between you, and they ask for opposite "
+                f"things. One presses on both charts in the same weeks — the argument you two keep "
+                f"having gets loud enough to finally name what it is really about, and that is the "
+                f"month to pace, not to win. The other opens a door for both of you at once, and "
+                f"everything neither of you has said out loud lands in the right order. Your Day "
+                f"branches {day_a} and {day_b} stand in the middle of both.")
+        note = "Which is which, with both date windows, is named in your five minutes."
         return _seal("pair", title, body, note)
     if best:
-        body = (f"One {year} month opens a door for both charts in the same weeks — Day branches "
-                f"{day_a} and {day_b} both answered at once. No month presses on both of you in "
-                f"the same weeks, so the year is gentler than most; the month that is the window "
-                f"is still exactly one.")
+        body = (f"One month of {year} opens a door for both charts in the same weeks — the window "
+                f"where what neither of you has said out loud finally lands easily, and the two of "
+                f"you move forward without anyone pushing. No month presses on both of you at once "
+                f"this year, so the year is gentler than most; the window where both Day branches, "
+                f"{day_a} and {day_b}, are answered together is still exactly one.")
         note = "The month, and the ten days it runs, are named in your five minutes."
         return _seal("pair", title, body, note)
     if hardest:
-        body = (f"One {year} month presses on both charts in the same weeks — Day branches "
-                f"{day_a} and {day_b} both asked to pace. No month opens for both at once this "
-                f"year, so the year is read one chart at a time; the month that asks for care is "
-                f"still exactly one.")
+        body = (f"One month of {year} presses on both charts in the same weeks — the same nerve gets "
+                f"touched in both of you at once, and the way you pace it is what the rest of the "
+                f"year is built on. No month opens for both at once this year, so the year is read "
+                f"one chart at a time; the month that asks for care, with Day branches {day_a} and "
+                f"{day_b} both in it, is still exactly one.")
         note = "The month, and the ten days either side, are named in your five minutes."
         return _seal("pair", title, body, note)
-    body = (f"No {year} month meets both charts the same way — neither opens nor presses on the "
-            f"two of you in the same weeks, so the year is read one month at a time for each of "
-            f"you. Day branches {day_a} and {day_b} are read side by side in your five minutes.")
+    body = (f"No month of {year} meets both charts the same way — nothing opens or presses on the "
+            f"two of you in the same weeks, so the year is read month by month for each of you. "
+            f"Your Day branches {day_a} and {day_b} are read side by side in your five minutes.")
     note = "The two calendars, side by side, are in your five minutes."
     return _seal("pair", title, body, note, badge="")
 
@@ -2371,15 +2375,166 @@ def compatible_months(chart_a: dict[str, Any], chart_b: dict[str, Any],
 
 def _harmony_band(score: int) -> tuple[str, str]:
     if score >= 78:
-        return "strong", "a bond that mostly carries itself"
+        return "strong", "the kind of bond that holds on a bad week"
     if score >= 64:
-        return "warm", "a bond that works when it is spoken to"
+        return "warm", "a bond that gets warmer every time something is said out loud"
     if score >= 50:
-        return "workable", "a bond that asks for some translating"
+        return "workable", "a bond that works once the two of you stop expecting the other to guess"
     if score >= 38:
-        return "mixed", "a bond with real pull and real wear"
-    return "demanding", "a bond that asks a lot of both people"
+        return "mixed", "a bond with real pull and real wear — the kind that stays interesting and costs something"
+    return "demanding", "a bond that asks both of you to grow in the same direction"
 
+
+# ---------------------------------------------------------------------------
+# What the two of them actually do — the free line in a couple's own words
+# ---------------------------------------------------------------------------
+# Every relation below has already been calculated above it: which stems combine
+# or clash by name, which element feeds or presses on which, which branch meeting
+# the two spouse palaces carry, and what one chart supplies the other is thin in.
+# The tables only decide how it is said. A line that translates 오행 correctly but
+# says nothing about a Tuesday night is the textbook the reader already owns; a
+# line they recognise on sight is what the free screen is for. The day master's
+# picture is already named in the sentence before these words, so none of them
+# repeats it.
+#
+# Keys: the two stems for a 天干合/沖 (direction-free, one entry per pair), and
+# "element>element" for everything else, read from the seeker to the partner.
+STEM_MOOD: dict[str, str] = {
+    # 天干合 — the five pairs that lock together on contact.
+    "甲己": "one grows upward while the other holds the ground, and you merge into one "
+           "landscape faster than either of you expected.",
+    "乙庚": "one finds the gap while the other holds the line, and the fit is immediate "
+           "enough to feel decided for you rather than by you.",
+    "丙辛": "one makes the other shine, and the pull is the kind you don’t talk your way out of.",
+    "丁壬": "one gives direction while the other gives depth, and the quiet between you works "
+           "like a language rather than a gap.",
+    "戊癸": "one holds the shape while the other fills it, and the two of you become the kind of "
+           "place other people settle into.",
+    # 天干沖 — the four pairs that spark and bruise.
+    "甲庚": "one pushes into the other’s space, the other cuts back, and neither of you can "
+           "leave an argument unfinished.",
+    "乙辛": "one slips past the rules, the other trims things back, and the tug-of-war is most "
+           "of the relationship.",
+    "丙壬": "it’s a charge rather than a comfort: one runs hot, the other cools, and the fight "
+           "ends closer than it started.",
+    "丁癸": "one of you is always slightly too much, the other slightly too little, and the flat "
+           "option has never once felt as alive.",
+    # The same element twice — a mirror in both directions.
+    "Wood>Wood": "you’re made of the same stubbornness: you grow in the same direction, compete "
+                 "for the same light, and call it supporting each other.",
+    "Fire>Fire": "you both run hot, so nothing between you stays small: the fun is enormous, the "
+                 "fight is too, and neither of you wants to be the one who cools first.",
+    "Earth>Earth": "you both carry the house, and both of you hate drama — which is the comfort, "
+                   "right up until the day you’re each carrying something alone.",
+    "Metal>Metal": "you’re the same kind of exacting: you read each other on sight, and the flaw "
+                   "you can’t forgive in them is the one you hide in yourself.",
+    "Water>Water": "you understand each other without explaining, and you also vanish into your own "
+                   "current at exactly the wrong moment.",
+    # Yours feeds theirs — you are the one who pours.
+    "Wood>Fire": "you keep them burning, they make your effort visible, and it’s easy to forget "
+                 "who needs feeding.",
+    "Fire>Earth": "you warm them and they give you somewhere to land, the world gets softer for "
+                  "both of you, and they start believing they deserve the warmth.",
+    "Earth>Metal": "you make them solid and useful, and they rarely notice how much of that is "
+                   "your patience.",
+    "Metal>Water": "you give their feelings a shape: they flow more easily around you, and then "
+                   "get used to you doing the containing.",
+    "Water>Wood": "you feed them without being asked, and they grow in your weather and call it "
+                  "their own.",
+    # Theirs feeds yours — they are the one who steadies.
+    "Fire>Wood": "you get braver near them, and you start leaning before you’ve decided to.",
+    "Earth>Fire": "they slow you down, and you stop burning through yourself to feel alive.",
+    "Metal>Earth": "they say the hard thing for you, and you finally stop carrying it alone.",
+    "Water>Metal": "your guard comes down near them, and you rest in a way you don’t allow yourself "
+                   "otherwise.",
+    "Wood>Water": "they give your restlessness somewhere to go, and you feel less like you’re "
+                  "circling.",
+    # Yours presses on theirs — you set the shape.
+    "Wood>Earth": "you push them to change, and they feel your care as pressure.",
+    "Fire>Metal": "you get them to soften, and they feel the heat long before they feel the "
+                  "intention.",
+    "Earth>Water": "you give them banks to run in, and they remember the dam better than the safety.",
+    "Water>Fire": "you’re the check on their heat, and in a fight it lands as being told to calm "
+                  "down.",
+    "Metal>Wood": "you prune them: you make them better, and they feel cut, because you’re usually "
+                  "right and rarely gentle.",
+    # Theirs presses on yours — they set the pace.
+    "Earth>Wood": "they take root in you, grow things out of your steadiness, and you end up living "
+                  "around their plans.",
+    "Metal>Fire": "they get your honesty out of you, and you don’t entirely like how easy that is "
+                  "for them.",
+    "Water>Earth": "you take their form, and you forget what you wanted before that.",
+    "Wood>Metal": "they set the standard and you grow to fit it, and you call that being understood.",
+    "Fire>Water": "they damp your certainty, and you start double-checking a mind you used to trust.",
+}
+
+_STEM_ORDER = "甲乙丙丁戊己庚辛壬癸"
+
+
+# How the two spouse palaces behave once the two of you are under one roof. Named
+# by their branches and their Korean term, then said as the thing that actually
+# happens at home — the line the couple has felt and never put in words.
+BRANCH_MOOD: dict[str, str] = {
+    "six-combination": "Your Day branches {a} and {b} click (六合) — the natural marriage tie, the "
+                       "kind that builds a routine without a single negotiation",
+    "trine": "Your Day branches {a} and {b} share a trine (三合) — you settle into one rhythm "
+             "without discussing it: same weekends, same worries, same instinct for when to go quiet",
+    "directional": "Your Day branches {a} and {b} share a season (方合) — the same idea of what a "
+                   "home should feel like, down to how the towels are folded",
+    "same": "Both Day branches are {a} (伏吟) — in close quarters you run the same script in the "
+            "same words, and you know each other’s lines better than your own",
+    "clash": "Your Day branches {a} and {b} clash (沖) — up close it’s weather: one week you can’t "
+             "keep your hands off each other, the next you sleep with a wall of pillows between you",
+    "punishment": "Your Day branches {a} and {b} punish (刑) — close up you both land on the same "
+                  "nerve: one goes quiet to keep the peace, the other hears the silence as a verdict",
+    "harm": "Your Day branches {a} and {b} rub (害) — the tone, the timing, the way one of you says "
+            "“fine”: never big enough to name, never small enough to drop",
+    "neutral": "Nothing in the two charts decides the everyday: day to day, it is entirely what "
+               "the two of you build",
+}
+
+# What a person carries for the other, in the element the other's chart is thin in.
+GIFT_MOOD: dict[str, str] = {
+    "Fire": "the warmth the other never asks for out loud",
+    "Water": "the rest the other never takes on their own",
+    "Metal": "the structure that holds when the other’s resolve wavers",
+    "Earth": "the ground under everything the other starts",
+    "Wood": "the push that turns the other’s plan into a move",
+}
+
+# The same element that steadies both charts, said as what a person would do.
+STEADY_MOOD: dict[str, str] = {
+    "Fire": "more light and more being seen",
+    "Water": "rest, and something that lets a mind think",
+    "Metal": "a decision made and a line drawn",
+    "Earth": "routine, and a place that feels like yours",
+    "Wood": "movement, and something to grow",
+}
+
+
+def _stem_mood(stems: dict[str, Any]) -> str:
+    """The chemistry of two Day Masters, in the words a couple would use for it."""
+    pair = "".join(sorted((stems["a"], stems["b"]), key=_STEM_ORDER.index))
+    if pair in STEM_MOOD:
+        return STEM_MOOD[pair]
+    elements = f"{STEM_ELEMENT[stems['a']]}>{STEM_ELEMENT[stems['b']]}"
+    return STEM_MOOD.get(
+        elements, "your two elements simply meet, and what happens after that is the two of you.")
+
+
+def _gift_mood(mine: list[str], theirs: list[str]) -> str:
+    """What each chart hands the other, said as the leaning it becomes."""
+    if mine and theirs:
+        first, second = mine[0], theirs[0]
+        return (f"You each supply what the other’s chart is thin in — your {first}, their {second} — "
+                f"so each of you eases where the other is steady, and neither keeps count")
+    if mine:
+        return (f"What you carry is exactly what their chart is thin in — {mine[0]}, "
+                f"{GIFT_MOOD.get(mine[0], 'a steadiness of their own')} — and they lean on it "
+                "without ever saying so")
+    return (f"What they carry is exactly what your chart is thin in — {theirs[0]}, "
+            f"{GIFT_MOOD.get(theirs[0], 'a steadiness of your own')} — and you lean on it without "
+            "ever saying so")
 
 def build_compatibility(chart_a: dict[str, Any], chart_b: dict[str, Any],
                         year: int = 2027) -> dict[str, Any]:
@@ -2461,59 +2616,34 @@ def build_compatibility(chart_a: dict[str, Any], chart_b: dict[str, Any],
         facts.append(f"No {year} month opens or presses on both charts in the same month; the "
                      "year is read one month at a time for each of you.")
 
-    # The free minute's line: two day-master images, one sentence of chemistry,
-    # said in pictures rather than in terms — the hanja and the Korean names sit
-    # on the screen and in the reader's chart block, not in the first sentence.
+    # The free minute's line: the two day-master pictures, then the chemistry said
+    # the way a couple would say it — not as translated 오행, but as the thing that
+    # happens between two people on a Tuesday night. The hanja, the romanisation
+    # and the element stay in the brackets, where they read as provenance; the
+    # sentence itself is about behaviour.
     image_a = _bare_article(plain_a.get("short") or f"{dm_a['hanja']} {dm_a['roman']}")
     image_b = _bare_article(plain_b.get("short") or f"{dm_b['hanja']} {dm_b['roman']}")
-    plain_stem = {
-        "combine": f"they lock together (天干合 {stems['hanja']})",
-        "clash": "they pull hard and bounce hard (天干沖)",
-        "same": f"the same element, {dm_a['element']} — a mirror pair",
-        "a_generates_b": f"your {STEM_ELEMENT[dm_a['stem']]} feeds their {STEM_ELEMENT[dm_b['stem']]}",
-        "b_generates_a": f"their {STEM_ELEMENT[dm_b['stem']]} feeds your {STEM_ELEMENT[dm_a['stem']]}",
-        "a_controls_b": f"your {STEM_ELEMENT[dm_a['stem']]} presses on their {STEM_ELEMENT[dm_b['stem']]}",
-        "b_controls_a": f"their {STEM_ELEMENT[dm_b['stem']]} presses on your {STEM_ELEMENT[dm_a['stem']]}",
-    }.get(stems["kind"], "their elements simply meet")
-    plain_branch = {
-        "six-combination": "and the spouse palaces click (六合)",
-        "trine": "and the spouse palaces share a trine (三合)",
-        "directional": "and the spouse palaces share a season (方合)",
-        "same": "and the spouse palaces are one note struck twice",
-        "clash": "and the spouse palaces clash (沖)",
-        "punishment": "and the spouse palaces repeat one knot (刑)",
-        "harm": "and the spouse palaces quietly rub (害)",
-    }.get(branches["kind"], "")
     day_line = (f"Your {image_a} ({dm_a['hanja']} {dm_a['roman']}, {dm_a['yin_yang']} "
                 f"{dm_a['element']}) meets their {image_b} ({dm_b['hanja']} {dm_b['roman']}, "
-                f"{dm_b['yin_yang']} {dm_b['element']}) — {plain_stem}"
-                + (f", {plain_branch}." if plain_branch else "."))
-    # The one insight is said in English words on the English page: the Korean term
-    # belongs to the chart block and to a Korean answer, not to this sentence.
-    branch_plain = {
-        "six-combination": "click as a six-combination (六合)",
-        "trine": "share a trine (三合)",
-        "directional": "share a season (方合)",
-        "same": "are one note struck twice",
-        "clash": "clash (沖)",
-        "punishment": "repeat one knot (刑)",
-        "harm": "rub quietly (害)",
-        "neutral": "meet with nothing pulling or cutting",
-    }[branches["kind"]]
-    if branches["kind"] in ("six-combination", "trine", "directional"):
-        one_line = (f"The bond itself is the strong part: your Day branches {day_a} and {day_b} "
-                    f"{branch_plain} — {band_line}.")
+                f"{dm_b['yin_yang']} {dm_b['element']}) — {_stem_mood(stems)}")
+    # The one insight is the pair's most pointed calculated fact: the loop the two
+    # spouse palaces keep repeating, or what each chart hands the other, or the ease
+    # of a combination, or the element that steadies both. The harmony line closes
+    # it and never verdicts anyone.
+    if branches["kind"] in ("clash", "punishment", "harm", "same"):
+        insight = BRANCH_MOOD[branches["kind"]].format(a=day_a, b=day_b)
+    elif branches["kind"] in ("six-combination", "trine", "directional"):
+        insight = BRANCH_MOOD[branches["kind"]].format(a=day_a, b=day_b)
     elif gives_a_to_b["gives"] or gives_b_to_a["gives"]:
-        fed = sorted(set(gives_a_to_b["gives"] + gives_b_to_a["gives"]))
-        one_line = (f"The bond is built on what you hand each other: {', '.join(fed)} "
-                    f"{'fills' if len(fed) == 1 else 'fill'} a gap in the other's chart — "
-                    f"{band_line}.")
-    elif branches["kind"] in ("clash", "punishment", "harm"):
-        one_line = (f"The pull is real and so is the wear: your Day branches {day_a} and {day_b} "
-                    f"{branch_plain} — {band_line}.")
+        insight = _gift_mood(gives_a_to_b["gives"], gives_b_to_a["gives"])
+    elif shared_yongsin:
+        element = shared_yongsin[0]
+        insight = (f"Both charts settle the same way: the cure is {element} for each of you — "
+                   f"{STEADY_MOOD.get(element, 'the same thing')} — and it works twice as fast when "
+                   "you do it together")
     else:
-        one_line = (f"Nothing in the two charts decides this bond either way — {band_line}, "
-                    "and the rest is what the two of you make of it.")
+        insight = BRANCH_MOOD["neutral"]
+    one_line = f"{insight}. {band_line[0].upper()}{band_line[1:]}."
 
     return {
         "year": year,
