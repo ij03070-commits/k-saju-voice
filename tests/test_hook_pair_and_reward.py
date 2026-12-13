@@ -28,18 +28,37 @@ def flat(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
-    """One date, one question — and the second person is one tap away, in place."""
+    """One date, one question — and the second person is the first thing the
+    form offers, before either date, so a couple sees itself at once."""
     body = client.get("/").text
     form = slice_between(body, 'id="hookForm"', "</form>")
-    assert 'data-hookfor="pair"' in form and "💘 Me &amp; my partner" in form
-    assert 'data-hookfor="solo"' in form
-    # Their date opens under the choice, so the minute that starts here is a pair.
+    assert 'data-hookfor="pair"' in form and "💘 Couple Compatibility" in form
+    assert 'data-hookfor="solo"' in form and "For Me (Solo)" in form
+    # The choice stands above both dates, not buried under them.
+    assert form.index('class="hook-for"') < form.index('id="hookDob"')
+    # Their date opens under the person's own two fields, so the minute that
+    # starts here is a pair.
     assert 'id="hookPartnerDob"' in form and 'id="hookPartner"' in form
     assert 'hidden' in form[form.index('id="hookPartner"'):form.index('id="hookPartner"') + 60]
     sub = flat(slice_between(body, 'class="lead hook-sub"', "</p>"))
     assert "the one thing your 2027 turns on" in sub
     assert "reads the two of you together" in sub
     assert "Your free chart comes first" in sub
+
+
+def test_the_button_says_couple_when_the_couple_is_chosen(client):
+    """The promise under the thumb follows the chips: a pair is told so."""
+    body = client.get("/").text
+    cta = slice_between(body, 'id="hookCta"', "</button>")
+    assert 'data-pair-main="Reveal Our Free Compatibility →"' in cta
+    assert 'data-solo-main="Reveal My Free Saju Chart →"' in cta
+    # Even before the tap, the first screen says the couple is possible.
+    assert "Solo or couple compatibility" in flat(cta)
+    assert "Instant Four Pillars" in flat(cta)
+    js = (REPO / "static/landing.js").read_text(encoding="utf-8")
+    assert "function syncHookCta(pair)" in js
+    assert "syncHookCta(pair);" in js          # on the chip tap
+    assert "syncHookCta(true);" in js           # and when a pair is remembered
 
 
 def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
@@ -67,7 +86,7 @@ def test_the_pair_answer_travels_into_the_free_minute(client):
     # ...every card below carries it too...
     assert "carriedPartner" in js
     # ...and a pair without their date is refused in words, never guessed.
-    assert "Add their date of birth as YYYY-MM-DD — or tap Just me." in js
+    assert "Add their date of birth as YYYY-MM-DD — or tap For Me (Solo)." in js
 
 
 def test_a_pair_typed_in_the_link_opens_the_room_with_both(client):
