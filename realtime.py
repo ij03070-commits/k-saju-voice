@@ -25,7 +25,7 @@ REALTIME_VOICE = os.getenv("OPENAI_REALTIME_VOICE", "coral")
 # an accent) without inventing words. The mini model was a fraction of a cent
 # cheaper per turn and misheard enough of them to cost more in repeated questions.
 TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-transcribe")
-REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4o-mini")
+REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4.1")
 # The typed reading answers with a full text model, not the low-latency Realtime
 # one: a chat turn has seconds to spare, and the deeper reasoning is the whole
 # point of it. gpt-4.1 reads the master's rules and the whole chart (원국·십신·
@@ -636,7 +636,9 @@ async def generate_report(chart: dict[str, Any], transcript: str,
     body = {
         "model": REPORT_MODEL,
         "temperature": 0.35,
-        "max_tokens": 2600,
+        # Fourteen sections, each 55-110 words: the set is the written half of the
+        # $4.99, and a ceiling that cuts it off mid-JSON would cost more than it saves.
+        "max_tokens": int(os.getenv("OPENAI_REPORT_MAX_TOKENS", "3600")),
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": build_report_system(reader)},

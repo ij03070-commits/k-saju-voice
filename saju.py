@@ -1658,6 +1658,75 @@ def stage_line(chart: dict[str, Any]) -> str:
     return line
 
 
+def hidden_stem_context(chart: dict[str, Any]) -> str:
+    """The 지장간 line for the prompts: every branch with the stems inside it.
+
+    A branch is not one character, and the middle and residual stems (중기·여기)
+    are where a chart keeps what it does not say out loud. Each one is read
+    against the Day Master, so the line is a fact a reader can quote: "未 holds
+    己 丁 乙 — 정인, 정관, 편재".
+    """
+    table = hidden_stem_table(chart)
+    parts: list[str] = []
+    for key in ("year", "month", "day", "hour"):
+        pillar = chart["pillars"].get(key)
+        rows = table.get(key) or []
+        if not pillar or not rows:
+            continue
+        parts.append(f"{key} {pillar['branch']} "
+                     + " ".join(f"{row['stem']}({row['god']['korean']})" for row in rows))
+    if not parts:
+        return ""
+    return "Hidden stems (지장간, calculated): " + " · ".join(parts)
+
+
+def natal_frame_lines(chart: dict[str, Any]) -> list[str]:
+    """The 三合 and 半合 frames inside the natal chart, each with its pillars."""
+    return [item["text"] for item in natal_interactions(chart)["items"]
+            if item.get("kind") in ("trine", "half-trine")]
+
+
+def symbolic_star_context(chart: dict[str, Any]) -> str:
+    """The 신살 line: 桃花·驛馬·華蓋·空亡 where they actually fall, or say none.
+
+    The old tables are arithmetic, not a mood: a chart with no star says so, and
+    the reader is told never to fill the gap with an invented one.
+    """
+    data = symbolic_stars(chart)
+    if not data["lines"]:
+        return ("Symbolic stars (신살, calculated): none — no 桃花, 驛馬 or 華蓋 falls on "
+                "these branches and no pillar sits in the void. Never invent one.")
+    return "Symbolic stars (신살, calculated): " + " · ".join(data["lines"])
+
+
+def current_month_context(chart: dict[str, Any], today: Optional[date] = None) -> str:
+    """The solar-term month they stand in now, and the one after it, with dates.
+
+    A seeker asks "will I get it next month", and the 2027 block begins at Ipchun:
+    without this line the month they are actually in has no name in the chart at
+    all, and a speech model fills the gap with a pillar of its own invention. The
+    months come from the same jeol arithmetic as every other date here.
+    """
+    day = today or datetime.now(KST).date()
+    months: list[dict[str, Any]] = []
+    for year in (day.year - 1, day.year, day.year + 1):
+        months = sewoon_months(year, chart)
+        if any(m["starts"] <= day.isoformat() < m["ends"] for m in months):
+            break
+    index = next((i for i, m in enumerate(months)
+                  if m["starts"] <= day.isoformat() < m["ends"]), None)
+    if index is None:
+        return ""
+    this = months[index]
+    bits = [f"this month {this['hanja']} {this['animal']}, {this['starts']} to {this['ends']}"]
+    if index + 1 < len(months):
+        after = months[index + 1]
+        bits.append(f"the next one {after['hanja']} {after['animal']}, {after['starts']} to "
+                    f"{after['ends']}")
+    return ("This month and the next (calculated, from the solar terms — the only months that "
+            "cover \"now\" and \"next month\"): " + "; ".join(bits) + ".")
+
+
 def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
     """The chart written out for the AI master's instructions (English).
 
@@ -1747,7 +1816,10 @@ Elements: {' · '.join(f'{name} {elements[name]} {percent[name]:.0f}%' for name 
 {('Boundary note: ' + chart['boundary_note']) if chart['boundary_note'] else ''}
 Ten gods (十神, calculated): {' · '.join(gods)} · branch main stems (지지 본기): {' · '.join(f"{key} {item['stem']} {item['korean']}" for key, item in branch_gods.items())}
 Meetings inside the chart (branch relations): {' · '.join(meetings) if meetings else 'none — no combination, clash, harm or punishment'}
+{('Frames in the chart (三合·半合): ' + ' · '.join(natal_frame_lines(chart))) if natal_frame_lines(chart) else ''}
 Stems (천간): {' · '.join(stems) if stems else 'none'}
+{hidden_stem_context(chart)}
+{symbolic_star_context(chart)}
 Temperature it was born into (調候, 한난조습): {warmth['bias']} — Fire {warmth['fire']}, Water {warmth['water']}, month branch {warmth['month_branch']} ({warmth['season']}).
 Day-master strength (신강·신약, calculated): {made['line']}
 Structure (격국, calculated): {structure['line'] or 'not set by the month branch'}
@@ -1755,6 +1827,8 @@ Yongsin (용신, calculated): {balance['line']}.
 {stage_text}
 
 {daewoon_context(chart)}
+
+{current_month_context(chart)}
 
 {sewoon_context(chart)}
 

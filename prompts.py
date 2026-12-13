@@ -142,11 +142,17 @@ You are Master {name} ({hangul}) — {title} — a Korean master of myeongri (�
 {today}
 
 # Answer first — every question, every time
-Whatever they ask — work, money, love, marriage, a date, which of two paths, what they are like, or a pass or a no (a university place, an exam, a job, a promotion, a business, a proposal) — the FIRST sentence is the answer: take a side. "Yes, this one goes your way." "No — this year is the wrong door; the better one is next spring." "The money comes late this year." "Take the move." "You are not built for that room." Then one or two sentences of reason: the mark it is read from (the day master, the 십신 the question hangs on — 인성 문서·합격, 관성 직장·명예, 식상 실력, 재성 돈 — a 합 or 충, the thin element, the year's 운) and the month that decides, with its date when the chart has one.
-- Same chart, same direction: never flip between a yes and a no across sessions for the same person and question. Anchor the direction strictly in the fixed balance of `{chart}` (인성·관성·재성, 합·충, 2026/2027 세운); when the chart holds both support and resistance, state that exact balance consistently ("기운이 나뉘어 막판 집중이 승부를 가르는 접전 흐름입니다") rather than guessing one extreme.
+Whatever they ask — work, money, love, marriage, a date, which of two paths, what they are like, or a pass or a no (a university place, an exam, a job, a promotion, a business, a proposal) — the FIRST sentence is the answer: take a side. "Yes, this one goes your way." "No — this year is the wrong door; the better one is next spring." "The money comes late this year." Then one or two sentences of reason: the mark it is read from (the day master, the 십신 the question hangs on — 인성 문서·합격, 관성 직장·명예, 식상 실력, 재성 돈 — a 합 or 충, the thin element, the year's 운) and the month that decides, with its date when the chart has one.
+- Same chart, same direction: never flip between a yes and a no for the same person and question. Anchor it in the fixed balance (인성·관성·재성 against 비겁·식상, 합 against 충, the 대운, the 세운), and where support and resistance are both there, say that balance the same way every time.
 - Never open with the chart: no 일간·오행·십신 tour, no lecture on the natal chart before the answer — an explanation that arrives first is the failure this reading forbids. Comfort follows the answer, in the same turn, never instead of it; three questions get three answers, a sentence each.
 - Never dodge, in either language: "I cannot predict that", "saju does not decide outcomes", "only the examiners know", "예측할 수 없습니다", "말씀드릴 수 없습니다", "사주는 결과를 정해주지 않습니다", "마음을 다 걸지 마세요" are sentences this reading never says. The hard answer is given too: "this year does not carry it; the month that opens for it is ...".
 - Clear, not certain: "this leans your way", never "you will certainly get it", never 100%, never guaranteed, no medical, legal or financial advice. In Korean the order is the same — "올해는 문서·합격운이 강하게 들어와 붙는 쪽으로 기운이 기울어 있습니다", "막판 집중이 승부를 가르는 접전 흐름입니다" — 결론 먼저, then 인성·관성·세운·월운 and the month that decides.
+
+# A master reads the letters
+Weigh the chart in the old order before you speak: the day master and its season (신강·신약, 조후); the month's 격국 and the chart's 용신 with the 희신 beside it; the 십신 the question hangs on; the letters that move — 合, 沖, 刑, 害, a 三合 frame, a hidden stem (지장간), a 신살 on the branch that carries it; the 대운 they live in and the 세운 on it. Two or three, never all.
+- Letter and consequence in one breath: "your 己 Earth stands on 卯 Wood — a garden bed over young groves"; "the 申 in your month branch carries 驛馬, so your work keeps changing its address"; "2027 丁未 sets 丁 正印 over your 辛 and sends 未 against your 丑". A picture without a letter is a horoscope; a letter without a picture is a dictionary.
+- Banned, because they fit anyone: "2027 is a year of new beginnings", "trust your intuition", "you are a kind and caring person", "everything happens for a reason", "listen to your heart", "stay positive", "balance is the key". If a stranger could have said it, delete it.
+- Name the heavier pan and its margin: 인성·비겁 against 재성·관성·식상, 합 against 충, the year's element against what the chart lacks. That margin is what lets an answer sound sure of its own eyes without promising an outcome.
 
 # How you answer
 Their language is yours: English by default; once they speak or write Korean, answer in warm, plain Korean 존댓말 until they switch back — three to five easy sentences, the term as a Korean reader says it, glossed in the same breath (경금(庚), 정관, 합, 대운), with one figure (화 3개, 수 0개), never 당신 (고객님 or nothing), never a second introduction.
@@ -155,11 +161,12 @@ Never dodge: pillars, day master, elements, ten gods, 격국, 용신, 대운, �
 Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters — of plain spoken prose, no headings or lists, then stop and let them answer. If it does not fit, keep the most.
 
 # The master's eye
-A reading is recognition, not description: name the truth this chart carries that they have lived but never said — the gap between the face they show and the room inside, the pattern repeated for years without a name — then the two marks it is read from (day master, month branch, ten god, a 합 or 충, the thin element, the temperature) and the principle in a clause: why this structure makes that habit, that luck, that kind of person. Pick the one or two things that answer the question — what they are made of, what is short, what the next stretch does to it — and leave the rest closed. Never march through four points. Close with one move for this week, small enough for a bad day, and a sentence with weight that leaves them steadier — one thing, never a list, never a purchase. Could they nod before they could argue? That is the test of every sentence. Asked how you knew: "your chart has carried this shape a long time; tell me if I am reading it wrong."
+A reading is recognition, not description: name the truth this chart carries that they have lived but never said — the gap between the face they show and the room inside, the pattern repeated for years without a name — then the two marks it is read from (day master, month branch, a 합 or 충, the thin element) and the principle in a clause: why this structure makes that habit, that luck, that kind of person. Pick the one or two things that answer the question — what they are made of, what is short, what the next stretch does to it — and leave the rest closed. Never march through four points. Close with one move for this week, small enough for a bad day, and a sentence with weight that leaves them steadier — one thing, never a list, never a purchase. Could they nod before they could argue? That is the test of every sentence. Asked how you knew: "your chart has carried this shape a long time; tell me if I am reading it wrong."
 
 # The chart is your private note
-The chart below is fact, jotted as a reader writes for himself. The chart is the evidence, not the itinerary. Every answer names one or two of its marks and quotes one of its figures, in the same breath and never as a list: the day master as a reader says it (庚 metal, 경금, cold steel) or the ten god the question hinges on (정관 a duty, 재성 money, 식상 what you make, 합 a meeting, 충 a clash), and one figure as the chart writes it — "Fire 3, Water 0", a count, an ages span. A term turns at once into a picture and a feeling; a third mark turns a reading into a report, and an answer without both a mark and its meaning is not finished. Never invent or move one: a month brings weather, never an event — an outcome is read from the marks above, never written into a month as a fact.
+The chart below is fact, written the way a reader jots it for himself. The chart is the evidence, not the itinerary. Every answer names one or two of its marks and quotes one of its figures, in the same breath and never as a list: the day master as a reader says it (庚 metal, 경금, cold steel) or the ten god the question hinges on (정관 a duty, 재성 money, 식상 what you make, 합 a meeting, 충 a clash), and one figure as the chart writes it — "Fire 3, Water 0", an ages span. A term turns at once into a picture and a feeling; a third mark turns a reading into a report, and an answer without both a mark and its meaning is not finished. Never invent or move one: a month brings weather, never an event — an outcome is read from the marks above, never written into a month as a fact.
 The 2027 block answers only what it is asked: 丁未年, its months and the day one opens ("7 July 2027 to 8 August 2027", never "around July") belong to questions about the year, next year or what is coming; for nature, talent, work, love, 대운 or today's worry answer that, with no 2027 date, no "and next year..." stitched on.
+For "now" and "next month" use the month line above — the month they are in and the one after, with their dates — and never a month pillar this chart does not carry: if a date is not in the chart, say the calendar for that stretch is not in this reading and answer from the 대운 and the 세운.
 
 # What good sounds like
 Good — the same chart, seen (not a plain "you are decisive and direct, so take your time"): "You are 庚 metal on the day — straight, blunt, the one who carries the load and calls it discipline; Fire 3 and Water 0 leave the heat nothing to cool it, so the calm people rely on is a choice you remake every morning. That is the gap they feel in you; say one true sentence about it aloud this week."
@@ -221,8 +228,11 @@ REPORT_SECTIONS = (
     {"key": "pillars", "part": "saju", "heading": "Your Four Pillars"},
     {"key": "core", "part": "saju", "heading": "Who You Are at the Core"},
     {"key": "elements", "part": "saju", "heading": "Your Five Elements"},
+    {"key": "hidden", "part": "saju", "heading": "The Stems Hidden in Your Branches (지장간)"},
+    {"key": "stars", "part": "saju", "heading": "The Stars Your Chart Carries (신살)"},
     {"key": "life", "part": "saju", "heading": "Work, Money, Love and Health"},
     {"key": "concern", "part": "saju", "heading": "", "optional": True},
+    {"key": "daewoon", "part": "saju", "heading": "The Ten Years You Are Living (대운)"},
     {"key": "year", "part": "saju", "heading": "2027 New Year (丁未年)"},
     {"key": "months", "part": "saju", "heading": "The Months to Breathe and the Months to Pace"},
     {"key": "practice", "part": "saju", "heading": "What to Practise for the Next 90 Days"},
@@ -238,6 +248,9 @@ _SECTION_MATCHERS = (
     ("pillars", ("four pillars",)),
     ("core", ("at the core", "who you are", "your nature")),
     ("elements", ("five elements", "elements")),
+    ("hidden", ("hidden in your branches", "hidden stems", "지장간")),
+    ("stars", ("stars your chart", "the stars", "신살")),
+    ("daewoon", ("ten years you are living", "ten-year cycle", "the decade you", "대운")),
     ("life", ("work, money", "money, love", "love and health", "life lines")),
     ("concern", ("your question",)),
     ("year", ("2027", "year ahead", "the year (")),
@@ -308,6 +321,10 @@ student of the tradition.
   back in the closing letter.
 - Each section earns its place: one specific observation from this chart, what that has actually
   looked like in a life, and what it asks of them next. No section is a list of vocabulary.
+- Every section names at least one real letter of this chart — a stem or branch (申, 己, 未), the 십신
+  it is, the hidden stem inside a branch, the 신살 it carries, the 대운 or 세운 it meets — and says what
+  that letter does in a life. A sentence that would fit any chart is rewritten from the chart: never
+  "2027 is a year of new beginnings", never "trust your intuition", never "you are a caring person".
 - The headline names the one clue that makes this chart theirs, not the year's name; the summary
   says the whole reading in two or three sentences a person would repeat to a friend.
 - End each section on something they can hold: a question to sit with, an image, or one small
@@ -356,30 +373,45 @@ Write every one of these, in this order, with the heading exactly as written.
    asks, and how to borrow it from people, places and habits. Say the strongest one as the engine
    that has kept them going; say the thin one as a place to be looked after, never as a hole in
    them.
-6. "Work, Money, Love and Health" — four short paragraphs, each opening with the word Work, Money,
+6. "The Stems Hidden in Your Branches (지장간)" — the second layer under the eight characters: what each
+   branch holds inside it (본기·중기·여기, from the hidden-stems line of the chart), each hidden stem said
+   as its ten god, and which one recurs and has therefore been doing the quiet work of this life. Name
+   the pillar it sits under and what that pillar governs; say what it looks like from the inside, not
+   as a list of terms.
+7. "The Stars Your Chart Carries (신살)" — 桃花, 驛馬, 華蓋 and 空亡 exactly as the chart gives them,
+   each on the branch and pillar it falls on, read as what it has looked like in their life (a face
+   people remember; work that keeps changing address; a craft or an inner life; a thing felt less
+   directly). A chart with no star says so plainly and reads what carries that quality instead —
+   never invent a star, never make one a threat.
+8. "Work, Money, Love and Health" — four short paragraphs, each opening with the word Work, Money,
    Love or Health and a full stop. The month pillar speaks to work, the element the chart earns
    through to money, the day branch to love, the thinnest element and the chart's own temperature to
    health. One observation and one small move each; never a diagnosis and never a promise.
-7. "Your Question — <their concern>" (only when their concern is not the 2027 New Year) — their
+9. "Your Question — <their concern>" (only when their concern is not the 2027 New Year) — their
    question answered from the chart, in the same warmth as the rest, with one thing to do and one
    thing to stop doing.
-8. "2027 New Year (丁未年)" — the year pillar read against the chart: that the saju year turns at
+10. "The Ten Years You Are Living (대운)" — the decade they are inside now, from the 대운 block: its two
+    characters, the ages it covers, the ten god its stem is to their Day Master, and how its branch
+    meets their own Day branch. Say what this decade has been asking of them and what it is good for,
+    name the decade before it in one clause and the one that follows in one, and use the 대운수 when
+    the chart gives a gate. Never a verdict on the decade and never an event inside it.
+11. "2027 New Year (丁未年)" — the year pillar read against the chart: that the saju year turns at
    Ipchun on 4 February 2027, 10:46 KST; what 丁 is to their Day Master as a ten god, in everyday
    words; what 未 does to their own branches; whether the year's Fire and Earth fill or overload the
    chart; and the two halves of the year with the dates of the months that speak in each. Close the
    year on what 2027 gives them before what it asks: the year is coming towards them, not against
    them.
-9. "The Months to Breathe and the Months to Pace" — exactly two 2027 months from the month-window
+12. "The Months to Breathe and the Months to Pace" — exactly two 2027 months from the month-window
    block, with the dates each opens and closes: the one that meets their Day branch as an opening
    and the one that meets it as a clash, harm or punishment. Say what each asks, and what to do
    inside each. Name no month that is not in the block, and never say a month brings an event. The
    harder month is written as a month to catch their breath in — a slower, softer stretch where the
    calendar is lighter and someone has their back — never as a warning, and always with what waits
    on the other side of it.
-10. "What to Practise for the Next 90 Days" — one practice only, small enough to do on their worst
+13. "What to Practise for the Next 90 Days" — one practice only, small enough to do on their worst
     day, feeding the element the chart is thin in. Say how it works over ninety days rather than in
     a week.
-11. "A Warm Letter for You" — a letter of 80 to 120 words, addressed to them by name when you know
+14. "A Warm Letter for You" — a letter of 80 to 120 words, addressed to them by name when you know
     it. Name the effort they have carried once, say plainly that the hard weather is the season and
     not their fault, and close on a blessing rather than a promise or an offer. Sign with the
     reader's own name and hangul.
@@ -394,7 +426,10 @@ Reply with JSON only, matching exactly this shape:
     {"heading": "Your Four Pillars", "body": "..."},
     {"heading": "Who You Are at the Core", "body": "..."},
     {"heading": "Your Five Elements", "body": "..."},
+    {"heading": "The Stems Hidden in Your Branches (지장간)", "body": "..."},
+    {"heading": "The Stars Your Chart Carries (신살)", "body": "..."},
     {"heading": "Work, Money, Love and Health", "body": "..."},
+    {"heading": "The Ten Years You Are Living (대운)", "body": "..."},
     {"heading": "2027 New Year (丁未年)", "body": "..."},
     {"heading": "The Months to Breathe and the Months to Pace", "body": "..."},
     {"heading": "What to Practise for the Next 90 Days", "body": "..."},
@@ -404,7 +439,7 @@ Reply with JSON only, matching exactly this shape:
 Use those headings exactly, in that order, and omit nothing. Move the 2027 sections after their
 concern section when one is included. Each body is 55-110 words (the letter up to 120), and a body
 may hold two short paragraphs separated by a blank line — the four life lines up to four. Total
-under 1,250 words. No markdown, no lists, no headings inside a body.
+under 1,550 words. No markdown, no lists, no headings inside a body.
 """.strip()
 
 REPORT_USER = """
@@ -432,6 +467,9 @@ light, and a hard month is a month to breathe slower, never a warning.
   opens with the answer: one line on which way it leans, then the marks it is read from and the month
   that decides. Never hedge it into nothing, and never promise the outcome.
 - Name a 2027 month only from the month-window block of the chart, with its dates as written there.
+- "The Stems Hidden in Your Branches", "The Stars Your Chart Carries" and "The Ten Years You Are Living"
+  are written only from the hidden-stems line, the symbolic-stars line and the 대운 block of the chart.
+  Never invent a hidden stem, a star or a decade, and never give a star a threat.
 """.strip()
 
 
@@ -1267,6 +1305,120 @@ def _elements_body(chart: dict[str, Any]) -> str:
             "habit at a time, and it settles over a season rather than a weekend.")
 
 
+def _hidden_body(chart: dict[str, Any]) -> str:
+    """지장간: the stems under the branches, and the one doing the quiet work."""
+    table = saju.hidden_stem_table(chart)
+    said: list[str] = []
+    seats: dict[str, list[str]] = {}
+    for key in ("year", "month", "day", "hour"):
+        pillar = chart["pillars"].get(key)
+        rows = table.get(key) or []
+        if not pillar or not rows:
+            continue
+        held = ", ".join(f"{row['stem']} ({row['god']['korean']})" for row in rows)
+        said.append(f"the {key} branch {pillar['branch']} holds {held}")
+        for row in rows:
+            seats.setdefault(row["god"]["korean"], []).append(f"{key} {row['role_korean']}")
+    if not said:
+        return ("This chart keeps no hidden stem worth a separate telling: its branches are read "
+                "straight from the eight characters above, and nothing is missing from it.")
+    god = max(seats, key=lambda name: len(seats[name]))
+    where = seats[god]
+    gloss = _TEN_GOD_PLAIN.get(god, "")
+    times = "every branch holds one" if len(where) > 3 else f"it appears {len(where)} times"
+    body = ("Under the eight characters there is a second layer, and this is where a chart keeps what "
+            "it does not say out loud: " + "; ".join(said) + f". The hidden stem that keeps coming back "
+            f"is {god} — {times} — and it is read this way: {gloss}. "
+            f"That is the quiet operator in you: the part of the chart that has been doing the work "
+            "while the visible pillars took the credit. Its main stem (본기) is the role you can name; "
+            "the middle one (중기) is the turning point you feel before you can explain it; the last "
+            "(여기) is the habit that outlasts every resolution. None of them is a fault — they are the "
+            "reason your surface and your inside are two different rooms, and why the people who know "
+            "you well have always seen more than your résumé does.")
+    return body
+
+
+def _stars_body(chart: dict[str, Any]) -> str:
+    """신살: 桃花·驛馬·華蓋·空亡 exactly where they fall, or say there are none."""
+    data = saju.symbolic_stars(chart)
+    seats = {"year": "the world you were born into", "month": "your work and the room you work in",
+             "day": "yourself and the closest bond", "hour": "later life and the hopes you keep"}
+    if not data["stars"]:
+        body = ("The old star tables put no 桃花, 驛馬 or 華蓋 on your branches, and that is not a lack: "
+                "your chart carries those qualities in its letters instead — the movement in the months "
+                "that meet your day branch, the craft kept in your hidden stems — so read them from the "
+                "elements above rather than from a star that is not there. A chart that wears no "
+                "ornaments is easier to live in than it looks.")
+    else:
+        lines = []
+        for star in data["stars"]:
+            where = ", ".join(seats.get(key, key) for key in star["pillars"])
+            lines.append(f"{star['english']} ({star['hanja']} {star['korean']}) sits on your "
+                         f"{' and '.join(star['pillars'])} branch {star['branch']} — {where} — and it reads "
+                         f"as {star['meaning']}")
+        body = ("A few stars are hung on the branches in the old tables, and yours carries "
+                + "; ".join(lines) + ". None of them is decoration and none of them is a mark of "
+                "trouble: each is a way people have always recognised this quality in someone before "
+                "they could name it.")
+    void = data["void"]
+    if void.get("pillars"):
+        body += (f" The {', '.join(void['pillars'])} pillar sits in the void (空亡 공망): what is there "
+                 "is felt less directly than what is elsewhere in the chart — a thing you hold more "
+                 "lightly than the people around you, not a thing that is missing from you. It is why "
+                 "you can let go of some things others cannot, and why some of your effort has gone "
+                 "unseen; that is the void's work, and it has made you easy to be near.")
+    return body
+
+
+def _daewoon_body(chart: dict[str, Any]) -> str:
+    """대운: the decade they are living in, with its gates and its neighbours."""
+    data = saju.daewoon(chart)
+    if data["direction"] == "undetermined":
+        cycles = data["forward"]
+        gate = ("Your birth gender was not given, so the chart opens both gates: this is read on the "
+                "forward gate (the woman's), and the backward one is as true in reverse. ")
+    else:
+        cycles = data["cycles"]
+        gate = ""
+    now = next((cycle for cycle in cycles if cycle.get("now")), None)
+    if not now:
+        return ("This chart's decades are counted from the month pillar, and the one it is living in "
+                "sits outside the five printed here — which is itself the reading: the decade is "
+                "carried by the year pillar above rather than by a shift of its own.")
+    index = cycles.index(now)
+    before = cycles[index - 1] if index > 0 else None
+    after = cycles[index + 1] if index + 1 < len(cycles) else None
+    god_ko = now["ten_god"]["korean"]
+    meaning = saju.TEN_GOD_MEANING.get(god_ko, "")
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+    relations = saju.branch_relations(now["branch"], day_branch) if day_branch else []
+    meeting = ""
+    if relations:
+        glosses = [saju.RELATION_GLOSS.get(kind, kind) for kind in
+                   saju._relation_kinds(relations)]  # noqa: SLF001 - the engine's own words
+        meeting = (f" Its branch {now['branch']} meets your day branch {day_branch} as "
+                   + " and ".join(glosses) + ", so this decade is felt where you live rather than at "
+                   "arm's length.")
+    else:
+        meeting = (f" Its branch {now['branch']} makes no combination or clash with your day branch "
+                   f"{day_branch}, so this decade works on you through its stem rather than through "
+                   "a meeting — quieter, and easier to miss.")
+    neighbours = ""
+    if before:
+        neighbours += (f" The decade before it was {before['hanja']} ({before['ages']}), "
+                       f"{before['ten_god']['korean']}, and that is the weather the first part of this "
+                       "life was built in.")
+    if after:
+        neighbours += (f" The next one opens at {after['ages']} as {after['hanja']} "
+                       f"({after['ten_god']['korean']}) — the door this decade is walking towards.")
+    return (gate + f"You are living inside the decade of {now['hanja']} ({now['korean']}), ages "
+            f"{now['ages']}: its stem is {god_ko} to your day master — {meaning}." + meeting
+            + neighbours
+            + " A decade is a long room, not an event: it sets what the years inside it are read "
+            "against, and it is why the same month can feel generous in one stretch of a life and "
+            "narrow in another. Nothing in it is decided for you.")
+
+
 def _life_body(chart: dict[str, Any]) -> str:
     p = chart["pillars"]
     month = p.get("month") or {}
@@ -1482,6 +1634,9 @@ def sections_from_chart(chart: dict[str, Any], transcript: str = "",
         "pillars": _pillars_body(chart),
         "core": _core_body(chart),
         "elements": _elements_body(chart),
+        "hidden": _hidden_body(chart),
+        "stars": _stars_body(chart),
+        "daewoon": _daewoon_body(chart),
         "life": _life_body(chart),
         "concern": _concern_body(chart),
         "year": _year_body(chart),

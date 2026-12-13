@@ -30,7 +30,7 @@ services:
       - key: OPENAI_REALTIME_SPEED
         value: "0.92"
       - key: REPORT_MODEL
-        value: gpt-4o-mini
+        value: gpt-4.1
       - key: PUBLIC_BASE_URL
         sync: false
       # ---- payments: Gumroad is the primary rail ----
