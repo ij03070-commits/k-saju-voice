@@ -803,6 +803,10 @@
           <div class="hook-eyebrow">One more thing this chart already knows</div>
           <p class="hook-head" id="curiosityQuestion"></p>
           <p class="hook-detail" id="curiosityLine"></p>
+          <!-- The card names the two months and seals their dates: the badge and the
+               line that says where they open are drawn from the response, never a
+               date the page worked out for itself. -->
+          <p class="curiosity-lock" id="curiosityLock" hidden></p>
           {% if checkout_url %}
           <a class="curiosity-cta" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener" id="curiosityCta">Hear the whole of it — the five minutes are {{ price }} →</a>
           {% else %}
