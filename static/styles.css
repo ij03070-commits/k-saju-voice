@@ -234,6 +234,102 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .pillar-card.dm .god { color: var(--gold); }
 .pillar-card.dm .god .god-hz { color: var(--gold); }
 
+/* The hidden stems (藏干) under a pillar: the characters the branch holds, the
+   ten god of the main one readable at a glance, and a tooltip with all three. */
+.pillar-card .hs-badge {
+  margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--line-soft);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 0;
+}
+.pillar-card .hs-tag {
+  font-family: var(--serif); font-size: 8.5px; letter-spacing: .12em;
+  color: var(--muted-2); opacity: .85;
+}
+.pillar-card .hs-row { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
+.pillar-card .hs-hz {
+  font-family: var(--serif); font-size: 13px; line-height: 1.1; color: var(--gold);
+}
+.pillar-card .hs-main {
+  font-size: 8.5px; line-height: 1.2; letter-spacing: .01em; color: var(--muted);
+  overflow-wrap: anywhere; text-align: center;
+}
+
+/* The older layers under the chart: hidden stems, the chart's own interactions,
+   and the symbolic stars. Three cards on a desk, one column on a phone. */
+.astro-block { margin: 4px 0 18px; }
+.astro-block[hidden] { display: none; }
+.astro-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 760px) { .astro-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.astro-card {
+  min-width: 0; padding: 13px 14px 12px; border-radius: 14px;
+  border: 1px solid var(--line); background: linear-gradient(180deg, #fffdf8, #f8f2e7);
+}
+.astro-title {
+  margin: 0 0 8px; font-family: var(--serif); font-size: 15px; font-weight: 600;
+  letter-spacing: -0.005em; color: var(--text);
+}
+.astro-title .hanja-inline { font-size: 11px; color: var(--muted-2); }
+.hs-table { display: flex; flex-direction: column; gap: 8px; }
+.hs-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 10px; min-width: 0; }
+.hs-line-head {
+  flex: 0 0 auto; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted-2);
+}
+.hs-item { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
+.hs-item b { font-family: var(--serif); font-size: 15px; color: var(--gold); }
+.hs-item-god { font-size: 11.5px; color: var(--text); }
+.hs-item-role { font-size: 9.5px; color: var(--muted-2); }
+.astro-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.astro-list li {
+  display: flex; align-items: baseline; gap: 7px; min-width: 0;
+  font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere;
+}
+.astro-mark {
+  flex: 0 0 auto; font-family: var(--serif); font-size: 10.5px; line-height: 1.6;
+  color: #8c1c12; background: rgba(140, 28, 18, 0.06);
+  border: 1px solid rgba(140, 28, 18, 0.22); border-radius: 6px; padding: 0 5px;
+}
+.astro-empty { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--muted-2); }
+.astro-empty[hidden] { display: none; }
+.astro-2027 {
+  margin-top: 10px; padding: 11px 13px 10px; border-radius: 13px;
+  border: 1px dashed rgba(140, 28, 18, 0.34);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: linear-gradient(180deg, #fffdf8, #f8f0e1);
+}
+.astro-2027 .lock-seal { display: inline-flex; color: #8c1c12; }
+.astro-2027 .lock-seal svg { display: block; width: 14px; height: 14px; }
+.astro-2027-copy {
+  flex: 1 1 220px; min-width: 0; font-size: 12.4px; line-height: 1.5; color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.astro-2027-copy b { color: var(--text); font-weight: 600; }
+.astro-2027 .lock-badge { filter: blur(0.4px); }
+.astro-2027-cta {
+  flex: 0 0 auto; font-size: 12px; font-weight: 600; color: #8c1c12;
+  text-decoration: none; border-bottom: 1px solid rgba(140, 28, 18, 0.35);
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .astro-2027 { align-items: flex-start; }
+  .astro-2027 .lock-badge { margin-left: 0; }
+  .astro-2027-cta { white-space: normal; }
+}
+
+/* The sample chart's banner: never a claim that the chart is the visitor's. */
+.sample-banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 0 0 12px; padding: 9px 12px; border-radius: 12px;
+  border: 1px dashed rgba(154, 107, 47, 0.45); background: rgba(184, 134, 59, 0.08);
+}
+.sample-banner[hidden] { display: none; }
+.sample-tag {
+  flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: #7a5320;
+  background: rgba(154, 107, 47, 0.14); border-radius: 999px; padding: 3px 9px;
+}
+.sample-copy { min-width: 0; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+
 /* ---------- 10-year luck pillars (대운) ---------- */
 .luck-block { margin: 2px 0 18px; }
 .luck-head {

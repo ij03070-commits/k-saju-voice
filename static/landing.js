@@ -1156,7 +1156,28 @@
 
   const ELEMENT_CLASS = { Wood: "elem-wood", Fire: "elem-fire", Earth: "elem-earth", Metal: "elem-metal", Water: "elem-water" };
 
-  function pillarCard(label, pillar, plain, god) {
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* The hidden stems (藏干) under a pillar: the characters the branch holds, and
+   * the ten god of its main one, readable without a tooltip. The full three —
+   * main, middle, residual — are listed in the Hidden Stems card below. */
+  function hiddenBadge(pillar, rows) {
+    if (!rows || !rows.length) return "";
+    const main = rows[0];
+    const detail = rows.map((row) =>
+      `${row.stem} ${row.god.english} ${row.god.hanja} (${row.role_korean})`).join(" · ");
+    const chars = rows.map((row) =>
+      `<span class="hs-hz" title="${esc(row.stem + " · " + row.god.english + " " + row.god.hanja)}">${esc(row.stem)}</span>`).join("");
+    return `<div class="hs-badge" title="Hidden stems (藏干) in ${esc(pillar.branch)}: ${esc(detail)}">` +
+      `<span class="hs-tag">藏</span><span class="hs-row">${chars}</span>` +
+      `<span class="hs-main">${esc(main.god.english)}</span></div>`;
+  }
+
+  function pillarCard(label, pillar, plain, god, hidden) {
     const card = document.createElement("div");
     card.className = "pillar-card";
     const feel = plain && plain.feel
@@ -1168,17 +1189,17 @@
     let tenGod = "";
     if (god && god.stem_god) {
       const stemGod = god.stem_god;
-      const hidden = god.branch_god
+      const godTip = god.branch_god
         ? ` title="${god.branch_god.english} ${god.branch_god.hanja} — ${god.branch_god.stem} inside ${god.branch}"`
         : "";
-      tenGod = `<div class="god"${hidden}><span class="god-en">${stemGod.english}</span> ` +
+      tenGod = `<div class="god"${godTip}><span class="god-en">${stemGod.english}</span> ` +
         `<span class="god-hz">${stemGod.hanja}</span></div>`;
     }
     card.innerHTML = `
       <div class="lbl">${label}</div>
       <div class="ch">${pillar.hanja}</div>
       <div class="ro">${pillar.roman}</div>
-      <div class="ro ro-el">${pillar.element}</div>${tenGod}${feel}`;
+      <div class="ro ro-el">${pillar.element}</div>${tenGod}${feel}${hiddenBadge(pillar, hidden)}`;
     return card;
   }
 
@@ -1406,7 +1427,104 @@
     }
   }
 
-  function render(data) {
+  /* The hidden stems of all four branches, one line each: the pillar, its
+   * branch, and every character inside it with its ten god. */
+  function renderHiddenStems(table, chart) {
+    const host = $("#hiddenStems");
+    if (!host) return;
+    host.textContent = "";
+    const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
+    ["year", "month", "day", "hour"].forEach((key) => {
+      const rows = (table && table[key]) || [];
+      const pillar = (chart.pillars || {})[key];
+      if (!pillar || !rows.length) return;
+      const line = document.createElement("div");
+      line.className = "hs-line";
+      const head = document.createElement("span");
+      head.className = "hs-line-head";
+      head.textContent = `${labels[key]} ${pillar.branch}`;
+      line.appendChild(head);
+      rows.forEach((row) => {
+        const item = document.createElement("span");
+        item.className = "hs-item";
+        const char = document.createElement("b");
+        char.textContent = row.stem;
+        const god = document.createElement("span");
+        god.className = "hs-item-god";
+        god.textContent = row.god.english;
+        const role = document.createElement("span");
+        role.className = "hs-item-role";
+        role.textContent = `${row.role_korean} · ${row.god.hanja}`;
+        item.appendChild(char);
+        item.appendChild(god);
+        item.appendChild(role);
+        line.appendChild(item);
+      });
+      host.appendChild(line);
+    });
+  }
+
+  /* The chart's own combinations, clashes, harms and punishments — the exact
+   * pairs, in the words a reader uses. */
+  function renderInteractions(interactions) {
+    const host = $("#natalInteractions");
+    const empty = $("#interactionsEmpty");
+    if (!host) return;
+    host.textContent = "";
+    const items = (interactions && Array.isArray(interactions.items)) ? interactions.items : [];
+    items.forEach((item) => {
+      const row = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = "astro-mark";
+      mark.textContent = item.hanja || "";
+      const text = document.createElement("span");
+      text.textContent = item.text || "";
+      row.appendChild(mark);
+      row.appendChild(text);
+      host.appendChild(row);
+    });
+    if (empty) empty.hidden = items.length > 0;
+  }
+
+  /* Peach Blossom, Traveling Horse, Canopy and Void — only the ones this chart
+   * actually carries; an empty list says none, rather than inventing one. */
+  function renderStars(stars) {
+    const host = $("#symbolicStars");
+    const empty = $("#starsEmpty");
+    if (!host) return;
+    host.textContent = "";
+    const list = (stars && Array.isArray(stars.stars)) ? stars.stars.slice() : [];
+    const void_ = stars && stars.void;
+    if (void_ && void_.line) list.push(void_);
+    list.forEach((star) => {
+      const row = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = "astro-mark";
+      mark.textContent = star.hanja || "";
+      const text = document.createElement("span");
+      text.textContent = star.line || "";
+      row.appendChild(mark);
+      row.appendChild(text);
+      host.appendChild(row);
+    });
+    if (empty) empty.hidden = list.length > 0;
+  }
+
+  function renderAstro(data) {
+    const root = $("#chartAstro");
+    if (!root) return;
+    const chart = data.chart || {};
+    const table = data.hidden_stems || {};
+    const stars = data.symbolic_stars || {};
+    const interactions = data.interactions || {};
+    renderHiddenStems(table, chart);
+    renderInteractions(interactions);
+    renderStars(stars);
+    root.hidden = false;
+  }
+
+  function render(data, options) {
+    const sample = !!(options && options.sample);
     const chart = data.chart;
     const plain = chart.plain || {};
     const plainPillars = plain.pillars || {};
@@ -1415,9 +1533,11 @@
     grid.innerHTML = "";
     const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
     const tenGods = data.ten_gods || {};
+    const hidden = data.hidden_stems || {};
     ["year", "month", "day", "hour"].forEach((key) => {
       if (chart.pillars[key]) {
-        const card = pillarCard(labels[key], chart.pillars[key], plainPillars[key], tenGods[key]);
+        const card = pillarCard(labels[key], chart.pillars[key], plainPillars[key],
+                                tenGods[key], hidden[key]);
         if (key === "day") card.classList.add("dm");
         grid.appendChild(card);
       }
@@ -1479,8 +1599,13 @@
       $("#chartKicker").textContent = "Your K-Saju · four pillars";
     }
 
-    showLockedCharm(data.talisman_preview);
+    showLockedCharm(sample ? null : data.talisman_preview);
+    if (sample) {
+      const charm = $("#chartTalisman");
+      if (charm) charm.hidden = true;
+    }
     renderLocks(pairSeal ? hooks.filter((hook) => hook && hook.key !== "pair") : hooks);
+    renderAstro(data);
 
     const elements = $("#chartElements");
     elements.innerHTML = "";
@@ -1532,6 +1657,18 @@
 
     renderLuck(data.luck_pillars);
 
+    /* A sample chart is drawn in place, never as the visitor's own: the banner
+     * says so and the page does not jump down to a chart they did not ask for. */
+    const banner = $("#sampleBanner");
+    if (banner) banner.hidden = !sample;
+    if (sample) {
+      const kicker = $("#chartKicker");
+      if (kicker) kicker.textContent = "A sample chart · four pillars";
+      const result = $("#chartResult");
+      if (result) result.classList.add("show");
+      return;
+    }
+
     $("#chartResult").classList.add("show");
     $("#chartResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -1570,6 +1707,7 @@
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not calculate the chart.");
+      chartAsked = true;              // the sample belongs to someone else now
       remember(birth);
       msg.className = "form-msg good";
       msg.textContent = "Chart calculated — free.";
@@ -1579,6 +1717,34 @@
       msg.textContent = error.message;
     } finally {
       button.disabled = false;
+    }
+  }
+
+  /* One sample chart, drawn when the page opens, so the first screen a visitor
+   * scrolls past is never an empty result box. It carries sample: true, so the
+   * server does not count it on the funnel and does not spend the visitor's
+   * chart rate limit; the banner says whose chart it is not. */
+  const SAMPLE_BIRTH = {
+    calendar: "solar", year: 1994, month: 8, day: 21, leap: false,
+    time_known: true, hour: 19, minute: 20, gender: "unspecified",
+    tz_offset: 9, concern: "general"
+  };
+  let chartAsked = false;
+
+  async function preloadSample() {
+    if (chartAsked || !$("#chartResult") || !$("#chartForm")) return;
+    try {
+      const response = await fetch("/api/chart-preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sample: true, birth: SAMPLE_BIRTH })
+      });
+      if (!response.ok || chartAsked) return;
+      const data = await response.json();
+      if (chartAsked) return;         // their own chart won the race
+      render(data, { sample: true });
+    } catch (error) {
+      /* A sample is a nicety. The form above works without it. */
     }
   }
 
@@ -1592,4 +1758,5 @@
   setupDateField();
   restore();
   $("#chartForm").addEventListener("submit", submit);
+  preloadSample();
 })();
