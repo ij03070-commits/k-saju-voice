@@ -949,6 +949,12 @@ body.room-extended .chat::before { margin-top: 0; }
 .entry-btn em { font-style: normal; font-size: 10.5px; color: var(--muted-2); }
 .entry-btn:hover { text-decoration: none; border-color: var(--gold); }
 .entry-chat { background: linear-gradient(180deg, #fffdf8, #f8f1e3); }
+/* one door to the free chart, full width above the price */
+.entry-chart {
+  grid-column: 1 / -1; background: linear-gradient(180deg, #fffdf8, #f8f1e3);
+}
+.entry-chart b { font-size: 13.5px; }
+.entry-chart em { font-size: 10.5px; }
 .entry-voice {
   background: linear-gradient(180deg, #9a6b2f, #7b4e1b); border-color: rgba(122, 80, 30, 0.6);
   box-shadow: 0 10px 20px -16px rgba(122, 80, 30, 0.8);
@@ -1526,6 +1532,10 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   box-shadow: 0 8px 16px -12px rgba(122, 80, 30, 0.75);
 }
 .roll-enter:hover { text-decoration: none; }
+.roll-chart {
+  width: 100%; margin-top: 6px; background: #fffdf8; border: 1px solid var(--line);
+  color: var(--gold);
+}
 .roll-buy {
   display: block; text-align: center; margin-top: 4px; padding: 5px 4px;
   border-radius: 999px; border: 1px dashed rgba(154, 107, 47, 0.45);

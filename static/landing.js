@@ -83,18 +83,10 @@
     if (save) { try { localStorage.setItem(READER_KEY, id); } catch (e) { /* private mode */ } }
     const name = $("#rsName");
     const detail = $("#rsDetail");
-    const demo = $("#rsDemo");
-    const heroChat = $("#heroChat");
-    const heroVoice = $("#heroVoice");
     if (name) name.textContent = card.dataset.name || id;
     if (detail) detail.textContent = `K-Saju · ${card.dataset.title || ""} · voice ${card.dataset.voice || ""}`;
     const offerReader = $("#offerReader");
     if (offerReader) offerReader.textContent = card.dataset.name || id;
-    const offerDemo = $("#offerDemo");
-    if (offerDemo) {
-      offerDemo.href = `/demo?reader=${encodeURIComponent(id)}`;
-      offerDemo.textContent = `Hear ${card.dataset.name || id} free for 1 minute first`;
-    }
     const chartReaderName = $("#chartReaderName");
     if (chartReaderName) chartReaderName.textContent = card.dataset.name || id;
     const chartReaderPhoto = $("#chartReaderPhoto");
@@ -105,17 +97,6 @@
       chartReaderPhoto.src = webp;
       chartReaderPhoto.alt = `${card.dataset.name || id}, K-Saju AI reader`;
     }
-    if (demo) demo.href = `/demo?reader=${encodeURIComponent(id)}`;
-    // Both doors of the selected reader follow the choice, so a tap on Chat opens
-    // the room of this reader in typing mode and Voice opens it on the mic.
-    const rsChat = $("#rsChat");
-    if (rsChat) rsChat.href = `/demo?reader=${encodeURIComponent(id)}&mode=chat`;
-    const rsVoice = $("#rsVoice");
-    if (rsVoice) rsVoice.href = `/demo?reader=${encodeURIComponent(id)}&mode=voice`;
-    if (heroChat) heroChat.href = `/demo?reader=${encodeURIComponent(id)}&mode=chat`;
-    if (heroVoice) heroVoice.href = `/demo?reader=${encodeURIComponent(id)}&mode=voice`;
-    const chartDemo = $("#demoLink");
-    if (chartDemo) chartDemo.href = demoHref(selectedConcern());
   }
 
   function setupReaders() {
@@ -824,20 +805,16 @@
         }, 1200);
         return;
       }
-      const params = new URLSearchParams({ mode: "chat", dob: iso, concern });
-      if (partner) params.set("partner_dob", partner);
-      const gender = hookGender();
-      if (gender !== "unspecified") params.set("gender", gender);
-      Object.keys(extras).forEach((key) => params.set(key, extras[key]));
-      const reader = savedReader();
-      if (reader) params.set("reader", reader);
-      window.location.href = `/demo?${params.toString()}`;
+      // The chart form is always on this page; if it were ever missing, the free
+      // chart is still the one door — never the one-minute demo.
+      window.location.href = "/#chart";
     });
   }
 
-  /* Every door to /demo — the reel, the reader grid, the buttons under it —
-   * carries the date and topic typed on the first screen, so a card tapped
-   * halfway down the page opens the same chart with no second form. */
+  /* The birth and topic typed on the first screen still travel into a /demo room
+   * reachable from anywhere on the page (the internal test door), so a link that
+   * ever appears below opens the same chart with no second form. The landing page
+   * itself now offers only the free chart and the paid set. */
   function setupDemoBirthCarry() {
     document.addEventListener("click", (event) => {
       const node = event.target;
@@ -1192,9 +1169,6 @@
       $("#chartHook").hidden = false;
     }
 
-    const demoLink = $("#demoLink");
-    if (demoLink) demoLink.href = demoHref(concern);
-
     const compat = data.compatibility;
     if (compat) {
       $("#compatDay").textContent = compat.day_line || "";
@@ -1237,8 +1211,6 @@
     if (curiosity.question && curiosity.line) {
       $("#curiosityQuestion").textContent = curiosity.question;
       $("#curiosityLine").textContent = curiosity.line;
-      const door = $("#curiosityDemo");
-      if (door) door.href = demoHref(concern);
       $("#chartCuriosity").hidden = false;
     }
 
