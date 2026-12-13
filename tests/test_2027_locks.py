@@ -198,3 +198,71 @@ def test_the_couple_line_no_longer_hands_over_the_months(client):
     script = client.get("/static/landing.js").text
     assert "Opens a door for both:" not in script
     assert "both months sealed below" in script
+
+
+# ---------------------------------------------------------------------------
+# One more thing: the months are named, both dates are sealed
+# ---------------------------------------------------------------------------
+
+ISO_DATE = re.compile(r"20\d{2}-\d{2}-\d{2}")
+
+
+def test_the_one_more_thing_card_keeps_both_2027_dates_sealed(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    curiosity = data["chart"]["plain"]["curiosity"]
+    assert curiosity["question"] == "Why does the same pattern keep showing up?"
+    assert curiosity["line"] and "2027" in curiosity["line"]
+    assert not ISO_DATE.search(curiosity["line"])
+    assert not ISO_DATE.search(curiosity["repeat"])
+    assert curiosity["sealed"] is True
+    assert curiosity["badge"] == "████ 2027"
+    assert "five-minute reading" in curiosity["sealed_line"]
+    for key in ("pacing", "opening"):
+        month = curiosity[key]
+        assert month and month["animal"] and month["hanja"]
+        assert "starts" not in month and "ends" not in month
+
+
+def test_the_sealed_card_still_names_the_months_the_engine_found(client):
+    import saju
+
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    curiosity = data["chart"]["plain"]["curiosity"]
+    months = {month["starts"]: month for month in saju.sewoon_months(2027, data["chart"])}
+    named = [curiosity["pacing"], curiosity["opening"]]
+    assert any(month for month in named)
+    animals = {month["animal"] for month in months.values()}
+    for month in named:
+        if month:
+            assert month["animal"] in animals
+            assert month["animal"] in curiosity["line"] or "sealed" in curiosity["line"]
+
+
+def test_no_2027_calendar_date_reaches_the_free_chart_at_all(client):
+    """The calendar is what is sold: not one 2027 or 2028 date in the free response."""
+    payloads = (MINA, dict(MINA, time_known=False),
+                dict(MINA, year=1973, month=2, day=14, hour=3, minute=50),
+                {"birth": MINA, "partner": PARTNER})
+    for payload in payloads:
+        blob = client.post("/api/chart-preview", json=payload).text
+        assert not ISO_DATE.search(blob.replace("1990-05-05", "").replace("1992-11-03", "")
+                                   .replace("1973-02-14", "")), payload
+
+
+def test_the_free_hook_line_carries_no_date_either(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    assert not ISO_DATE.search(" ".join(data["hook"]))
+
+
+def test_the_page_draws_the_seal_under_the_one_more_thing_line(client):
+    body = client.get("/").text
+    assert 'id="curiosityLock"' in body
+    assert body.index('id="curiosityLine"') < body.index('id="curiosityLock"')
+
+    script = client.get("/static/landing.js").text
+    assert "renderCuriosityLock" in script and "sealed_line" in script
+    assert "lock-badge" in script                 # the same mark the seal cards use
+
+    styles = client.get("/static/styles.css").text
+    assert ".curiosity-lock" in styles
+    assert ".curiosity-lock .lock-badge" in styles

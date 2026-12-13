@@ -96,13 +96,17 @@ def test_the_free_chart_ends_on_the_question_it_leaves_open(birth_payload):
 
 
 def test_the_curiosity_line_names_only_months_the_engine_calculated(birth_payload):
+    """The two months are named; their dates are sealed for the five minutes."""
     import saju
 
     chart = chart_of(birth_payload, concern="new_year")
-    line = chart["plain"]["curiosity"]["line"]
-    dates = set(re.findall(r"\d{4}-\d{2}-\d{2}", line))
-    starts = {month["starts"] for month in saju.sewoon_months(2027, chart)}
-    assert dates and dates <= starts
+    curiosity = chart["plain"]["curiosity"]
+    line = curiosity["line"]
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", line)
+    animals = {month["animal"] for month in saju.sewoon_months(2027, chart)}
+    for month in (curiosity["pacing"], curiosity["opening"]):
+        if month:
+            assert month["animal"] in animals
     for word in FEAR_WORDS:
         assert word not in line.lower(), word
 
