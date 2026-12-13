@@ -559,6 +559,14 @@
     return field ? isoFromDateText(field.value) : "";
   }
 
+  /* Their hour, typed on the first screen, is theirs only if it was given: the
+   * same rule as the seeker's own time — blank means the Hour pillar is not
+   * drawn, never that noon is assumed for them. */
+  function hookPartnerTime() {
+    const field = $("#hookPartnerTime");
+    return field ? (field.value || "") : "";
+  }
+
   /* The partner's date, typed on this screen or remembered from an earlier visit.
    * Empty means the reading is one chart, and nothing is guessed for a second. */
   function carriedPartner() {
@@ -766,6 +774,17 @@
       });
     }
 
+    // Their hour travels with their date: typed up here, it lands in the chart
+    // form's own field the moment it changes, so the second chart is drawn with
+    // the Hour pillar whether the submit came from this button or the one below.
+    const partnerTimeField = $("#hookPartnerTime");
+    if (partnerTimeField) {
+      partnerTimeField.addEventListener("change", () => {
+        const calcPartnerTime = $("#partnerTime");
+        if (calcPartnerTime) calcPartnerTime.value = partnerTimeField.value || "";
+      });
+    }
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const iso = prefillCheckRoom();
@@ -814,6 +833,10 @@
           const pdn = $("#partnerDateNative");
           if (pd) pd.value = partner;
           if (pdn) pdn.value = partner;
+          // Their hour, entered up here, is the hour the second chart was asked
+          // for: handed to the field the request is built from, never invented.
+          const pt = $("#partnerTime");
+          if (pt) pt.value = hookPartnerTime();
           const pairTab = document.querySelector('.chip[data-compat="pair"]');
           if (pairTab) pairTab.click();
         } else {
@@ -920,6 +943,13 @@
       chartDate.value = carried;
       const chartNative = $("#partnerDateNative");
       if (chartNative && dateParts(carried)) chartNative.value = carried;
+    }
+    // The pair is chosen while their hour may already sit in the form below:
+    // bring it back up to the first screen, so neither field is lost to the other.
+    const firstTime = $("#hookPartnerTime");
+    const chartTime = $("#partnerTime");
+    if (firstTime && chartTime && !firstTime.value && chartTime.value) {
+      firstTime.value = chartTime.value;
     }
   }
 
@@ -1227,6 +1257,82 @@
     host.hidden = false;
   }
 
+  /* The second chart, drawn the same way as the first: four cards, the day master
+   * marked, and the hour left blank — not assumed — when their time was never
+   * given. It is the proof that the date and the hour just entered became their
+   * chart, and nothing about the pair's future is drawn here. */
+  function drawPartnerChart(chart) {
+    const grid = $("#compatPillars");
+    if (!grid || !chart) return;
+    const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
+    const plainPillars = (chart.plain && chart.plain.pillars) || {};
+    grid.innerHTML = "";
+    ["year", "month", "day", "hour"].forEach((key) => {
+      const pillar = (chart.pillars || {})[key];
+      if (pillar) {
+        const card = pillarCard(labels[key], pillar, plainPillars[key]);
+        if (key === "day") card.classList.add("dm");
+        grid.appendChild(card);
+        return;
+      }
+      if (key !== "hour") return;
+      const card = document.createElement("div");
+      card.className = "pillar-card";
+      card.innerHTML = `<div class="lbl">Hour</div><div class="ch" style="opacity:.35">?</div>
+        <div class="ro">unknown time</div>`;
+      grid.appendChild(card);
+    });
+
+    const dm = chart.day_master || {};
+    const plainDay = (chart.plain && chart.plain.day) || {};
+    $("#compatDayMaster").innerHTML =
+      `Their day master: <b>${dm.hanja} ${dm.roman}</b> — ${dm.yin_yang} ${dm.element}. ` +
+      `Strongest element: <b>${chart.dominant_element}</b> · season: <b>${chart.season}</b>.` +
+      (plainDay.line ? `<span class="dm-say">${plainDay.line}</span>` : "");
+
+    const sub = $("#compatPillarsSub");
+    if (sub) {
+      const input = chart.input || {};
+      const known = input.time_known === true && input.hour !== null && input.hour !== undefined;
+      const hour = known
+        ? `at ${String(input.hour).padStart(2, "0")}:${String(input.minute || 0).padStart(2, "0")}`
+        : "· birth time not given";
+      const name = (input.name || "").trim();
+      sub.textContent = `${name ? name + " · " : ""}born ${chart.solar_date} ${hour}`;
+    }
+  }
+
+  /* What the pair's five minutes open, and none of it handed over here: the seal
+   * the engine calculated (no month, no date in this page), then the three things
+   * it holds, then the one door. The month line follows the engine — where no
+   * 2027 month meets both charts, it says so rather than promising one. */
+  function renderCompatLock(seal, months) {
+    const badge = $("#compatLockBadge");
+    const body = $("#compatSealBody");
+    const note = $("#compatSealNote");
+    if (badge) {
+      if (seal && seal.badge) { badge.textContent = seal.badge; badge.hidden = false; }
+      else badge.hidden = true;
+    }
+    if (body) {
+      if (seal && seal.body) { body.textContent = seal.body; body.hidden = false; }
+      else { body.textContent = ""; body.hidden = true; }
+    }
+    if (note) {
+      if (seal && seal.note) { note.textContent = seal.note; note.hidden = false; }
+      else { note.textContent = ""; note.hidden = true; }
+    }
+    const named = !!(months && (months.best || months.hardest));
+    const title = $("#compatLockMonthsTitle");
+    const text = $("#compatLockMonthsText");
+    if (title) title.textContent = named ? "The exact 2027 months" : "Each chart's 2027 months";
+    if (text) {
+      text.textContent = named
+        ? "— which one presses on both charts, which one opens a door for both"
+        : "— read side by side, month by month, each chart on its own weather";
+    }
+  }
+
   function render(data) {
     const chart = data.chart;
     const plain = chart.plain || {};
@@ -1276,27 +1382,27 @@
     }
 
     const compat = data.compatibility;
-    if (compat) {
+    const partnerChart = data.partner_chart;
+    /* A pair is one seal, not three: the pair card carries it, so the three-card
+     * row below is not drawn for a couple (never the same promise twice). */
+    const hooks = Array.isArray(data.lock_hooks) ? data.lock_hooks : [];
+    const pairSeal = compat ? hooks.find((hook) => hook && hook.key === "pair") : null;
+    if (compat && partnerChart) {
+      /* Free: both charts and two lines of chemistry — what they came for.
+       * Locked: the facts, the harmony figure and the 2027 windows, all of it in
+       * the paid reading. A fact list printed here would answer the question the
+       * five minutes sell. */
       $("#compatDay").textContent = compat.day_line || "";
       $("#compatOne").textContent = compat.one_line || "";
-      /* The two months stay sealed on the free screen: the seal card below says
-       * what shape they have, and the dates are what the five minutes name. */
-      const bits = [];
-      const months = compat.months || {};
-      if (months.best) bits.push("one month opens a door for both of you");
-      if (months.hardest) bits.push("one asks both of you to pace");
-      const monthLine = $("#compatMonths");
-      if (monthLine && bits.length) {
-        monthLine.textContent = `In 2027 ${bits.join(", and ")} — both months sealed below.`;
-        monthLine.hidden = false;
-      }
+      drawPartnerChart(partnerChart);
+      renderCompatLock(pairSeal, compat.months || {});
       $("#chartCompat").hidden = false;
     } else {
       $("#chartCompat").hidden = true;
     }
 
     showLockedCharm(data.talisman_preview);
-    renderLocks(data.lock_hooks);
+    renderLocks(pairSeal ? hooks.filter((hook) => hook && hook.key !== "pair") : hooks);
 
     const elements = $("#chartElements");
     elements.innerHTML = "";
