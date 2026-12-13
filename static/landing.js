@@ -1237,7 +1237,7 @@
        * what shape they have, and the dates are what the five minutes name. */
       const bits = [];
       const months = compat.months || {};
-      if (months.best) bits.push("one 2027 month opens a door for both of you");
+      if (months.best) bits.push("one month opens a door for both of you");
       if (months.hardest) bits.push("one asks both of you to pace");
       const monthLine = $("#compatMonths");
       if (monthLine && bits.length) {
