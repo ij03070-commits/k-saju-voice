@@ -308,3 +308,17 @@ def test_the_schema_and_the_three_parts_survive_the_sharper_tone():
 def test_the_sharper_report_prompt_still_fits_its_model():
     """Sharper is not longer: the rules stay tight enough for one model to hold."""
     assert len(prompts.build_report_system()) <= 20000, len(prompts.build_report_system())
+
+
+def test_a_meeting_is_named_only_where_the_chart_puts_it():
+    """The first live report read 巳 as a partner of 申 — a frame the chart never gave it."""
+    system = flat(prompts.build_report_system())
+    assert "Name only the meetings the chart block lists" in system
+    assert "do not hand that frame to 申" in system
+    assert "A relation you added yourself is a wrong reading, not a flourish" in system
+
+
+def test_the_letters_are_spaced_from_the_english_around_them():
+    system = flat(prompts.build_report_system())
+    assert 'never "your辛" or "branch巳"' in system
+    assert 'Space a letter from the English around it' in system
