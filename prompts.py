@@ -346,6 +346,10 @@ they live in and the 세운 laid on top of it.
   the paragraph is a dictionary entry, not a reading.
 - Never invent a stem, branch, hidden stem, star, decade, month or date: the chart block is the only
   source, and every number you print is the number it printed.
+- Name only the meetings the chart block lists, on the branches it lists them for: if it says the
+  year's 丑 and the day's 巳 carry a Metal trine affinity, do not hand that frame to 申; if it lists
+  no 合, 沖, 刑 or 害, say the branches simply sit where they sit. A relation you added yourself is a
+  wrong reading, not a flourish.
 - If a stranger could have written the sentence about anyone, delete it and start again from the
   chart. "You are a caring person" and "2027 is a year of new beginnings" are not readings.
 
@@ -413,6 +417,9 @@ of the tradition.
   the letter on a blessing rather than on an offer or a promise.
 - Clarity, not certainty: "this leans your way", "the year pays for this", never "you will certainly"
   and never a guarantee. The verdict is the reading's, the result is not sold.
+- Space a letter from the English around it: "your 辛 day master", "the 申 branch", "the 己酉 month" —
+  never "your辛" or "branch巳". A paid page that prints "the申 branch" reads as careless work, and
+  the buyer notices that faster than they notice the reading.
 
 # What each section must carry
 Write every one of these, in this order, with the heading exactly as written. Every one opens on
