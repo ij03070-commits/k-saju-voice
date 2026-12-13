@@ -3331,8 +3331,8 @@ body::before {
 
 .eyebrow { font-size: 10px; color: var(--gold); }
 .sample-tag {
-  font-family: var(--sans); font-size: 8.5px; letter-spacing: 0.2em;
-  padding: 3px 8px; color: var(--gold);
+  font-family: var(--sans); font-size: 8px; letter-spacing: 0.16em;
+  padding: 2px 7px; color: var(--gold);
 }
 
 .hanja-inline, .seo-hanja, .hs-hz, .god-hz, .pillar-card .ch,
@@ -3738,7 +3738,7 @@ footer.site .disclaimer { color: var(--muted-2); max-width: 54em; }
 .roll-face img { border-radius: 2px; }
 .entry-chart { border-radius: 2px; }
 .reader-choose { border-radius: 2px; }
-.reader-line .ai-tag { border-radius: 1px; }
+.reader-line .ai-tag { border-radius: 1px; white-space: nowrap; font-size: 8px; letter-spacing: 0.12em; }
 .voice-dot { border-radius: 1px; }
 .hook-gift-art canvas { border-radius: 1px; }
 .reader-ai-badge {
@@ -4303,8 +4303,8 @@ details.faq p { font-size: 14.5px; line-height: 1.75; margin-top: 12px; }
   background: rgba(250, 246, 236, 0.97);
   box-shadow: 0 -14px 30px -26px rgba(45, 33, 16, 0.6);
 }
-.mb-copy b { font-family: var(--disp); font-size: 24px; color: var(--ink); }
-.mb-copy span { font-size: 9px; letter-spacing: 0.1em; color: var(--muted-2); }
+.mb-copy b { font-family: var(--disp); font-size: 21px; color: var(--ink); line-height: 1.1; }
+.mb-copy span { font-size: 8px; letter-spacing: 0.04em; line-height: 1.35; color: var(--muted-2); display: block; max-width: 12em; }
 
 /* ---------- 17. Phone: keep the dossier intact at 390 ---------------- */
 @media (max-width: 640px) {
