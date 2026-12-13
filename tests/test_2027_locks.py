@@ -1,0 +1,200 @@
+"""The seals on the free chart: what it already knows and will not name yet.
+
+A visitor who has just seen their own four pillars is one card away from paying —
+if the card is something only their chart could have said, and if the one thing
+they now want (the month) is not on the page. Every line here is calculated by
+``saju.py``; none of it costs a model call, and none of it is invented for the
+effect.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, timedelta
+
+MINA = {
+    "calendar": "solar", "year": 1990, "month": 5, "day": 5, "leap": False,
+    "time_known": True, "hour": 14, "minute": 30, "gender": "female",
+    "tz_offset": 9, "concern": "new_year", "name": "Mina",
+}
+PARTNER = {"calendar": "solar", "year": 1992, "month": 11, "day": 3, "time_known": False,
+           "gender": "male", "tz_offset": 9, "concern": "new_year"}
+
+# The house rule the site states in public: no fear, no promise.
+FEAR_WORDS = ("disaster", "accident", "death", "illness", "bad luck", "danger",
+              "guarantee", "will bring", "curse", "100%")
+
+
+def card_text(card: dict) -> str:
+    return " ".join(str(card.get(key) or "") for key in ("title", "badge", "body", "note"))
+
+
+def chart_of(payload: dict):
+    import saju
+    return saju.build_chart(saju.BirthInput.from_dict(payload))
+
+
+# ---------------------------------------------------------------------------
+# A one-person chart: three seals
+# ---------------------------------------------------------------------------
+
+def test_a_free_chart_ends_on_three_seals(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    hooks = data["lock_hooks"]
+    assert [hook["key"] for hook in hooks] == ["watch", "breakthrough", "charm"]
+    for hook in hooks:
+        assert hook["title"] and hook["body"] and hook["note"]
+        assert hook["badge"]                      # the sealed month is promised
+        assert hook["badge"] == "████ 2027"
+
+
+def test_the_watch_card_names_the_month_the_engine_calculated(client):
+    """The card is checkable: the month it names is the one that clashes."""
+    import saju
+
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    chart = data["chart"]
+    watch = next(hook for hook in data["lock_hooks"] if hook["key"] == "watch")
+    day_branch = chart["pillars"]["day"]["branch"]
+    clash_branch = saju.BRANCH_CLASH[day_branch]
+
+    months = saju.sewoon_months(2027, chart)
+    assert clash_branch in {month["branch"] for month in months}
+    assert day_branch in watch["body"] and clash_branch in watch["body"]
+    assert "clash" in watch["body"]
+
+
+def test_the_breakthrough_card_names_the_element_the_chart_is_thin_in(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    chart = data["chart"]
+    thin = (chart["missing_elements"] or [chart["weakest_element"]])[0]
+    card = next(hook for hook in data["lock_hooks"] if hook["key"] == "breakthrough")
+    assert thin in card["body"]
+    assert f"of {sum(chart['elements'].values())} characters" in card["body"]
+
+
+def test_the_charm_card_matches_the_day_master_the_page_already_shows(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    master = data["chart"]["day_master"]
+    card = next(hook for hook in data["lock_hooks"] if hook["key"] == "charm")
+    assert master["element"] in card["body"]
+    assert master["hanja"] in card["body"] and master["roman"] in card["body"]
+    assert "부적" in card["title"] or "Talisman" in card["title"]
+
+
+def test_no_seal_carries_a_date_or_a_month_window(client):
+    """What is sold is the calendar: the dates must not travel to the free page."""
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    for hook in data["lock_hooks"]:
+        assert not re.search(r"\d{4}-\d{2}-\d{2}", card_text(hook)), hook["key"]
+        assert "→" not in card_text(hook), hook["key"]
+
+
+def test_no_seal_sells_fear_or_a_promise(client):
+    for payload in (MINA, dict(MINA, time_known=False),
+                    dict(MINA, year=1973, month=2, day=14, hour=3, minute=50)):
+        data = client.post("/api/chart-preview", json={"birth": payload}).json()
+        for hook in data["lock_hooks"]:
+            text = card_text(hook).lower()
+            for word in FEAR_WORDS:
+                assert word not in text, (hook["key"], word)
+
+
+def test_every_day_branch_finds_its_own_month(client):
+    """Twelve charts in a row, twelve day branches: no card is ever empty."""
+    import saju
+
+    seen = set()
+    for offset in range(12):
+        born = date(1990, 1, 1) + timedelta(days=offset)
+        payload = dict(MINA, year=born.year, month=born.month, day=born.day)
+        data = client.post("/api/chart-preview", json={"birth": payload}).json()
+        day_branch = data["chart"]["pillars"]["day"]["branch"]
+        seen.add(day_branch)
+        watch = next(hook for hook in data["lock_hooks"] if hook["key"] == "watch")
+        assert day_branch in watch["body"]
+        assert saju.BRANCH_CLASH[day_branch] in watch["body"]
+    assert len(seen) == 12
+
+
+def test_the_same_chart_gets_the_same_seals_twice(client):
+    first = client.post("/api/chart-preview", json={"birth": MINA}).json()["lock_hooks"]
+    second = client.post("/api/chart-preview", json={"birth": MINA}).json()["lock_hooks"]
+    assert first == second
+
+
+# ---------------------------------------------------------------------------
+# A pair: one seal, and both charts in it
+# ---------------------------------------------------------------------------
+
+def test_a_pair_gets_one_seal_with_both_day_branches(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA, "partner": PARTNER}).json()
+    hooks = data["lock_hooks"]
+    assert len(hooks) == 1 and hooks[0]["key"] == "pair"
+    pair = hooks[0]
+    assert "Friction Month" in pair["title"] and "Peak" in pair["title"]
+    for branch in (data["chart"]["pillars"]["day"]["branch"],
+                   data["partner_chart"]["pillars"]["day"]["branch"]):
+        assert branch in pair["body"]
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", card_text(pair))
+
+
+def test_the_pair_seal_says_what_the_engine_found(client):
+    """Both windows, one window or none: the card follows the calculation."""
+    import saju
+
+    data = client.post("/api/chart-preview", json={"birth": MINA, "partner": PARTNER}).json()
+    compat = data["compatibility"]
+    pair = data["lock_hooks"][0]
+    best, hardest = compat["months"]["best"], compat["months"]["hardest"]
+    if best and hardest:
+        assert "one presses on both" in pair["body"] or "presses on both charts" in pair["body"]
+        assert "opens a door" in pair["body"]
+    elif best or hardest:
+        assert "opens a door" in pair["body"] or "presses on both" in pair["body"]
+    else:
+        assert pair["badge"] == ""            # nothing sealed, nothing promised
+    # The months are still in the payload for the paid screens; the card never names them.
+    assert saju.compatible_months(data["chart"], data["partner_chart"])["year"] == 2027
+
+
+# ---------------------------------------------------------------------------
+# The page: the seals sit above the door, the value sits under it
+# ---------------------------------------------------------------------------
+
+def test_the_landing_page_carries_the_seal_block_and_the_three_value_lines(client):
+    body = client.get("/").text
+    assert 'id="chartLocks"' in body
+    assert body.index('id="chartLocks"') < body.index('id="chartTalisman"')
+    assert 'id="chartValue"' in body
+    assert "the whole set opens at once" in body
+    assert "month by month" in body                       # ② the written year
+    assert "lock-screen charm" in body                    # ③ the charm
+    # The value box sits under the button it explains.
+    assert body.index('id="chartValue"') > body.index("Sit with me for five minutes")
+
+
+def test_the_free_chart_never_offers_a_free_minute_again(client):
+    body = client.get("/").text
+    for banned in ("1-minute free", "one free minute", "free 1-minute", "1 minute free",
+                   "/demo?", "href=\"/demo\"", "Start my free minute"):
+        assert banned not in body, banned
+
+
+def test_the_page_draws_the_seals_from_the_api_and_styles_them(client):
+    script = client.get("/static/landing.js").text
+    assert "lock_hooks" in script and "lock-card" in script
+    assert "lock-badge" in script and "lock-note" in script
+    # A drawn padlock: the card keeps its meaning on a system with no emoji font.
+    assert "svg" in script and "stroke-linejoin" in script
+
+    styles = client.get("/static/styles.css").text
+    for rule in (".chart-locks", ".lock-card", ".lock-badge", ".lock-note",
+                 ".chart-value", ".chart-value-list"):
+        assert rule in styles, rule
+
+
+def test_the_couple_line_no_longer_hands_over_the_months(client):
+    script = client.get("/static/landing.js").text
+    assert "Opens a door for both:" not in script
+    assert "both months sealed below" in script
