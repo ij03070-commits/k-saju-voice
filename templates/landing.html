@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ brand }} — Korean Fortune &amp; Destiny, and a warm friend for your 2027</title>
-<meta name="description" content="K-Saju — Korean Fortune &amp; Destiny. A warm Korean friend who reads your K-Saju (Korean Four Pillars): KASI-aligned minute-level solar terms, the Korean lunar calendar, a five-minute live English voice conversation you can interrupt, and a written report you keep. Where 2027 presses, and where it finally lets you breathe. The first minute is free.">
+<meta name="description" content="K-Saju — Korean Fortune &amp; Destiny. A warm Korean friend who reads your K-Saju (Korean Four Pillars): KASI-aligned minute-level solar terms, the Korean lunar calendar, a five-minute live English voice conversation you can interrupt, and a written report you keep. Where 2027 presses, and where it finally lets you breathe. Your free chart comes first — four pillars, five elements and the 2027 months, no signup.">
 <link rel="canonical" href="https://ksajuvoice.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ brand }}">
 <meta property="og:url" content="https://ksajuvoice.com/">
 <meta property="og:title" content="{{ brand }} — 2027 Fire Goat (丁未), read aloud live in English">
-<meta property="og:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · 1-min free trial · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
+<meta property="og:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · free chart first · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
 <meta property="og:image" content="https://ksajuvoice.com/static/og-card.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@kfortune_voice">
 <meta name="twitter:title" content="{{ brand }} — 2027 Fire Goat (丁未), read aloud live in English">
-<meta name="twitter:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · 1-min free trial · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
+<meta name="twitter:description" content="{{ price }}{% if launch_offer %} Launch Special (was {{ list_price }}){% endif %} · free chart first · Chat or Voice · no signup. 10 K-culture AI readers read your Korean four pillars aloud, live.">
 <meta name="twitter:image" content="https://ksajuvoice.com/static/og-card.png">
 <meta name="twitter:image:alt" content="K-Saju — Korean Fortune &amp; Destiny · 2027 Fire Goat (丁未) Saju, live chat and voice with 10 K-culture AI readers, $4.99 launch special">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
@@ -52,12 +52,14 @@
   <section class="hero hero-solo hero-reel hero-active">
    <div class="hero-band">
     <div class="hook" id="hook">
-      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · a warm 1-minute hello</p>
+      <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · your free chart, first</p>
       <h1 class="hook-h1">You have been carrying a lot <em>alone</em>.</h1>
       <p class="lead hook-sub">Give one date, and a warm Korean friend names the one thing your 2027
         turns on — the month that presses, and the month where you finally breathe again. Bring
-        your partner's date too and it reads the two of you together. <b>The first minute is free</b>,
-        in English, no signup, no card. You should leave lighter than you came.</p>
+        your partner's date too and it reads the two of you together. <b>Your free chart comes
+        first</b> — four pillars, five elements and the 2027 months, in English, no signup and no
+        card; the five minutes are {{ price }}, only if you want them. You should leave lighter than
+        you came.</p>
       <p class="hook-warm">Your warm friend, looking ahead to a brighter future.</p>
 
       <!-- On a phone the card below sits past the fold, so the reward is said once, in
@@ -91,8 +93,8 @@
         </div>
 
         <!-- Who the reading is for. One chart, or two read together: the pair is one
-             tap here, and their date opens right below it — so the minute that starts
-             from this screen can already be the two of you. -->
+             tap here, and their date opens right below it — so the free chart that
+             starts from this screen can already be the two of you. -->
         <div class="hook-for">
           <span class="lbl">Reading for <em class="opt">(two charts? add their date)</em></span>
           <div class="hook-topics" role="group" aria-label="Reading for one person or two">
@@ -170,24 +172,23 @@
       </form>
 
       <div class="hook-trust">
-        <span>Free first minute</span>
+        <span>Free chart first</span>
         <span>No signup</span>
         <span>AI reader that says so</span>
       </div>
       <p class="hook-legal" id="hookLegal">AI saju, not medical/legal/financial advice.</p>
     </div>
 
-    <aside class="hook-aside" aria-label="What happens in the free minute">
+    <aside class="hook-aside" aria-label="What the free chart shows, and what the five minutes add">
       <div class="hook-aside-card">
-        <b class="hook-aside-head">In the free minute</b>
+        <b class="hook-aside-head">Your free chart, right here</b>
         <ol class="hook-aside-list">
           <li>Your four pillars, drawn from that one date — Korean manse-ryeok, KASI-aligned jeolgi.</li>
-          <li>First it names the one thing in your chart you already feel — and says it kindly, in
-            about twenty seconds.</li>
-          <li>Then the two 2027 months that meet it: the one to pace, and the one where you breathe
+          <li>Your five elements, and the one line in your chart you already feel — said kindly.</li>
+          <li>The two 2027 months that meet it: the one to pace, and the one where you breathe
             again.</li>
-          <li>It stops one breath before the exact move for that month — and the two 2027 date windows. Those are the five minutes.</li>
-          <li>Two of you? Their date is the second chart: the minute opens on the month you share, and
+          <li>The chart stops one breath before the exact move for that month — and the two 2027 date windows. Those are the five minutes.</li>
+          <li>Two of you? Their date is the second chart: the free chart opens on the month you share, and
             the chemistry between the two charts is what the five minutes read.</li>
           <li>Then the full 5 minutes is {{ price }} — only if you want it: the answer in full, your
             <b>full saju summary report</b> (complete even if five minutes isn't enough), and the
@@ -213,8 +214,8 @@
 
     <div class="reel" id="readerReel">
       <div class="reel-head">
-        <span class="reel-hint">Swipe the faces · tap <b>Chat</b> or <b>Voice</b> to try one free — the birth date
-          above comes with you</span>
+        <span class="reel-hint">Swipe the faces · tap one to choose your reader — your free chart
+          above comes with you, and the five minutes are {{ price }}</span>
         <span class="reel-tools">
           <button type="button" class="reel-arrow" data-reel-dir="-1" aria-label="Earlier readers">‹</button>
           <button type="button" class="reel-arrow" data-reel-dir="1" aria-label="More readers">›</button>
@@ -245,19 +246,15 @@
                 <span class="roll-title">{{ r.title }}</span>
                 <span class="roll-tags">{% for tag in r.tags[:2] %}<span class="roll-tag">{{ tag }}</span>{% endfor %}</span>
               </div>
-              <div class="roll-actions">
-                <a class="roll-enter roll-chat" href="/demo?reader={{ r.id }}&amp;mode=chat"
-                   aria-label="Chat with {{ r.name }} free for one minute"><span aria-hidden="true">💬</span> Chat</a>
-                <a class="roll-enter roll-voice" href="/demo?reader={{ r.id }}&amp;mode=voice"
-                   aria-label="Talk to {{ r.name }} by voice, free for one minute"><span aria-hidden="true">☎</span> Voice</a>
-              </div>
+              <a class="roll-enter roll-chart" href="#chart"
+                 aria-label="See your free K-Saju chart with {{ r.name }} first">Free chart →</a>
               {% if checkout_url %}
               <a class="roll-buy" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener"
                  aria-label="Book the full 5-minute reading with {{ r.name }} · {{ price }}">Full 5-min · {{ price }}</a>
               {% else %}
               <a class="roll-buy" href="#pricing" aria-label="See the full reading price">Full 5-min · {{ price }}</a>
               {% endif %}
-              <span class="roll-ai">K-Saju · AI reader · free 1 min</span>
+              <span class="roll-ai">K-Saju · AI reader</span>
             </article>
             {% endfor %}
           </div>
@@ -267,8 +264,6 @@
 
     <div class="hero-actions">
       <a class="btn btn-ghost" href="#chart">Calculate my free K-Saju chart</a>
-      <a class="btn btn-ghost hero-entry" href="/demo?mode=chat" id="heroChat"><span aria-hidden="true">💬</span> Chat — free 1 min</a>
-      <a class="btn btn-ghost hero-entry" href="/demo?mode=voice" id="heroVoice"><span aria-hidden="true">☎</span> Voice — free 1 min</a>
       {% if checkout_url %}
       <a class="btn btn-ghost" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book 5-min reading · {{ price }}</a>
       {% else %}
@@ -481,7 +476,7 @@
         {% endif %}
         <a class="rp-link" href="#chart">Or see your chart free first</a>
       </div>
-      <p class="tp-fine">Made only after a full paid reading — the free minute is promised it, not given
+      <p class="tp-fine">Made only after a full paid reading — the free chart is promised it, not given
         it. Every reading is an AI K-Saju reading: for reflection and enjoyment, never advice.</p>
     </div>
 
@@ -527,10 +522,10 @@
         <div class="eyebrow">Meet your reader</div>
         <h2>Ten Korean readers — ten voices to sit with</h2>
         <p>The same ten faces as the reel above, in full: each reader's tone, specialty and
-          voice. Open a card with <b>💬 Chat</b> to type your question from the first second, or
-          with <b>☎ Voice</b> to hear the reader answer aloud — either way the first minute is
-          free, and every reader is kind before they are clever. Every reader is a K-Saju AI
-          reader, and says so in the first few seconds.</p>
+          voice. Choose the one you want to sit with, see your free K-Saju chart here, and when
+          you are ready the five minutes are {{ price }} — in voice or in chat, with the reader
+          answering back. Every reader is kind before they are clever, and every reader is a
+          K-Saju AI reader who says so in the first few seconds.</p>
       </div>
       <div class="reader-count">10 K-Saju AI readers<br><b>10 voices</b></div>
     </div>
@@ -557,13 +552,9 @@
           <span class="reader-voice"><span class="voice-dot"></span>{{ r.voice_tone }}</span>
         </span>
         <span class="reader-actions">
-          <a class="entry-btn entry-chat" href="/demo?reader={{ r.id }}&amp;mode=chat"
-             aria-label="Chat with {{ r.name }} free for one minute">
-            <b><span aria-hidden="true">💬</span> Chat</b><em>free 1 min · type your question</em>
-          </a>
-          <a class="entry-btn entry-voice" href="/demo?reader={{ r.id }}&amp;mode=voice"
-             aria-label="Talk to {{ r.name }} by voice, free for one minute">
-            <b><span aria-hidden="true">☎</span> Voice</b><em>free 1 min · hear the reader</em>
+          <a class="entry-btn entry-chart" href="#chart"
+             aria-label="Read my free chart with {{ r.name }}">
+            <b>Read my free chart with {{ r.name }} →</b><em>four pillars &amp; 2027 months · free, no signup</em>
           </a>
           {% if checkout_url %}
           <a class="entry-buy" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener"
@@ -585,13 +576,17 @@
       <b id="rsName">{{ default_reader.name }}</b>
       <span id="rsDetail">K-Saju · {{ default_reader.title }} · {{ default_reader.voice_tone }}</span>
       <span class="rs-doors">
-        <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}&amp;mode=chat" id="rsChat">💬 Chat free · 1 min</a>
-        <a class="btn btn-ghost btn-sm" href="/demo?reader={{ default_reader.id }}&amp;mode=voice" id="rsVoice">☎ Voice free · 1 min</a>
+        <a class="btn btn-ghost btn-sm" href="#chart" id="rsChart">See my free chart →</a>
+        {% if checkout_url %}
+        <a class="btn btn-ghost btn-sm" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener" id="rsBuy">Full reading · {{ price }}</a>
+        {% else %}
+        <a class="btn btn-ghost btn-sm" href="#pricing" id="rsBuy">Full reading · {{ price }}</a>
+        {% endif %}
       </span>
     </div>
     <div class="reader-fine">K-Saju AI readers, not human fortune tellers · portraits are AI-generated
       images, not photographs of real people · your choice is remembered
-      on this device for the demo and the paid session · no extra cost to switch · AI Cultural &amp;
+      on this device for the free chart and the paid session · no extra cost to switch · AI Cultural &amp;
       Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only, not
       licensed medical, legal, financial or mental health advice.</div>
   </section>
@@ -619,7 +614,6 @@
         {% else %}
         <button class="btn btn-gold offer-buy" disabled title="Checkout link not configured">Checkout not connected yet</button>
         {% endif %}
-        <a class="btn btn-ghost" href="/demo?reader={{ default_reader.id }}" id="offerDemo">Hear {{ default_reader.name }} free for 1 minute first</a>
         <div class="offer-note">{{ checkout_note }} One payment, no subscription. Every reader is a
           K-Saju AI reader, not a human. Instant digital AI session · Final sale (no refunds; the
           session link is re-issued if our system fails). AI Cultural &amp; Self-Reflection Guide —
@@ -809,7 +803,11 @@
           <div class="hook-eyebrow">One more thing this chart already knows</div>
           <p class="hook-head" id="curiosityQuestion"></p>
           <p class="hook-detail" id="curiosityLine"></p>
-          <a class="curiosity-cta" href="/demo" id="curiosityDemo">Hear it in the free 1-minute preview →</a>
+          {% if checkout_url %}
+          <a class="curiosity-cta" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener" id="curiosityCta">Hear the whole of it — the five minutes are {{ price }} →</a>
+          {% else %}
+          <a class="curiosity-cta" href="#pricing" id="curiosityCta">Hear the whole of it — the five minutes are {{ price }} →</a>
+          {% endif %}
         </div>
         <div class="chart-hook chart-compat" id="chartCompat" hidden>
           <div class="hook-eyebrow">The two of you, read together</div>
@@ -865,7 +863,6 @@
             {% else %}
             <a class="btn btn-gold" href="#pricing">Sit with me for five minutes — {{ price }}</a>
             {% endif %}
-            <a class="btn btn-ghost" href="/demo" id="demoLink">Hear 1-Min Free Preview</a>
           </div>
           <div class="chart-cta-note">One payment, no subscription · written report included, yours
             to keep · your chart comes back with you from this page.<br>Instant digital AI session ·
@@ -1141,7 +1138,7 @@
         {% else %}
         <button class="btn btn-gold" disabled style="width:100%" title="Checkout link not configured">Checkout not connected yet</button>
         <div class="notice">The owner still needs to paste the checkout link into
-          <code>{{ checkout_env_var }}</code>. Until then, use the free demo.</div>
+          <code>{{ checkout_env_var }}</code>. Until then, see your free chart — no signup, no card.</div>
         {% endif %}
         <div class="price-card-legal">Instant digital AI session · Final sale (no refunds; a session
           link is re-issued on any technical error) · AI Cultural &amp; Self-Reflection Guide:
@@ -1150,10 +1147,11 @@
         <div class="notice">{{ checkout_note }}</div>
       </div>
       <div class="card" style="display:flex;flex-direction:column;justify-content:center">
-        <h3>Not sure?</h3>
-        <p>Take the demo: a short reading with the same chart engine and the same voice, limited to
-          one minute — one free demo a day. No email, no payment.</p>
-        <div style="margin-top:18px"><a class="btn btn-ghost" href="/demo">Start the 1-minute demo</a></div>
+        <h3>Not sure yet?</h3>
+        <p>See your own chart first: four pillars, five elements and the 2027 months that press and
+          the ones that let you breathe — calculated on the same engine, free, with no email and no
+          card. The five minutes come after, only if you want them.</p>
+        <div style="margin-top:18px"><a class="btn btn-ghost" href="#chart">See my free Saju chart</a></div>
         <p style="margin-top:18px;font-size:13px">Saju is a tradition of interpretation, offered here
           for reflection and enjoyment. It is not medical, legal, financial or psychological advice.</p>
       </div>
