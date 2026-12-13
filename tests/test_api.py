@@ -1934,6 +1934,19 @@ def test_direct_checkout_leaves_other_providers_alone(app_module):
     lemonsqueezy = "https://store.lemonsqueezy.com/checkout/buy/abc"
     assert app_module.direct_checkout(lemonsqueezy) == lemonsqueezy
     assert app_module.direct_checkout("") == ""
+    # A look-alike host is not Gumroad, however its address reads.
+    lookalike = "https://pay.ksajuvoice.com.example.net/l/k-saju-extension"
+    assert app_module.direct_checkout(lookalike) == lookalike
+
+
+def test_direct_checkout_opens_the_gumroad_custom_domain_in_one_step(app_module):
+    direct = app_module.direct_checkout
+    assert direct("https://pay.ksajuvoice.com/l/k-saju-extension") == \
+        "https://pay.ksajuvoice.com/l/k-saju-extension?wanted=true"
+    assert direct("https://pay.ksajuvoice.com/l/k-saju-extension?ksession=abc") == \
+        "https://pay.ksajuvoice.com/l/k-saju-extension?ksession=abc&wanted=true"
+    assert direct("https://pay.ksajuvoice.com/l/k-saju-extension?wanted=true") == \
+        "https://pay.ksajuvoice.com/l/k-saju-extension?wanted=true"
 
 
 def test_demo_cap_cta_also_goes_straight_to_checkout(client, app_module, monkeypatch):
@@ -2142,6 +2155,23 @@ def test_the_extension_checkout_carries_the_session(client, app_module, monkeypa
     assert data["url"].startswith("https://ijaydreamer66.gumroad.com/l/k-saju-extension?")
     assert f"ksession={session['id']}" in data["url"]
     assert "wanted=true" in data["url"]
+
+
+def test_the_extension_on_the_custom_domain_still_opens_in_one_step(client, app_module,
+                                                                   monkeypatch):
+    """The room's own link is served from pay.ksajuvoice.com now; both the
+    session and the one-step flag have to survive that host."""
+    monkeypatch.setattr(app_module, "GUMROAD_EXTENSION_URL",
+                        "https://pay.ksajuvoice.com/l/k-saju-extension")
+    session = app_module.store.create_session(kind="paid", email="mina@example.com")
+    session["chart"] = {"x": 1}
+    app_module.store.save_birth(session["id"], {}, {"pillars": {}}, "Mina", "")
+    response = client.post("/api/consult/extend/checkout", json={"session_id": session["id"]})
+    assert response.status_code == 200
+    url = response.json()["url"]
+    assert url.startswith("https://pay.ksajuvoice.com/l/k-saju-extension?")
+    assert f"ksession={session['id']}" in url
+    assert "wanted=true" in url
 
 
 def test_time_is_not_added_before_the_payment_lands(client, app_module, monkeypatch, birth_payload):
