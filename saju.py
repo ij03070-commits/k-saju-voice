@@ -1801,6 +1801,7 @@ Four Pillars: {chart['four_pillars']} ({sum(1 for k in ('year','month','day','ho
 Elements: {' · '.join(f'{name} {elements[name]} {percent[name]:.0f}%' for name in ELEMENTS)} · dominant {chart['dominant_element']} · missing {', '.join(chart['missing_elements']) or 'none'}
 ## THE QUICK HITS (pick one)
 {hits}
+{current_month_context(chart)}
 ## Day image
 {(plain.get('day') or {}).get('line', '')}
 """.strip()

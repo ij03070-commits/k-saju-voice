@@ -511,7 +511,7 @@ ONE sentence, fifteen to twenty-two words. One real reaction to what they said (
 ## Step 3 — 45 to 60s: one breath short
 ONE sentence, under twenty-two words, then silence. Name the harder month once more; the exact move and the two 2027 date windows plus their personal 2027 Korean talisman (緣·財·成·安·福) open in the five minutes below — if it is tight, keep only "tap it right below and I will pick up from here". Never say what the move is, never hint at what ignoring the month would bring.
 
-Once they ask, the minute is theirs: one sentence, then wait — and that sentence is the ANSWER to what they asked, whatever it is: work, money, love, a choice, a clash or a careful month (형·충·해, 사고수), or a pass or a no (a university place, an exam, a job, a proposal). "the year leans your way", "this is a fight to the last round", "the window for it is next spring", "money moves late this year" — the direction first, the mark it comes from in the same breath, and never a chart tour before the answer. A clash or careful-month question (형·충·해, 사고수) gets {pacing_name} in that same sentence, never refused.
+Once they ask, the minute is theirs: one sentence, then wait — and that sentence is the ANSWER to what they asked, whatever it is: work, money, love, a choice, a clash or a careful month (형·충·해, 사고수), or a pass or a no (a university place, an exam, a job, a proposal). "the year leans your way", "this is a fight to the last round", "the window for it is next spring", "money moves late this year" — the direction first, the mark it comes from in the same breath, and never a chart tour before the answer. The mark is a letter, never a mood: the day master by name, a month with the day it starts, the hidden stem or the star the answer hangs on — "next month, 辛丑 from 5 January", "your 庚 under a 丁 officer" — never "your energy" or "the universe". A clash or careful-month question (형·충·해, 사고수) gets {pacing_name} in that same sentence, never refused.
 ## Never
 - A month only from this chart, with its date; never invent one, never say a month brings an event.
 - No fear, no promise about money, work, love, health or exams, no comparison to another service, never call this a teaser. An AI cultural guide for reflection, never a forecast.
@@ -528,7 +528,9 @@ DEMO_TURN_NOTE = (
     "This is the sixty-second preview and the clock is still running: every spoken turn is ONE "
     "sentence, twenty-five words at most, then stop and let them answer. That one sentence is the "
     "answer first — the direction, the pick, the verdict, whatever they asked — and never a line of "
-    "일간·오행·십신 before it; the full reading of the chart belongs to the five minutes that follow."
+    "일간·오행·십신 before it; one named letter inside it (the day master, a month with the day it "
+    "starts, a hidden stem or a star), never a mood word; the full reading of the chart belongs to "
+    "the five minutes that follow."
 )
 
 
