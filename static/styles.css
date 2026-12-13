@@ -2943,3 +2943,204 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   border-color: rgba(255, 138, 92, 0.75);
   box-shadow: 0 0 0 3px rgba(255, 106, 61, 0.16);
 }
+
+/* ---------- BaZi guide pages (/bazi-calculator and the rest) ----------
+   A guide page is read, not used: the same hanji paper as the legal pages,
+   one column, and the buy button never shouts over the thing the visitor
+   came to read. Everything here is deliberately plain enough to survive a
+   phone at 390px — the wide tables scroll inside their own box, so the page
+   itself never widens. */
+.seo-crumbs {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  font-size: 12px; color: var(--muted-2); margin: 2px 0 18px;
+}
+.seo-crumbs a { color: var(--muted-2); }
+.seo-crumbs a:hover { color: var(--gold); }
+.seo-doc { max-width: 860px; margin: 0 auto; }
+.seo-doc h1 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 4.6vw, 46px);
+  line-height: 1.1; letter-spacing: -.012em; margin: 12px 0 14px; max-width: 20em;
+}
+.seo-lead {
+  color: var(--muted); font-size: 17px; line-height: 1.66; max-width: 40em; margin: 0 0 22px;
+}
+.seo-cta-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.seo-fine { color: var(--muted-2); font-size: 12px; margin: 12px 0 0; }
+
+.seo-body { margin-top: 34px; }
+.seo-body h2 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 2.6vw, 27px);
+  line-height: 1.24; margin: 36px 0 10px; letter-spacing: -.005em;
+}
+.seo-body h2:first-child { margin-top: 0; }
+.seo-body p { color: var(--muted); font-size: 15.5px; line-height: 1.72; margin: 0 0 12px; max-width: 46em; }
+.seo-body b, .seo-body strong { color: var(--text); }
+.seo-list { margin: 6px 0 16px; padding-left: 0; list-style: none; }
+.seo-list li {
+  position: relative; padding: 6px 0 6px 22px; color: var(--muted);
+  font-size: 15px; line-height: 1.66;
+}
+.seo-list li::before { content: "✦"; position: absolute; left: 0; top: 8px; color: var(--gold); font-size: 10px; }
+.seo-note {
+  border-left: 2px solid rgba(154, 107, 47, 0.45); padding: 4px 0 4px 14px;
+  color: var(--muted-2) !important; font-size: 14.5px !important;
+}
+.seo-dim { color: var(--muted-2); font-weight: 400; font-size: 12.5px; }
+.seo-cell-label { display: none; }
+.seo-hanja { font-family: var(--serif); color: var(--gold); }
+.seo-siblings { font-size: 14.5px; line-height: 2; }
+
+/* the calculation, step by step */
+.seo-steps { display: grid; gap: 12px; margin: 8px 0 18px; }
+.seo-step {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--card); border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px 18px;
+}
+.seo-step-n {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(154, 107, 47, 0.12); color: var(--gold); font-size: 12.5px; font-weight: 700;
+}
+.seo-step div { color: var(--muted); font-size: 14.5px; line-height: 1.68; }
+.seo-step b { color: var(--text); }
+
+/* the year's two characters */
+.seo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 16px; }
+.seo-pair-cell {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--card); border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px 18px;
+  color: var(--muted); font-size: 14.5px; line-height: 1.66;
+}
+.seo-hanja-big {
+  font-family: var(--serif); font-size: 40px; line-height: 1; color: var(--gold); flex: 0 0 auto;
+}
+.seo-pair-cell b { color: var(--text); }
+
+/* tables: they scroll inside their own box, never widen the page */
+.seo-table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line-soft); border-radius: 14px; background: var(--card);
+  margin: 12px 0 20px;
+}
+.seo-table { width: 100%; border-collapse: collapse; }
+.seo-table .seo-nowrap { white-space: nowrap; }
+.seo-table th, .seo-table td {
+  padding: 11px 14px; text-align: left; vertical-align: top;
+  font-size: 13.5px; line-height: 1.5; color: var(--muted);
+  border-bottom: 1px solid var(--line-soft);
+}
+.seo-table thead th {
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted-2); font-weight: 600; white-space: nowrap;
+}
+.seo-table tbody tr:last-child th, .seo-table tbody tr:last-child td { border-bottom: 0; }
+.seo-table tbody th { color: var(--text); font-weight: 600; }
+.seo-table tbody th, .seo-table tbody td { word-break: normal; overflow-wrap: anywhere; }
+.seo-table a { color: var(--gold); }
+
+/* the twelve months of 2027 */
+.seo-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 20px; }
+.seo-month {
+  background: var(--card); border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px 16px;
+}
+.seo-month-top { display: flex; align-items: baseline; gap: 9px; }
+.seo-month-top .seo-hanja { font-size: 20px; }
+.seo-month-date { font-size: 11.5px; letter-spacing: .04em; color: var(--muted-2); margin: 3px 0 7px; }
+.seo-month p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.62; }
+
+/* the offer, after the guide */
+.seo-offer-wrap { margin-top: 40px; }
+.seo-offer {
+  background: linear-gradient(180deg, #fffdf8, #fbf7ee);
+  border: 1px solid var(--line); border-radius: 20px; padding: 26px;
+  box-shadow: var(--shadow);
+}
+.seo-offer-title {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 2.6vw, 28px);
+  margin: 6px 0 10px; line-height: 1.24;
+}
+.seo-offer-copy p { color: var(--muted); font-size: 15px; line-height: 1.7; margin: 0 0 10px; max-width: 44em; }
+.seo-offer-list { list-style: none; padding: 0; margin: 12px 0 18px; }
+.seo-offer-list li {
+  position: relative; padding: 5px 0 5px 22px; color: var(--muted); font-size: 14.5px;
+}
+.seo-offer-list li::before { content: "✦"; position: absolute; left: 0; top: 7px; color: var(--gold); font-size: 10px; }
+
+/* questions */
+.seo-faq { margin-top: 40px; }
+.seo-faq h2, .seo-related h2 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 2.6vw, 27px);
+  margin: 0 0 8px;
+}
+
+/* what to read next */
+.seo-related { margin-top: 36px; }
+.seo-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.seo-card {
+  display: flex; flex-direction: column; gap: 5px;
+  background: var(--card); border: 1px solid var(--line-soft); border-radius: 14px;
+  padding: 16px 18px; color: var(--muted); text-decoration: none;
+}
+.seo-card:hover { border-color: var(--line); text-decoration: none; }
+.seo-card-label { font-family: var(--serif); font-size: 17px; color: var(--text); }
+.seo-card-note { font-size: 13.5px; line-height: 1.55; }
+.seo-card-go { font-size: 12px; letter-spacing: .08em; color: var(--gold); margin-top: 4px; }
+
+/* a day master's own page */
+.seo-dm-head {
+  display: flex; gap: 18px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 20px; margin: 4px 0 21px; box-shadow: var(--shadow);
+}
+.seo-dm-seal {
+  flex: 0 0 auto; width: 62px; height: 62px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 34px; color: #fffdf8;
+  background: linear-gradient(160deg, #a33b2e, #7c2a20);
+  box-shadow: inset 0 0 0 2px rgba(255, 253, 248, 0.35);
+}
+.seo-dm-line { margin: 4px 0 0; color: var(--text); font-size: 15.5px; line-height: 1.55; }
+.seo-god-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 14px; }
+.seo-god {
+  background: var(--card); border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px 16px;
+}
+.seo-god-label { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2); }
+.seo-god-name { font-family: var(--serif); font-size: 19px; color: var(--text); margin: 3px 0 1px; }
+.seo-god p { margin: 7px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+
+/* the guide links in the footer */
+.seo-footnav {
+  display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap;
+  margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--line-soft);
+  font-size: 12px; letter-spacing: .02em;
+}
+.seo-footnav span { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-2); }
+.seo-footnav a { color: var(--muted-2); }
+.seo-footnav a:hover { color: var(--gold); }
+
+@media (max-width: 700px) {
+  .seo-pair, .seo-god-pair, .seo-months, .seo-cards { grid-template-columns: 1fr; }
+  .seo-doc h1 { font-size: 29px; }
+  .seo-lead { font-size: 15.5px; }
+  .seo-offer { padding: 20px 18px; }
+  .seo-step { padding: 13px 14px; gap: 11px; }
+}
+
+/* On a phone the wide tables become one row per block: nothing is hidden and
+   nothing needs sideways scrolling, which is what a reader on a bus wants. */
+@media (max-width: 560px) {
+  .seo-table-wrap { overflow-x: visible; }
+  .seo-table thead { display: none; }
+  .seo-table, .seo-table tbody, .seo-table tr, .seo-table th, .seo-table td {
+    display: block; width: 100%;
+  }
+  .seo-table tr { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .seo-table tr:last-child { border-bottom: 0; }
+  .seo-table th, .seo-table td { border: 0; padding: 1px 0; font-size: 13.5px; }
+  .seo-table tbody th { font-size: 14.5px; }
+  .seo-table .seo-nowrap { white-space: normal; }
+  .seo-cell-label {
+    display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted-2); margin-bottom: 1px;
+  }
+}

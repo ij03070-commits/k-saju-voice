@@ -684,6 +684,20 @@
       if (pairNative) pairNative.value = remembered.partner;
     }
 
+    // A link from the compatibility page asks for the pair outright (`?mode=couple`):
+    // the couple chip is chosen and their date field is open before anything is typed,
+    // so the free chart that starts on this screen can already be the two of them.
+    let wantsPair = false;
+    try { wantsPair = new URLSearchParams(window.location.search).get("mode") === "couple"; } catch (e) { /* old browser */ }
+    if (wantsPair) {
+      document.querySelectorAll(".hook-for-chip[data-hookfor]").forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.hookfor === "pair")));
+      syncHookCta(true);
+      syncChartPair(true);
+      const pairFields = $("#hookPartner");
+      if (pairFields) pairFields.hidden = false;
+    }
+
     if (field) {
       field.addEventListener("input", () => {
         const cleaned = field.value.replace(/[^\d./ -]/g, "").slice(0, 10);
