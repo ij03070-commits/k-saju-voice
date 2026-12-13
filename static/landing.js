@@ -1121,6 +1121,66 @@
     else document.addEventListener("DOMContentLoaded", mount, { once: true });
   }
 
+  /* The seals: what this chart already calculated and will not name yet.
+   *
+   * Each card comes from the API fully written — the month it is about is not in
+   * this payload, only the shape of it — so the page has nothing to hide and
+   * nothing to invent. Built with DOM calls, not innerHTML: the copy is ours,
+   * and it still never becomes markup by accident. */
+  function renderLocks(hooks) {
+    const root = $("#chartLocks");
+    if (!root) return;
+    root.textContent = "";
+    const list = Array.isArray(hooks) ? hooks : [];
+    list.forEach((hook) => {
+      if (!hook || (!hook.body && !hook.title)) return;
+      const card = document.createElement("div");
+      card.className = "lock-card";
+      card.dataset.lock = hook.key || "";
+
+      const top = document.createElement("div");
+      top.className = "lock-top";
+      const seal = document.createElement("span");
+      seal.className = "lock-seal";
+      seal.setAttribute("aria-hidden", "true");
+      /* A drawn padlock, not an emoji: every phone and every desktop draws it
+       * the same way, and the card keeps its meaning on a system with no emoji
+       * font. */
+      seal.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>' +
+        '<path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>';
+      const title = document.createElement("span");
+      title.className = "lock-title";
+      title.textContent = hook.title || "";
+      top.appendChild(seal);
+      top.appendChild(title);
+      if (hook.badge) {
+        const badge = document.createElement("span");
+        badge.className = "lock-badge";
+        badge.setAttribute("aria-label", "sealed");
+        badge.textContent = hook.badge;
+        top.appendChild(badge);
+      }
+      card.appendChild(top);
+
+      if (hook.body) {
+        const body = document.createElement("p");
+        body.className = "lock-body";
+        body.textContent = hook.body;
+        card.appendChild(body);
+      }
+      if (hook.note) {
+        const note = document.createElement("p");
+        note.className = "lock-note";
+        note.textContent = hook.note;
+        card.appendChild(note);
+      }
+      root.appendChild(card);
+    });
+    root.hidden = !list.length;
+  }
+
   function render(data) {
     const chart = data.chart;
     const plain = chart.plain || {};
@@ -1173,15 +1233,15 @@
     if (compat) {
       $("#compatDay").textContent = compat.day_line || "";
       $("#compatOne").textContent = compat.one_line || "";
+      /* The two months stay sealed on the free screen: the seal card below says
+       * what shape they have, and the dates are what the five minutes name. */
       const bits = [];
       const months = compat.months || {};
-      const label = (month) => month
-        ? `${month.hanja} ${month.animal} month · ${month.starts} → ${month.ends}` : "";
-      if (months.best) bits.push(`Opens a door for both: ${label(months.best)}`);
-      if (months.hardest) bits.push(`Asks both to pace: ${label(months.hardest)}`);
+      if (months.best) bits.push("one 2027 month opens a door for both of you");
+      if (months.hardest) bits.push("one asks both of you to pace");
       const monthLine = $("#compatMonths");
       if (monthLine && bits.length) {
-        monthLine.textContent = bits.join(" · ");
+        monthLine.textContent = `In 2027 ${bits.join(", and ")} — both months sealed below.`;
         monthLine.hidden = false;
       }
       $("#chartCompat").hidden = false;
@@ -1190,6 +1250,7 @@
     }
 
     showLockedCharm(data.talisman_preview);
+    renderLocks(data.lock_hooks);
 
     const elements = $("#chartElements");
     elements.innerHTML = "";
