@@ -717,6 +717,20 @@
           </div>
         </div>
 
+        <!-- Optional, and only ever a correction: a birth city turns the clock
+             time into the sun's own time there, which can move the hour pillar
+             by one. Left empty, the clock stands and nothing changes. -->
+        <div class="field city-field">
+          <label class="lbl" for="birthPlace">Birth city <span class="opt">(optional · true solar time)</span></label>
+          <input type="text" id="birthPlace" name="birthPlace" list="birthCities" maxlength="60"
+                 autocomplete="off" spellcheck="false" placeholder="e.g. Singapore, London, Seoul">
+          <datalist id="birthCities">
+            {% for city in birth_cities %}<option value="{{ city }}"></option>{% endfor %}
+          </datalist>
+          <div class="hint">Adds the True Solar Time correction — the sun's time where you were born,
+            not your time zone's clock.</div>
+        </div>
+
         <div class="field">
           <label class="lbl">Gender <span class="opt">(optional)</span></label>
           <div class="chip-row" role="group" aria-label="Gender">
@@ -770,6 +784,11 @@
               <label class="lbl" for="partnerTime">Their birth time <span class="opt">(optional)</span></label>
               <input type="time" id="partnerTime">
             </div>
+          </div>
+          <div class="field city-field">
+            <label class="lbl" for="partnerPlace">Their birth city <span class="opt">(optional)</span></label>
+            <input type="text" id="partnerPlace" list="birthCities" maxlength="60" autocomplete="off"
+                   spellcheck="false" placeholder="e.g. Singapore, London, Seoul">
           </div>
           <div class="row">
             <div class="field">
@@ -894,6 +913,10 @@
           <p class="luck-note" id="luckNote" hidden></p>
         </div>
         <div class="chart-note" id="chartNote"></div>
+        <!-- The correction, in one line: the clock time, the sun's time at the
+             birthplace, and how far the longitude is from the zone's meridian.
+             Only drawn when a birth city was entered; otherwise hidden. -->
+        <div class="chart-note tst-line" id="chartTst" hidden></div>
 
         <div class="chart-hook" id="chartHook" hidden>
           <div class="hook-eyebrow">Your 2027 Fire Goat, read against this chart</div>
