@@ -438,7 +438,12 @@ def compatibility_for(chart: Optional[dict[str, Any]], partner_chart: Optional[d
 
 
 
+# The one address the pages, the mails and the search engines are given. The
+# canonical host is the default, so a deployment that forgets the variable still
+# publishes the address people are meant to share, never a preview host.
+CANONICAL_SITE = "https://ksajuvoice.com"
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+SITE_URL = PUBLIC_BASE_URL or CANONICAL_SITE
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
 # Free demo: a 60-second taste, capped for the whole day and per network so a
 # stranger cannot spend the OpenAI budget by circling back to /demo. 0 = no cap.
@@ -1079,6 +1084,54 @@ async def terms(request: Request):
         "brand": BRAND, **price_context(), "commit": COMMIT,
         "contact_email": CONTACT_EMAIL,
     })
+
+
+# ---------------------------------------------------------------------------
+# Search engines
+# ---------------------------------------------------------------------------
+# The two files a crawler asks for before it walks a site. A result in Google is
+# only the beginning: /robots.txt says what may be indexed and names the sitemap,
+# and /sitemap.xml lists the pages worth indexing, so a page is found without
+# waiting for someone to link to it. Both name the canonical host rather than
+# whatever host the request arrived on (a Render preview address, say), so what
+# an engine indexes is the address people are meant to share.
+
+# The pages a visitor may land on straight from a search result. /demo is left
+# out on purpose — opening it spends a free voice minute and is rate-limited, so
+# a crawler is taken to the landing page that leads there instead. /admin, /api,
+# /retrieve and the token pages (/start, /thanks) are private and never listed.
+INDEXABLE_PAGES = (("/", "daily", "1.0"),
+                   ("/privacy", "monthly", "0.3"),
+                   ("/terms", "monthly", "0.3"))
+
+ROBOTS_TXT = """User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: {site}/sitemap.xml
+"""
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
+async def robots_txt():
+    """What a crawler may walk, and where the sitemap is."""
+    return PlainTextResponse(ROBOTS_TXT.format(site=SITE_URL),
+                             media_type="text/plain; charset=utf-8")
+
+
+@app.get("/sitemap.xml", response_class=Response, include_in_schema=False)
+async def sitemap_xml():
+    """Every public page, in the form a crawler reads."""
+    urls = "\n".join(
+        f"  <url><loc>{SITE_URL}{path}</loc>"
+        f"<changefreq>{changefreq}</changefreq>"
+        f"<priority>{priority}</priority></url>"
+        for path, changefreq, priority in INDEXABLE_PAGES)
+    body = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+            f"{urls}\n</urlset>\n")
+    return Response(content=body, media_type="application/xml; charset=utf-8")
 
 
 @app.get("/thanks", response_class=HTMLResponse)
