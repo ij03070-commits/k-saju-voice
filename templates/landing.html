@@ -809,6 +809,12 @@
           <a class="curiosity-cta" href="#pricing" id="curiosityCta">Hear the whole of it — the five minutes are {{ price }} →</a>
           {% endif %}
         </div>
+
+        <!-- The seals: the 2027 month that presses on this chart, the month that
+             brings what the chart lacks, and the element the charm answers. Each
+             card is calculated by the engine; the month's dates never reach this
+             page, so the badge is a promise, not a hidden value. -->
+        <div class="chart-locks" id="chartLocks" hidden></div>
         <div class="chart-hook chart-compat" id="chartCompat" hidden>
           <div class="hook-eyebrow">The two of you, read together</div>
           <p class="hook-head" id="compatDay"></p>
@@ -863,6 +869,21 @@
             {% else %}
             <a class="btn btn-gold" href="#pricing">Sit with me for five minutes — {{ price }}</a>
             {% endif %}
+          </div>
+          <!-- What the one price opens, three lines, right under the button: the
+               same three parts the pricing block sells, said where the decision
+               is made. Only what the set really contains. -->
+          <div class="chart-value" id="chartValue">
+            <p class="chart-value-head">{% if launch_offer %}<b>{{ price }} Launch Special</b>
+              <s>{{ list_price }}</s>{% else %}<b>{{ price }}</b>{% endif %} once, no subscription —
+              the whole set opens at once:</p>
+            <ol class="chart-value-list">
+              <li><b>The five minutes live</b> — voice or chat with your reader, built on this chart</li>
+              <li><b>Your 2027, month by month</b> — the full summary in writing, the months to
+                breathe and the months to pace, yours to keep</li>
+              <li><b>Your own 부적</b> — the 9:16 lock-screen charm, the sealed month written under
+                the seal</li>
+            </ol>
           </div>
           <div class="chart-cta-note">One payment, no subscription · written report included, yours
             to keep · your chart comes back with you from this page.<br>Instant digital AI session ·
