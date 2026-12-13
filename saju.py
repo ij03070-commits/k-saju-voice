@@ -904,6 +904,252 @@ def stem_meetings(chart: dict[str, Any]) -> list[str]:
     return found
 
 
+# ---------------------------------------------------------------------------
+# 지장간 (藏干) · 사주 내 합충 (合 · 沖 · 刑) · 신살 (神煞)
+# ---------------------------------------------------------------------------
+# The three older layers a reader expects under the four pillars: the stems
+# hidden inside each branch (main, middle, residual — 본기·중기·여기), the
+# combinations and clashes the birth chart carries within itself, and the
+# symbolic stars the classical tables put on a branch. All of it is table
+# arithmetic on the same pillars; none of it reaches into 2027, so the seal on
+# the calendar is untouched.
+
+HIDDEN_STEM_ROLES = (("main", "본기"), ("middle", "중기"), ("residual", "여기"))
+HIDDEN_STEM_ROLE_EN = {"main": "Main qi", "middle": "Middle qi", "residual": "Residual qi"}
+
+# 桃花 · 驛馬 · 華蓋, read from a base branch (the day branch and the year branch
+# are the two the classical tables use) to the branch that carries the star.
+PEACH_BLOSSOM = {
+    "寅": "卯", "午": "卯", "戌": "卯", "申": "酉", "子": "酉", "辰": "酉",
+    "巳": "午", "酉": "午", "丑": "午", "亥": "子", "卯": "子", "未": "子",
+}
+TRAVELING_HORSE = {
+    "寅": "申", "午": "申", "戌": "申", "申": "寅", "子": "寅", "辰": "寅",
+    "巳": "亥", "酉": "亥", "丑": "亥", "亥": "巳", "卯": "巳", "未": "巳",
+}
+CANOPY_STAR = {
+    "寅": "戌", "午": "戌", "戌": "戌", "申": "辰", "子": "辰", "辰": "辰",
+    "巳": "丑", "酉": "丑", "丑": "丑", "亥": "未", "卯": "未", "未": "未",
+}
+STAR_COPY = {
+    "peach": {
+        "english": "Peach Blossom", "korean": "도화살", "hanja": "桃花",
+        "meaning": "social ease, magnetism, a face people remember",
+    },
+    "horse": {
+        "english": "Traveling Horse", "korean": "역마살", "hanja": "驛馬",
+        "meaning": "travel, transfers, a life that keeps changing its address",
+    },
+    "canopy": {
+        "english": "Canopy", "korean": "화개살", "hanja": "華蓋",
+        "meaning": "craft, study, a spiritual or interior life",
+    },
+    "void": {
+        "english": "Void", "korean": "공망", "hanja": "空亡",
+        "meaning": "what sits there is felt less directly",
+    },
+}
+
+
+def hidden_stem_table(chart: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Every 藏干 in each branch — main, middle, residual — with its ten god.
+
+    A branch is not one character: 未 holds 己, 丁 and 乙, and a reader names each
+    of them against the Day Master. The order is the classical one (본기 먼저,
+    then 중기, then 여기); a single-stem branch (子, 卯, 酉) has one row.
+    """
+    day_stem = chart["day_master"]["stem"]
+    found: dict[str, list[dict[str, Any]]] = {}
+    for key in ("year", "month", "day", "hour"):
+        pillar = chart["pillars"].get(key)
+        if not pillar:
+            continue
+        rows: list[dict[str, Any]] = []
+        for index, stem in enumerate(HIDDEN_STEMS.get(pillar["branch"], ())):
+            role, role_korean = HIDDEN_STEM_ROLES[index]
+            english, korean = ten_god(day_stem, stem)
+            rows.append({
+                "stem": stem,
+                "hanja": stem,
+                "roman": STEMS_ROMAN[STEMS.index(stem)],
+                "element": STEM_ELEMENT[stem],
+                "yin_yang": STEM_YINYANG[stem],
+                "role": role,
+                "role_korean": role_korean,
+                "role_english": HIDDEN_STEM_ROLE_EN[role],
+                "god": {
+                    "english": english,
+                    "korean": korean,
+                    "hanja": TEN_GOD_HANJA.get(korean, ""),
+                },
+            })
+        found[key] = rows
+    return found
+
+
+def natal_interactions(chart: dict[str, Any]) -> dict[str, Any]:
+    """사주 안의 합충 — what the four pillars do to each other, pair by pair.
+
+    Heavenly stems: 天干合 (甲己 土, 乙庚 金, 丙辛 水, 丁壬 木, 戊癸 火) and
+    天干沖. Earthly branches: 六合, 沖, 害 and 刑 pair by pair, then the complete
+    三合 frames and the half frames (半合) that wait for the third branch. Every
+    item names the two (or three) pillars it sits on, so a reader can check it
+    against the cards above.
+    """
+    pillars = chart["pillars"]
+    order = [key for key in ("year", "month", "day", "hour") if key in pillars]
+    items: list[dict[str, Any]] = []
+
+    def add(kind: str, group: str, hanja: str, english: str, keys: list[str],
+            text: str, element: Optional[str] = None) -> None:
+        item: dict[str, Any] = {
+            "kind": kind, "group": group, "hanja": hanja, "english": english,
+            "pillars": keys, "text": text,
+        }
+        if element:
+            item["element"] = element
+        items.append(item)
+
+    for index, first in enumerate(order):
+        for second in order[index + 1:]:
+            a, b = pillars[first], pillars[second]
+            # 天干合 · 天干沖
+            if STEM_COMBINE.get(a["stem"]) == b["stem"]:
+                element = STEM_COMBINE_ELEMENT.get(a["stem"], "")
+                add("stem-combine", "stems", "天干合", "Heavenly stem combination",
+                    [first, second],
+                    f"{first} {a['stem']} and {second} {b['stem']} combine (天干合) into {element}",
+                    element)
+            elif STEM_CLASH.get(a["stem"]) == b["stem"]:
+                add("stem-clash", "stems", "天干沖", "Heavenly stem clash",
+                    [first, second],
+                    f"{first} {a['stem']} and {second} {b['stem']} pull against each other (天干沖)")
+            # 六合 · 沖 · 害 · 刑
+            if BRANCH_COMBINE.get(a["branch"]) == b["branch"]:
+                add("branch-combine", "branches", "六合", "Six combination",
+                    [first, second],
+                    f"{first} {a['branch']} and {second} {b['branch']} join in a six-combination (六合)")
+            if BRANCH_CLASH.get(a["branch"]) == b["branch"]:
+                add("branch-clash", "branches", "沖", "Clash",
+                    [first, second],
+                    f"{first} {a['branch']} and {second} {b['branch']} clash (沖)")
+            if BRANCH_HARM.get(a["branch"]) == b["branch"]:
+                add("branch-harm", "branches", "害", "Harm",
+                    [first, second],
+                    f"{first} {a['branch']} and {second} {b['branch']} chafe (害)")
+            if (b["branch"] in BRANCH_PUNISH.get(a["branch"], ())
+                    or a["branch"] in BRANCH_PUNISH.get(b["branch"], ())):
+                add("branch-punishment", "branches", "刑", "Punishment",
+                    [first, second],
+                    f"{first} {a['branch']} and {second} {b['branch']} form a punishment (刑)")
+
+    # 三合 frames: all three branches present, and the half frame (半合) when two
+    # are and one of them is the frame's cardinal branch (子午卯酉).
+    for first_branch, cardinal, third_branch, element in TRINES:
+        members = (first_branch, cardinal, third_branch)
+        held = [(key, pillars[key]["branch"]) for key in order
+                if pillars[key]["branch"] in members]
+        branches = {branch for _, branch in held}
+        if len(branches) == 3:
+            keys = [key for key, branch in held if branch in members]
+            add("trine", "branches", "三合", "Three harmony", keys,
+                f"{first_branch}{cardinal}{third_branch} form the {element} frame (三合 {element}局)",
+                element)
+        elif len(branches) == 2 and cardinal in branches:
+            present = [branch for branch in members if branch in branches]
+            missing = [branch for branch in members if branch not in branches][0]
+            keys = [key for key, branch in held]
+            add("half-trine", "branches", "半合", "Half harmony", keys,
+                f"{' and '.join(present)} carry half of the {element} frame (半合); "
+                f"it completes only with {missing}",
+                element)
+
+    return {
+        "items": items,
+        "lines": [item["text"] for item in items],
+        "count": len(items),
+        "stems": [item for item in items if item["group"] == "stems"],
+        "branches": [item for item in items if item["group"] == "branches"],
+    }
+
+
+def _xun_void(stem: str, branch: str) -> tuple[str, str]:
+    """The two branches a pillar's ten-day cycle (旬) leaves empty — 空亡."""
+    index = _cycle_index(STEMS.index(stem), BRANCHES.index(branch))
+    start = index - (index % 10)
+    return BRANCHES[(start + 10) % 12], BRANCHES[(start + 11) % 12]
+
+
+def symbolic_stars(chart: dict[str, Any]) -> dict[str, Any]:
+    """신살 — 桃花, 驛馬, 華蓋 and 空亡, from the classical tables.
+
+    The three stars are read off the day branch and the year branch (the two
+    bases the old tables use) and land on any pillar carrying the star branch.
+    A chart with no star simply has none: an empty list, never an invented hit.
+    """
+    pillars = chart["pillars"]
+    order = [key for key in ("year", "month", "day", "hour") if key in pillars]
+    stars: list[dict[str, Any]] = []
+    for key, table in (("peach", PEACH_BLOSSOM), ("horse", TRAVELING_HORSE),
+                       ("canopy", CANOPY_STAR)):
+        copy = STAR_COPY[key]
+        targets: dict[str, list[str]] = {}
+        for base_key in ("day", "year"):
+            base = pillars[base_key]["branch"]
+            target = table[base]
+            targets.setdefault(target, []).append(f"{base_key} {base}")
+        for target, bases in targets.items():
+            hit = [key_ for key_ in order if pillars[key_]["branch"] == target]
+            if not hit:
+                continue
+            where = ", ".join(hit)
+            stars.append({
+                "key": key,
+                "english": copy["english"],
+                "korean": copy["korean"],
+                "hanja": copy["hanja"],
+                "branch": target,
+                "pillars": hit,
+                "basis": bases,
+                "meaning": copy["meaning"],
+                "line": (f"{copy['english']} ({copy['hanja']} {copy['korean']}) in the "
+                         f"{where} branch {target} — {copy['meaning']}"),
+            })
+
+    # 空亡: the day pillar's cycle (and the year pillar's) leaves two branches
+    # empty; a pillar sitting on one of them is the void of that cycle.
+    void_branches: list[str] = []
+    void_bases: list[str] = []
+    for base_key in ("day", "year"):
+        base = pillars[base_key]
+        empty = _xun_void(base["stem"], base["branch"])
+        void_bases.append(f"{base_key} {base['stem']}{base['branch']} → {' '.join(empty)}")
+        for branch in empty:
+            if branch not in void_branches:
+                void_branches.append(branch)
+    void_hit = [key for key in order if pillars[key]["branch"] in void_branches]
+    void_line = ""
+    if void_hit:
+        copy = STAR_COPY["void"]
+        void_line = (f"{copy['english']} ({copy['hanja']} {copy['korean']}) on the "
+                     f"{', '.join(void_hit)} pillar — {copy['meaning']}")
+
+    return {
+        "stars": stars,
+        "void": {
+            "key": "void",
+            "english": STAR_COPY["void"]["english"],
+            "korean": STAR_COPY["void"]["korean"],
+            "hanja": STAR_COPY["void"]["hanja"],
+            "branches": void_branches,
+            "bases": void_bases,
+            "pillars": void_hit,
+            "line": void_line,
+        },
+        "lines": [star["line"] for star in stars] + ([void_line] if void_line else []),
+    }
+
+
 def strength(chart: dict[str, Any]) -> dict[str, Any]:
     """신강·신약 — how much of the chart feeds the Day Master, and why.
 

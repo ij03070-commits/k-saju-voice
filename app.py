@@ -2387,21 +2387,28 @@ async def api_lunar_to_solar(request: Request, date: str = "", leap: str = "fals
 # ---------------------------------------------------------------------------
 
 async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONResponse:
-    """Calculate a K-Saju chart from birth details — pure saju.py maths, no OpenAI call."""
-    if rate_limited(f"chart:{client_ip(request)}", limit=60, window_sec=3600):
-        raise HTTPException(429, "Too many chart requests. Please try again in a little while.")
+    """Calculate a K-Saju chart from birth details — pure saju.py maths, no OpenAI call.
+
+    The landing page also draws one sample chart on load so a first visitor never
+    meets an empty box. That call carries ``sample`` and is not a visitor's chart:
+    it neither counts on the funnel nor spends the visitor's rate limit.
+    """
     try:
         payload = await request.json()
     except Exception:
         raise HTTPException(400, "Invalid JSON body.")
+    sample = bool(payload.get("sample")) or request.query_params.get("sample") == "1"
+    if not sample and rate_limited(f"chart:{client_ip(request)}", limit=60, window_sec=3600):
+        raise HTTPException(429, "Too many chart requests. Please try again in a little while.")
     try:
         birth = saju.BirthInput.from_dict(payload.get("birth") or payload)
         chart = saju.build_chart(birth)
     except saju.SajuError as exc:
         raise HTTPException(400, str(exc))
     partner_birth_dict, partner_chart = partner_reading(payload)
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.CHART_PREVIEW, "/")
+    if not sample:
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.CHART_PREVIEW, "/")
     data = {
         "chart": chart,
         "summary": saju.chart_summary_lines(chart),
@@ -2418,6 +2425,9 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # the ordinary jeongmyeong arithmetic above; neither carries a month or
         # a date, so the seal on the 2027 calendar stays where it was.
         "ten_gods": saju.pillar_ten_gods(chart),
+        "hidden_stems": saju.hidden_stem_table(chart),
+        "interactions": saju.natal_interactions(chart),
+        "symbolic_stars": saju.symbolic_stars(chart),
         "luck_pillars": saju.luck_pillars(chart),
         "lock_hooks": saju.lock_hooks(chart),
     }
