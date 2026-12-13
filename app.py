@@ -177,6 +177,10 @@ GUMROAD_PING_SECRET = os.getenv("GUMROAD_PING_SECRET", "").strip()
 # own test purchases. Off by default so neither mints a paid link.
 GUMROAD_ALLOW_TEST = os.getenv("GUMROAD_ALLOW_TEST", "0").strip().lower() in ("1", "true", "yes", "on")
 GUMROAD_MAX_SKEW_SECONDS = int(os.getenv("GUMROAD_MAX_SKEW_SECONDS", "300"))
+# Hosts whose pages are a Gumroad checkout: gumroad.com itself (any subdomain)
+# and the store's own Gumroad custom domain. Checked by host, never by substring,
+# so a link on any other provider keeps its own query string untouched.
+GUMROAD_CHECKOUT_HOSTS = {"gumroad.com", "pay.ksajuvoice.com"}
 
 CHECKOUT_ENV_VARS = {"gumroad": "GUMROAD_CHECKOUT_URL", "lemonsqueezy": "LEMONSQUEEZY_CHECKOUT_URL",
                      "checkout": "CHECKOUT_URL"}
@@ -742,13 +746,21 @@ def reading_banner(session: Optional[dict[str, Any]]) -> Optional[dict[str, str]
 
 def direct_checkout(url: str) -> str:
     """The Gumroad link that opens the card form in one step.
-    and puts the buyer straight into the payment step. Other providers (and an
-    empty link) are returned unchanged, and an existing wanted=true is kept.
+
+    Adds ``?wanted=true``, which skips the product page and puts the buyer
+    straight into the payment step. Other providers (and an empty link) are
+    returned unchanged, and an existing wanted=true is kept. The host decides,
+    not the text: a product page served from Gumroad's custom domain for this
+    store (``pay.ksajuvoice.com``) is the same checkout and gets the flag too,
+    while a look-alike host is left alone.
     """
     target = (url or "").strip()
-    if not target or "gumroad.com" not in target:
+    if not target:
         return target
     parts = urlsplit(target)
+    host = (parts.hostname or "").lower()
+    if host not in GUMROAD_CHECKOUT_HOSTS and not host.endswith(".gumroad.com"):
+        return target
     pairs = parse_qsl(parts.query, keep_blank_values=True)
     wanted = {key.lower(): value for key, value in pairs}.get("wanted", "")
     if wanted.lower() != "true":
