@@ -78,8 +78,10 @@ def test_every_guide_is_a_page_of_its_own(client, path):
 
 def test_the_calculator_page_says_what_the_brief_asked_it_to_say(client):
     body = client.get("/bazi-calculator").text
-    assert ("Free BaZi Calculator (Four Pillars of Destiny) — Verified by KASI "
-            "Astronomical Almanac") in body
+    assert ("Free BaZi Calculator (Four Pillars of Destiny) — Aligned with the "
+            "KASI Almanac") in body
+    # The almanac is aligned with, not certified by us: KASI has verified nothing.
+    assert "Verified by" not in body and "KASI-verified" not in body
     for word in ("Four Pillars", "Ten Gods", "10-year luck", "KASI", "English"):
         assert word in body, word
 
