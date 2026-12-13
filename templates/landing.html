@@ -804,19 +804,14 @@
       </form>
 
       <div class="chart-result" id="chartResult">
-        <div class="result-kicker">Your K-Saju · four pillars</div>
-        <div class="chart-grid" id="chartPillars"></div>
-        <p class="dm-line" id="chartDayMaster"></p>
-        <div class="jeol-line" id="chartJeol"></div>
-        <p class="focus-line" id="chartFocus"></p>
-        <div id="chartElements"></div>
-        <div class="chart-note" id="chartNote"></div>
-
         <!-- The two of you: both charts on the screen, the chemistry in two lines,
              and everything the five minutes open kept behind one lock. Their four
              pillars are drawn from the date and time just entered, so the second
              chart is visibly theirs — the clash/support detail, the 2027 windows
-             and the harmony figure stay in the paid reading. -->
+             and the harmony figure stay in the paid reading.
+             It comes before the kicker on purpose: on a phone the reason the second
+             chart was asked for has to be the first thing after submit. Solo mode
+             keeps it hidden, so that screen is unchanged. -->
         <div class="chart-hook chart-compat" id="chartCompat" hidden>
           <div class="hook-eyebrow">The two of you, read together</div>
           <p class="hook-head" id="compatDay"></p>
@@ -861,6 +856,14 @@
               {{ price }} once, no subscription.</p>
           </div>
         </div>
+        <div class="result-kicker" id="chartKicker">Your K-Saju · four pillars</div>
+        <div class="chart-grid" id="chartPillars"></div>
+        <p class="dm-line" id="chartDayMaster"></p>
+        <div class="jeol-line" id="chartJeol"></div>
+        <p class="focus-line" id="chartFocus"></p>
+        <div id="chartElements"></div>
+        <div class="chart-note" id="chartNote"></div>
+
         <div class="chart-hook" id="chartHook" hidden>
           <div class="hook-eyebrow">Your 2027 Fire Goat, read against this chart</div>
           <p class="hook-head" id="hookHead"></p>
