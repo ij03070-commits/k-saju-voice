@@ -71,6 +71,21 @@
       </p>
 
       <form class="hook-form" id="hookForm" novalidate>
+        <!-- One chart, or two read together — asked before either date, because
+             most people who arrive here came to ask about the two of them. The
+             pair is one tap, its second date opens a few fields below, and the
+             button under the thumb changes its promise with the tap. -->
+        <div class="hook-for">
+          <span class="lbl" id="hookForLbl">Who is this reading for?
+            <em class="opt">(a couple: two charts)</em></span>
+          <div class="hook-topics" role="group" aria-labelledby="hookForLbl">
+            <button type="button" class="hook-topic hook-for-chip" data-hookfor="solo"
+                    aria-pressed="true">For Me (Solo)</button>
+            <button type="button" class="hook-topic hook-for-chip hook-for-pair" data-hookfor="pair"
+                    aria-pressed="false">💘 Couple Compatibility (2 charts)</button>
+          </div>
+        </div>
+
         <div class="hook-dob">
           <label class="lbl" for="hookDob">Your date of birth</label>
           <div class="date-input">
@@ -92,18 +107,9 @@
           <input type="time" id="hookBirthTime">
         </div>
 
-        <!-- Who the reading is for. One chart, or two read together: the pair is one
-             tap here, and their date opens right below it — so the free chart that
+        <!-- The second chart, chosen above: it opens here, right under the two
+             dates of the person who tapped the couple, so the free chart that
              starts from this screen can already be the two of you. -->
-        <div class="hook-for">
-          <span class="lbl">Reading for <em class="opt">(two charts? add their date)</em></span>
-          <div class="hook-topics" role="group" aria-label="Reading for one person or two">
-            <button type="button" class="hook-topic hook-for-chip" data-hookfor="solo"
-                    aria-pressed="true">Just me</button>
-            <button type="button" class="hook-topic hook-for-chip" data-hookfor="pair"
-                    aria-pressed="false">💘 Me &amp; my partner</button>
-          </div>
-        </div>
         <div class="hook-partner" id="hookPartner" hidden>
           <label class="lbl" for="hookPartnerDob">Their date of birth</label>
           <div class="date-input">
@@ -136,9 +142,13 @@
           <button type="button" class="hook-topic" data-concern="love" aria-pressed="false">Love &amp; people</button>
         </div>
 
-        <button type="submit" class="btn btn-gold hook-cta" id="hookCta">
+        <button type="submit" class="btn btn-gold hook-cta" id="hookCta"
+                data-solo-main="Reveal My Free Saju Chart →"
+                data-pair-main="Reveal Our Free Compatibility →"
+                data-solo-sub="Solo or couple compatibility · Instant Four Pillars &amp; 2027 preview"
+                data-pair-sub="Two charts, one reading · Instant Four Pillars &amp; 2027 preview">
           <span class="hook-cta-main">Reveal My Free Saju Chart →</span>
-          <span class="hook-cta-sub">Instant Four Pillars, Five Elements &amp; 2027 preview · no signup or card</span>
+          <span class="hook-cta-sub">Solo or couple compatibility · Instant Four Pillars &amp; 2027 preview</span>
         </button>
         <div class="form-msg" id="hookMsg" role="status"></div>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
