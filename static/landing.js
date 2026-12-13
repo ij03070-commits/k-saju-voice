@@ -1138,17 +1138,72 @@
 
   const ELEMENT_CLASS = { Wood: "elem-wood", Fire: "elem-fire", Earth: "elem-earth", Metal: "elem-metal", Water: "elem-water" };
 
-  function pillarCard(label, pillar, plain) {
+  function pillarCard(label, pillar, plain, god) {
     const card = document.createElement("div");
     card.className = "pillar-card";
     const feel = plain && plain.feel
       ? `<div class="feel" title="${plain.line || ""}">${plain.feel}</div>` : "";
+    /* The ten god over the pillar — the stem's relation to the day master, with
+     * the hanja a Chinese reader knows beside it. The day pillar is the Day
+     * Master itself. The branch's own god rides in the tooltip: the second
+     * reading, never the card's headline. */
+    let tenGod = "";
+    if (god && god.stem_god) {
+      const stemGod = god.stem_god;
+      const hidden = god.branch_god
+        ? ` title="${god.branch_god.english} ${god.branch_god.hanja} — ${god.branch_god.stem} inside ${god.branch}"`
+        : "";
+      tenGod = `<div class="god"${hidden}><span class="god-en">${stemGod.english}</span> ` +
+        `<span class="god-hz">${stemGod.hanja}</span></div>`;
+    }
     card.innerHTML = `
       <div class="lbl">${label}</div>
       <div class="ch">${pillar.hanja}</div>
       <div class="ro">${pillar.roman}</div>
-      <div class="ro ro-el">${pillar.element}</div>${feel}`;
+      <div class="ro ro-el">${pillar.element}</div>${tenGod}${feel}`;
     return card;
+  }
+
+  /* The ten-year cycles as one strip: the pillar, its ages, its start year, and
+   * the decade being lived, marked. Eight cells are two rows of four on a phone,
+   * so nothing runs off the side. No month and no date is in here — what a cycle
+   * does inside 2027 is the paid reading's work. */
+  function renderLuck(luck) {
+    const host = $("#chartLuck");
+    if (!host) return;
+    const cycles = luck && Array.isArray(luck.cycles) ? luck.cycles : [];
+    if (!cycles.length) {
+      host.hidden = true;
+      return;
+    }
+    const row = $("#luckRow");
+    row.innerHTML = "";
+    cycles.forEach((cycle) => {
+      const cell = document.createElement("div");
+      cell.className = "luck-cell" + (cycle.now ? " now" : "");
+      const god = cycle.ten_god || {};
+      if (god.english) {
+        cell.title = `${cycle.hanja} — ${god.english} ${god.hanja || ""}`.trim();
+      }
+      const lead = cycle.ellipsis ? "… " : "";
+      cell.innerHTML = `<div class="luck-age">${lead}${cycle.ages}</div>` +
+        `<div class="luck-hz">${cycle.hanja}</div>` +
+        `<div class="luck-year">${cycle.from_year}</div>` +
+        (cycle.now ? '<span class="luck-now">now</span>' : "");
+      row.appendChild(cell);
+    });
+    const gate = luck.gate === "backward" ? "counted back" : "counted forward";
+    const sub = $("#luckSub");
+    if (sub) {
+      const start = luck.start && luck.start.text ? luck.start.text : "birth";
+      sub.textContent = `${gate} · starts at ${start} · ten years each`;
+    }
+    const note = $("#luckNote");
+    if (note) {
+      note.textContent = luck.note || "";
+      note.hidden = !luck.note;
+    }
+    host.hidden = false;
   }
 
   /* Their own charm, half shown: the day master is pressed into the seal and
@@ -1341,9 +1396,10 @@
     const grid = $("#chartPillars");
     grid.innerHTML = "";
     const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
+    const tenGods = data.ten_gods || {};
     ["year", "month", "day", "hour"].forEach((key) => {
       if (chart.pillars[key]) {
-        const card = pillarCard(labels[key], chart.pillars[key], plainPillars[key]);
+        const card = pillarCard(labels[key], chart.pillars[key], plainPillars[key], tenGods[key]);
         if (key === "day") card.classList.add("dm");
         grid.appendChild(card);
       }
@@ -1441,6 +1497,8 @@
       : "";
     notes.push(`Solar ${chart.solar_date}${lunar} · ${chart.input.tz_label}`);
     $("#chartNote").textContent = notes.join(" ");
+
+    renderLuck(data.luck_pillars);
 
     $("#chartResult").classList.add("show");
     $("#chartResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
