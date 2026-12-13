@@ -756,6 +756,15 @@ def _calculator_page() -> dict[str, Any]:
         "is drawn from three pillars. It is slightly less detailed and it is honest; some "
         "calculators quietly assume noon, which produces a fourth pillar that was never "
         "yours.</div></div>"
+        "<div class=\"seo-step\"><span class=\"seo-step-n\">5</span><div>"
+        "<b>The clock, or the sun — your choice.</b> The hour pillar comes from the clock you "
+        "were born under. Enter a birth city and the calculator also draws the <b>true solar "
+        "time</b> there: the clock corrected by 4 minutes per degree of longitude from the "
+        "zone's meridian plus the equation of time. West of its meridian a city's sun runs "
+        "behind its clock — Singapore sits 16° west of 120°E, so 09:36 becomes about 08:31, "
+        "and an hour pillar on the 巳/辰 boundary moves one place. It is optional and shown "
+        "in one line under the chart, so you can see the correction rather than be handed it."
+        "</div></div>"
         "</div>"
         "<h2>Korean Saju and Chinese BaZi: same pillars, different calendar</h2>"
         "<p>BaZi (八字, \"eight characters\") and Korean saju (四柱八字) are the same idea: "
@@ -787,7 +796,8 @@ def _calculator_page() -> dict[str, Any]:
             "Enter one birth date and get the eight characters in English: the four pillars, "
             "the five elements, the Ten Gods, your ten-year luck pillars and the 2027 year "
             "ahead. Free, no signup, no card — calculated on the same engine as the paid "
-            "reading, with solar terms placed to the minute."
+            "reading, with solar terms placed to the minute and an optional true solar time "
+            "correction by birth city."
         ),
         fine="Free chart, no email · $4.99 only if you want the five minutes · final sale",
         body=body,
@@ -797,9 +807,11 @@ def _calculator_page() -> dict[str, Any]:
              "schools differ on boundaries: when the day changes, whether the year turns at "
              "1 January, the lunar new year or 立春, and whether to correct for true solar "
              "time. What this calculator fixes in the open: the year turns at 立春, the month "
-             "turns at the jeol to the minute, the day changes at 23:00 (early 子), and an "
-             "unknown hour is left blank rather than guessed. Those four choices are stated "
-             "above so you can compare them with any other calculator you use."),
+             "turns at the jeol to the minute, the day changes at 23:00 (early 子), an "
+             "unknown hour is left blank rather than guessed, and the true solar time "
+             "correction by birth city is optional and shown in a line under the chart. "
+             "Those choices are stated above so you can compare them with any other "
+             "calculator you use."),
             ("Do I need my exact birth time?",
              "No. Without it the chart is built from three pillars — year, month and day — "
              "and the reading is still full; the hour chiefly colours later life and private "

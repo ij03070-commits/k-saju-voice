@@ -25,12 +25,15 @@ Conventions (documented on purpose — schools differ)
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
+import places
 from korean_lunar_calendar import KoreanLunarCalendar
 from lunar_python import Solar as _LunarSolar
 
@@ -278,6 +281,15 @@ class BirthInput:
     tz_offset: float = 9.0           # hours from UTC at the birthplace
     name: str = ""
     concern: str = "general"         # love | career | wealth | health | general
+    # True Solar Time: an optional birth city (resolved against places.py) or
+    # an explicit longitude. Empty means "use the clock as given" — the chart
+    # of every existing caller, unchanged to the bit.
+    place: str = ""                  # the city as the visitor typed it
+    place_name: str = ""             # the city as the table spells it
+    place_country: str = ""
+    place_tz: str = ""               # IANA zone, for the offset actually in force
+    place_utc: Optional[float] = None  # its standard offset, if the tz file is missing
+    longitude: Optional[float] = None  # decimal degrees east (west negative)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "BirthInput":
@@ -329,6 +341,32 @@ class BirthInput:
         if not (-12.0 <= tz_offset <= 14.0):
             raise SajuError("Timezone offset must be between UTC-12 and UTC+14.")
 
+        place_text = str(data.get("birth_place") or data.get("place")
+                         or data.get("city") or "").strip()[:80]
+        place_name = place_country = place_tz = ""
+        place_utc: Optional[float] = None
+        longitude: Optional[float] = None
+        raw_lon = data.get("longitude", data.get("lon"))
+        if raw_lon not in (None, ""):
+            try:
+                longitude = float(raw_lon)
+            except (TypeError, ValueError):
+                raise SajuError("Longitude must be a number of degrees east.")
+            if not (-180.0 <= longitude <= 180.0):
+                raise SajuError("Longitude must be between -180 and 180 degrees.")
+        if place_text:
+            row = places.find(place_text)
+            if row is None:
+                raise SajuError(
+                    f"We don't have the birth city “{place_text}” yet — leave the city empty "
+                    f"to use the time zone, or try the nearest large city.")
+            place_name = row["name"]
+            place_country = row["country"]
+            place_tz = row["tz"]
+            place_utc = float(row["utc"])
+            longitude = float(row["lon"])
+            tz_offset = place_utc
+
         return cls(
             calendar=calendar,
             year=as_int("year", 0) or 0,
@@ -342,6 +380,12 @@ class BirthInput:
             tz_offset=tz_offset,
             name=str(data.get("name") or "").strip()[:60],
             concern=concern,
+            place=place_text,
+            place_name=place_name,
+            place_country=place_country,
+            place_tz=place_tz,
+            place_utc=place_utc,
+            longitude=longitude,
         )
 
     def validate(self) -> None:
@@ -352,12 +396,92 @@ class BirthInput:
         if not (1 <= self.day <= 31):
             raise SajuError("Birth day must be between 1 and 31.")
 
+    @property
+    def solar_ready(self) -> bool:
+        """Whether a true solar time can be drawn: a born hour and a place."""
+        return bool(self.time_known and (self.place_name or self.longitude is not None))
+
+    def utc_offset_for(self, local_dt: datetime) -> float:
+        """The UTC offset actually in force at that clock time and place.
+
+        The tz database carries the history — Korea's UTC+8:30 (1954-1961),
+        Singapore's UTC+7:30 (until 1981), every summer time — so a 1960 birth
+        is corrected from the clock it was really born under. Without a zone
+        (an explicit longitude) the caller's tz_offset stands.
+        """
+        if not self.place_tz:
+            return self.tz_offset
+        try:
+            offset = local_dt.replace(tzinfo=ZoneInfo(self.place_tz)).utcoffset()
+            if offset is not None:
+                return offset.total_seconds() / 3600.0
+        except Exception:            # no tz file on this host
+            pass
+        return self.place_utc if self.place_utc is not None else self.tz_offset
+
 
 def _tz_label(offset: float) -> str:
     sign = "+" if offset >= 0 else "-"
     hours = int(abs(offset))
     minutes = int(round((abs(offset) - hours) * 60))
     return f"UTC{sign}{hours:02d}:{minutes:02d}"
+
+
+# ---------------------------------------------------------------------------
+# True Solar Time (眞太陽時)
+# ---------------------------------------------------------------------------
+
+def equation_of_time_minutes(day: date) -> float:
+    """Apparent solar time minus mean solar time, in minutes (NOAA/Spencer).
+
+    A Fourier series in the day of the year: within about half a minute of the
+    almanac, which is finer than the two-hour hour branches it feeds.
+    """
+    n = day.timetuple().tm_yday
+    gamma = 2.0 * math.pi / 365.0 * (n - 1)
+    return 229.18 * (0.000075
+                     + 0.001868 * math.cos(gamma)
+                     - 0.032077 * math.sin(gamma)
+                     - 0.014615 * math.cos(2 * gamma)
+                     - 0.040849 * math.sin(2 * gamma))
+
+
+@dataclass(frozen=True)
+class SolarTime:
+    """The clock time of a birth and the true solar time of the same instant."""
+
+    civil: datetime                 # the clock on the wall, as entered
+    corrected: datetime             # true solar time (local mean solar + EoT)
+    longitude: float                # decimal degrees, east positive
+    utc_offset: float               # hours from UTC actually in force that day
+    equation_of_time: float         # minutes
+    place: str = ""
+
+    @property
+    def meridian(self) -> float:
+        """The standard meridian of the zone in force, in degrees east."""
+        return self.utc_offset * 15.0
+
+    @property
+    def shift_minutes(self) -> int:
+        return int(round((self.corrected - self.civil).total_seconds() / 60.0))
+
+
+def true_solar_time(civil: datetime, longitude: float, utc_offset: float,
+                    place: str = "") -> SolarTime:
+    """True solar time for a clock time at a place of known longitude.
+
+    ``TST = clock + 4 min per degree of longitude from the zone's meridian +
+    the equation of time``, computed on the UTC instant so that a zone's real
+    historical offset — summer time included — is what is corrected from.
+    """
+    utc = civil.replace(tzinfo=timezone(timedelta(hours=utc_offset))).astimezone(UTC)
+    minutes = (utc.hour * 60 + utc.minute + utc.second / 60.0
+               + 4.0 * longitude + equation_of_time_minutes(utc.date()))
+    corrected = datetime(utc.year, utc.month, utc.day) + timedelta(minutes=minutes)
+    return SolarTime(civil=civil, corrected=corrected, longitude=longitude,
+                     utc_offset=utc_offset,
+                     equation_of_time=equation_of_time_minutes(utc.date()), place=place)
 
 
 def build_chart(birth: BirthInput) -> dict[str, Any]:
@@ -379,12 +503,25 @@ def build_chart(birth: BirthInput) -> dict[str, Any]:
     hour = birth.hour if birth.time_known else 12
     minute = birth.minute if birth.time_known else 0
     local_dt = datetime(solar.year, solar.month, solar.day, hour, minute)
-    tz = timezone(timedelta(hours=birth.tz_offset))
+    tz_offset = birth.utc_offset_for(local_dt)
+    tz = timezone(timedelta(hours=tz_offset))
     instant = local_dt.replace(tzinfo=tz).astimezone(UTC)
+
+    # True Solar Time: with a birthplace the day and hour pillars are read off
+    # the sun rather than the zone's clock. Year and month pillars still compare
+    # the real instant with the solar term, which is the same instant either way.
+    solar_time: Optional[SolarTime] = None
+    chart_date, chart_hour, chart_minute = solar, hour, minute
+    if birth.solar_ready:
+        solar_time = true_solar_time(local_dt, birth.longitude or 0.0, tz_offset,
+                                     place=birth.place_name)
+        chart_date = solar_time.corrected.date()
+        chart_hour = solar_time.corrected.hour
+        chart_minute = solar_time.corrected.minute
 
     y_stem, y_branch = year_pillar(instant)
     m_stem, m_branch, jeol_name = month_pillar(instant, y_stem)
-    d_stem, d_branch = day_pillar(solar, hour if birth.time_known else None)
+    d_stem, d_branch = day_pillar(chart_date, chart_hour if birth.time_known else None)
 
     pillars: dict[str, Any] = {
         "year": _pillar_dict(y_stem, y_branch),
@@ -392,7 +529,7 @@ def build_chart(birth: BirthInput) -> dict[str, Any]:
         "day": _pillar_dict(d_stem, d_branch),
     }
     if birth.time_known:
-        h_stem, h_branch = hour_pillar(d_stem, hour, minute)
+        h_stem, h_branch = hour_pillar(d_stem, chart_hour, chart_minute)
         pillars["hour"] = _pillar_dict(h_stem, h_branch)
 
     # Five element balance over the visible characters.
@@ -422,8 +559,8 @@ def build_chart(birth: BirthInput) -> dict[str, Any]:
             "hour": birth.hour,
             "minute": birth.minute,
             "gender": birth.gender,
-            "tz_offset": birth.tz_offset,
-            "tz_label": _tz_label(birth.tz_offset),
+            "tz_offset": tz_offset,
+            "tz_label": _tz_label(tz_offset),
             "name": birth.name,
             "concern": birth.concern,
         },
@@ -460,9 +597,39 @@ def build_chart(birth: BirthInput) -> dict[str, Any]:
     # If the birth falls on a solar-term day (or on the day of a term when the
     # time is unknown) the month/year pillar can be ambiguous — tell the reader.
     chart["boundary_note"] = _boundary_note(solar, instant, birth)
+    if solar_time is not None:
+        chart["true_solar_time"] = _solar_time_block(solar_time, birth, solar, chart_date)
     # The same chart in everyday English, for every screen that shows it.
     chart["plain"] = plain_chart(chart)
     return chart
+
+
+def _solar_time_block(solar_time: SolarTime, birth: BirthInput, solar: date,
+                      chart_date: date) -> dict[str, Any]:
+    """The one line and the numbers behind it: from 09:36 to 08:31, and why."""
+    civil = solar_time.civil
+    corrected = solar_time.corrected
+    longitude = solar_time.longitude
+    direction = "E" if longitude >= 0 else "W"
+    where = (f"{birth.place_name} {abs(longitude):.1f}°{direction}" if birth.place_name
+             else f"longitude {abs(longitude):.1f}°{direction}")
+    line = (f"True Solar Time: {corrected.strftime('%H:%M')} "
+            f"(from {civil.strftime('%H:%M')}, {where})")
+    return {
+        "place": birth.place_name,
+        "country": birth.place_country,
+        "longitude": round(longitude, 4),
+        "meridian": round(solar_time.meridian, 2),
+        "utc_offset": solar_time.utc_offset,
+        "time_zone": birth.place_tz,
+        "equation_of_time": round(solar_time.equation_of_time, 1),
+        "shift_minutes": solar_time.shift_minutes,
+        "from": civil.strftime("%H:%M"),
+        "to": corrected.strftime("%H:%M"),
+        "day_changed": chart_date != solar,
+        "solar_date": chart_date.isoformat(),
+        "line": line,
+    }
 
 
 def _safe_lunar(d: date) -> Optional[dict[str, Any]]:

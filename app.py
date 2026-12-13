@@ -54,6 +54,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader  # noqa: E402
 
 import analytics  # noqa: E402
 import notify  # noqa: E402
+import places  # noqa: E402
 import prompts  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
@@ -332,7 +333,8 @@ def partner_request(payload: dict[str, Any]) -> Optional[dict[str, Any]]:
     else:
         data = {}
         for key in ("dob", "date", "birth_date", "year", "month", "day", "calendar", "leap",
-                    "birth_time", "time", "hour", "minute", "time_known", "gender", "name"):
+                    "birth_time", "time", "hour", "minute", "time_known", "gender", "name",
+                    "birth_place", "city", "longitude"):
             value = payload.get(f"partner_{key}")
             if value not in (None, ""):
                 data[key] = value
@@ -374,6 +376,11 @@ def partner_birth(data: dict[str, Any]) -> saju.BirthInput:
     who = str(data.get("gender") or "unspecified").strip().lower()
     birth["gender"] = who if who in ("female", "male") else "unspecified"
     birth["name"] = str(data.get("name") or "")[:60].strip()
+    # The partner can have a birthplace too: the same optional True Solar Time
+    # correction the seeker's own chart takes.
+    for key in ("birth_place", "city", "place", "longitude", "lon"):
+        if data.get(key) not in (None, ""):
+            birth[key if key != "place" else "birth_place"] = data[key]
     try:
         birth["tz_offset"] = float(data.get("tz_offset", 9.0))
     except (TypeError, ValueError):
@@ -1081,6 +1088,8 @@ async def landing(request: Request, background: BackgroundTasks):
         # The four wishes, laid side by side on the same sample chart: what the
         # choice of charm actually changes, shown before anything is paid for.
         "talisman_wishes": talisman.sample_talisman_set(talisman_site()),
+        # The birth cities the True Solar Time field suggests, from places.py.
+        "birth_cities": places.names(),
         "commit": COMMIT,
     })
 
