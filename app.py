@@ -58,6 +58,7 @@ import prompts  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
 import saju  # noqa: E402
+import seo_pages  # noqa: E402
 import talisman  # noqa: E402
 import store  # noqa: E402
 
@@ -597,6 +598,21 @@ def asset_version() -> str:
 templates.env.globals["asset_v"] = asset_version()
 
 
+# --- the guide pages a search opens -----------------------------------------
+#
+# A visitor who typed "bazi calculator" into Google has never heard of K-Saju,
+# so these pages are written for that search first and the offer second: the
+# chart they asked for, in English, then the five minutes. Everything printed
+# in them — a ten god, a month's solar-term date, a branch — is computed once
+# here by saju.py, the same engine the free chart runs on, so a guide can never
+# disagree with the chart it sends people to. Nothing personal is stored and
+# nothing is computed per request.
+SEO_PAGES: dict[str, dict[str, Any]] = {}
+for _path, _page in seo_pages.build_pages(PRICE_LABEL, minutes_label(SESSION_SECONDS)).items():
+    SEO_PAGES[_path] = {**_page, "jsonld": seo_pages.jsonld(_page, SITE_URL)}
+SEO_PAGE_PATHS = tuple(SEO_PAGES)
+
+
 # --- a reading that can be picked up again ---------------------------------
 #
 # A paid reading is five minutes of live voice, and a phone call is allowed to
@@ -1086,6 +1102,56 @@ async def terms(request: Request):
     })
 
 
+def _guide_page(request: Request, background: BackgroundTasks, path: str) -> HTMLResponse:
+    """One static BaZi guide, with the visit counted under its own path."""
+    page = SEO_PAGES.get(path)
+    if page is None:
+        raise HTTPException(404, "Not found.")
+    user_agent = request.headers.get("user-agent", "")
+    background.add_task(analytics.note, user_agent, analytics.VIEW, path)
+    background.add_task(analytics.note_referral, user_agent,
+                        request.headers.get("referer", ""),
+                        request.query_params.get("utm_source", ""),
+                        request.headers.get("host", ""), PUBLIC_BASE_URL)
+    return templates.TemplateResponse(request, "seo_page.html", {
+        "brand": BRAND,
+        "site": SITE_URL,
+        "price": PRICE_LABEL,
+        "minutes": minutes_label(SESSION_SECONDS),
+        "free_cta": seo_pages.FREE_CTA,
+        "paid_cta": seo_pages.PAID_CTA,
+        "page": page,
+        "commit": COMMIT,
+    })
+
+
+# The three searches the guide pages answer, each its own address so a result
+# can land on the page that answers it rather than on the front door.
+@app.get("/bazi-calculator", response_class=HTMLResponse)
+async def bazi_calculator(request: Request, background: BackgroundTasks):
+    return _guide_page(request, background, "/bazi-calculator")
+
+
+@app.get("/bazi-compatibility", response_class=HTMLResponse)
+async def bazi_compatibility(request: Request, background: BackgroundTasks):
+    return _guide_page(request, background, "/bazi-compatibility")
+
+
+@app.get("/2027-fire-goat-bazi", response_class=HTMLResponse)
+async def bazi_2027(request: Request, background: BackgroundTasks):
+    return _guide_page(request, background, "/2027-fire-goat-bazi")
+
+
+@app.get("/day-master", response_class=HTMLResponse)
+async def day_master_hub(request: Request, background: BackgroundTasks):
+    return _guide_page(request, background, "/day-master")
+
+
+@app.get("/day-master/{slug}", response_class=HTMLResponse)
+async def day_master_page(request: Request, background: BackgroundTasks, slug: str):
+    return _guide_page(request, background, f"/day-master/{slug}")
+
+
 # ---------------------------------------------------------------------------
 # Search engines
 # ---------------------------------------------------------------------------
@@ -1100,7 +1166,15 @@ async def terms(request: Request):
 # out on purpose — opening it spends a free voice minute and is rate-limited, so
 # a crawler is taken to the landing page that leads there instead. /admin, /api,
 # /retrieve and the token pages (/start, /thanks) are private and never listed.
+# The BaZi guide pages sit high because they are the doors a search opens: a
+# visitor who arrives there is one press from the free chart.
 INDEXABLE_PAGES = (("/", "daily", "1.0"),
+                   ("/bazi-calculator", "weekly", "0.9"),
+                   ("/bazi-compatibility", "weekly", "0.9"),
+                   ("/2027-fire-goat-bazi", "weekly", "0.9"),
+                   ("/day-master", "weekly", "0.8"),
+                   *((f"/day-master/{m['slug']}", "monthly", "0.6")
+                     for m in seo_pages.DAY_MASTERS),
                    ("/privacy", "monthly", "0.3"),
                    ("/terms", "monthly", "0.3"))
 
