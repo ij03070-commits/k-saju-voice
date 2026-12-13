@@ -194,10 +194,15 @@ def test_the_page_draws_the_seals_from_the_api_and_styles_them(client):
         assert rule in styles, rule
 
 
-def test_the_couple_line_no_longer_hands_over_the_months(client):
+def test_the_couple_line_hands_over_neither_month_nor_date(client):
+    """The pair card names no month either: what it holds is one lock, not a list.
+    The seal it carries keeps the same promise — what, never when."""
     script = client.get("/static/landing.js").text
     assert "Opens a door for both:" not in script
-    assert "both months sealed below" in script
+    assert "both months sealed below" not in script
+    assert "compatMonths" not in script
+    # The pair's seal is drawn inside the couple card, once, not in the row below.
+    assert 'hook.key !== "pair"' in script
 
 
 # ---------------------------------------------------------------------------

@@ -422,6 +422,71 @@ def test_the_landing_page_offers_a_pair(client):
     assert 'id="chartCompat"' in page
 
 
+# ---------------------------------------------------------------------------
+# The couple's free chart: their hour in, their pillars out, the rest locked
+# ---------------------------------------------------------------------------
+
+def test_the_couple_form_asks_for_their_birth_time(client):
+    page = client.get("/").text
+    assert 'id="hookPartnerTime"' in page
+    assert 'type="time" id="hookPartnerTime"' in page
+    assert "Their birth time" in page
+    assert "(optional · leave blank if unsure)" in page
+
+
+def test_their_hour_is_handed_to_the_second_chart(client):
+    """The hour typed up top is the hour the request is built from — never noon."""
+    script = client.get("/static/landing.js").text
+    assert "hookPartnerTime" in script
+    assert '$("#partnerTime")' in script
+    assert "hookPartnerTime()" in script
+
+
+def test_the_partner_time_builds_the_hour_pillar(client):
+    data = client.post("/api/chart-preview", json={
+        "birth": MINA, "partner": {"dob": "1988-11-02", "birth_time": "07:45"}}).json()
+    assert data["partner_chart"]["pillars"].get("hour")
+    assert data["partner"]["time_known"] is True
+    assert data["partner"]["hour"] == 7 and data["partner"]["minute"] == 45
+
+    bare = client.post("/api/chart-preview", json={
+        "birth": MINA, "partner": {"dob": "1988-11-02"}}).json()
+    assert "hour" not in bare["partner_chart"]["pillars"]
+    assert bare["partner_chart"]["unknown_time"] is True
+
+
+def test_the_free_pair_card_draws_their_pillars_and_locks_the_detail(client):
+    page = client.get("/").text
+    assert 'id="compatPillars"' in page
+    assert "Their four pillars" in page
+    assert 'id="compatDayMaster"' in page
+    # The chemistry is free: the two lines the engine wrote for the pair.
+    assert 'id="compatDay"' in page and 'id="compatOne"' in page
+    # The detail is paid: one lock, three lines, one door with the price on it.
+    assert "Locked in the 5-min reading" in page
+    assert 'id="compatUnlock"' in page and "$4.99" in page
+    for line in ("Deep Five-Element clash", "What each of you carries",
+                 "The exact 2027 months"):
+        assert line in page, line
+
+
+def test_the_paid_facts_and_the_harmony_figure_stay_off_the_free_page(client):
+    """A fact list printed on the free chart answers what the five minutes sell."""
+    script = client.get("/static/landing.js").text
+    assert "compat.facts" not in script and "compatibility.facts" not in script
+    assert "compat.harmony" not in script
+    # The one free line is kept: day chemistry and the one flow of the bond.
+    assert "compat.day_line" in script and "compat.one_line" in script
+
+
+def test_a_pair_is_one_seal_not_a_second_row(client):
+    """The pair seal is drawn inside the couple card; the three-card row is not
+    asked to carry the same promise a second time."""
+    script = client.get("/static/landing.js").text
+    assert 'hook.key === "pair"' in script
+    assert 'hook.key !== "pair"' in script
+
+
 def test_the_room_offers_a_pair(client, app_module):
     token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
     page = client.get(f"/start?token={token}").text
