@@ -795,27 +795,27 @@
         if (bdn) bdn.value = iso;
         const bt = $("#birthTime");
         const hookBt = $("#hookBirthTime");
-        const ut = $("#unknownTime");
+        const ut = $("#timeKnown");
         if (hookBt && hookBt.value) {
-          if (bt) bt.value = hookBt.value;
+          if (bt) { bt.value = hookBt.value; bt.disabled = false; }
           if (ut) ut.checked = false;
         } else if (ut) {
           ut.checked = true;
-          if (bt) bt.value = "";
+          if (bt) { bt.value = ""; bt.disabled = true; }
         }
-        const cal = $("#calendarType");
+        const cal = $("#calendar");
         if (cal) cal.value = extras.calendar || "solar";
-        const leap = $("#leapMonth");
+        const leap = $("#leap");
         if (leap) leap.checked = extras.leap === "1";
         if (partner) {
           const pd = $("#partnerDate");
           const pdn = $("#partnerDateNative");
           if (pd) pd.value = partner;
           if (pdn) pdn.value = partner;
-          const pairTab = document.querySelector('.compat-tab[data-compat="pair"]');
+          const pairTab = document.querySelector('.chip[data-compat="pair"]');
           if (pairTab) pairTab.click();
         } else {
-          const soloTab = document.querySelector('.compat-tab[data-compat="solo"]');
+          const soloTab = document.querySelector('.chip[data-compat="solo"]');
           if (soloTab) soloTab.click();
         }
         chartForm.dispatchEvent(new Event("submit", { cancelable: true }));
