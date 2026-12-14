@@ -3225,6 +3225,11 @@
       $("#birthTime").disabled = false;
       if ($("#timeKnown")) $("#timeKnown").checked = false;
     }
+    // The birth city typed on the first screen, so the room draws the same hour
+    // pillar the free chart would have.
+    if (prefill.place && $("#birthPlace")) $("#birthPlace").value = prefill.place;
+    const partnerPlace = (KS.prefillPartner || {}).place;
+    if (partnerPlace && $("#partnerPlace")) $("#partnerPlace").value = partnerPlace;
     const concern = $("#concern");
     if (concern && prefill.concern) concern.value = prefill.concern;
     if (prefill.gender) {
