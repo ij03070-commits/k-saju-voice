@@ -154,6 +154,21 @@ def test_the_paid_prompt_carries_the_ten_years_year_by_year(birth_payload):
     assert paid.index("## THE TEN YEARS BEHIND") > paid.index("## 대운 (10-year luck cycles")
 
 
+def test_the_year_they_are_standing_in_is_named_too(birth_payload):
+    """The current year is mostly spent, and it is the one they ask about."""
+    from datetime import datetime
+
+    chart = chart_of(birth_payload)
+    this_year = datetime.now(saju.KST).year
+    block = saju.past_years_context(chart)
+    line = next(line for line in block.splitlines() if "(this year so far)" in line)
+    assert str(this_year) in line
+    # The decade it stands in is named in the header, so the turning decade is
+    # never spoken of without its characters.
+    band = saju.past_year(chart, this_year)["band"]
+    assert band["hanja"] in block.splitlines()[1]
+
+
 def test_the_free_preview_carries_the_two_sharpest_years_only(birth_payload):
     chart = chart_of(birth_payload)
     short = saju.past_short_context(chart)
