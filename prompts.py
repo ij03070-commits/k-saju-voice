@@ -51,6 +51,11 @@ def date_context(today: Optional[date] = None, brief: bool = False) -> str:
     itself one says next year is 2025 and today is a day in 2024. The date is
     computed in Seoul on every call, never written into the text, so the same
     prompt is right in December and in January.
+
+    The year names travel with the dates because a month pillar and a year pillar
+    can carry the same two characters: 2026 is 丙午 as a year, and 丙午 is also the
+    month inside 2027 from 6 June to 7 July. An answer once said "this year's
+    丙午" and put July 2027's dates on it; this block is what stops that.
     """
     day = today or today_seoul()
     this_year, next_year = day.year, day.year + 1
@@ -60,20 +65,50 @@ def date_context(today: Optional[date] = None, brief: bool = False) -> str:
     else:
         block = (f"The {YEAR_BLOCK} block below is {YEAR_BLOCK}'s own year, not next year's: "
                  f"use it only when they ask about {YEAR_BLOCK}.")
+    names = year_name_guard(day)
     if brief:
         # The free minute is a sixty-second trailer: the cell is set, the block
         # is not, and the month prompts already carry the year they name.
         return (f"# Today\nToday is {day.isoformat()}. This year is {this_year} "
                 f"({this_pillar['hanja']}); next year is {next_year} "
-                f"({next_pillar['hanja']}). Never say next year is {this_year - 1}.")
+                f"({next_pillar['hanja']}). Never say next year is {this_year - 1}.\n" + names)
     spoken = (f"Today is {day.isoformat()} ({day.day} {day.strftime('%B %Y')}, Asia/Seoul). "
               f"This year is {this_year}, {this_pillar['hanja']}; next year is {next_year}, "
               f"{next_pillar['hanja']} — the {next_pillar['plain']}.")
     return (
         "# Today\n" + spoken + " "
         f"내년 and \"next year\" always mean {next_year}, never {this_year - 1} or {this_year}, "
-        "and no date comes from memory. " + block
+        "and no date comes from memory. " + block + "\n" + names
     )
+
+
+def year_name_guard(today: Optional[date] = None) -> str:
+    """The years by name, and the month pillar that must never borrow one's name.
+
+    Written from the same arithmetic and the same solar terms as everything else,
+    so it is right in any December: the year that is running, the year ahead, and
+    every month of the 2027 block whose two characters happen to match a year's.
+    """
+    day = today or today_seoul()
+    this_year, next_year = day.year, day.year + 1
+    this_pillar, next_pillar = year_pillar(this_year), year_pillar(next_year)
+    parts = ["# Year names — a month is never a year",
+             f"{this_year} {this_pillar['hanja']} is the YEAR running now; "
+             f"{next_year} {next_pillar['hanja']} is next."]
+    months = saju.sewoon_months(YEAR_BLOCK)
+    for year in (this_year, next_year):
+        if year == YEAR_BLOCK:
+            continue
+        pillar = year_pillar(year)
+        match = next((month for month in months if month["hanja"] == pillar["hanja"]), None)
+        if not match:
+            continue
+        parts.append(
+            f"If {pillar['hanja']} appears as a month inside {YEAR_BLOCK} "
+            f"({human_date(match['starts'])} to {human_date(match['ends'])}), it is a MONTH: never "
+            f"\"this year's {pillar['hanja']}\" and never a {year} date on it.")
+    parts.append("Always name a month as a month, with the year it falls in.")
+    return " ".join(parts)
 
 # The ten gods in the words a client would use for them.
 _TEN_GOD_PLAIN = {
@@ -1053,15 +1088,20 @@ only answer they get free.
 
 def build_demo_chat_instructions(chart: dict[str, Any],
                                  reader: Optional[dict[str, Any]] = None,
-                                 partner_chart: Optional[dict[str, Any]] = None) -> str:
+                                 partner_chart: Optional[dict[str, Any]] = None,
+                                 question: str = "") -> str:
     """The free typed preview: one answer that proves the chart, then the door.
 
     The text model is not on a sixty-second clock, so this preview gets the whole
     chart — the 2027 year pillar and every month window — because the answer has
-    to quote real letters and leave a real one of them open. The shape is the
-    free room's own note, appended last, where the answer is written.
+    to quote real letters and leave a real one of them open. ``question`` is what
+    the visitor typed: the engine reads the topic from it first, so the answer
+    starts on the spouse palace, the wealth star or the scholar star rather than
+    touring the chart. The shape is the free room's own note, appended last,
+    where the answer is written.
     """
     chosen = reader or reader_registry.get_reader(None)
+    focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
         months = compat.get("months") or {}
@@ -1070,7 +1110,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
             opening_line=demo_month_line(months.get("best"), chart),
         )
         base = _instructions(chosen, prompt_context(chart), brief=True)
-        return "\n\n".join([base, note, block, _compat_demo_facts(compat)])
+        return "\n\n".join([base, focus, note, block, _compat_demo_facts(compat)])
     dm = chart["day_master"]
     notes = pattern_notes(chart)
     note = DEMO_CHAT_NOTE.format(
@@ -1080,7 +1120,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
         opening_line=(demo_month_line(notes.get("opening"), chart) if notes.get("opening")
                       else "no month of 2027 meets their Day branch as a combination"),
     )
-    return "\n\n".join([_instructions(chosen, prompt_context(chart), brief=True), note])
+    return "\n\n".join([_instructions(chosen, prompt_context(chart), brief=True), focus, note])
 
 
 def _compat_demo_facts(compat: dict[str, Any]) -> str:
@@ -1192,7 +1232,8 @@ def _compat_demo_cues(chart: dict[str, Any], partner_chart: dict[str, Any],
 
 def build_master_instructions(chart: dict[str, Any],
                               reader: Optional[dict[str, Any]] = None,
-                              partner_chart: Optional[dict[str, Any]] = None) -> str:
+                              partner_chart: Optional[dict[str, Any]] = None,
+                              question: str = "") -> str:
     """The paid reading's instructions: the rules, the reader, and the chart.
 
     Short on purpose. The founder's note was that a 7,700-word prompt buried the
@@ -1201,14 +1242,17 @@ def build_master_instructions(chart: dict[str, Any],
 
     With a partner chart the rules stay exactly as they are and the pair is added
     after them: the partner's own chart, the calculated meeting of the two, and the
-    two-person note that keeps the reader from taking a side.
+    two-person note that keeps the reader from taking a side. ``question`` is the
+    turn being answered: its topic decides which marks the engine puts in front of
+    the reader (see ``saju.topic_focus``).
     """
     chosen = reader or reader_registry.get_reader(None)
     base = _instructions(chosen, prompt_context(chart))
+    focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
-        return "\n\n".join([base, COMPAT_NOTE, block, compat_friction_note(compat)])
-    return base + "\n\n" + FRICTION_NOTE
+        return "\n\n".join([base, focus, COMPAT_NOTE, block, compat_friction_note(compat)])
+    return "\n\n".join([base, focus, FRICTION_NOTE])
 
 
 def build_chat_opening(chart: Optional[dict[str, Any]] = None,

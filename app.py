@@ -3132,10 +3132,12 @@ async def api_consult_chat(request: Request):
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     partner_chart = session.get("partner_chart")
-    instructions = (prompts.build_demo_chat_instructions(chart, chosen, partner_chart=partner_chart)
+    instructions = (prompts.build_demo_chat_instructions(chart, chosen, partner_chart=partner_chart,
+                                                        question=message)
                     if is_demo
                     else prompts.build_master_instructions(chart, chosen,
-                                                          partner_chart=partner_chart))
+                                                          partner_chart=partner_chart,
+                                                          question=message))
     # The same chart asked this same question already has one answer; it is kept
     # and handed back instead of being written a second time (see ``chatcache``).
     cache_key = _same_question_key(session, question=message, turns=turns,
@@ -3226,7 +3228,7 @@ async def _voice_turn_brief(payload: dict[str, Any], session: dict[str, Any]) ->
     if message and (not turns or turns[-1].get("text") != message or turns[-1].get("role") != "seeker"):
         turns.append({"role": "seeker", "text": message, "at": ""})
 
-    instructions = _voice_brain_instructions(session, turns)
+    instructions = _voice_brain_instructions(session, turns, question=message)
     if directive:
         instructions += "\n\n# This turn\n" + directive
     # The free minute's length is the last thing read, after the turn's own
@@ -3467,7 +3469,8 @@ def _audio_hint(payload: dict[str, Any]) -> tuple[str, str]:
     return table.get(kind, table["webm"])
 
 
-def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any]]) -> str:
+def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any]],
+                              question: str = "") -> str:
     """The master's prompt for this turn: which room, which chart, how much so far."""
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
@@ -3478,7 +3481,8 @@ def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any
         minutes = max(1, round(reading_budget(session) / 60))
         return prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes,
                                                        partner_chart=partner_chart)
-    return prompts.build_master_instructions(chart, chosen, partner_chart=partner_chart)
+    return prompts.build_master_instructions(chart, chosen, partner_chart=partner_chart,
+                                             question=question)
 
 
 @app.post("/api/consult/speak")
