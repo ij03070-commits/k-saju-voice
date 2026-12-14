@@ -119,6 +119,22 @@
     selectReader(match || cards.find((card) => card.classList.contains("selected")) || cards[0], false);
   }
 
+  /* A card's "Free chat →" is the same door as its face: it picks that reader and
+   * opens the free question — scrolling to the form when nothing is typed yet, and
+   * going straight into the typed room when the first screen already has a date. */
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest(".roll-chart, .entry-chart");
+    if (!link) return;
+    const card = link.closest(".reader-card, .roll-card");
+    if (card) selectReader(card, true);
+    const hook = $("#hookForm");
+    const dob = $("#hookDob");
+    if (hook && dob && dateParts(dob.value)) {
+      event.preventDefault();
+      hook.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    }
+  });
+
   /* ---------- the reel: the ten faces, rolling past the first screen ---------- */
 
   function setupReel() {
