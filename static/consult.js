@@ -2974,7 +2974,10 @@
     if (!text) return;
     if (state.chatOnly) {
       // The typed room: no channel to send through, so the turn goes to the
-      // server and the answer comes back from the text model.
+      // server and the answer comes back from the text model. A greeting still
+      // being typed is finished first, or the answer would land in its bubble and
+      // the question would appear under the answer it asked for.
+      if (state.liveEl) flushLiveMaster();
       input.value = "";
       state.seekerSpoke = true;
       addTurn("seeker", text);
