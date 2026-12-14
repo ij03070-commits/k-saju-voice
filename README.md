@@ -509,6 +509,13 @@ What is covered:
   both turns still written for the report. Case, spacing and the closing `?` do not make a new
   question; another question, another chart or another reader does; a short pointing question
   carries the turn before it; the free preview still answers one question only; the table is an LRU.
+- `tests/test_topic_focus.py`, `test_luck_transitions.py`, `test_pair_precision.py`,
+  `test_year_names.py`, `test_ask_chips_share.py` (added 2026-12-15) — the question's own marks by
+  subject (and that "birth date" is not a love question), the 교운기 window around every turn of the
+  decade, the spouse star across a pair, the month that shares a year's characters and the sentence
+  that forbids confusing them, the three chips (free room only, sent by one tap, gone once asked) and
+  the share line that carries no birth detail. `test_master_expertise.py` and `test_demo_chat.py`
+  moved their prompt ceilings by the size of the two calculated blocks the reading gained.
 - `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
   Realtime API, asserting audio deltas and a transcript come back.
 - `scripts/check_webrtc.py` — performs the same WebRTC handshake the browser does (offer → SDP to
@@ -625,6 +632,56 @@ paid), the reader, and the question itself flattened of spacing, case and its cl
 short ask that only points ("what about that?") also carries the question before it in its key. The
 table is an LRU of `CHAT_CACHE_MAX` answers (800) in memory, and `/health` reports its temperature
 and its `entries`/`hits`/`misses` under `consistency`.
+
+## The question is read before it is answered (2026-12-15)
+
+A free visitor who does not know what to type is the bottleneck this room was losing, and an answer
+that opened with a tour of the pillars before it answered was the second. Three things changed:
+
+- **Three questions to tap** (`#askChips`, under the free room's type box, demo only). Each chip sends
+  itself on one tap — `setupAskChips` sets the box and calls `sendTyped()` — and `paintAskChips` shows
+  the row only while the room is free and no question has been asked; a failed turn brings it back.
+  Two chips to a row, so three of them wrap to two lines at 390 px.
+- **Share this reading** under every finished answer: the sharpest sentence of the turn and
+  `https://ksajuvoice.com`, through `navigator.share` when the device has it and the clipboard after
+  that, with a toast ("Copied — paste it anywhere.") as the confirmation. `shareQuote` **strips a birth
+  date, a birth time and any "born …" clause first** — a share carries no personal detail, only the
+  line and the address.
+- **The topic focus** (`saju.topic_focus`, handed to both typed rooms and the paid voice turn by
+  `prompts.build_demo_chat_instructions(..., question=…)` and
+  `prompts.build_master_instructions(..., question=…)`). The question decides which marks the engine
+  puts in front of the reader, so the answer starts on the right letters instead of listing them:
+
+  | The question | The marks it gets |
+  |---|---|
+  | love · marriage · a partner | the spouse palace (Day branch) and what meets it inside the chart and in 2027; the spouse star by gender (재성 for a man, 관성 for a woman); 桃花/紅艶 where they sit; the months that combine with the spouse palace |
+  | money · work · business | 재성 and the 식상 that produces it, counted with where each sits (hidden stems included); 재고 (辰戌丑未) and whether the year's branch opens or presses it; the months whose stem is 재성 or 식상 |
+  | an exam · study · documents | 인성 and 관성, counted; 文昌 and 學堂 where they sit; the months whose stem is 인성 or 관성; whether the day master can carry a long preparation |
+  | health · energy · the body | the thin and the heavy element, the climate it was born into, and the 2027 months that clash, harm or punish the Day branch |
+  | no subject (timing, "about me") | the chart's own three marks — the spouse star, the thin element, the month that asks the most |
+
+  A question with two subjects gets both blocks, never three (`question_topics(question, limit=2)`).
+  Every line is a count, a relation or a date the engine already computed, and the block closes on
+  the rule: name one or two of them, never list the block.
+
+**교운기, the turning decade.** `saju.daewoon_bands` now carries each band's `turn_year` and the
+five-year window around it, `daewoon_transitions()` names the decade that is left beside the one that
+arrives (with the real date 대운수 puts it on), and every past year inside a window is marked in the
+ten years behind — `_past_line` says "교운기 — 2 years before the decade turns in 2027". The block's
+rule is explicit: a turning year is spoken as the footing moving, never as an event.
+
+**A month is never a year.** 2026 is 丙午 as a *year*, and 丙午 is also the month inside 2027 from
+6 June — a live answer once said "this year's 丙午" and put July 2027's dates on it. Three things stop
+it now: `sewoon_months` marks every month whose two characters match a nearby year
+(`shares_year_name`), the month block says "a MONTH, not the 2026 丙午 year" beside it, and
+`prompts.year_name_guard()` rides in `date_context` with the sentence the reader may not forget
+("never \"this year's 丙午\", never a 2026 date on it").
+
+**The pair, one mark deeper.** `saju.pair_spouse_stars` adds the classical mark nobody calculated:
+whether the other person's day master *is* this person's spouse star (재성 for a man, 관성 for a
+woman). It rides in `compatibility_context` and in the love block of a pair reading, beside the day
+masters' 合·沖, the spouse palaces' 六合·三合·方合·沖·刑·害, and the element each answers in the
+other's 용신.
 
 ## Chat or voice: two doors on every card
 
