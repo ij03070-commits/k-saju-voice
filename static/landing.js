@@ -63,8 +63,10 @@
       if (partner.name) params.set("partner_name", partner.name);
     }
     const query = params.toString();
-    // The room itself (not the /demo redirect that sends an old link home).
-    return query ? `/demo-room?${query}` : "/demo-room";
+    // The free typed preview's own door. A chat room is what opens there — no
+    // microphone, one question — so the mode is always in the link.
+    params.set("mode", "chat");
+    return query ? `/demo?${params.toString()}` : "/demo?mode=chat";
   }
 
   function selectReader(card, save) {

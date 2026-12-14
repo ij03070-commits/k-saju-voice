@@ -197,7 +197,7 @@ def test_the_free_report_never_carries_the_paid_summary(client, app_module, monk
                 "generated_by": "model"}
     monkeypatch.setattr(app_module.realtime, "generate_report", fake_report)
 
-    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1]
+    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1].split("&")[0]
     started = client.post("/api/consult/start",
                           json={"token": token, "name": "Mina", "birth": birth_payload}).json()
     finished = client.post("/api/consult/finish", json={

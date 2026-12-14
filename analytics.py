@@ -44,11 +44,14 @@ EXTEND_PING = "extend_ping"            # a continuation payment was confirmed
 CHAT_START = "chat_start"              # a reading begun by typing
 VOICE_START = "voice_start"            # a reading begun by speaking
 CHAT_MESSAGE = "chat_messages"         # one message typed into the room's box
+# The landing page's quieter door: the press that opens the free typed preview.
+# Counted so "nobody takes the free question" can be told apart from "nobody sees it".
+DEMO_CHAT_CLICK = "demo_chat_click"
 
 # The only names a browser may report through POST /api/track, and the route each
 # one is filed under. A whitelist, so nothing a visitor sends can become a row.
 TRACKABLE = {CHECKOUT_CLICK: "/", EXTEND_CHECKOUT_CLICK: "/start", CHAT_MESSAGE: "/start",
-             TALISMAN_CHECKOUT_CLICK: "/"}
+             DEMO_CHAT_CLICK: "/", TALISMAN_CHECKOUT_CLICK: "/"}
 
 # Click-tracking has to be cheap to serve and impossible to inflate from one
 # connection beyond the per-connection ceiling the endpoint applies. A typed

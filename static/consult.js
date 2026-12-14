@@ -49,6 +49,12 @@
     /* the typed room: no WebRTC at all, answers from the text model */
     chatOnly: false,
     chatBusy: false,
+    /* the free chat preview: one typed question, then the paid card */
+    demoChat: false,
+    demoLocked: false,
+    freeQuestions: (window.KSAJU && window.KSAJU.freeQuestions) || 0,
+    questionsLeft: (window.KSAJU && window.KSAJU.questionsLeft) || 0,
+    demoCheckout: (window.KSAJU && window.KSAJU.demoCheckout) || "",
     /* the spoken room: the Realtime session is the ear, gpt-4.1 the mind, and the
      * speech model the mouth — one answer, one file, spoken word for word */
     voiceBusy: false,
@@ -105,6 +111,8 @@
     countdownTimer: null,
     autoFinishAt: 0,
     extensionNo: 0,
+    /* a step that waits for the answer to finish typing (the free card) */
+    afterTurn: null,
     beatTimer: null,
     exitArmed: false,
     /* the visitor pressed Home: the page is on its way out on purpose */
@@ -620,7 +628,9 @@
   const TYPING_HINTS = {
     mic: "Microphone blocked (often inside in-app browsers). Open in Chrome/Safari or allow mic & reload to speak — for now, listen and type your question below.",
     chosen: "Chat mode — nothing is played aloud. Type your question and press Enter; switch to Voice at the top any time.",
-    note: "Your microphone is off. Switch to Voice above (or allow the microphone and reload) whenever you want to speak."
+    note: "Your microphone is off. Switch to Voice above (or allow the microphone and reload) whenever you want to speak.",
+    /* the free preview: typed only, one question, and there is no voice to switch to */
+    demo: "Your free question — type it and press Enter. Nothing is played aloud and no microphone is used."
   };
 
   function typingStatus(kind) {
@@ -850,13 +860,23 @@
     state.liveText = "";
     if (state.liveDots) { state.liveDots.remove(); state.liveDots = null; }
     if (wrap) wrap.classList.remove("live");
-    if (!node) { if (clean) addTurn("master", clean); return; }
+    if (!node) { if (clean) addTurn("master", clean); runAfterTurn(); return; }
     if (!clean) { if (wrap) wrap.remove(); return; }
     node.textContent = clean;
     const last = state.turns[state.turns.length - 1];
     if (!(last && last.role === "master" && last.text === clean)) {
       state.turns.push({ role: "master", text: clean, at: sayTime() });
     }
+    runAfterTurn();
+  }
+
+  /* Something that must wait for the answer to be fully on screen — the free
+   * preview's paid card, which would otherwise cover the last sentence. */
+  function runAfterTurn() {
+    const next = state.afterTurn;
+    state.afterTurn = null;
+    if (!next) return;
+    try { next(); } catch (e) { /* a card never breaks the room */ }
   }
 
   function endLiveMaster(finalText) {
@@ -864,6 +884,7 @@
       const clean = ((finalText !== undefined && finalText !== null && finalText !== "")
         ? finalText : state.liveText || "").trim();
       if (clean) addTurn("master", clean);
+      runAfterTurn();
       return;
     }
     const text = (finalText !== undefined && finalText !== null && finalText !== "")
@@ -2394,6 +2415,12 @@
       $("#room").hidden = false;
       renderChartStrip(state.startData.chart);
       renderHook(state.startData.hook);
+      if (state.kind === "demo") {
+        // A typed preview has no sixty seconds to fill: the hook card would take
+        // the room the conversation needs, and the answer itself names the year.
+        const hookCard = $("#roomHook");
+        if (hookCard) hookCard.hidden = true;
+      }
       msg.textContent = "";
 
       let stream = null;
@@ -2728,6 +2755,7 @@
   /* ---------- free demo: one date, one tap ---------- */
 
   function fastStartLabel(mode) {
+    if (state.kind === "demo") return "Ask my free question";
     return mode === "chat" ? "Start 1-Min Free Chat" : "Start 1-Min Free Voice";
   }
 
@@ -2816,11 +2844,24 @@
   function openChatOnly(first) {
     state.chatOnly = true;
     state.typingMode = true;
-    state.typingHint = TYPING_HINTS.chosen;
+    state.typingHint = state.kind === "demo" ? TYPING_HINTS.demo : TYPING_HINTS.chosen;
     openTypingMode();
-    // The clock and the minute-meter start here, exactly as they do when a
-    // Realtime channel opens.
-    markConnected();
+    if (state.kind === "demo") {
+      /* The free preview is not on a clock: it is one typed question, and the
+       * meter says how many are left. Nothing connects and no timer starts, so
+       * a visitor reading slowly loses nothing. */
+      state.demoChat = true;
+      state.connected = true;
+      const timer = $("#timer");
+      if (timer) timer.hidden = true;
+      const end = $("#endBtn");
+      if (end) end.hidden = true;
+      paintDemoMeter();
+    } else {
+      // The clock and the minute-meter start here, exactly as they do when a
+      // Realtime channel opens.
+      markConnected();
+    }
     const line = (first || "").trim();
     if (line) {
       pushLiveMaster(line);
@@ -2829,8 +2870,56 @@
     setStatus("ready");
   }
 
+  /* ---------- the free preview's meter and its paid card ---------- */
+
+  function demoTotal() {
+    return state.freeQuestions || 1;
+  }
+
+  function paintDemoMeter() {
+    const meter = $("#demoMeter");
+    if (!meter) return;
+    const total = demoTotal();
+    const left = Math.max(0, state.questionsLeft || 0);
+    meter.textContent = left > 0
+      ? `${left} of ${total} free question${total === 1 ? "" : "s"} left`
+      : `Free question used · ${total} of ${total}`;
+    meter.classList.toggle("used", left <= 0);
+  }
+
+  /* The one free answer is on screen and nothing more will be answered in this
+   * room: the type box stays where it is, locked, and the paid card opens under
+   * the answer that earned it. */
+  function lockDemoChat() {
+    if (state.demoLocked) return;
+    state.demoLocked = true;
+    state.questionsLeft = 0;
+    paintDemoMeter();
+    const input = $("#typeInput");
+    const send = $("#typeSend");
+    const box = $("#typeBox");
+    if (input) {
+      input.value = "";
+      input.disabled = true;
+      input.placeholder = "Free question used — the full reading is below";
+    }
+    if (send) send.disabled = true;
+    if (box) box.classList.add("typebox-locked");
+    setStatus("ended", "That is your free answer — the full 2027 reading is one tap below.");
+    const card = $("#demoChatCard");
+    if (card) {
+      // Inside the conversation, under the answer that earned it: the room is a
+      // fixed-height column and the transcript is what scrolls, so the card rides
+      // the same scroll instead of pushing the room out of the viewport.
+      const log = $("#transcript");
+      if (log && card.parentElement !== log) log.appendChild(card);
+      card.hidden = false;
+      try { card.scrollIntoView({ block: "end", behavior: "smooth" }); } catch (e) { /* a nicety */ }
+    }
+  }
+
   async function askChat(text) {
-    if (state.chatBusy) return;
+    if (state.chatBusy || state.demoLocked) return;
     state.chatBusy = true;
     startLiveTyping();
     beginLiveMaster();
@@ -2847,7 +2936,24 @@
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "The reader could not answer.");
+      if (!response.ok) {
+        // The free question was already used (or another tab used it): the card
+        // is the answer, not an error line.
+        if (state.demoChat && data && data.locked) {
+          stopLiveTyping();
+          state.liveEl = null;
+          endLiveMaster("");
+          lockDemoChat();
+          return;
+        }
+        throw new Error(data.detail || "The reader could not answer.");
+      }
+      if (state.demoChat) {
+        if (typeof data.questions_left === "number") state.questionsLeft = data.questions_left;
+        if (data.checkout_url) state.demoCheckout = data.checkout_url;
+        paintDemoMeter();
+        if (data.locked) state.afterTurn = lockDemoChat;
+      }
       pushLiveMaster(data.reply || "");
       endLiveMaster(data.reply || "");
     } catch (error) {
@@ -2855,11 +2961,12 @@
       $("#stageSub").textContent = String((error && error.message) || error);
     } finally {
       state.chatBusy = false;
-      if (!state.finished) setStatus("ready");
+      if (!state.finished && !state.demoLocked) setStatus("ready");
     }
   }
 
   function sendTyped() {
+    if (state.demoLocked) return;
     const input = $("#typeInput");
     const text = input.value.trim();
     if (!text) return;
@@ -3186,6 +3293,18 @@
   }
   const extendStartBtn = $("#extendStart");
   if (extendStartBtn) extendStartBtn.addEventListener("click", () => beginExtension(state.entryMode));
+  /* The free card's second line: the charm already cut from this chart, with its
+   * month still sealed. It opens below the conversation — the answer stays on
+   * screen, because that answer is what is being sold. */
+  const demoDetailBtn = $("#demoDetail");
+  if (demoDetailBtn) demoDetailBtn.addEventListener("click", () => {
+    const panel = $("#demoPanel");
+    if (!panel) return;
+    panel.hidden = false;
+    document.body.classList.add("room-extended");
+    showTalismanPreview("#demoTalisman");
+    try { panel.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* a nicety */ }
+  });
   const extendBuyLink = $("#extendBuy");
   if (extendBuyLink) {
     extendBuyLink.addEventListener("click", (event) => {
@@ -3246,6 +3365,36 @@
     setupModeSheet();
   }
 
+  if (state.mode === "demo_done") {
+    // Back on a free preview whose question was already answered: the answer is
+    // theirs, so it is on screen again with the paid card under it. No intake,
+    // no clock, and never a second free question.
+    $("#intake").hidden = true;
+    $("#room").hidden = false;
+    if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
+    (KS.priorTurns || []).forEach((turn) => {
+      if (!turn || !turn.text) return;
+      state.turns.push(turn);
+      renderTurn(turn);
+    });
+    state.chatOnly = true;
+    state.demoChat = true;
+    state.typingMode = true;
+    state.connected = false;
+    state.questionsLeft = typeof KS.questionsLeft === "number" ? KS.questionsLeft : 0;
+    $("#timer").hidden = true;
+    $("#endBtn").hidden = true;
+    if (state.turns.length === 0) {
+      // Nothing was said yet: the room is still theirs to ask in.
+      openTypingMode();
+    } else if (state.questionsLeft > 0) {
+      paintDemoMeter();
+      openTypingMode();
+    } else {
+      lockDemoChat();
+    }
+  }
+
   /* Leaving a live reading is a two-step act, never a slip of the thumb: the
    * browser asks first while the room is open, and stops asking the moment the
    * reading is finished (the report, the extension sheet, the home page). The
@@ -3279,6 +3428,9 @@
 
   window.addEventListener("beforeunload", (event) => {
     if (state.leavingHome || !state.connected || state.finished) return;
+    // The free preview's answer is kept on the server and comes back with the
+    // same link, so a reload costs the visitor nothing to guard against.
+    if (state.kind === "demo") return;
     event.preventDefault();
     event.returnValue = "Your reading is still open. Leave and you can come back from the same link.";
     return event.returnValue;

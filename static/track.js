@@ -23,7 +23,8 @@
   var EVENTS = {
     "checkout": "checkout_click",
     "extend-checkout": "extend_checkout_click",
-    "talisman-checkout": "talisman_checkout_click"
+    "talisman-checkout": "talisman_checkout_click",
+    "demo-chat": "demo_chat_click"
   };
 
   // The session's own record of what was already counted, kept in the tab's

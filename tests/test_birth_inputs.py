@@ -27,7 +27,7 @@ def mock_secret(monkeypatch, app_module):
 def demo_token(client) -> str:
     response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 303
-    return response.headers["location"].split("token=")[1]
+    return response.headers["location"].split("token=")[1].split("&")[0]
 
 
 def slice_between(body: str, start_marker: str, end_marker: str) -> str:
@@ -73,7 +73,7 @@ def test_the_demo_link_carries_the_lunar_birth_and_the_hour(client):
     assert "dob=1973-03-15" in location
     assert "calendar=lunar" in location
     assert "birth_time=05%3A30" in location
-    token = location.split("token=")[1].split("&")[0]
+    token = location.split("token=")[1].split("&")[0].split("&")[0]
     assert token
     room = client.get(location).text
     assert '"dob": "1973-03-15"' in room

@@ -98,7 +98,9 @@ def test_the_history_alternates_as_chat_messages(client, app_module, monkeypatch
     assert sum(1 for item in sent if "Four Pillars open" in item["content"]) == 0
 
 
-def test_a_demo_room_answers_typed_turns_too(client, app_module, monkeypatch, birth_payload):
+def test_the_free_preview_answers_one_typed_turn_and_then_locks(client, app_module,
+                                                                monkeypatch, birth_payload):
+    """The free room is the chat room's own: one answer, the whole chart behind it."""
     box: dict = {}
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
     token = demo_token(client, app_module)
@@ -111,10 +113,14 @@ def test_a_demo_room_answers_typed_turns_too(client, app_module, monkeypatch, bi
                        json={"session_id": started.json()["session_id"],
                              "message": "What do you see?", "turns": []})
     assert turn.status_code == 200
-    assert turn.json()["remaining_sec"] > 0
-    # The free minute gets the free minute's prompt, not the paid reading's.
-    assert "FREE ONE-MINUTE PREVIEW" in box["instructions"]
-    assert "THE 2027 MONTH WINDOWS" not in box["instructions"]
+    body = turn.json()
+    assert body["locked"] is True and body["questions_left"] == 0
+    # The free preview's own prompt: one answer, the verdict first, one 2027
+    # variable left open — and the whole chart, so the letters it cites are real.
+    assert "FREE CHAT PREVIEW" in box["instructions"]
+    assert "THE 2027 MONTH WINDOWS" in box["instructions"]
+    assert "One 2027 variable left open" in box["instructions"]
+    assert "FREE ONE-MINUTE PREVIEW" not in box["instructions"]
 
 
 def test_a_typed_turn_needs_an_open_reading(client, app_module, monkeypatch, birth_payload):

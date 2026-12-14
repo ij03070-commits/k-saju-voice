@@ -12,7 +12,7 @@ from __future__ import annotations
 def demo_token(client) -> str:
     response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 303
-    return response.headers["location"].split("token=")[1]
+    return response.headers["location"].split("token=")[1].split("&")[0]
 
 
 def test_lunar_to_solar_converts_the_owners_own_date(client):

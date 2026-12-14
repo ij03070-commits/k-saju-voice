@@ -210,21 +210,22 @@ def test_the_opening_is_written_from_the_room_s_own_instruction(
     assert turn.json()["index"] == 0
 
 
-def test_a_demo_room_gets_the_free_minute_prompt(client, app_module, monkeypatch, birth_payload):
+def test_a_demo_session_is_refused_the_voice_room(client, app_module, monkeypatch,
+                                                 birth_payload):
+    """The free preview has no microphone, so it spends no voice credit.
+
+    A spoken turn and a speech call are both refused for a demo session: its one
+    free answer is written by the text model over /api/consult/chat.
+    """
     box: dict = {}
     session_id, _, _ = open_voice_room(client, app_module, monkeypatch, birth_payload, kind="demo")
     fake_model(monkeypatch, app_module, box)
     turn = client.post("/api/consult/voice-turn",
-                       json={"session_id": session_id, "mode": "cue",
-                             "directive": "Step two of the free minute now."})
-    assert turn.status_code == 200
-    assert "FREE ONE-MINUTE PREVIEW" in box["instructions"]
-    assert "Step two of the free minute now." in box["instructions"]
-    assert "THE 2027 MONTH WINDOWS" not in box["instructions"]
-    # Sixty seconds cannot hold the paid reading's three sentences: the length
-    # note is put last, where the answer is written.
-    assert "The free minute's length" in box["instructions"]
-    assert box["instructions"].rstrip().endswith("belongs to the five minutes that follow.")
+                       json={"session_id": session_id, "message": "What do you see?"})
+    assert turn.status_code == 403
+    assert box == {}                                  # no model call either
+    speech = client.post("/api/consult/speak", json={"session_id": session_id})
+    assert speech.status_code == 403
 
 
 def test_a_later_block_carries_the_thread(app_module, birth_payload):

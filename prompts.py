@@ -964,6 +964,101 @@ def build_demo_instructions(chart: dict[str, Any],
     return "\n\n".join([_instructions(chosen, prompt_context(chart, demo=True), brief=True), note])
 
 
+# ---------------------------------------------------------------------------
+# The free typed preview · one question, one answer, then the door
+# ---------------------------------------------------------------------------
+# The free chat room is not the free minute with the sound off. A typed visitor
+# asked something specific and gets exactly one answer, so that answer has to do
+# two jobs at once: prove the chart reads them (the verdict first, then the real
+# letters it came from), and leave one calculated 2027 variable open so the full
+# reading is worth $4.99. Nothing is invented for the hook: the month it leaves
+# open is the chart's own pacing or opening window.
+DEMO_CHAT_NOTE = """
+# THIS IS THE FREE CHAT PREVIEW — ONE QUESTION, ONE ANSWER, THEN THE DOOR
+A visitor typed one question in a free room with no microphone. This is the only answer they get
+free. It has to prove the chart is reading them, not describe the service.
+
+## Shape — three short paragraphs, 90 to 150 English words in all (or the same in Korean)
+1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
+   chart leans, the pick, the yes, or the no-with-its-condition. Never "it depends", never "saju
+   cannot say", never a tour of the pillars before the answer.
+2. **The marks it is read from, in the same breath.** Name the calculated letters: the Day Master
+   ({day_master}), the ten god on their year or month stem, the meeting their own chart already
+   carries, and what the 2027 丁未 year does to their Day branch. One or two letters, the picture
+   first and the hanja once — "your 庚, cold steel, under a 丁 officer" — never a list of terms.
+3. **One 2027 variable left open, in the last sentence.** Name ONE real thing this chart carries
+   that this answer did not open — the month that asks the most ({pacing_line}), the month that
+   opens a door ({opening_line}), or the money or love pressure the year's branch puts on them —
+   in one clause, in plain words, with only the fact that it exists and why it matters, then stop.
+   Never say what will happen inside it, never name a month outside the calculated windows above.
+   The exact timing, the move inside each month, the written report and the 부적 are what the paid
+   reading opens; the card under this answer is the door.
+
+## Never
+- Never ask a follow-up question, never offer to keep going, never say "would you like me to…":
+  the room closes after this answer and the paid card sits right below it.
+- Never invent a month, a date or an event, never an amount, never a promise about money, work,
+  love, health or exams, and never fear — a hard month is a season to pace, said once, plainly.
+- Never call it a preview, a teaser or a sample, and never compare it with another service.
+- One answer only: do not add a second paragraph of practice, blessing or summary after the open
+  variable. The last clause of the answer is the variable.
+""".strip()
+
+COMPAT_DEMO_CHAT_NOTE = """
+# THIS IS THE FREE CHAT PREVIEW OF A TWO-PERSON READING — ONE QUESTION, ONE ANSWER
+A visitor typed one question about the two of them in a free room with no microphone. This is the
+only answer they get free.
+
+## Shape — three short paragraphs, 90 to 150 English words in all (or the same in Korean)
+1. **The verdict, in the first sentence.** Answer what they asked about the pair — the direction the
+   two charts lean, the pick, or the yes-with-its-condition — never a flat verdict on the bond.
+2. **The marks it is read from.** The two Day Masters as two pictures, the meeting of the two spouse
+   palaces, the element one carries that the other is short of, and what 2027 丁未 does to both.
+3. **One shared 2027 window left open, in the last sentence.** The month that asks both to pace
+   ({pacing_line}) or the month that opens for both ({opening_line}) — that it exists and why it
+   matters, one clause, then stop. The shared timing, the move, the written report and the 부적 are
+   what the paid reading opens.
+
+## Never
+- Never take a side, never advise staying or leaving, never predict a break-up, a marriage or a
+  pregnancy, never a score as fate.
+- Never ask a follow-up question, never offer to keep going: the room closes after this answer.
+- Never invent a month or a date; use only the pair's calculated windows.
+""".strip()
+
+
+def build_demo_chat_instructions(chart: dict[str, Any],
+                                 reader: Optional[dict[str, Any]] = None,
+                                 partner_chart: Optional[dict[str, Any]] = None) -> str:
+    """The free typed preview: one answer that proves the chart, then the door.
+
+    The text model is not on a sixty-second clock, so this preview gets the whole
+    chart — the 2027 year pillar and every month window — because the answer has
+    to quote real letters and leave a real one of them open. The shape is the
+    free room's own note, appended last, where the answer is written.
+    """
+    chosen = reader or reader_registry.get_reader(None)
+    if partner_chart:
+        compat, block = compatibility_block(chart, partner_chart)
+        months = compat.get("months") or {}
+        note = COMPAT_DEMO_CHAT_NOTE.format(
+            pacing_line=demo_month_line(months.get("hardest"), partner_chart),
+            opening_line=demo_month_line(months.get("best"), chart),
+        )
+        base = _instructions(chosen, prompt_context(chart), brief=True)
+        return "\n\n".join([base, note, block, _compat_demo_facts(compat)])
+    dm = chart["day_master"]
+    notes = pattern_notes(chart)
+    note = DEMO_CHAT_NOTE.format(
+        day_master=f"{dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}",
+        pacing_line=(demo_month_line(notes.get("pacing"), chart) if notes.get("pacing")
+                     else "no month of 2027 meets their Day branch as a clash"),
+        opening_line=(demo_month_line(notes.get("opening"), chart) if notes.get("opening")
+                      else "no month of 2027 meets their Day branch as a combination"),
+    )
+    return "\n\n".join([_instructions(chosen, prompt_context(chart), brief=True), note])
+
+
 def _compat_demo_facts(compat: dict[str, Any]) -> str:
     """The two lines the free minute may say, in its own short block."""
     hook = saju.compatibility_hook(compat)
