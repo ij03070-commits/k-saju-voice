@@ -2914,9 +2914,9 @@
       const log = $("#transcript");
       if (log && card.parentElement !== log) log.appendChild(card);
       card.hidden = false;
-      // The card opens from its own top, not from its button: the last lines of
-      // the answer — the 2027 variable it left open — stay in view above it.
-      try { card.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* a nicety */ }
+      // The card is a phone screen high: it opens with its button in view, right
+      // under the answer the visitor has just read.
+      try { card.scrollIntoView({ block: "end", behavior: "smooth" }); } catch (e) { /* a nicety */ }
     }
   }
 
