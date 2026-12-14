@@ -1,0 +1,20 @@
+{% if compact %}
+{# In the room, under the live bar: the same three conditions in one quiet line.
+   The demo's stage already holds the hook card and the chart strip, so this is
+   a reminder, not a second panel — half the height, none of the chrome. #}
+<p class="voice-guide-strip" aria-label="For the clearest voice reading">Quiet room ·
+  arm's length from the mic · pause ~1.5s after your question — or <b>Chat</b> anytime</p>
+{% else %}
+{# Where the voice starts: the three conditions, in one hairline box. The room
+   waits 1.4 s of quiet before it answers and the microphone is tuned near-field
+   (VAD 0.72), so the advice is the room's own — a guest whose words went
+   unheard can see which condition was missing. #}
+<aside class="voice-guide" aria-label="For the clearest voice reading">
+  <p class="vg-head">For the clearest voice reading</p>
+  <ul class="vg-list">
+    <li>Quiet indoor space · speak clearly at arm's length from your mic</li>
+    <li>Pause ~1.5s after your question so your reader hears the full thought</li>
+    <li>On the move or in a noisy spot? Switch to <b>Chat</b> anytime</li>
+  </ul>
+</aside>
+{% endif %}

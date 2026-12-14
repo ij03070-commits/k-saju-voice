@@ -155,6 +155,7 @@
           <button type="button" class="start-alt" id="startAlt"
                   data-entry-mode="{{ 'voice' if entry_mode == 'chat' else 'chat' }}">{{ '☎ Start 1-Min Free Voice instead' if entry_mode == 'chat' else '💬 Start 1-Min Free Chat instead' }}</button>
         </div>
+        {% include "_voice_guide.html" %}
         <div class="form-msg" id="intakeMsg"></div>
 
         <details class="optional-fields">
@@ -380,6 +381,7 @@
             <span id="beginLabel">{{ 'Start chatting' if entry_mode == 'chat' else 'Begin the reading' }}</span></button>
           <button type="button" class="linkish" id="textOnlyBtn">No microphone? Read by typing instead</button>
         </div>
+        {% include "_voice_guide.html" %}
         <div class="form-msg" id="intakeMsg"></div>
         <div class="notice">Headphones make the reading clearer. Your microphone audio streams only
           to the voice model; the transcript and report stay in this session. AI Cultural &amp;
@@ -449,6 +451,8 @@
         </div>
       </div>
       <div class="room-sub" id="stageSub">Opening a secure voice channel.</div>
+
+      {% with compact = true %}{% include "_voice_guide.html" %}{% endwith %}
 
       <!-- the hook, on screen before the voice is: the day pillar and the two 2027 windows -->
       <div class="room-hook" id="roomHook" hidden aria-live="polite">
