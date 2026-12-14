@@ -312,8 +312,10 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     assert "never an amount" in note and "never fear" in note
     assert "never call it a preview, a teaser or a sample" in note
     assert "never invent a month, a date or an event" in note
-    # 5. Short enough for a text model to hold with the chart in it.
-    assert len(text) < 16000
+    # 5. Short enough for a text model to hold with the chart in it — the cap
+    # moved by the ten years behind (2026-12-15), which the free answer may use
+    # once when the visitor asks about a past year, and by nothing else.
+    assert len(text) < 18900
 
 
 def test_the_paired_preview_prompt_carries_both_charts(birth_payload):

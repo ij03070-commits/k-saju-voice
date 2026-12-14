@@ -139,10 +139,16 @@ def test_the_month_they_are_in_and_the_next_one_are_calculated():
 
 
 def test_the_prompt_does_not_grow_past_the_model_it_is_spoken_by():
-    """The chart is still the largest block, and the rules keep their size."""
+    """The chart is still the largest block, and the rules keep their size.
+
+    The cap moved once, on 2026-12-15, by the size of the ten years behind: the
+    paid reading now carries ten calculated year pillars and the 촌철살인 rule
+    that speaks them, so the same prompt runs about 15,400 characters. What the
+    cap still forbids is a prompt that keeps growing on its own.
+    """
     four = chart_of(BIRTH)
     paid = prompts.build_master_instructions(four)
-    assert len(paid) <= 13400, len(paid)
+    assert len(paid) <= 16200, len(paid)
     assert len(saju.prompt_context(four)) > len(paid) * 0.24
     # A chart without a birth hour has three pillars instead of four and a smaller
     # block; it still carries every layer the four-pillar one does.
@@ -306,8 +312,13 @@ def test_the_schema_and_the_three_parts_survive_the_sharper_tone():
 
 
 def test_the_sharper_report_prompt_still_fits_its_model():
-    """Sharper is not longer: the rules stay tight enough for one model to hold."""
-    assert len(prompts.build_report_system()) <= 20000, len(prompts.build_report_system())
+    """Sharper is not longer: the rules stay tight enough for one model to hold.
+
+    The one paragraph added on 2026-12-15 gives the report the ten years behind
+    (one past year per section, never an event) and the 촌철살인 line; the rest of
+    the system prompt is unchanged.
+    """
+    assert len(prompts.build_report_system()) <= 21600, len(prompts.build_report_system())
 
 
 def test_a_meeting_is_named_only_where_the_chart_puts_it():
