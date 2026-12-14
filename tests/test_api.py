@@ -39,7 +39,7 @@ def mock_report(monkeypatch, app_module, payload=None):
 
 
 def demo_token(client) -> str:
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1]
 
@@ -602,10 +602,35 @@ def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
     assert "THE 2027 MONTH WINDOWS" in saju.prompt_context(chart)
 
 
+def test_the_old_demo_link_goes_home_and_opens_no_room(client, app_module):
+    """`/demo` is no longer a door: an old link or a crawler is sent to the
+    landing page with nothing issued — no session, no demo hit, no counter."""
+    before = app_module.store.count_today("demo")
+    response = client.get("/demo", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["location"] == "/"
+    # A typed birth date carried in an old link does not open the room either.
+    typed = client.get("/demo?dob=1990-05-05&concern=love&partner_dob=1988-11-02",
+                       follow_redirects=False)
+    assert typed.status_code == 302
+    assert typed.headers["location"] == "/"
+    assert "set-cookie" not in typed.headers                 # no pass handed out
+    assert app_module.store.count_today("demo") == before    # no session minted
+    assert app_module.store.demo_hits_today("1.2.3.4") == (0, 0)   # no cap spent
+
+
+def test_following_the_old_demo_link_lands_on_the_landing_page(client):
+    """A browser that follows the redirect reads the landing page itself."""
+    page = client.get("/demo", follow_redirects=True)
+    assert page.status_code == 200
+    assert 'id="chartForm"' in page.text                     # the free chart
+    assert "Your free minute with" not in page.text          # not a room
+
+
 def test_demo_daily_cap(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 429
     text = response.text.lower()
     assert "free demo quota is full" in text
@@ -617,7 +642,7 @@ def test_demo_daily_cap_opens_no_session(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
     before = app_module.store.count_today("demo")
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 429
     assert app_module.store.count_today("demo") == before     # no token minted
     assert app_module.store.demo_hits_today("1.2.3.4")[0] == 1  # the attempt is not counted
@@ -625,14 +650,14 @@ def test_demo_daily_cap_opens_no_session(client, app_module, monkeypatch):
 
 def test_demo_per_network_cap(client, app_module, monkeypatch):
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
-    first = client.get("/demo", follow_redirects=False)
+    first = client.get("/demo-room", follow_redirects=False)
     assert first.status_code == 303
-    second = client.get("/demo", follow_redirects=False)
+    second = client.get("/demo-room", follow_redirects=False)
     assert second.status_code == 429
     assert "connection has already had today" in second.text
     assert "$4.99" in second.text
     # A different network still gets its demo.
-    other = client.get("/demo", follow_redirects=False,
+    other = client.get("/demo-room", follow_redirects=False,
                        headers={"X-Forwarded-For": "203.0.113.9"})
     assert other.status_code == 303
     assert app_module.store.demo_hits_today("203.0.113.9")[1] == 1
@@ -642,7 +667,7 @@ def test_demo_limits_can_be_disabled(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("1.2.3.4")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
-    assert client.get("/demo", follow_redirects=False).status_code == 303
+    assert client.get("/demo-room", follow_redirects=False).status_code == 303
 
 
 def test_demo_hourly_limit_shows_a_page_not_raw_json(client, app_module, monkeypatch):
@@ -652,8 +677,8 @@ def test_demo_hourly_limit_shows_a_page_not_raw_json(client, app_module, monkeyp
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
     for _ in range(5):
-        assert client.get("/demo", follow_redirects=False).status_code == 303
-    blocked = client.get("/demo", follow_redirects=False)
+        assert client.get("/demo-room", follow_redirects=False).status_code == 303
+    blocked = client.get("/demo-room", follow_redirects=False)
     assert blocked.status_code == 429
     assert blocked.headers["content-type"].startswith("text/html")
     assert '"detail"' not in blocked.text
@@ -671,8 +696,8 @@ def test_demo_hourly_limit_keeps_json_for_api_callers(client, app_module, monkey
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
     api = {"Accept": "application/json"}
     for _ in range(5):
-        assert client.get("/demo", follow_redirects=False, headers=api).status_code == 303
-    blocked = client.get("/demo", follow_redirects=False, headers=api)
+        assert client.get("/demo-room", follow_redirects=False, headers=api).status_code == 303
+    blocked = client.get("/demo-room", follow_redirects=False, headers=api)
     assert blocked.status_code == 429
     assert blocked.headers["content-type"].startswith("application/json")
     assert blocked.json() == {"detail": "Too many demo sessions from this network. "
@@ -682,7 +707,7 @@ def test_demo_hourly_limit_keeps_json_for_api_callers(client, app_module, monkey
 def test_demo_limit_page_can_be_asked_for_json_in_the_query(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
-    blocked = client.get("/demo?format=json", follow_redirects=False)
+    blocked = client.get("/demo-room?format=json", follow_redirects=False)
     assert blocked.status_code == 429
     assert blocked.json() == {"detail": "Today's free demo quota is full. Please try again tomorrow."}
 
@@ -691,7 +716,7 @@ def test_demo_limit_page_carries_the_price_and_the_way_home(client, app_module, 
     """Every cap lands on the same dark page with one gold action and a way back."""
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
-    daily = client.get("/demo", follow_redirects=False)
+    daily = client.get("/demo-room", follow_redirects=False)
     assert daily.status_code == 429
     assert '"detail"' not in daily.text
     assert 'class="limit-body"' in daily.text          # the dark stage, not the paper card
@@ -702,8 +727,8 @@ def test_demo_limit_page_carries_the_price_and_the_way_home(client, app_module, 
 
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
-    client.get("/demo", follow_redirects=False)          # uses this network's one demo
-    network = client.get("/demo", follow_redirects=False)
+    client.get("/demo-room", follow_redirects=False)          # uses this network's one demo
+    network = client.get("/demo-room", follow_redirects=False)
     assert network.status_code == 429
     assert "1 of 1 used from this connection today" in network.text
     assert "Start my 5-minute reading — $4.99" in network.text
@@ -714,8 +739,8 @@ def test_demo_limit_page_falls_back_to_pricing_without_a_checkout_link(client, a
     monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", "")
     monkeypatch.setattr(app_module, "CHECKOUT_URL", "")
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
-    client.get("/demo", follow_redirects=False)
-    blocked = client.get("/demo", follow_redirects=False)
+    client.get("/demo-room", follow_redirects=False)
+    blocked = client.get("/demo-room", follow_redirects=False)
     assert blocked.status_code == 429
     assert 'href="/#pricing"' in blocked.text
 
@@ -1668,7 +1693,7 @@ def test_landing_portraits_are_served(client):
 
 
 def test_demo_link_carries_the_chosen_reader(client):
-    response = client.get("/demo?reader=yuna", follow_redirects=False)
+    response = client.get("/demo-room?reader=yuna", follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
     assert "token=" in location and "reader=yuna" in location
@@ -1680,7 +1705,7 @@ def test_demo_link_carries_the_chosen_reader(client):
 
 
 def test_unknown_reader_on_demo_is_ignored(client):
-    response = client.get("/demo?reader=not-a-reader", follow_redirects=False)
+    response = client.get("/demo-room?reader=not-a-reader", follow_redirects=False)
     assert response.status_code == 303
     assert "reader=" not in response.headers["location"]
 
@@ -1851,7 +1876,7 @@ def test_every_reader_card_opens_the_free_chart_with_its_name(client):
 
 
 def test_a_card_door_reaches_that_readers_room_in_the_chosen_mode(client):
-    response = client.get("/demo?reader=jiwoo&mode=chat", follow_redirects=False)
+    response = client.get("/demo-room?reader=jiwoo&mode=chat", follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
     assert "reader=jiwoo" in location and "mode=chat" in location
@@ -2000,7 +2025,7 @@ def test_demo_cap_cta_also_goes_straight_to_checkout(client, app_module, monkeyp
                         "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
     app_module.store.record_demo_hit("9.9.9.9")
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 429
     assert "ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in response.text
 
@@ -2969,8 +2994,8 @@ def test_the_first_screen_prices_the_minute_and_the_reading(client):
 
 
 def test_the_birth_date_typed_first_travels_into_the_demo(client):
-    """dob and the topic ride the /demo redirect and reach the room's page."""
-    response = client.get("/demo?mode=chat&dob=2001-02-03&concern=career",
+    """dob and the topic ride the free-minute link and reach the room's page."""
+    response = client.get("/demo-room?mode=chat&dob=2001-02-03&concern=career",
                           follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
@@ -2983,16 +3008,16 @@ def test_the_birth_date_typed_first_travels_into_the_demo(client):
 
 
 def test_a_birth_date_that_is_not_a_date_is_dropped(client):
-    response = client.get("/demo?dob=2001-02-30&concern=dragon", follow_redirects=False)
+    response = client.get("/demo-room?dob=2001-02-30&concern=dragon", follow_redirects=False)
     location = response.headers["location"]
     assert "dob=" not in location
     assert "concern=" not in location
 
 
 def test_an_unknown_topic_is_dropped_but_the_date_stays(client):
-    response = client.get("/demo?dob=1988-05-14&concern=health", follow_redirects=False)
+    response = client.get("/demo-room?dob=1988-05-14&concern=health", follow_redirects=False)
     assert "concern=health" in response.headers["location"]
-    unknown = client.get("/demo?dob=1988-05-14&concern=lottery", follow_redirects=False)
+    unknown = client.get("/demo-room?dob=1988-05-14&concern=lottery", follow_redirects=False)
     assert "dob=1988-05-14" in unknown.headers["location"]
     assert "concern=" not in unknown.headers["location"]
 
@@ -3648,7 +3673,7 @@ def test_the_report_is_written_for_a_nameless_reading(client, app_module, monkey
 
 
 def test_the_gender_travels_from_the_first_screen_into_the_free_room(client):
-    first = client.get("/demo?dob=1990-05-05&concern=love&gender=female", follow_redirects=False)
+    first = client.get("/demo-room?dob=1990-05-05&concern=love&gender=female", follow_redirects=False)
     location = first.headers["location"]
     assert "gender=female" in location
     body = client.get(location).text
@@ -3657,7 +3682,7 @@ def test_the_gender_travels_from_the_first_screen_into_the_free_room(client):
 
 
 def test_an_unknown_gender_is_dropped_from_the_link(client):
-    first = client.get("/demo?dob=1990-05-05&gender=robot", follow_redirects=False)
+    first = client.get("/demo-room?dob=1990-05-05&gender=robot", follow_redirects=False)
     assert "gender=" not in first.headers["location"]
 
 

@@ -25,7 +25,7 @@ def mock_secret(monkeypatch, app_module):
 
 
 def demo_token(client) -> str:
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo-room", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1]
 
@@ -62,11 +62,11 @@ def test_a_leap_month_only_survives_on_a_lunar_birth(app_module):
 
 
 # ---------------------------------------------------------------------------
-# The link: landing → /demo → room
+# The link: landing → free-minute room
 # ---------------------------------------------------------------------------
 
 def test_the_demo_link_carries_the_lunar_birth_and_the_hour(client):
-    response = client.get("/demo?mode=chat&dob=1973-03-15&calendar=lunar&birth_time=05:30",
+    response = client.get("/demo-room?mode=chat&dob=1973-03-15&calendar=lunar&birth_time=05:30",
                           follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
@@ -82,7 +82,7 @@ def test_the_demo_link_carries_the_lunar_birth_and_the_hour(client):
 
 
 def test_a_junk_calendar_and_hour_never_reach_the_room(client):
-    response = client.get("/demo?dob=1973-03-15&calendar=mars&birth_time=25:99",
+    response = client.get("/demo-room?dob=1973-03-15&calendar=mars&birth_time=25:99",
                           follow_redirects=False)
     location = response.headers["location"]
     assert "dob=1973-03-15" in location

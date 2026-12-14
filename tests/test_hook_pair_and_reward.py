@@ -90,7 +90,7 @@ def test_the_pair_answer_travels_into_the_free_minute(client):
 
 
 def test_a_pair_typed_in_the_link_opens_the_room_with_both(client):
-    first = client.get("/demo?mode=chat&dob=1990-05-05&partner_dob=1988-11-02",
+    first = client.get("/demo-room?mode=chat&dob=1990-05-05&partner_dob=1988-11-02",
                        follow_redirects=False)
     assert first.status_code == 303
     page = client.get(first.headers["location"]).text
@@ -104,7 +104,7 @@ def test_a_pair_typed_in_the_link_opens_the_room_with_both(client):
 
 def test_the_minute_ends_one_line_before_the_answer(client):
     body = flat(client.get("/start?token=" +
-                           client.get("/demo", follow_redirects=False)
+                           client.get("/demo-room", follow_redirects=False)
                            .headers["location"].split("token=")[1]).text)
     assert "one line before the answer" in body
     assert "the month, not yet the move" in body

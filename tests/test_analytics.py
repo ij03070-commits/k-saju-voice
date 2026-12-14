@@ -56,11 +56,20 @@ def test_a_crawler_is_not_counted(client, app_module):
 
 def test_the_consultation_room_is_counted_separately_from_the_landing_page(client, app_module):
     client.get("/", headers=HUMAN)
-    client.get("/demo", headers=HUMAN, follow_redirects=True)
+    client.get("/demo-room", headers=HUMAN, follow_redirects=True)
     found = counters(app_module)
     assert found[("view", "/")] == 1
     assert found[("view", "/start")] == 1
-    assert found[("demo_start", "/demo")] == 1
+    assert found[("demo_start", "/demo-room")] == 1
+
+
+def test_the_old_demo_link_is_counted_as_nothing(client, app_module):
+    """A knock on /demo raises no demo_start and spends no demo hit: the room
+    is elsewhere now, and the old address only points home."""
+    response = client.get("/demo", headers=HUMAN, follow_redirects=False)
+    assert response.status_code == 302
+    assert counters(app_module) == {}
+    assert app_module.store.demo_hits_today("1.2.3.4") == (0, 0)
 
 
 def test_the_free_chart_and_the_paid_room_are_on_the_funnel(client, app_module, monkeypatch,
@@ -80,7 +89,7 @@ def test_a_free_demo_that_actually_plays_is_counted_as_a_demo_not_a_purchase(cli
                                                                             monkeypatch,
                                                                             birth_payload):
     mock_voice(monkeypatch, app_module)
-    token = client.get("/demo", headers=HUMAN, follow_redirects=False).headers["location"]
+    token = client.get("/demo-room", headers=HUMAN, follow_redirects=False).headers["location"]
     token = token.split("token=")[1]
     response = client.post("/api/consult/start", json={"token": token, "birth": birth_payload},
                            headers=HUMAN)

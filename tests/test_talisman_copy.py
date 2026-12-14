@@ -112,7 +112,7 @@ def test_the_hook_reward_carries_the_same_wish(client):
 # ---------------------------------------------------------------------------
 
 def test_the_free_minute_ends_on_the_same_voice(client):
-    token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
+    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1]
     page = client.get("/start?token=" + token).text
     room = flat(page)
     assert "the old wish" in room and "heavy weather" in room
@@ -174,7 +174,7 @@ def test_the_free_report_promises_the_gift_in_the_same_voice(client, app_module,
                 "ttl_seconds": max_seconds + 180, "endpoint": "client_secrets"}
     monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
 
-    token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
+    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1]
     started = client.post("/api/consult/start",
                           json={"token": token, "name": "Mina", "birth": birth_payload}).json()
     finished = client.post("/api/consult/finish", json={
@@ -231,7 +231,7 @@ def test_the_talisman_thank_you_says_what_the_charm_is(client, app_module):
 # The line the copy may not cross
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("path", ["/", "/demo"])
+@pytest.mark.parametrize("path", ["/", "/demo-room"])
 def test_no_page_sells_a_promise_or_a_fear(client, path):
     page = client.get(path, follow_redirects=True).text
     assert_no_forbidden(copy_sentences(page))

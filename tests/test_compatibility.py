@@ -278,7 +278,7 @@ def test_the_free_minute_opens_on_the_pair(client, app_module, monkeypatch):
                 "voice": voice or "marin", "ttl_seconds": 240, "endpoint": "client_secrets"}
 
     monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
-    token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
+    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1]
     started = client.post("/api/consult/start", json={
         "token": token, "birth": MINA, "partner": partner_payload()}).json()
     assert started["hook"]["day_line"].startswith("Your ")
@@ -385,7 +385,7 @@ def test_the_free_minute_keeps_the_chemistry_and_not_the_months(client, app_modu
 
     monkeypatch.setattr(app_module.realtime, "create_client_secret", fake_create)
     monkeypatch.setattr(app_module.realtime, "generate_report", fake_report)
-    token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
+    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1]
     started = client.post("/api/consult/start", json={
         "token": token, "birth": MINA, "partner": partner_payload()}).json()
     finished = client.post("/api/consult/finish", json={
@@ -507,7 +507,7 @@ def test_a_pair_is_one_seal_not_a_second_row(client):
 
 
 def test_the_room_offers_a_pair(client, app_module):
-    token = client.get("/demo", follow_redirects=False).headers["location"].split("token=")[1]
+    token = client.get("/demo-room", follow_redirects=False).headers["location"].split("token=")[1]
     page = client.get(f"/start?token={token}").text
     assert 'data-compat="pair"' in page
     assert 'id="partnerFields"' in page
