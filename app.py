@@ -450,6 +450,10 @@ def compatibility_for(chart: Optional[dict[str, Any]], partner_chart: Optional[d
 # canonical host is the default, so a deployment that forgets the variable still
 # publishes the address people are meant to share, never a preview host.
 CANONICAL_SITE = "https://ksajuvoice.com"
+# The addresses the service used to answer on. Every page view that still
+# arrives on one of them is sent to the registered domain, permanently, so the
+# search engines and old links move their weight to ksajuvoice.com.
+LEGACY_HOSTS = {"k-saju-voice.onrender.com"}
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 SITE_URL = PUBLIC_BASE_URL or CANONICAL_SITE
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
@@ -1033,6 +1037,41 @@ app = FastAPI(title=f"{BRAND} — Korean Fortune & Destiny voice reading", versi
 # which would serve them as application/octet-stream.
 mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+
+def request_host(request: Request) -> str:
+    """The host the visitor asked for, without the port, in lower case.
+
+    Render terminates TLS in front of the app, so the browser's own host
+    arrives in X-Forwarded-Host; the plain Host header is the fallback and
+    also what a direct test client sends.
+    """
+    raw = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    host = raw.split(",")[0].strip().lower()
+    # A port is not part of the name (`host:443`, `[::1]:8000`).
+    if host.startswith("["):
+        host = host.partition("]")[0] + "]"
+    else:
+        host = host.partition(":")[0]
+    return host.rstrip(".")
+
+
+@app.middleware("http")
+async def the_old_address_moves_to_the_domain(request: Request, call_next):
+    """A page view on an old address is answered with 301 to ksajuvoice.com.
+
+    Only page views move: `/health` stays where Render watches it, and `/api/`
+    (the Gumroad and Lemon Squeezy webhooks) must keep answering on the host
+    the payment processors were given, because a redirect on a POST body would
+    lose the sale. The path and the query travel unchanged.
+    """
+    if request_host(request) in LEGACY_HOSTS and request.method in ("GET", "HEAD"):
+        path = request.scope.get("path") or "/"
+        if path != "/health" and not path.startswith("/api/"):
+            query = request.scope.get("query_string", b"").decode("latin-1")
+            target = f"{CANONICAL_SITE}{path}" + (f"?{query}" if query else "")
+            return RedirectResponse(target, status_code=301)
+    return await call_next(request)
 
 
 @app.middleware("http")
