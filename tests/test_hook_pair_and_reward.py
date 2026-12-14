@@ -41,19 +41,23 @@ def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
     assert 'id="hookPartnerDob"' in form and 'id="hookPartner"' in form
     assert 'hidden' in form[form.index('id="hookPartner"'):form.index('id="hookPartner"') + 60]
     sub = flat(slice_between(body, 'class="lead hook-sub"', "</p>"))
-    assert "the one thing your 2027 turns on" in sub
-    assert "reads the two of you together" in sub
-    assert "Your free chart comes first" in sub
+    assert "KASI-verified Korean Saju" in sub
+    assert "True Solar Time (359 cities)" in sub
+    assert "the two 2027 months" in sub
+    assert "free, no signup" in sub
+    # The couple is one line of its own, beside the chip that opens it.
+    pair = flat(slice_between(body, 'class="hook-pair-line"', "</p>"))
+    assert "Add a second birth date" in pair and "clash in 2027" in pair
 
 
 def test_the_button_says_couple_when_the_couple_is_chosen(client):
     """The promise under the thumb follows the chips: a pair is told so."""
     body = client.get("/").text
     cta = slice_between(body, 'id="hookCta"', "</button>")
-    assert 'data-pair-main="Reveal Our Free Compatibility →"' in cta
-    assert 'data-solo-main="Reveal My Free Saju Chart →"' in cta
+    assert 'data-pair-main="See Our Free 2027 Compatibility →"' in cta
+    assert 'data-solo-main="See My Free 2027 Chart →"' in cta
     # Even before the tap, the first screen says the couple is possible.
-    assert "Solo or couple compatibility" in flat(cta)
+    assert "Two charts" in flat(cta)
     assert "Instant Four Pillars" in flat(cta)
     js = (REPO / "static/landing.js").read_text(encoding="utf-8")
     assert "function syncHookCta(pair)" in js
@@ -73,9 +77,24 @@ def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     # ...and the first screen no longer prices "all three parts" as a bundle.
     assert "all three parts" not in body
     assert "the whole set · no subscription" in flat(body)
-    # The three-item tower under the phone line is gone; two items remain.
-    reward = slice_between(hook, 'class="hook-set-inline"', "</p>")
-    assert "the full 5 minutes" in reward and "the 2027 부적" in reward
+    # The three-item tower under the phone line is gone; the gift block below
+    # the button names the reading and the charm, two items and no third.
+    reward = flat(slice_between(hook, 'class="hook-gift-copy"', "</form>"))
+    assert "the 5 full minutes" in reward and "부적" in reward
+
+
+def test_the_price_is_not_asked_for_before_the_date(client):
+    """The first screen asks for a date before it names a price: $4.99 sits
+    under the free-chart button, never between the visitor and the field."""
+    body = client.get("/").text
+    hook = slice_between(body, 'class="hook" id="hook"', 'class="hook-aside"')
+    assert hook.index('id="hookDob"') < hook.index('id="hookCta"')
+    assert hook.index('id="hookCta"') < hook.index('class="hook-price"')
+    # Above the form, the promise carries no price at all.
+    before_form = slice_between(hook, 'class="lead hook-sub"', 'id="hookForm"')
+    assert "$4.99" not in before_form
+    # The banner that used to sit above the birth-date field is gone.
+    assert 'class="hook-set-inline"' not in body
 
 
 def test_the_pair_answer_travels_into_the_free_minute(client):

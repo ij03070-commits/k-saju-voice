@@ -1875,7 +1875,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hook-h1 {
   font-family: var(--serif); font-weight: 500; color: var(--text);
   font-size: clamp(30px, 5.2vw, 50px); line-height: 1.07;
-  margin: 0 0 10px; letter-spacing: -.015em; max-width: 24ch;
+  margin: 0 0 10px; letter-spacing: -.015em; max-width: 30ch;
 }
 .hook-h1 em { font-style: italic; color: var(--gold); }
 .hook .hook-sub { font-size: 15.5px; color: var(--muted); margin: 0 0 16px; max-width: 42em; }
@@ -1904,6 +1904,8 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
    quiet beside it. Once chosen, the pressed style takes over as before. */
 .hook-for-pair { border-color: rgba(190, 88, 74, 0.55); color: #6b3a33; font-weight: 700; }
 .hook-for-pair:hover { border-color: #b8452f; color: #b8452f; }
+/* The couple line, one sentence, kept beside the chip it explains. */
+.hook-pair-line { margin: 1px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--muted-2); max-width: 40em; }
 .hook-partner { display: grid; gap: 5px; }
 .hook-partner .lbl { margin: 0; }
 .hook-partner .hint { font-size: 11.5px; line-height: 1.45; color: var(--muted-2); margin: 0; }
@@ -2045,6 +2047,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 }
 .hero-active .hook-sub { color: #cfc6b8; }
 .hero-active .hook-sub b { color: #fdf6e8; }
+.hero-active .hook-pair-line { color: #a89d8b; }
 .hero-active .hook-form .lbl { color: #a89d8b; }
 
 .hero-active .date-input input[type="text"] {

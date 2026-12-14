@@ -91,7 +91,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="timeKnown"' in body                      # birth time may be unknown
     assert 'data-calendar="lunar"' in body                # Korean lunar input, in the open
     assert 'id="email"' not in body                     # no email wall before the chart
-    assert "Your free chart comes first" in body
+    assert "free, no signup" in body                    # the free promise is still made first
     assert 'href="/demo' not in body                     # the one-minute preview is not sold
     assert "Sit with me for five minutes — $4.99" in body
     for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
@@ -2968,9 +2968,9 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert hook < body.index('id="readers"')
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
-    assert "Reveal My Free Saju Chart" in body
+    assert "See My Free 2027 Chart" in body
     assert "Instant Four Pillars" in body
-    assert "Love, timing, or carrying too much" in body and "alone" in body
+    assert "Find your 2027 turning-point month" in body and "weakest element" in body
 
 
 def test_the_first_screen_offers_the_three_2027_topics(client):
