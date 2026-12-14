@@ -1,0 +1,243 @@
+"""The free typed preview: one question, no microphone, then the paid card.
+
+The free preview used to be a spoken minute. It is now a chat room of its own:
+`/demo` opens it from the free chart, one typed question is answered from the
+whole chart — the 2027 year pillar and the month windows included — and the
+answer ends by naming a 2027 variable it did not open. The room then locks the
+type box and puts the $4.99 card under the answer.
+
+These tests hold the wire end to end: the door and its counters, the room's own
+markup, what the server allows a demo session to spend, and the prompt that has
+to prove the chart in one answer.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+
+import prompts
+import saju
+
+HUMAN = {"user-agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")}
+GUMROAD = "https://kfortune.gumroad.com/l/ksaju"
+
+
+def counters(app_module) -> dict[tuple[str, str], int]:
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        rows = conn.execute("SELECT name, path, count FROM events").fetchall()
+    return {(row[0], row[1]): row[2] for row in rows}
+
+
+def demo_token(client) -> str:
+    response = client.get("/demo", follow_redirects=False)
+    assert response.status_code == 303
+    return response.headers["location"].split("token=")[1].split("&")[0]
+
+
+def chart_of(payload: dict, concern: str = "love") -> dict:
+    return saju.build_chart(saju.BirthInput.from_dict(dict(payload, concern=concern)))
+
+
+def fake_chat(monkeypatch, app_module, box: dict):
+    async def reply(instructions, messages, *, model=None, max_tokens=None, temperature=0.85):
+        box["calls"] = box.get("calls", 0) + 1
+        box["instructions"] = instructions
+        return {"text": "Your 庚 metal moves in July. What the 丁 officer does then is the rest.",
+                "model": "gpt-4o", "usage": {"total_tokens": 900}}
+    monkeypatch.setattr(app_module.realtime, "chat_reply", reply)
+
+
+@pytest.fixture()
+def checkout(monkeypatch, app_module):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", GUMROAD)
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    return GUMROAD
+
+
+# ---------------------------------------------------------------------------
+# The door, and the landing page's quieter button
+# ---------------------------------------------------------------------------
+
+def test_the_landing_chart_offers_the_typed_question_under_the_gold_button(client):
+    """One quiet door beside the paid one — a link, not a second gold button."""
+    body = client.get("/").text
+    gold = body.index("Sit with me for five minutes")
+    chat = body.index("Ask 1 Free Question (Chat · No Mic)")
+    assert gold < chat                                     # the paid set keeps the eye
+    assert body.count('href="/demo') == 1                   # exactly one free door
+    assert 'href="/demo?mode=chat"' in body
+    assert 'data-track="demo-chat"' in body
+    # It says what it is: typed, one question, no microphone.
+    flat = " ".join(body.split())
+    assert "Type it, don’t say it. One question" in flat
+    for banned in ("free minute", "1-minute", "Start my free minute"):
+        assert banned not in body, banned
+
+
+def test_the_demo_door_issues_a_chat_session_and_counts_it(client, app_module):
+    response = client.get("/demo", headers=HUMAN, follow_redirects=False)
+    assert response.status_code == 303
+    assert "mode=chat" in response.headers["location"]
+    found = counters(app_module)
+    assert found[("demo_start", "/demo-room")] == 1
+    assert app_module.store.demo_hits_today("0.0.0.0")[0] == 1
+
+
+def test_the_demo_chat_click_is_on_the_funnel(client, app_module):
+    response = client.post("/api/track", json={"event": "demo_chat_click"}, headers=HUMAN)
+    assert response.status_code == 204
+    assert counters(app_module)[("demo_chat_click", "/")] == 1
+
+
+# ---------------------------------------------------------------------------
+# The room: typed, one question, no voice anywhere
+# ---------------------------------------------------------------------------
+
+def test_the_free_room_is_typed_and_says_so(client, checkout):
+    token = demo_token(client)
+    body = client.get(f"/start?token={token}").text
+
+    # What kind of room it is, and how much of it is left.
+    assert "Free chat preview · 1 question · No mic" in body
+    assert "Your free question with" in body
+    assert "1 of 1 free question left" in body
+    assert "Ask my free question — chat, no mic" in body
+
+    # No microphone, no voice tab, no microphone advice, no voice alternative.
+    assert 'class="mode-switch"' not in body
+    assert "For the clearest voice reading" not in body
+    assert 'id="startAlt"' not in body
+    assert "Start 1-Min Free" not in body
+    assert "Headphones make the reading clearer" not in body
+    assert 'id="typeBox"' in body and 'id="typeInput"' in body
+
+
+def test_the_paid_card_waits_hidden_with_the_one_press_checkout(client, checkout):
+    token = demo_token(client)
+    body = client.get(f"/start?token={token}").text
+    card = body[body.index('id="demoChatCard"'):]
+    card = card[:card.index("</div>\n      </div>") if "</div>\n      </div>" in card else 4000]
+    flat = " ".join(card.split())
+    assert "Unlock Full 2027 Reading · $4.99" in flat
+    assert "5-minute live chat or voice" in flat
+    assert "Full 2027 report" in flat
+    assert "Custom 2027" in flat and "부적" in flat
+    # One tap to the card form, and the press is counted.
+    assert f'href="{GUMROAD}?wanted=true"' in card
+    assert 'data-track="checkout"' in card
+    assert "no subscription" in flat and "final sale" in flat
+
+
+def test_the_room_locks_the_box_and_opens_the_card_after_the_answer(client):
+    js = client.get("/static/consult.js").text
+    assert "function lockDemoChat()" in js
+    assert "state.demoLocked = true" in js
+    assert "input.disabled = true" in js                     # the box is shut, not hidden
+    assert 'input.placeholder = "Free question used' in js
+    assert 'state.afterTurn = lockDemoChat' in js            # after the answer, not over it
+    assert 'card.scrollIntoView' in js
+    assert "state.demoLocked) return" in js                  # no second free question
+    assert "Free question used · " in js or "Free question used ·" in js
+
+
+def test_the_health_page_reports_the_typed_preview(client):
+    demo = client.get("/health").json()["demo"]
+    assert demo["mode"] == "chat"
+    assert demo["voice"] is False
+    assert demo["free_questions"] == 1
+
+
+# ---------------------------------------------------------------------------
+# What the server allows a demo session to spend
+# ---------------------------------------------------------------------------
+
+def test_one_answer_then_nothing_but_the_card(client, app_module, monkeypatch, birth_payload):
+    box: dict = {}
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    fake_chat(monkeypatch, app_module, box)
+    token = demo_token(client)
+    started = client.post("/api/consult/start",
+                          json={"token": token, "birth": birth_payload}).json()
+    first = client.post("/api/consult/chat",
+                        json={"session_id": started["session_id"],
+                              "message": "When does my money move?"})
+    assert first.status_code == 200
+    assert first.json()["locked"] is True
+    assert first.json()["questions_left"] == 0
+    for _ in range(3):
+        refused = client.post("/api/consult/chat",
+                              json={"session_id": started["session_id"],
+                                    "message": "And love?"})
+        assert refused.status_code == 403
+        assert refused.json()["locked"] is True
+    assert box["calls"] == 1                       # one free answer, one model call
+
+
+def test_the_free_room_refuses_voice_and_speech(client, app_module, monkeypatch, birth_payload):
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    box: dict = {}
+    fake_chat(monkeypatch, app_module, box)
+    token = demo_token(client)
+    started = client.post("/api/consult/start",
+                          json={"token": token, "birth": birth_payload}).json()
+    assert started["client_secret"] == ""
+    for path in ("/api/consult/voice-turn", "/api/consult/speak"):
+        refused = client.post(path, json={"session_id": started["session_id"],
+                                          "message": "speak to me"})
+        assert refused.status_code == 403, path
+    assert box == {}                               # nothing was spent by the attempts
+
+
+# ---------------------------------------------------------------------------
+# The one answer's prompt: the chart's letters, then one open variable
+# ---------------------------------------------------------------------------
+
+def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
+    chart = chart_of(birth_payload)
+    text = prompts.build_demo_chat_instructions(chart)
+    dm = chart["day_master"]
+
+    # 1. The answer is the only one, and it starts with the verdict.
+    assert "FREE CHAT PREVIEW" in text
+    assert "The verdict, in the first sentence" in text
+    assert "Never ask a follow-up question" in text
+    # 2. The real letters: the day master by name, in this chart's own words.
+    assert dm["hanja"] in text and dm["roman"] in text
+    assert "THE SEEKER'S CHART" in text
+    assert "THE 2027 YEAR PILLAR" in text and "丁未" in text
+    # 3. The 2027 variable it leaves open is a calculated month with its date.
+    assert "One 2027 variable left open" in text
+    assert "THE 2027 MONTH WINDOWS" in text
+    notes = saju.pattern_notes(chart)
+    month = notes.get("pacing") or notes.get("opening")
+    assert month is not None
+    assert month["starts"] in text                 # the date the answer may name
+    # 4. No fear, no promise, no preview-speak: the bans are stated in the note.
+    note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):].lower()
+    assert "never an amount" in note and "never fear" in note
+    assert "never call it a preview, a teaser or a sample" in note
+    assert "never invent a month, a date or an event" in note
+    # 5. Short enough for a text model to hold with the chart in it.
+    assert len(text) < 16000
+
+
+def test_the_paired_preview_prompt_carries_both_charts(birth_payload):
+    mine = chart_of(birth_payload)
+    theirs = saju.build_chart(saju.BirthInput.from_dict(
+        {"calendar": "solar", "year": 1988, "month": 11, "day": 2,
+         "time_known": False, "gender": "male"}))
+    text = prompts.build_demo_chat_instructions(mine, partner_chart=theirs)
+    assert "THE TWO OF YOU" in text
+    assert mine["day_master"]["hanja"] in text and theirs["day_master"]["hanja"] in text
+    assert "FREE CHAT PREVIEW OF A TWO-PERSON READING" in text
+    assert "Never take a side" in text
+
+
+def test_the_preview_keeps_the_same_legal_line_as_the_paid_reading(birth_payload):
+    text = prompts.build_demo_chat_instructions(chart_of(birth_payload))
+    assert "not medical" in text.lower() or "never medical" in text.lower() \
+        or "AI Cultural" in text or "reflection" in text.lower()
+    assert "fear" in text.lower()                  # the ban is stated, not implied

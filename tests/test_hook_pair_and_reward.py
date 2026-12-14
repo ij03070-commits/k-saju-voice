@@ -124,9 +124,10 @@ def test_a_pair_typed_in_the_link_opens_the_room_with_both(client):
 def test_the_minute_ends_one_line_before_the_answer(client):
     body = flat(client.get("/start?token=" +
                            client.get("/demo-room", follow_redirects=False)
-                           .headers["location"].split("token=")[1]).text)
-    assert "one line before the answer" in body
-    assert "the month, not yet the move" in body
+                           .headers["location"].split("token=")[1].split("&")[0]).text)
+    # The typed preview ends on what one answer left open, not on a minute that ran out.
+    assert "Your free answer is given" in body
+    assert "answered one question" in body
     # The finish is named as one set: the sentence, the report and the charm.
     assert "The next five minutes finish it — and you keep all three" in body
     assert "your written 2027 report and your own 2027 부적" in body

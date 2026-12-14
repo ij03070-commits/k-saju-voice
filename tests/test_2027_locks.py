@@ -174,11 +174,15 @@ def test_the_landing_page_carries_the_seal_block_and_the_three_value_lines(clien
     assert body.index('id="chartValue"') > body.index("Sit with me for five minutes")
 
 
-def test_the_free_chart_never_offers_a_free_minute_again(client):
+def test_the_free_chart_offers_one_typed_question_not_a_free_minute(client):
     body = client.get("/").text
     for banned in ("1-minute free", "one free minute", "free 1-minute", "1 minute free",
-                   "/demo?", "href=\"/demo\"", "Start my free minute"):
+                   "Start my free minute"):
         assert banned not in body, banned
+    # The quieter second door: a typed question, no microphone, under the gold set.
+    assert "Ask 1 Free Question (Chat · No Mic)" in body
+    assert 'href="/demo?mode=chat"' in body
+    assert 'data-track="demo-chat"' in body
 
 
 def test_the_page_draws_the_seals_from_the_api_and_styles_them(client):
