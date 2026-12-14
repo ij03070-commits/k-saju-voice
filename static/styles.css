@@ -1522,6 +1522,33 @@ body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .hook-head { font-size: 16.5px; }
   .chart-cta { flex-direction: column; align-items: stretch; }
   .chart-cta .btn, .chart-cta .btn-gold { flex: 0 0 auto; width: 100%; text-align: center; }
+  .pay-chips { justify-content: center; }
+}
+
+/* ---------- what one payment buys, said right over the button ---------- */
+.pay-chips {
+  list-style: none; margin: 0 0 10px; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%;
+}
+.pay-chips li {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 6px;
+  border: 1px solid rgba(154, 107, 47, 0.32); background: rgba(184, 134, 59, 0.07);
+  border-radius: 2px;
+  font-size: 12px; line-height: 1.2; color: var(--muted); letter-spacing: 0.01em;
+}
+.pay-chips li::before {
+  content: ""; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--gold); flex: 0 0 auto;
+}
+.pay-chips li b { color: var(--text); font-weight: 600; }
+.pay-chips-card { margin: 0 0 10px; }
+.pay-reassure {
+  flex: 1 1 100%; margin: 2px 0 0; font-size: 11.5px; line-height: 1.5;
+  color: var(--muted-2);
+}
+.pay-reassure-card { text-align: center; margin: 8px 0 0; }
+@media (max-width: 560px) {
+  .pay-chips li { font-size: 11.5px; padding: 5px 9px; }
 }
 
 /* ---------- phone: the offer never leaves the screen ---------- */
@@ -1533,13 +1560,20 @@ body.room .reader-pick { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     background: rgba(255, 253, 248, 0.97); border-top: 1px solid var(--line);
     box-shadow: 0 -10px 30px -18px rgba(60, 42, 20, 0.45);
     backdrop-filter: blur(6px);
+    /* The first screen belongs to the free chart: the price bar rises only after
+     * the visitor has scrolled past it, so the price is not the first thing a
+     * cold visitor meets. Without JavaScript the bar simply never appears. */
+    transform: translateY(115%); transition: transform 0.26s ease;
+    pointer-events: none;
   }
+  .mobile-buybar.mb-shown { transform: none; pointer-events: auto; }
   .mobile-buybar .mb-copy { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; }
   .mobile-buybar .mb-copy b { font-family: var(--serif); font-size: 17px; color: var(--gold); }
   .mobile-buybar .mb-copy span { font-size: 10.5px; color: var(--muted-2); }
   .mobile-buybar .btn { padding: 9px 12px; font-size: 13px; white-space: nowrap; }
-  body:not(.room) .wrap { padding-bottom: 74px; }
+  body.mb-on:not(.room) .wrap { padding-bottom: 74px; }
 }
+@media (prefers-reduced-motion: reduce) { .mobile-buybar { transition: none; } }
 
 /* ---------- the minute runs out: keep the reader, offer the reading ---------- */
 .stage-tease {
