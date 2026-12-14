@@ -584,10 +584,15 @@ once they speak, the minute answers their question instead of keeping the clock'
 What the reader is handed to be that specific: `saju.prompt_context` writes out the four pillars,
 the Day Master, the element counts and what is missing, each pillar's **ten god** against the Day
 Master (十神), every meeting already inside the chart (合·沖·刑·害), the temperature it was born into
-(調候, 한난조습), the 2027 丁未 year pillar with what its stem and branch do to theirs, and the 2027
-month windows that meet the Day branch with the date each one opens. The instructions ask for one of
-these per answer — 원국, 작용, 시기, 한 수 — and for the month's date whenever the question has a date
-in it.
+(調候, 한난조습), the 2027 丁未 year pillar with what its stem and branch do to theirs, the 2027
+month windows that meet the Day branch with the date each one opens, and — since 2026-12-15 — **the
+ten years behind**: `saju.past_years` reads 2016–2025 (and this year so far) as ordinary 60-cycle
+pillars, year by year, with the ten god each stem is to the Day Master, 天干沖·合 with the Day stem,
+what each branch does to all four pillars, and the 대운 band it fell inside with the real dates it
+turned; the years that moved the chart are ranked, so a reader can place a past stretch — "2022, 壬寅:
+寅 on your 巳" — and ask what it was instead of guessing. The instructions ask for one of these per
+answer — 원국, 작용, 시기, 한 수 — and for the month's date whenever the question has a date in it, and
+they ask for one short line (촌철살인) that lands rather than a paragraph that explains.
 
 The pace matches: the voice is `OPENAI_REALTIME_SPEED=0.92` (both the GA session and the legacy
 body) — a bright, young `coral` at just under natural speed, brisk enough that the reading does not
