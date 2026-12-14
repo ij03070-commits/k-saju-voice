@@ -64,15 +64,27 @@ Features that matter for running it as a business:
   back (from the sale record, or from Gumroad's sales API when the database no longer has it).
   `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
-- **Demo path** (`/demo-room`) — a free 1-minute session so a curious visitor can hear the voice,
-  capped at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget.
-  The room is unlinked from every page; `/demo`, where old external links and crawlers still knock,
-  answers a 302 to the landing page and issues nothing (no session, no cap spent, no `demo_start`). The
-  demo's intake asks for one thing — the date of birth — and starts from a single button
-  (`Start 1-Min Free Chat` / `Start 1-Min Free Voice`, whichever door the visitor arrived through,
-  with the other one a tap below); under the date the calendar (solar or lunar) and the born hour
-  are in the open — both optional — while the name, focus and time zone stay folded away. When
-  the cap is reached the page offers the free chart preview and the paid reading instead.
+- **The free typed preview** (`GET /demo`, and the older `/demo-room`) — one typed question, no
+  microphone, then the paid card. It is opened from the free chart's quieter button
+  *Ask 1 Free Question (Chat · No Mic)*, and the date entered on the chart rides the link
+  (`?dob=…&calendar=…&birth_time=…`) so the room opens on the visitor's own chart with no second
+  form. The room is **chat only**: no Realtime session is ever minted for a demo (`/api/consult/start`
+  answers with an empty `client_secret`, and `/api/consult/voice-turn` and `/api/consult/speak` refuse
+  a demo session with 403), so one visitor costs one `gpt-4.1` answer. The free question is counted in
+  the session, not on a clock (`DEMO_FREE_QUESTIONS`, default 1): a reader can take as long as they
+  need, and `/api/consult/chat` answers once, then returns `403 {locked:true}`. The room's own meter
+  says `1 of 1 free question left` → `Free question used · 1 of 1`. The two caps still hold — 20 demos
+  a day in total and 2 per network by default (`DEMO_DAILY_CAP` / `DEMO_IP_DAILY_CAP`) — and when one
+  is reached the page offers the free chart and the paid reading instead. The spoken minute's own
+  prompt and timed cues (`prompts.build_demo_instructions`, `prompts.demo_cues`,
+  `prompts.build_demo_opening`) remain in the code and the tests, but the public free room is typed.
+- **One answer's prompt** (`prompts.build_demo_chat_instructions`) — the free answer has to prove the
+  chart, so it gets the whole chart block (the 2027 year pillar and the month windows included) and a
+  three-paragraph shape: the verdict in the first sentence, the real letters it came from (the Day
+  Master, the ten god on the year or month stem, the meeting the chart already carries, what 2027 丁未
+  does to the Day branch), then **one 2027 variable left open** — the calculated month that asks the
+  most or the month that opens, with its date, said as a fact and never as a prediction. The last
+  clause of the answer is that variable, and the card under it is the door (`checkout_click`).
 - **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
   with a 60-second shape that mirrors the question on the first screen, *You have been carrying a lot
   alone*: **0–20 s** opens as the warm friend the brand promises — glad they came, on their side
@@ -499,8 +511,8 @@ What is covered:
 | POST | `/api/chart-preview` | `{birth:{…}}` → chart JSON for the landing page's free calculator (no sign-up, no OpenAI call, rate-limited) |
 | POST | `/api/chart` | The same calculation under its original path, kept for older pages and clients |
 | POST | `/api/track` | One anonymous visit counter: `{event:"checkout_click"}` from the buy button → 204, always |
-| GET | `/demo` | An old free-minute link: 302 to the landing page, nothing issued |
-| GET | `/demo-room` | Issue a demo session, redirect to `/start?token=` (unlinked; the tests and the owner open it) |
+| GET | `/demo` | The free typed preview: issue a demo session and redirect to `/start?token=…&mode=chat` |
+| GET | `/demo-room` | The same room under its older address (any `mode` in the link is answered with the typed room) |
 | GET | `/r/<token>` | The same private link, short enough to keep as a bookmark |
 | GET | `/admin/free-test?token=` | **Owner only.** Mint a free test reading (`kind=paid` five minutes + report + charm, or `kind=demo` the free minute) and open it; never counted, never capped |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
@@ -588,7 +600,7 @@ nearly half of it. The free minute adds its sixty-second note and nothing else.
 
 Each of the ten AI readers carries two entry buttons in the reel and in the grid:
 
-- **💬 Chat** → `/demo-room?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
+- **💬 Chat** → `/demo?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
   the microphone, and never opens a Realtime channel at all**. The typed room is its own room: the
   server writes the first line (`build_chat_opening`), and every question after it goes to
   `POST /api/consult/chat`, where **`gpt-4o`** (`OPENAI_CHAT_MODEL`) answers from the same compressed
