@@ -98,7 +98,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="chartForm"' in body                      # the calculator lives on the first screen
     assert 'id="chart"' in body and 'class="hero' in body
     assert "Free K-Saju chart" in body
-    assert "Calculate My Free Chart" in body
+    assert "See My Chart &amp; Ask 1 Free Question" in body
     assert 'id="chartResult"' in body
     assert 'id="timeKnown"' in body                      # birth time may be unknown
     assert 'data-calendar="lunar"' in body                # Korean lunar input, in the open
@@ -1004,7 +1004,7 @@ def test_landing_offers_the_free_chart_and_one_typed_question_not_a_minute(clien
     assert "free minute" not in page.text
     assert page.text.count('href="/demo') == 1
     assert 'href="/demo?mode=chat"' in page.text
-    assert "See your K-Saju chart" in page.text
+    assert "See your chart — and ask it one free question" in page.text
     assert "5-minute reading" in page.text         # the paid session still reads five minutes
 
 
@@ -2005,7 +2005,7 @@ def test_reader_lineup_comes_first_before_the_free_chart(client):
     assert body.index('id="readers"') < body.index('id="chartForm"')
     assert body.index('id="readers"') < body.index('class="kstrip"')
     # The free chart is still on the page, unchanged, just below the lineup.
-    assert "Calculate My Free Chart" in body
+    assert "See My Chart &amp; Ask 1 Free Question" in body
     assert 'id="chartResult"' in body
 
 

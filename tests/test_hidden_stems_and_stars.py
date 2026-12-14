@@ -227,7 +227,7 @@ def test_the_landing_page_draws_one_sample_and_says_whose_it_is(client):
     body = client.get("/").text
     assert 'id="sampleBanner"' in body
     assert "Sample chart" in body
-    assert "Enter your birth date above to replace it with yours." in body
+    assert "A sample, drawn on load" in body
     assert 'id="chartAstro"' in body
     script = client.get("/static/landing.js").text
     assert "sample: true" in script

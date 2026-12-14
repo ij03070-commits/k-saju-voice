@@ -92,6 +92,71 @@ def test_the_demo_chat_click_is_on_the_funnel(client, app_module):
     assert counters(app_module)[("demo_chat_click", "/")] == 1
 
 
+def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
+    """The form above the chart is the whole intake, and its button is the room.
+
+    Date, born hour, solar or lunar, gender, birth city, focus and a partner are
+    all still asked there; pressing the button carries them into the typed preview
+    instead of drawing a static chart first.
+    """
+    body = client.get("/").text
+    start = body.index('id="chartForm"')
+    form = body[start:body.index("</form>", start)]
+    for field in ('id="birthDate"', 'id="birthTime"', 'id="timeKnown"',
+                  'data-calendar="lunar"', 'data-gender="female"', 'id="birthPlace"',
+                  'id="partnerDate"', 'id="partnerPlace"', 'data-concern="love"'):
+        assert field in form, field
+    assert "See My Chart &amp; Ask 1 Free Question" in form
+
+    js = client.get("/static/landing.js").text
+    assert 'params.set("mode", "chat")' in js
+    for key in ('"dob"', '"calendar"', '"birth_time"', '"gender"', '"concern"', '"place"',
+                '"partner_dob"', '"partner_calendar"', '"partner_birth_time"',
+                '"partner_gender"', '"partner_place"'):
+        assert f"params.set({key}" in js, key
+    assert "return `/demo?${params.toString()}`" in js
+    # The press is counted once, with the event the server already knows.
+    assert "demo_chat_click" in js and "/api/track" in js
+
+    # The static chart is no longer drawn on the way in: the submit navigates.
+    submit = js[js.index("function submit(event)"):]
+    submit = submit[:submit.index("\n  function ", 10)]
+    assert "window.location.href = freeChatHref(" in submit
+    assert "/api/chart-preview" not in submit
+
+
+def test_the_link_carries_the_birth_city_and_the_room_shows_it(client):
+    """The city typed on the first screen travels, and is visible in the room."""
+    response = client.get("/demo?dob=1990-05-05&place=Seoul&birth_time=15:20",
+                          follow_redirects=False)
+    location = response.headers["location"]
+    assert "place=Seoul" in location
+    assert "birth_time=15%3A20" in location
+    page = client.get(f"/start?{location.split('/start?', 1)[1]}")
+    assert page.status_code == 200
+    assert 'id="birthPlace"' in page.text and 'id="birthCities"' in page.text
+    assert '"place": "Seoul"' in page.text          # the room opens with it filled
+    # A city the engine's table does not know is not carried at all.
+    unknown = client.get("/demo?dob=1990-05-05&place=Atlantis", follow_redirects=False)
+    assert "place=" not in unknown.headers["location"]
+
+
+def test_the_carried_city_draws_the_chart_the_free_screen_would(client, app_module,
+                                                               monkeypatch, birth_payload):
+    """A birth city moves the clock to the sun's time — the room draws that chart."""
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    token = demo_token(client)
+    birth = dict(birth_payload, hour=15, minute=20, birth_place="Seoul")
+    started = client.post("/api/consult/start", json={"token": token, "birth": birth})
+    assert started.status_code == 200
+    # 15:20 clock time is the 申 hour; the sun's time in Seoul puts it in 未.
+    assert started.json()["chart"]["four_pillars"] == "庚午 庚辰 庚午 癸未"
+    plain = dict(birth_payload, hour=15, minute=20)
+    token = demo_token(client)
+    without = client.post("/api/consult/start", json={"token": token, "birth": plain}).json()
+    assert without["chart"]["four_pillars"] == "庚午 庚辰 庚午 甲申"
+
+
 # ---------------------------------------------------------------------------
 # The room: typed, one question, no voice anywhere
 # ---------------------------------------------------------------------------
