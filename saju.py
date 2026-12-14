@@ -1802,6 +1802,7 @@ Elements: {' · '.join(f'{name} {elements[name]} {percent[name]:.0f}%' for name 
 ## THE QUICK HITS (pick one)
 {hits}
 {current_month_context(chart)}
+{past_short_context(chart)}
 ## Day image
 {(plain.get('day') or {}).get('line', '')}
 """.strip()
@@ -1828,6 +1829,8 @@ Yongsin (용신, calculated): {balance['line']}.
 {stage_text}
 
 {daewoon_context(chart)}
+
+{past_years_context(chart)}
 
 {current_month_context(chart)}
 
@@ -2703,6 +2706,293 @@ def recent_context(chart: dict[str, Any], years: tuple[int, ...] = (2025, 2026))
             f"against their Day Master, and its branch {info['branch']} meets their {hit['pillar']} "
             f"branch {hit['branch']} with "
             + ", ".join(_brief(item) for item in hit["relations"]) + ".")
+
+
+# ---------------------------------------------------------------------------
+# 지난 열 해의 세운 · the ten years behind
+# ---------------------------------------------------------------------------
+# The reading only ever carried the year ahead and the two years just behind, so
+# a seeker who asked "why were 2022 and 2024 so hard" was answered from the
+# decade and the weather instead of from the years themselves. A past year is an
+# ordinary pillar of the 60-cycle: the same ten-god and branch rules read it, the
+# 대운 arithmetic says which decade it fell inside and whether that decade turned
+# during it. So the ten years behind are calculated here — one line each, every
+# meeting named against this chart — and handed to the reader as fact, which is
+# the only way it can place a past stretch without inventing what happened.
+
+PAST_YEARS = 10
+
+# How hard a meeting is, and how close the branch it touches is to the self: a
+# clash on the day branch is the loudest thing a year can do to a chart, a trine
+# that only waits for its third piece the quietest.
+PAST_PILLAR_WEIGHT = {"day": 30, "month": 18, "year": 10, "hour": 8}
+PAST_KIND_WEIGHT = {"clash": 10, "punishment": 7, "harm": 5, "same branch": 5,
+                    "six-combination": 4, "trine": 3}
+# The two characters' elements, in the two letters the block already speaks in.
+PAST_ELEMENT_SHORT = {"Wood": "木", "Fire": "火", "Earth": "土", "Metal": "金", "Water": "水"}
+PAST_KIND_MARK = {"clash": "沖", "punishment": "刑", "harm": "害",
+                  "same branch": "伏吟", "six-combination": "六合", "trine": "三合"}
+
+
+def _add_months(start: date, months: int) -> date:
+    """The same day ``months`` months later, clipped to the month's last day."""
+    total = start.month - 1 + months
+    year, month = start.year + total // 12, total % 12 + 1
+    if month == 12:
+        following = date(year + 1, 1, 1)
+    else:
+        following = date(year, month + 1, 1)
+    last_day = (following - timedelta(days=1)).day
+    return date(year, month, min(start.day, last_day))
+
+
+def daewoon_bands(chart: dict[str, Any], count: int = 12) -> list[dict[str, Any]]:
+    """Every ten-year cycle with the calendar dates it actually covers.
+
+    ``daewoon`` counts ages; a life is lived in calendar years, and the turn is
+    대운수 after the birth — years *and* months — so a December birth with three
+    years and four months to the term turns its first cycle in April, not January.
+    That is the difference between saying "the decade turned in 2021" and being
+    wrong about it, so the bands carry real dates here.
+    """
+    direction = daewoon_direction(chart)
+    gate = direction if direction in ("forward", "backward") else "forward"
+    years, months = _daewoon_start(chart, gate)
+    birth = date.fromisoformat(chart["solar_date"])
+    bands: list[dict[str, Any]] = []
+    for cycle in _daewoon_cycles(chart, gate, years, count):
+        start = _add_months(birth, (years + (cycle["index"] - 1) * 10) * 12 + months)
+        end = _add_months(start, 120) - timedelta(days=1)
+        bands.append({
+            **cycle,
+            "starts": start.isoformat(),
+            "ends": end.isoformat(),
+            "from_year": start.year,
+            "to_year": end.year,
+            "undetermined_gate": direction == "undetermined",
+        })
+    return bands
+
+
+def _daewoon_band_in(bands: list[dict[str, Any]], year: int) -> Optional[dict[str, Any]]:
+    """The cycle that holds the calendar year ``year``, the turning one first.
+
+    A turn lands inside a year — 대운수 is years and months — so that year belongs
+    to two cycles at once. The reader speaks it as the year the decade turned, so
+    the band that *starts* in it wins; a year wholly inside one band gets that one.
+    """
+    holding = [band for band in bands if band["from_year"] <= year <= band["to_year"]]
+    for band in holding:
+        if band["from_year"] == year:
+            return band
+    return holding[0] if holding else None
+
+
+def past_year(chart: dict[str, Any], year: int,
+              bands: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
+    """One past year as this chart met it: its pillar, its gods, its meetings.
+
+    Every mark is the ordinary arithmetic the year ahead gets — the year pillar,
+    the ten god its stem is to the Day Master, 天干沖·合 with the Day stem, and what
+    its branch does to each of the four pillars — plus the 대운 band it fell inside
+    and whether that band turned during it. Nothing about the person's life is in
+    here; a year is weather, and the person says what it did.
+    """
+    stem_index, branch_index = (year - 4) % 10, (year - 4) % 12
+    stem, branch = STEMS[stem_index], BRANCHES[branch_index]
+    day_stem = chart["day_master"]["stem"]
+    god_en, god_ko = ten_god(day_stem, stem)
+    relations = {key: branch_relations(branch, pillar["branch"])
+                 for key, pillar in chart["pillars"].items()}
+    kinds = {key: _relation_kinds(items) for key, items in relations.items()}
+    stem_meeting = ("clash" if STEM_CLASH.get(stem) == day_stem
+                    else "combine" if STEM_COMBINE.get(stem) == day_stem else "")
+    if bands is None:
+        bands = daewoon_bands(chart)
+    band = _daewoon_band_in(bands, year)
+    turns = bool(band and band["from_year"] == year)
+    # The score is movement, not misfortune: a clash on the day branch and a
+    # decade turning are the two things a reader can point at, and a nameable
+    # year is what makes a reading feel read rather than guessed.
+    score, sharp = 0, []
+    for key in ("day", "month", "year", "hour"):
+        if not kinds.get(key):
+            continue
+        weight = PAST_PILLAR_WEIGHT.get(key, 0) + max(PAST_KIND_WEIGHT.get(kind, 0)
+                                                      for kind in kinds[key])
+        if weight > score:
+            score, sharp = weight, [(key, kind) for kind in kinds[key]]
+        elif weight == score:
+            sharp.extend((key, kind) for kind in kinds[key])
+    if stem_meeting == "clash":
+        score += 12
+    elif stem_meeting == "combine":
+        score += 6
+    if turns:
+        score += 14
+    birth_year = date.fromisoformat(chart["solar_date"]).year
+    return {
+        "year": year,
+        "age": year - birth_year,
+        "stem": stem,
+        "branch": branch,
+        "hanja": stem + branch,
+        "korean": STEMS_KO[stem_index] + BRANCHES_KO[branch_index],
+        "roman": f"{STEMS_ROMAN[stem_index]} {BRANCHES_ROMAN[branch_index]}",
+        "animal": BRANCH_ANIMALS[branch_index],
+        "stem_element": STEM_ELEMENT[stem],
+        "branch_element": BRANCH_ELEMENT[branch],
+        "ten_god": {"english": god_en, "korean": god_ko, "meaning": TEN_GOD_MEANING[god_ko]},
+        "stem_meeting": stem_meeting,
+        "branch_relations": relations,
+        "kinds": kinds,
+        "pillars": {key: chart["pillars"][key]["branch"] for key in chart["pillars"]},
+        "band": band,
+        "turns_decade": turns,
+        "score": score,
+        "sharp": [(key, kind) for key, kind in sharp],
+    }
+
+
+def past_years(chart: dict[str, Any], count: int = PAST_YEARS,
+               through: Optional[int] = None,
+               bands: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
+    """The ``count`` saju years just behind, oldest first.
+
+    ``through`` is the last year to include and defaults to last year: the year
+    they are standing in is still being lived, and the two-year block already
+    carries it. ``bands`` lets a caller that already has the cycles hand them in.
+    """
+    last = through if through is not None else datetime.now(KST).year - 1
+    bands = bands if bands is not None else daewoon_bands(chart)
+    # A year before the birth is not a year this person lived: the block starts
+    # at the birth year, and a young chart simply has a shorter decade behind it.
+    first = max(last - count + 1, date.fromisoformat(chart["solar_date"]).year)
+    return [past_year(chart, year, bands) for year in range(first, last + 1)]
+
+
+def past_movements(chart: dict[str, Any], count: int = PAST_YEARS,
+                   top: int = 3, through: Optional[int] = None) -> list[dict[str, Any]]:
+    """The years behind that moved this chart most, sharpest first.
+
+    A year with no meeting and no turning decade scores zero and is left out: a
+    reader who invents drama for a quiet year is not reading the chart.
+    """
+    scored = [info for info in past_years(chart, count, through) if info["score"] > 0]
+    scored.sort(key=lambda info: (-info["score"], info["year"]))
+    return scored[:top]
+
+
+def _past_meetings(info: dict[str, Any]) -> str:
+    """'刑·六合 day 巳 · 沖 month 寅' — the meetings of one past year, compact."""
+    bits: list[str] = []
+    for key in ("day", "month", "year", "hour"):
+        kinds = info["kinds"].get(key) or []
+        if not kinds:
+            continue
+        pillar = (info.get("pillars") or {}).get(key, "")
+        marks = "·".join(PAST_KIND_MARK.get(kind, kind) for kind in kinds)
+        bits.append(f"{marks} {key} {pillar}".strip())
+    if info["stem_meeting"] == "clash":
+        bits.append(f"{info['stem']} 沖 day stem")
+    elif info["stem_meeting"] == "combine":
+        bits.append(f"{info['stem']} 合 day stem")
+    return " · ".join(bits)
+
+
+def _past_line(info: dict[str, Any]) -> str:
+    """One past year as the prompt reads it: year, hanja, age, god, meetings."""
+    tail = " · the decade turns" if info["turns_decade"] else ""
+    element = f"{PAST_ELEMENT_SHORT.get(info['stem_element'], info['stem_element'])}/" \
+              f"{PAST_ELEMENT_SHORT.get(info['branch_element'], info['branch_element'])}"
+    return (f"{info['year']} {info['hanja']} ({element}), age {info['age']}: "
+            f"{info['stem']} {info['ten_god']['korean']} · "
+            f"{_past_meetings(info) or 'no meeting'}{tail}")
+
+
+def _past_sharp_mark(info: dict[str, Any]) -> str:
+    """The one mark that made a past year matter, in four or five words."""
+    best: tuple[int, str] = (0, "")
+    for key in ("day", "month", "year", "hour"):
+        for kind in info["kinds"].get(key) or []:
+            weight = PAST_PILLAR_WEIGHT.get(key, 0) + PAST_KIND_WEIGHT.get(kind, 0)
+            if weight > best[0]:
+                best = (weight, f"{PAST_KIND_MARK.get(kind, kind)} {key} "
+                                f"{(info.get('pillars') or {}).get(key, '')}".strip())
+    if info["stem_meeting"] == "clash":
+        weight = 12
+        if weight > best[0]:
+            best = (weight, f"{info['stem']} 沖 day stem")
+    if info["turns_decade"] and best[0] < 14:
+        best = (14, "the decade turns")
+    return best[1] or "quiet"
+
+
+def past_years_context(chart: dict[str, Any], count: int = PAST_YEARS) -> str:
+    """The ten years behind, written out for the prompts, one line a year.
+
+    This is the block that lets the reader place a past stretch: the year, its
+    hanja, the god it carried, the branches it met and the decade it fell in —
+    enough to say "2022, 壬寅: 寅 against your 巳" and stop, and never enough to
+    tell the person what happened to them.
+    """
+    bands = daewoon_bands(chart)
+    years = past_years(chart, count, bands=bands)
+    if not years:
+        return ""
+    lines = ["  - " + _past_line(info) for info in years]
+    shown: list[dict[str, Any]] = []
+    for info in years:
+        if info["band"] and info["band"] not in shown:
+            shown.append(info["band"])
+    # If the first of these years is the one the decade turned in, the decade
+    # that just ended is named beside the new one: "the decade you left" is half
+    # of what a reader says about a turning year.
+    if shown and shown[0]["from_year"] == years[0]["year"]:
+        index = bands.index(shown[0])
+        if index > 0:
+            shown.insert(0, bands[index - 1])
+    band_lines = " · ".join(
+        f"{band['hanja']} {band['ten_god']['korean']} {band['ages']} "
+        f"({band['starts']} → {band['ends']})"
+        for band in sorted(shown, key=lambda band: band["starts"])
+    )
+    if not band_lines:
+        direction = daewoon_direction(chart)
+        gate = direction if direction in ("forward", "backward") else "forward"
+        start_years, start_months = _daewoon_start(chart, gate)
+        start_text = f"{start_years}년 {start_months}개월" if start_months else f"{start_years}년"
+        band_lines = (f"no cycle has turned yet — the first turns at 대운수 {start_text}, "
+                      "so these years are read from the natal chart alone")
+    elif any(not info["band"] for info in years):
+        band_lines += " (the earliest of these years falls before the first cycle turns)"
+    gate = ""
+    if any(band.get("undetermined_gate") for band in shown):
+        gate = ("\nBirth gender was not given, so the decades are counted forward; say so in half "
+                "a sentence if the decade is spoken of.")
+    sharp = past_movements(chart, count)
+    sharp_text = " · ".join(
+        f"{info['year']} {info['hanja']} ({_past_sharp_mark(info)})" for info in sharp
+    ) or "none — no year in the ten made a hard meeting with this chart, so do not invent one"
+    return f"""
+## THE TEN YEARS BEHIND, {years[0]['year']}–{years[-1]['year']} (past 歲運, calculated — treat as fact)
+The decades they lived through: {band_lines}{gate}
+Year by year (沖 clash · 刑 punishment · 害 harm · 伏吟 doubled · 六合 combination · 三合 trine):
+{chr(10).join(lines)}
+Sharpest movements, ranked: {sharp_text}.
+Place ONE of these when a past stretch matters — year, hanja, the branch it met — say what it would have felt like inside, and let them tell you what it was. Never say what happened, never list three, never read a past year from the 대운 alone: this block is the calendar.""".strip()
+
+
+def past_short_context(chart: dict[str, Any], top: int = 2) -> str:
+    """The two sharpest years of the decade behind, for a sixty-second answer."""
+    sharp = past_movements(chart, top=top)
+    if not sharp:
+        return ""
+    lines = "\n".join("  - " + _past_line(info) for info in sharp)
+    return ("## PAST YEARS THAT MOVED THIS CHART (calculated — treat as fact)\n"
+            "Name one only, if they ask about the past or the answer needs proof that this chart "
+            "is theirs: the year and its hanja, what it met, and what that feels like — never what "
+            "happened to them.\n" + lines)
 
 
 # ---------------------------------------------------------------------------
