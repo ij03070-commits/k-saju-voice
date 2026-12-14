@@ -64,8 +64,10 @@ Features that matter for running it as a business:
   back (from the sale record, or from Gumroad's sales API when the database no longer has it).
   `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
-- **Demo path** (`/demo`) — a free 1-minute session so a curious visitor can hear the voice, capped
-  at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget. The
+- **Demo path** (`/demo-room`) — a free 1-minute session so a curious visitor can hear the voice,
+  capped at 20 demos a day in total and 2 per network, so the demo cannot drain the OpenAI budget.
+  The room is unlinked from every page; `/demo`, where old external links and crawlers still knock,
+  answers a 302 to the landing page and issues nothing (no session, no cap spent, no `demo_start`). The
   demo's intake asks for one thing — the date of birth — and starts from a single button
   (`Start 1-Min Free Chat` / `Start 1-Min Free Voice`, whichever door the visitor arrived through,
   with the other one a tap below); under the date the calendar (solar or lunar) and the born hour
@@ -497,7 +499,8 @@ What is covered:
 | POST | `/api/chart-preview` | `{birth:{…}}` → chart JSON for the landing page's free calculator (no sign-up, no OpenAI call, rate-limited) |
 | POST | `/api/chart` | The same calculation under its original path, kept for older pages and clients |
 | POST | `/api/track` | One anonymous visit counter: `{event:"checkout_click"}` from the buy button → 204, always |
-| GET | `/demo` | Issue a demo session, redirect to `/start?token=` |
+| GET | `/demo` | An old free-minute link: 302 to the landing page, nothing issued |
+| GET | `/demo-room` | Issue a demo session, redirect to `/start?token=` (unlinked; the tests and the owner open it) |
 | GET | `/r/<token>` | The same private link, short enough to keep as a bookmark |
 | GET | `/admin/free-test?token=` | **Owner only.** Mint a free test reading (`kind=paid` five minutes + report + charm, or `kind=demo` the free minute) and open it; never counted, never capped |
 | GET | `/thanks?[sale_id=]` | Post-purchase landing (Gumroad Redirect URL target) — save-your-link page |
@@ -585,7 +588,7 @@ nearly half of it. The free minute adds its sixty-second note and nothing else.
 
 Each of the ten AI readers carries two entry buttons in the reel and in the grid:
 
-- **💬 Chat** → `/demo?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
+- **💬 Chat** → `/demo-room?reader=<id>&mode=chat` — the room opens in typing mode and **never asks for
   the microphone, and never opens a Realtime channel at all**. The typed room is its own room: the
   server writes the first line (`build_chat_opening`), and every question after it goes to
   `POST /api/consult/chat`, where **`gpt-4o`** (`OPENAI_CHAT_MODEL`) answers from the same compressed
@@ -594,7 +597,7 @@ Each of the ten AI readers carries two entry buttons in the reel and in the grid
   turn has seconds for; the low-latency Realtime model is kept for speech. Nothing reaches the
   speaker because nothing is ever spoken. A reading that starts in chat and asks for Voice gets a
   Realtime secret for the minutes that are left (`/api/consult/start` on the claimed link).
-- **☎ Voice** → `/demo?reader=<id>&mode=voice` — the microphone is requested on entry (a blocked
+- **☎ Voice** → `/demo-room?reader=<id>&mode=voice` — the microphone is requested on entry (a blocked
   mic still joins: the reading continues in typing mode, as before).
 
 `/start` accepts `mode=chat|voice`. In the **free demo** that answer *is* the start button: the
@@ -810,7 +813,7 @@ the checkout? Each step is one integer on a day, in the `events` table: `(day, e
 | Arrival source | `ref:<source>` `/`, e.g. `ref:quora.com`, `ref:t.co`, `ref:direct` | `GET /` (utm_source, else the referrer's hostname) |
 | Consultation room opened | `view` `/start` | `GET /start?token=` (the room; `/extend` is `/extend`) |
 | Free chart calculated | `chart_preview` | `POST /api/chart-preview` |
-| Free demo issued / actually played | `demo_start` / `demo_play` | `GET /demo`, `POST /api/consult/start` |
+| Free demo issued / actually played | `demo_start` / `demo_play` | `GET /demo-room`, `POST /api/consult/start` |
 | Paid room opened | `paid_start` | `POST /api/consult/start` on a paid session |
 | Buy button pressed | `checkout_click` | beacon from `static/track.js` → `POST /api/track` |
 | Payment confirmed | `pay_ping` | new reading sale in `/api/webhook/gumroad` (or Lemon Squeezy) |

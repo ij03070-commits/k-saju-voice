@@ -292,8 +292,8 @@ def prefill_partner(dob: str = "", calendar: str = "", leap: str = "", birth_tim
                     gender: str = "", name: str = "") -> dict[str, str]:
     """The partner's details carried in a link, checked the same way as the seeker's.
 
-    A compatibility link (`/demo?...&partner_dob=...`) opens the room with both
-    people already in the form; anything unreadable is dropped rather than shown.
+    A compatibility link (`/demo-room?...&partner_dob=...`) opens the room with
+    both people already in the form; anything unreadable is dropped rather than shown.
     """
     match = DOB_PATTERN.match((dob or "").strip())
     if not match:
@@ -454,7 +454,7 @@ PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 SITE_URL = PUBLIC_BASE_URL or CANONICAL_SITE
 COMMIT = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "")[:7]
 # Free demo: a 60-second taste, capped for the whole day and per network so a
-# stranger cannot spend the OpenAI budget by circling back to /demo. 0 = no cap.
+# stranger cannot spend the OpenAI budget by circling back to the room. 0 = no cap.
 # DEMO_DAILY_LIMIT is the older name and is still read for existing deployments.
 DEMO_DAILY_CAP = int(os.getenv("DEMO_DAILY_CAP") or os.getenv("DEMO_DAILY_LIMIT") or "20")
 DEMO_IP_DAILY_CAP = int(os.getenv("DEMO_IP_DAILY_CAP") or "2")
@@ -1171,9 +1171,9 @@ async def day_master_page(request: Request, background: BackgroundTasks, slug: s
 # whatever host the request arrived on (a Render preview address, say), so what
 # an engine indexes is the address people are meant to share.
 
-# The pages a visitor may land on straight from a search result. /demo is left
-# out on purpose — opening it spends a free voice minute and is rate-limited, so
-# a crawler is taken to the landing page that leads there instead. /admin, /api,
+# The pages a visitor may land on straight from a search result. Neither /demo
+# nor the room behind it is listed on purpose — /demo only sends a visitor to the
+# landing page, and /demo-room spends a free voice minute. /admin, /api,
 # /retrieve and the token pages (/start, /thanks) are private and never listed.
 # The BaZi guide pages sit high because they are the doors a search opens: a
 # visitor who arrives there is one press from the free chart.
@@ -1933,6 +1933,25 @@ def demo_limited(request: Request, *, title: str, body: str, detail: str,
 
 
 @app.get("/demo")
+async def demo_sends_home(request: Request):
+    """An old `/demo` link or a crawler is taken to the landing page.
+
+    Nothing is issued on the way: no session, no demo hit against the day's or
+    the network's cap, no hourly rate-limit spend and no `demo_start` event, so
+    a knock on this address can no longer be read as someone starting the free
+    minute. The redirect is temporary (302): the old address keeps pointing
+    somewhere, it is just no longer a door.
+    """
+    log.info("Old /demo link from %s sent to the landing page", client_ip(request))
+    return RedirectResponse("/", status_code=302)
+
+
+# The free minute's room. It answers here, unlinked from every page, because the
+# landing page has offered only the free chart and the paid set for a while: the
+# test suite and the owner's own link open this room, and a stranger who followed
+# an old `/demo` link from somewhere out on the web meets the redirect above
+# instead of a session nobody plays.
+@app.get("/demo-room")
 async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
                dob: str = "", concern: str = "", gender: str = "", calendar: str = "",
                birth_time: str = "", leap: str = "",
@@ -1954,9 +1973,9 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
             meter="Free preview · the hourly window is full",
             detail="Too many demo sessions from this network. Please try again later.")
 
-    # Two caps keep /demo from becoming a free faucet for the OpenAI voice API:
-    # a whole-service daily ceiling, and a small per-network one so a single
-    # visitor cannot walk off with the day's supply. Neither opens a session.
+    # Two caps keep the free room from becoming a free faucet for the OpenAI
+    # voice API: a whole-service daily ceiling, and a small per-network one so a
+    # single visitor cannot walk off with the day's supply. Neither opens a session.
     used_today, used_from_ip = store.demo_hits_today(ip)
     if DEMO_DAILY_CAP and used_today >= DEMO_DAILY_CAP:
         log.info("Demo blocked for %s: daily cap of %s reached", ip, DEMO_DAILY_CAP)
@@ -1984,7 +2003,7 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
     store.record_demo_hit(ip)
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.DEMO_START, "/demo")
+                        analytics.DEMO_START, "/demo-room")
     log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
              session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
@@ -2596,7 +2615,7 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
 
     # Which of the ten AI readers gives this reading, and therefore which Realtime
     # voice the browser will hear. The chosen id travels from the reader cards on
-    # the landing page (and the /demo link) into this request.
+    # the landing page (and a carried free-minute link) into this request.
     reader_id = str(payload.get("reader_id") or session.get("reader_id") or "").strip().lower()
     chosen = readers.get_reader(reader_id)
 
