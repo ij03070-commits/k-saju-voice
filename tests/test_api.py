@@ -3044,7 +3044,7 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
     assert "See My 2027 Chart &amp; Ask 1 Free Question" in body
-    assert "Instant Four Pillars" in body
+    assert "2027 months · one free typed question" in body
     assert "Find your 2027 turning-point month" in body and "weakest element" in body
 
 

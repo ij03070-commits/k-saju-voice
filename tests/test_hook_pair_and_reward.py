@@ -58,7 +58,7 @@ def test_the_button_says_couple_when_the_couple_is_chosen(client):
     assert 'data-solo-main="See My 2027 Chart &amp; Ask 1 Free Question →"' in cta
     # Even before the tap, the first screen says the couple is possible.
     assert "Two charts" in flat(cta)
-    assert "Instant Four Pillars" in flat(cta)
+    assert "2027 months · one free typed question" in flat(cta)
     js = (REPO / "static/landing.js").read_text(encoding="utf-8")
     assert "function syncHookCta(pair)" in js
     assert "syncHookCta(pair);" in js          # on the chip tap
