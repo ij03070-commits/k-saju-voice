@@ -468,7 +468,7 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     assert "Your Personal 2027 Korean 부적" in flat
     assert "all three in one $4.99 set" in flat
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
-    assert "Keep my free 1-minute report instead" in body
+    assert "Keep my free answer instead" in body
     assert "still has your chart and the thread" in body
     assert "10:46 KST" in body                      # the KASI Ipchun minute, plainly stated
     assert "https://kfortune.gumroad.com/l/ksaju?wanted=true" in body
@@ -1934,8 +1934,8 @@ def test_every_reader_card_opens_the_free_chart_with_its_name(client):
 
     body = client.get("/").text
     for reader in reader_registry.READERS:
-        assert f'aria-label="Read my free chart with {reader["name"]}"' in body, reader["id"]
-        assert f'aria-label="See your free K-Saju chart with {reader["name"]} first"' in body, reader["id"]
+        assert f'aria-label="Ask one free question of {reader["name"]}"' in body, reader["id"]
+        assert f'aria-label="Ask one free question of {reader["name"]}"' in body, reader["id"]
     # Each card's own door is the free chart; the one typed-question door sits
     # under the chart result, never on a card.
     assert body.count('href="/demo') == 1
@@ -1989,7 +1989,7 @@ def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
     """The first screen is photos and three doors; the essay sits folded below them."""
     body = client.get("/").text
     assert "10 K-culture AI readers · <b>$4.99 once</b>" in body
-    assert "Calculate my free K-Saju chart" in body
+    assert "Ask 1 free question" in body
     assert "Book 5-min reading · $4.99" in body
     folded = body.index('<details class="hero-more">')
     folded_block = body[folded:body.index("</details>", folded)]
@@ -2839,7 +2839,7 @@ def test_share_description_carries_the_launch_offer(client):
         assert len(lines) == 1, key
         line = lines[0]
         assert "$4.99 Launch Special (was $7.99)" in line, key
-        assert "free chart first" in line and "Chat or Voice" in line, key
+        assert "one free typed question first" in line and "Chat or Voice" in line, key
         assert "no signup" in line, key
 
 
@@ -2847,7 +2847,7 @@ def test_share_description_drops_the_old_price_without_a_launch_offer(client, ap
     monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", app_module.PRICE_LABEL)
     body = client.get("/").text
     line = next(line for line in body.splitlines() if 'property="og:description"' in line)
-    assert "$4.99 · free chart first" in line
+    assert "$4.99 · one free typed question first" in line
     assert "Launch Special" not in line and "(was" not in line
 
 
@@ -3043,8 +3043,8 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert hook < body.index('id="readers"')
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
-    assert "See My Free 2027 Chart" in body
-    assert "Instant Four Pillars" in body
+    assert "See My 2027 Chart &amp; Ask 1 Free Question" in body
+    assert "2027 months · one free typed question" in body
     assert "Find your 2027 turning-point month" in body and "weakest element" in body
 
 
