@@ -512,13 +512,13 @@ templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates"
 templates.env.globals["contact_email"] = CONTACT_EMAIL
 # The $3.99 charm on its own is a real gift path: a buyer who has one can have a
 # second cut for a partner or a friend. The pages that offer it read these, and
-# the line simply disappears where the product URL is not configured.
-templates.env.globals["talisman_gift_url"] = GUMROAD_TALISMAN_URL
+# the line simply disappears where the product URL is not configured. The URL
+# itself is set below, beside `direct_checkout`, which is what puts the buyer on
+# the card form in one step instead of Gumroad's product page.
 templates.env.globals["talisman_gift_price"] = TALISMAN_PRICE_LABEL
 # The couple set is offered beside it, everywhere the single charm is: two charts,
 # two charms, one shared wish. The wishes a charm can be cut for are the same list
 # the claim page offers, so a page never has to repeat them by hand.
-templates.env.globals["couple_talisman_url"] = GUMROAD_COUPLE_URL
 templates.env.globals["couple_talisman_price"] = COUPLE_PRICE_LABEL
 templates.env.globals["wish_types"] = talisman.wish_type_list()
 
@@ -800,6 +800,15 @@ def direct_checkout(url: str) -> str:
         pairs.append(("wanted", "true"))
     return urlunsplit((parts.scheme, parts.netloc, parts.path,
                        urlencode(pairs), parts.fragment))
+
+
+# The two standalone charms are ordered the way the reading is: one step, onto the
+# card form — never Gumroad's product page, whose first screen is a newsletter box
+# the buyer did not ask for. Set here rather than with the prices above because
+# `direct_checkout` has to exist first; the template reads the value at render
+# time, so later in the module is soon enough.
+templates.env.globals["talisman_gift_url"] = direct_checkout(GUMROAD_TALISMAN_URL)
+templates.env.globals["couple_talisman_url"] = direct_checkout(GUMROAD_COUPLE_URL)
 
 
 def resolve_checkout() -> dict[str, str]:
@@ -1779,7 +1788,14 @@ async def talisman_claim(request: Request, token: str = "", edit: int = 0):
     context = (_couple_page_context if couple else _talisman_page_context)(request, order, token)
     if not order:
         context["state"] = "invalid"
-        return templates.TemplateResponse(request, page, context, status_code=404)
+        # An address without its token is not a broken page, it is an address that
+        # arrived without its link: a mail app that wraps links, a preview card, a
+        # person who typed it from memory. It says where to find the page again and
+        # answers 200, so mail scanners and previews do not file the short address
+        # as dead. A token that is present but unknown is still a 404 — nothing
+        # opens there, and saying so is honest.
+        status_code = 200 if not token else 404
+        return templates.TemplateResponse(request, page, context, status_code=status_code)
     if order.get("status") == "revoked":
         context["state"] = "revoked"
         return templates.TemplateResponse(request, page, context, status_code=410)
