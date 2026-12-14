@@ -627,7 +627,7 @@
           <div class="upsell-sub">5 full minutes with {{ reader.name }} · the move, the two
             date windows, your written 2027 report and your own 2027 부적 — all three in one
             {{ price }} set, no sign-up, no card kept on file</div>
-          <button class="btn btn-ghost" id="upsellReport">Keep my free 1-minute report instead</button>
+          <button class="btn btn-ghost" id="upsellReport">Keep my free answer instead</button>
         </div>
         <!-- What the five minutes add: the charm is already cut and sealed above,
              and the paid reading opens it. No image and no download here. -->
@@ -766,7 +766,7 @@
     concernLabels: {{ concern_labels|tojson }},
     /* the 2027 talisman, already drawn from this chart on the server (paid only) */
     talisman: {{ (talisman if talisman is defined else none)|tojson }},
-    /* the same charm with its month and line still sealed (the free minute's own) */
+    /* the same charm with its month and line still sealed (the free answer's own) */
     talisman_preview: {{ (talisman_preview if talisman_preview is defined else none)|tojson }}
   };
 </script>
