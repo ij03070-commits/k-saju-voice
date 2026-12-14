@@ -54,8 +54,8 @@ def test_the_button_says_couple_when_the_couple_is_chosen(client):
     """The promise under the thumb follows the chips: a pair is told so."""
     body = client.get("/").text
     cta = slice_between(body, 'id="hookCta"', "</button>")
-    assert 'data-pair-main="See Our Free 2027 Compatibility →"' in cta
-    assert 'data-solo-main="See My Free 2027 Chart →"' in cta
+    assert 'data-pair-main="See Our 2027 Compatibility &amp; Ask Free Question →"' in cta
+    assert 'data-solo-main="See My 2027 Chart &amp; Ask 1 Free Question →"' in cta
     # Even before the tap, the first screen says the couple is possible.
     assert "Two charts" in flat(cta)
     assert "Instant Four Pillars" in flat(cta)
@@ -70,7 +70,7 @@ def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     hook = slice_between(body, 'class="hook" id="hook"', 'class="hook-aside"')
     text = flat(hook)
     # The charm is the decided reward, named with the reading it comes with...
-    assert "Free chart first, then" in text and "the answer, and a charm to keep" in text
+    assert "Free 1-question chat first, then" in text and "the answer, and a charm to keep" in text
     assert "$4.99" in text
     assert "the 2027 부적" in text or "부적 beside them" in text
     assert "Full Saju Summary" in text

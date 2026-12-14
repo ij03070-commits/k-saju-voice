@@ -13,6 +13,7 @@ to prove the chart in one answer.
 
 from __future__ import annotations
 
+import pathlib
 import sqlite3
 
 import pytest
@@ -123,6 +124,32 @@ def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
     submit = submit[:submit.index("\n  function ", 10)]
     assert "window.location.href = freeChatHref(" in submit
     assert "/api/chart-preview" not in submit
+
+
+def test_the_reader_cards_open_the_free_chat_with_that_reader(client):
+    """Ten faces, ten doors: each card's first button is the free typed question."""
+    body = client.get("/").text
+    assert body.count("Free chat →") >= 10
+    assert body.count("Ask one free question of ") >= 10
+    assert "Read my free chart" not in body
+    assert "Free chart →" not in body
+    js = client.get("/static/landing.js").text
+    assert 'closest(".roll-chart, .entry-chart")' in js
+    assert "selectReader(card, true)" in js
+    # With a date already on the first screen, the card goes straight in.
+    assert 'hook.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))' in js
+
+
+def test_no_one_minute_copy_survives_on_any_page(client):
+    """The free thing is one typed question, in every place it is named."""
+    for path in ("/", "/privacy", "/demo?mode=chat", "/bazi-compatibility"):
+        body = client.get(path).text
+        for banned in ("1-minute", "1 minute free", "one free minute", "free minute",
+                       "Free chart first", "free chart first", "Get my free chart"):
+            assert banned not in body, (path, banned)
+    limited = (pathlib.Path(__file__).resolve().parents[1] / "templates"
+               / "demo_limited.html").read_text(encoding="utf-8")
+    assert "1-minute" not in limited
 
 
 def test_the_link_carries_the_birth_city_and_the_room_shows_it(client):
