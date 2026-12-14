@@ -85,6 +85,19 @@
           </div>
         </div>
 
+        <!-- The city the visitor typed on the first screen comes in with the link.
+             Shown, not hidden: an unknown city is the engine's to refuse, and the
+             field is where it is fixed. -->
+        <div class="field city-field">
+          <label class="lbl" for="birthPlace">Birth city <span class="opt">(optional · true solar time)</span></label>
+          <input type="text" id="birthPlace" maxlength="60" list="birthCities" autocomplete="off"
+                 spellcheck="false" placeholder="e.g. Singapore, London, Seoul">
+          <datalist id="birthCities">
+            {% for city in birth_cities %}<option value="{{ city }}"></option>{% endfor %}
+          </datalist>
+        </div>
+        <input type="hidden" id="partnerPlace" value="">
+
         <div class="field fast-gender">
           <label class="lbl">Gender <span class="opt">(optional)</span></label>
           <div class="chip-row" role="group" aria-label="Gender">

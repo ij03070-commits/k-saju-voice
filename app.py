@@ -238,7 +238,7 @@ CALENDARS = ("solar", "lunar")
 
 
 def prefill_birth(dob: str, concern: str, gender: str = "", calendar: str = "",
-                  birth_time: str = "", leap: str = "") -> dict[str, str]:
+                  birth_time: str = "", leap: str = "", place: str = "") -> dict[str, str]:
     """The birth details typed on the first screen, carried into the room.
 
     They travel in the link — `dob`, `gender`, `calendar` and `birth_time` — so
@@ -277,6 +277,14 @@ def prefill_birth(dob: str, concern: str, gender: str = "", calendar: str = "",
         carried["birth_time"] = f"{int(clock.group(1)):02d}:{clock.group(2)}"
     if carried.get("calendar") == "lunar" and (leap or "").strip().lower() in TRUTHY:
         carried["leap"] = "1"
+    # The birth city, when the engine's own table knows it: it moves the clock to
+    # the sun's time there, so carrying it is carrying the same chart. An unknown
+    # city is dropped here rather than failing the room a screen later.
+    city = " ".join((place or "").split())[:60]
+    if city:
+        found = places.find(city)
+        if found:
+            carried["place"] = found["name"]
     return carried
 
 
@@ -294,7 +302,7 @@ PARTNER_TIME_KEYS = ("birth_time", "time")
 
 
 def prefill_partner(dob: str = "", calendar: str = "", leap: str = "", birth_time: str = "",
-                    gender: str = "", name: str = "") -> dict[str, str]:
+                    gender: str = "", name: str = "", place: str = "") -> dict[str, str]:
     """The partner's details carried in a link, checked the same way as the seeker's.
 
     A compatibility link (`/demo-room?...&partner_dob=...`) opens the room with
@@ -325,6 +333,11 @@ def prefill_partner(dob: str = "", calendar: str = "", leap: str = "", birth_tim
         carried["name"] = called
     if carried.get("calendar") == "lunar" and (leap or "").strip().lower() in TRUTHY:
         carried["leap"] = "1"
+    city = " ".join((place or "").split())[:60]
+    if city:
+        found = places.find(city)
+        if found:
+            carried["place"] = found["name"]
     return carried
 
 
@@ -2011,9 +2024,10 @@ def demo_limited(request: Request, *, title: str, body: str, detail: str,
 @app.get("/demo-room")
 async def demo(request: Request, background: BackgroundTasks, reader: str = "", mode: str = "",
                dob: str = "", concern: str = "", gender: str = "", calendar: str = "",
-               birth_time: str = "", leap: str = "",
+               birth_time: str = "", leap: str = "", place: str = "",
                partner_dob: str = "", partner_calendar: str = "", partner_leap: str = "",
-               partner_birth_time: str = "", partner_gender: str = "", partner_name: str = ""):
+               partner_birth_time: str = "", partner_gender: str = "", partner_name: str = "",
+               partner_place: str = ""):
     """The free preview room — one typed question, no microphone.
 
     `/demo` is the door the landing page's free chart opens ("Ask 1 Free Question
@@ -2080,11 +2094,12 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     suffix += "&mode=chat"
     # The date of birth typed on the first screen: carried through the redirect
     # so the room can draw the chart and open by itself, no second form.
-    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap)
+    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
     if carried.get("dob"):
         suffix += f"&{urlencode(carried)}"
     carried_partner = prefill_partner(partner_dob, partner_calendar, partner_leap,
-                                      partner_birth_time, partner_gender, partner_name)
+                                      partner_birth_time, partner_gender, partner_name,
+                                      partner_place)
     if carried_partner.get("dob"):
         # The pair typed on the landing page's chart travels into the free minute
         # under its own prefix, so the room opens already knowing both people.
@@ -2103,7 +2118,8 @@ async def short_link(token: str):
 async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
                           reader: str = "", mode: str = "", dob: str = "",
                           concern: str = "", gender: str = "", calendar: str = "",
-                          birth_time: str = "", leap: str = "", sample: str = ""):
+                          birth_time: str = "", leap: str = "", sample: str = "",
+                          place: str = ""):
     """Mint a free test reading for the owner — the same rooms, no payment.
 
     `/admin/free-test?token=<ADMIN_TOKEN>&kind=paid|demo`. `paid` is the real
@@ -2144,7 +2160,7 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
     picked_mode = (mode or "").strip().lower()
     if picked_mode in ENTRY_MODES:
         query["mode"] = picked_mode
-    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap)
+    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
     if not carried.get("dob") and (sample or "").strip().lower() in TRUTHY:
         carried = dict(OWNER_TEST_BIRTH)
     query.update(carried)
@@ -2161,10 +2177,10 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
 async def start_page(request: Request, background: BackgroundTasks,
                      token: str = "", reader: str = "", mode: str = "",
                      dob: str = "", concern: str = "", gender: str = "",
-                     calendar: str = "", birth_time: str = "", leap: str = "",
+                     calendar: str = "", birth_time: str = "", leap: str = "", place: str = "",
                      partner_dob: str = "", partner_calendar: str = "", partner_leap: str = "",
                      partner_birth_time: str = "", partner_gender: str = "",
-                     partner_name: str = ""):
+                     partner_name: str = "", partner_place: str = ""):
     session = store.get_by_token(token.strip()) if token else None
     if not session:
         return templates.TemplateResponse(request, "message.html", {
@@ -2317,13 +2333,17 @@ async def start_page(request: Request, background: BackgroundTasks,
         # A test reading opens with the link's birth details already in the form
         # — a date, solar or lunar, and the hour when one was given — and waits
         # for the owner's own tap.
-        "prefill": (prefill_birth(dob, concern, gender, calendar, birth_time, leap)
+        "prefill": (prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
                     if (session["kind"] == "demo" or is_test) else {}),
         # A compatibility link carries the second person too, so the room opens
         # with both dates in the form and the visitor types neither again.
         "prefill_partner": (prefill_partner(partner_dob, partner_calendar, partner_leap,
-                                            partner_birth_time, partner_gender, partner_name)
+                                            partner_birth_time, partner_gender, partner_name,
+                                            partner_place)
                             if (session["kind"] == "demo" or is_test) else {}),
+        # The birth-city suggestions, for the one field that moves the clock to the
+        # sun's own time: the same list the landing page offers.
+        "birth_cities": places.names(),
         "test_mode": is_test,
         "reader": readers.public_card(readers.get_reader(chosen_id)),
         "reader_pinned": pinned,

@@ -65,8 +65,13 @@ Features that matter for running it as a business:
   `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
 - **The free typed preview** (`GET /demo`, and the older `/demo-room`) — one typed question, no
-  microphone, then the paid card. It is opened from the free chart's quieter button
-  *Ask 1 Free Question (Chat · No Mic)*, and the date entered on the chart rides the link
+  microphone, then the paid card. The landing page's own form opens it directly: the button in the
+  calculator reads *See My Chart & Ask 1 Free Question*, and the date, born hour, solar or lunar,
+  gender, birth city, focus and a partner all travel in the link (`?dob=…&birth_time=…&place=…`), so
+  the room draws the same chart the form would have and the visitor never meets a static chart
+  picture first. The chart result below stays on the page for its sample, its seals and the $4.99 set,
+  and its quieter button *Ask 1 Free Question (Chat · No Mic)* is the same door. The date entered
+  there rides the link
   (`?dob=…&calendar=…&birth_time=…`) so the room opens on the visitor's own chart with no second
   form. The room is **chat only**: no Realtime session is ever minted for a demo (`/api/consult/start`
   answers with an empty `client_secret`, and `/api/consult/voice-turn` and `/api/consult/speak` refuse

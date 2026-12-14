@@ -1676,7 +1676,58 @@
     $("#chartResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  async function submit(event) {
+  /* ---------- the first screen's one question ----------
+   * The form above is the whole intake now: the date, the hour, solar or lunar,
+   * the gender, the birth city, the focus and a partner all travel in the link to
+   * the free typed preview, which answers one question from that chart. The static
+   * chart result below stays on the page (its sample, its seals, the $4.99 set),
+   * but a visitor no longer has to read a picture of their chart first. */
+  function freeChatHref(birth, partner) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const params = new URLSearchParams();
+    params.set("mode", "chat");
+    params.set("dob", `${birth.year}-${pad(birth.month)}-${pad(birth.day)}`);
+    params.set("calendar", birth.calendar || "solar");
+    if (birth.calendar === "lunar" && birth.leap) params.set("leap", "1");
+    if (birth.time_known) params.set("birth_time", `${pad(birth.hour)}:${pad(birth.minute)}`);
+    if (birth.gender && birth.gender !== "unspecified") params.set("gender", birth.gender);
+    if (birth.concern) params.set("concern", birth.concern);
+    if (birth.birth_place) params.set("place", birth.birth_place);
+    const reader = savedReader();
+    if (reader) params.set("reader", reader);
+    if (partner) {
+      params.set("partner_dob", partner.dob);
+      if (partner.calendar && partner.calendar !== "solar") params.set("partner_calendar", partner.calendar);
+      if (partner.leap) params.set("partner_leap", "1");
+      if (partner.birth_time) params.set("partner_birth_time", partner.birth_time);
+      if (partner.gender && partner.gender !== "unspecified") params.set("partner_gender", partner.gender);
+      if (partner.name) params.set("partner_name", partner.name);
+      if (partner.birth_place) params.set("partner_place", partner.birth_place);
+    }
+    return `/demo?${params.toString()}`;
+  }
+
+  /* The press that opens the free preview, counted once per tab — the same word
+   * `/api/track` already knows for the chart's quieter button. */
+  function countFreeChat() {
+    try {
+      if (window.sessionStorage.getItem("kf-sent:demo_chat_click")) return;
+      window.sessionStorage.setItem("kf-sent:demo_chat_click", "1");
+    } catch (e) { /* a blocked storage must not cost the count */ }
+    try {
+      const body = JSON.stringify({ event: "demo_chat_click" });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
+        return;
+      }
+      fetch("/api/track", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: body, keepalive: true
+      }).catch(function () { /* a lost count is fine */ });
+    } catch (e) { /* the door never waits on a count */ }
+  }
+
+  function submit(event) {
     event.preventDefault();
     const msg = $("#chartMsg");
     const button = $("#chartBtn");
@@ -1701,26 +1752,14 @@
     }
     button.disabled = true;
     msg.className = "form-msg";
-    msg.textContent = partner ? "Calculating both charts…" : "Calculating your K-Saju…";
-    try {
-      const response = await fetch("/api/chart-preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(partner ? { birth, partner } : { birth })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Could not calculate the chart.");
-      chartAsked = true;              // the sample belongs to someone else now
-      remember(birth);
-      msg.className = "form-msg good";
-      msg.textContent = "Chart calculated — free.";
-      render(data);
-    } catch (error) {
-      msg.className = "form-msg bad";
-      msg.textContent = error.message;
-    } finally {
-      button.disabled = false;
-    }
+    msg.textContent = partner ? "Opening your free question — both charts…"
+                              : "Opening your free question…";
+    // The room draws the same chart from these details, so the device keeps them
+    // for the next visit and the link carries them for this one.
+    remember(birth);
+    chartAsked = true;
+    countFreeChat();
+    window.location.href = freeChatHref(birth, partner);
   }
 
   /* One sample chart, drawn when the page opens, so the first screen a visitor
