@@ -314,8 +314,12 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     assert "never invent a month, a date or an event" in note
     # 5. Short enough for a text model to hold with the chart in it — the cap
     # moved by the ten years behind (2026-12-15), which the free answer may use
-    # once when the visitor asks about a past year, and by nothing else.
-    assert len(text) < 18900
+    # once when the visitor asks about a past year, and again that day by the
+    # topic focus: the marks the question itself points at (the spouse palace for
+    # a love question, 재성·식상 for money) that now ride in front of the note. A
+    # question about two subjects adds two of those blocks, so the ceiling is
+    # 21,500 — and it stays there.
+    assert len(text) < 21500
 
 
 def test_the_paired_preview_prompt_carries_both_charts(birth_payload):

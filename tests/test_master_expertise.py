@@ -148,7 +148,12 @@ def test_the_prompt_does_not_grow_past_the_model_it_is_spoken_by():
     """
     four = chart_of(BIRTH)
     paid = prompts.build_master_instructions(four)
-    assert len(paid) <= 16200, len(paid)
+    # The cap moved a second time on 2026-12-15, by the two calculated blocks the
+    # reading gained: the topic focus (the spouse palace, the wealth star, the
+    # scholar star the question actually asks about) and the 교운기 windows of the
+    # decade behind. That is about 2,000 characters of facts; what the cap still
+    # forbids is a prompt that keeps growing on its own.
+    assert len(paid) <= 18600, len(paid)
     assert len(saju.prompt_context(four)) > len(paid) * 0.24
     # A chart without a birth hour has three pillars instead of four and a smaller
     # block; it still carries every layer the four-pillar one does.
