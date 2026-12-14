@@ -129,7 +129,7 @@ def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
 def test_the_reader_cards_open_the_free_chat_with_that_reader(client):
     """Ten faces, ten doors: each card's first button is the free typed question."""
     body = client.get("/").text
-    assert body.count("Free chat →") >= 10
+    assert body.count("Ask 1 Free Q →") >= 10
     assert body.count("Ask one free question of ") >= 10
     assert "Read my free chart" not in body
     assert "Free chart →" not in body
