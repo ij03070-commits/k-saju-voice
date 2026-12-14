@@ -63,7 +63,8 @@
       if (partner.name) params.set("partner_name", partner.name);
     }
     const query = params.toString();
-    return query ? `/demo?${query}` : "/demo";
+    // The room itself (not the /demo redirect that sends an old link home).
+    return query ? `/demo-room?${query}` : "/demo-room";
   }
 
   function selectReader(card, save) {
@@ -869,10 +870,10 @@
     });
   }
 
-  /* The birth and topic typed on the first screen still travel into a /demo room
-   * reachable from anywhere on the page (the internal test door), so a link that
-   * ever appears below opens the same chart with no second form. The landing page
-   * itself now offers only the free chart and the paid set. */
+  /* The birth and topic typed on the first screen still travel into a free-minute
+   * room reachable from anywhere on the page (the internal test door), so a link
+   * that ever appears below opens the same chart with no second form. The landing
+   * page itself offers only the free chart and the paid set. */
   function setupDemoBirthCarry() {
     document.addEventListener("click", (event) => {
       const node = event.target;
@@ -899,7 +900,7 @@
           url.searchParams.set("gender", gender);
         }
         link.setAttribute("href", url.pathname + "?" + url.searchParams.toString());
-      } catch (e) { /* a broken link still points at /demo */ }
+      } catch (e) { /* a broken link still points at the room */ }
     }, true);
   }
 
