@@ -1985,6 +1985,21 @@ def test_first_screen_rolls_the_ten_faces_in_a_carousel(client):
     assert 'id="reelToggle"' in body and "cloneNode" in js
 
 
+def test_the_quiet_reader_cta_promises_the_same_free_chat(client):
+    """The button under the lineup says the free chat question, not a static chart."""
+    body = client.get("/").text
+    assert "Ask 1 Free Question (Chat)" in body
+    assert 'id="heroFreeChat"' in body
+    assert "Calculate my free K-Saju chart" not in body
+    assert "for the free 1-question chat and the paid session" in body
+    assert "for the free chart and the paid session" not in body
+    # The door leads to the same free question room as every face on the page.
+    hero = body[body.index('id="heroFreeChat"') - 120:body.index('id="heroFreeChat"')]
+    assert 'href="#chart"' in hero
+    js = client.get("/static/landing.js").text
+    assert 'heroFreeChat' in js and "freeChatHref" in js
+
+
 def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
     """The first screen is photos and three doors; the essay sits folded below them."""
     body = client.get("/").text
