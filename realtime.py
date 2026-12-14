@@ -34,6 +34,12 @@ REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4.1")
 # either language — a Korean turn of 300 characters is close to 600 tokens.
 CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4.1")
 CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "900"))
+# The master does not guess. The same chart asked the same question has one
+# answer, and the temperature is what used to move it: at 0.85 a seeker heard
+# "he will pass" and then "it looks difficult" for one question, and at 0.35 it
+# still drifted. 0.0 is the model at its one most likely answer; ``chatcache``
+# keeps that answer so a second ask cannot even be rewritten.
+CHAT_TEMPERATURE = float(os.getenv("OPENAI_CHAT_TEMPERATURE", "0.0"))
 
 # The voice brain: the room's ears are Realtime, its mind is the text model, its
 # mouth is the speech model. The Realtime session hears the seeker, finds where a
@@ -383,12 +389,15 @@ async def create_client_secret(instructions: str, max_seconds: int = 300,
 
 async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
                      model: Optional[str] = None, max_tokens: Optional[int] = None,
-                     temperature: float = 0.35) -> dict[str, Any]:
+                     temperature: float = CHAT_TEMPERATURE) -> dict[str, Any]:
     """One typed turn from the text model: the master's instructions, the talk so far.
 
     The Realtime API is built for speech and answers best in that register; a
     typed reading is where a full text model earns its keep — it can hold the
     whole chart and reason over the four moves before it writes three sentences.
+
+    ``temperature`` is 0.0: the same chart asked the same question is the same
+    reading, and a seeker who asks twice must not hear two conclusions.
     """
     if not configured():
         raise RealtimeError("OPENAI_API_KEY is not configured on the server.")
@@ -421,7 +430,7 @@ async def chat_reply(instructions: str, messages: list[dict[str, str]], *,
 
 async def chat_reply_stream(instructions: str, messages: list[dict[str, str]], *,
                             model: Optional[str] = None, max_tokens: Optional[int] = None,
-                            temperature: float = 0.35,
+                            temperature: float = CHAT_TEMPERATURE,
                             meta: Optional[dict[str, Any]] = None) -> AsyncIterator[str]:
     """The same turn as ``chat_reply``, handed over as it is written.
 

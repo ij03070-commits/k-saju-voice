@@ -503,6 +503,12 @@ What is covered:
   calculated month; the gate holds — a paid report and the paid end screen hand the talisman over,
   a free report and the free minute's start reply do not, and the free screens carry the promise
   instead; and `talisman.js` and `consult.js` parse under esprima.
+- `tests/test_same_question.py` — one chart, one question, one answer: the text model is asked at
+  `temperature=0.0` and the request body says so, and an answer already given is kept and handed
+  back — typed room, voice room and streamed room, same words and same sentences, one model call,
+  both turns still written for the report. Case, spacing and the closing `?` do not make a new
+  question; another question, another chart or another reader does; a short pointing question
+  carries the turn before it; the free preview still answers one question only; the table is an LRU.
 - `tests/test_realtime_live.py` — creates a real ephemeral key and speaks one turn through the
   Realtime API, asserting audio deltas and a transcript come back.
 - `scripts/check_webrtc.py` — performs the same WebRTC handshake the browser does (offer → SDP to
@@ -605,6 +611,20 @@ The reader is now `MASTER_INSTRUCTIONS` (about 3,200 characters: the master's id
 moves, the plain-English rule, the Korean register, the guardrails and the close), one reader's
 character in two lines, and the calculated chart — `5,800–6,400` characters in all, with the chart
 nearly half of it. The free minute adds its sixty-second note and nothing else.
+
+## The same question, the same answer
+
+A reading that changes its mind is not a reading. The founder asked one question twice in a live
+test and heard "he will pass" and then "it looks difficult" — the reader guessing. Two locks now
+hold it: the text model writes at **`temperature=0.0`** (`OPENAI_CHAT_TEMPERATURE`, default `0.0`;
+`realtime.chat_reply` and `chat_reply_stream`), and **every answer is kept** by `chatcache.py`, so
+the second ask is handed back the first answer instead of being written again — in the typed room,
+the whole-turn voice room and the streamed one, sentence for sentence. A question is "the same" by
+its chart (birth input and four pillars, plus the partner's in a pair), the room (free preview or
+paid), the reader, and the question itself flattened of spacing, case and its closing `? . !`; a
+short ask that only points ("what about that?") also carries the question before it in its key. The
+table is an LRU of `CHAT_CACHE_MAX` answers (800) in memory, and `/health` reports its temperature
+and its `entries`/`hits`/`misses` under `consistency`.
 
 ## Chat or voice: two doors on every card
 

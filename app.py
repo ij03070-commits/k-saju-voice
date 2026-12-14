@@ -53,6 +53,7 @@ from fastapi.templating import Jinja2Templates  # noqa: E402
 from jinja2 import ChoiceLoader, FileSystemLoader  # noqa: E402
 
 import analytics  # noqa: E402
+import chatcache  # noqa: E402
 import notify  # noqa: E402
 import places  # noqa: E402
 import prompts  # noqa: E402
@@ -740,6 +741,51 @@ def chat_messages(turns: list[dict[str, Any]], limit: int = CHAT_HISTORY_TURNS) 
     if not sent:
         sent = [{"role": "user", "content": said[-1]["text"][:4000] if said else "Hello."}]
     return sent
+
+
+def _prior_seeker_question(turns: list[dict[str, Any]], question: str) -> str:
+    """The seeker's own question just before this one, if there is one.
+
+    A short question — "what about that?" — means what the turn before it meant,
+    so that turn is part of its cache key (see ``chatcache``). The current
+    question is skipped: the list already ends with it.
+    """
+    asked = " ".join(str(question or "").split())
+    for turn in reversed(turns):
+        if turn.get("role") != "seeker":
+            continue
+        text = " ".join(str(turn.get("text") or "").split())
+        if text and text != asked:
+            return text
+    return ""
+
+
+def _same_question_key(session: dict[str, Any], *, question: str,
+                       turns: list[dict[str, Any]], partner_chart: Any = None,
+                       extra: str = "") -> Optional[str]:
+    """The key this turn's answer is kept under, or None when it is not a question."""
+    return chatcache.key(chart=session.get("chart") or {},
+                         kind=session.get("kind") or "",
+                         reader_id=session.get("reader_id") or "",
+                         question=question, partner_chart=partner_chart,
+                         context=_prior_seeker_question(turns, question), extra=extra)
+
+
+def _answer_from_cache(cache_key: Optional[str], session: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """The answer already given to this question, in the model's own shape.
+
+    A seeker who asks again hears exactly what they heard: this is the whole
+    point of the table, so it is returned as the model's answer and the room
+    takes it down the same path — written to the transcript, spoken in the same
+    sentences — rather than a second, differently worded reading.
+    """
+    kept = chatcache.get(cache_key)
+    if not kept:
+        return None
+    log.info("Session %s: the same question was asked before — kept answer reused",
+             session.get("id"))
+    return {"text": kept["text"], "model": kept.get("model") or realtime.CHAT_MODEL,
+            "usage": {}, "cached": True}
 
 
 def cookie_secure(request: Request) -> bool:
@@ -3090,16 +3136,23 @@ async def api_consult_chat(request: Request):
                     if is_demo
                     else prompts.build_master_instructions(chart, chosen,
                                                           partner_chart=partner_chart))
-    try:
-        answer = await realtime.chat_reply(instructions, chat_messages(turns))
-    except realtime.RealtimeError as exc:
-        log.error("Chat turn failed for session %s: %s", session["id"], exc)
-        if is_demo:
-            # Nothing is spent on a failed answer: the free question is still theirs.
-            raise HTTPException(503, "The reader could not answer just now — your free question "
-                                     "was not used. Try again in a moment.")
-        raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
-                                 "try again in a moment.")
+    # The same chart asked this same question already has one answer; it is kept
+    # and handed back instead of being written a second time (see ``chatcache``).
+    cache_key = _same_question_key(session, question=message, turns=turns,
+                                   partner_chart=partner_chart)
+    answer = _answer_from_cache(cache_key, session)
+    if answer is None:
+        try:
+            answer = await realtime.chat_reply(instructions, chat_messages(turns))
+        except realtime.RealtimeError as exc:
+            log.error("Chat turn failed for session %s: %s", session["id"], exc)
+            if is_demo:
+                # Nothing is spent on a failed answer: the free question is still theirs.
+                raise HTTPException(503, "The reader could not answer just now — your free question "
+                                         "was not used. Try again in a moment.")
+            raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
+                                     "try again in a moment.")
+        chatcache.put(cache_key, answer["text"], answer.get("model") or "")
     turns.append({"role": "master", "text": answer["text"], "at": ""})
     store.save_turns(session["id"], turns)
     saved = store.get(session["id"]) or session
@@ -3108,6 +3161,7 @@ async def api_consult_chat(request: Request):
              session["id"], answer["model"], len(answer["text"]), left, questions_left)
     return JSONResponse({"reply": answer["text"], "model": answer["model"],
                          "remaining_sec": left, "turns": len(turns),
+                         "cached": bool(answer.get("cached")),
                          "locked": is_demo and questions_left <= 0,
                          "questions_left": questions_left,
                          "free_questions": DEMO_FREE_QUESTIONS if is_demo else 0,
@@ -3225,7 +3279,14 @@ async def api_consult_voice_turn(request: Request):
     utterance = brief["utterance"]
 
     try:
-        answer = await realtime.chat_reply(brief["instructions"], brief["messages"])
+        # The same voice room asked this question before: the answer is kept, and
+        # a seeker who repeats themselves hears the reading they already heard.
+        cache_key = _same_question_key(session, question=brief["message"], turns=turns,
+                                       extra=str(payload.get("directive") or ""))
+        answer = _answer_from_cache(cache_key, session)
+        if answer is None:
+            answer = await realtime.chat_reply(brief["instructions"], brief["messages"])
+            chatcache.put(cache_key, answer["text"], answer.get("model") or "")
     except realtime.RealtimeError as exc:
         log.error("Voice turn failed for session %s: %s", session["id"], exc)
         raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
@@ -3242,6 +3303,7 @@ async def api_consult_voice_turn(request: Request):
         "remaining_sec": left,
         "turns": len(turns),
         "utterance": utterance,
+        "cached": bool(answer.get("cached")),
         "speak_voice": readers.get_reader(session.get("reader_id") or "")["voice"],
     })
 
@@ -3280,6 +3342,10 @@ async def api_consult_voice_turn_stream(request: Request):
     turns = brief["turns"]
     utterance = brief["utterance"]
     voice = readers.get_reader(session.get("reader_id") or "")["voice"]
+    # This turn's kept answer, if the same question was already asked in this
+    # reading or any other with this chart (see ``chatcache``).
+    cache_key = _same_question_key(session, question=brief["message"], turns=turns,
+                                   extra=str(payload.get("directive") or ""))
 
     # The turn exists before its words do, so every sentence can be asked for by
     # its turn's index while it is still being written.
@@ -3294,6 +3360,32 @@ async def api_consult_voice_turn_stream(request: Request):
         meta: dict[str, Any] = {}
         failure = ""
         yield _sse("start", {"index": index, "mode": mode, "voice": voice})
+        kept = _answer_from_cache(cache_key, session)
+        if kept:
+            # The room hears the very sentences it heard the first time, in the
+            # same parts: the answer is cut by the same rule the live one is.
+            text = kept["text"]
+            parts = realtime.split_sentences(text, final=True)
+            turns[index]["text"] = text
+            store.save_turns(session["id"], turns)
+            for part in parts:
+                yield _sse("sentence", {"index": index, "part": sent, "text": part})
+                sent += 1
+            yield _sse("done", {
+                "reply": text,
+                "model": kept["model"],
+                "mode": mode,
+                "index": index,
+                "parts": len(parts),
+                "remaining_sec": left,
+                "turns": len(turns),
+                "utterance": utterance,
+                "speak_voice": voice,
+                "partial": False,
+                "cached": True,
+                "elapsed_sec": round(time.time() - started, 2),
+            })
+            return
         try:
             async for delta in realtime.chat_reply_stream(brief["instructions"],
                                                           brief["messages"], meta=meta):
@@ -3324,6 +3416,9 @@ async def api_consult_voice_turn_stream(request: Request):
             sent += 1
         log.info("Streamed voice turn %s (%s, %s, %s chars in %s parts, %ss left)",
                  session["id"], mode, meta.get("model") or "", len(text), len(parts), left)
+        if not failure:
+            # A whole answer is the one worth keeping; a partial one is not.
+            chatcache.put(cache_key, text, meta.get("model") or "")
         yield _sse("done", {
             "reply": text,
             "model": meta.get("model") or realtime.VOICE_BRAIN_MODEL,
@@ -3335,6 +3430,7 @@ async def api_consult_voice_turn_stream(request: Request):
             "utterance": utterance,
             "speak_voice": voice,
             "partial": bool(failure),
+            "cached": False,
             "elapsed_sec": round(time.time() - started, 2),
         })
 
@@ -4332,6 +4428,14 @@ async def health():
                           "streamed": True},
         },
         "report_model": realtime.REPORT_MODEL,
+        # One chart, one question, one answer: the temperature the master writes
+        # at, and the table of answers already given (see ``chatcache``). A deploy
+        # can be checked from outside for both without asking a question.
+        "consistency": {
+            "chat_temperature": realtime.CHAT_TEMPERATURE,
+            "same_question_same_answer": True,
+            "cache": chatcache.stats(),
+        },
         "email": notify.mode(),
         "email_delivery": notify.status(),
         # A paid reading that goes quiet is written up and mailed by itself; this
