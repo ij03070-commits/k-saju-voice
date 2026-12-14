@@ -4526,3 +4526,48 @@ body:has(.mode-btn[data-mode="chat"][aria-pressed="true"]) .voice-guide-strip {
 
 /* The free card lives inside the conversation it belongs to. */
 .chat .demo-card { align-self: stretch; flex: 0 0 auto; }
+
+/* ---------- the free room's three questions ---------- */
+/* One tap instead of a blank box: the questions a free visitor actually has.
+   Two to a row, so three chips wrap to two tidy lines at 390px and never push
+   the type box off the screen. */
+.ask-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 7px;
+}
+.ask-chips[hidden] { display: none !important; }
+.ask-chip {
+  flex: 1 1 calc(50% - 3px); min-width: 0; min-height: 34px;
+  border: 1px solid rgba(154, 107, 47, 0.32); border-radius: 999px;
+  background: rgba(184, 134, 59, 0.09); color: #4a2f0e;
+  padding: 6px 11px; font-family: var(--sans); font-size: 12.5px; line-height: 1.25;
+  text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: rgba(154, 107, 47, 0.18);
+  touch-action: manipulation;
+}
+.ask-chip:active { background: rgba(154, 107, 47, 0.2); }
+.ask-chip:focus-visible { outline: 2px solid rgba(154, 107, 47, 0.45); outline-offset: 1px; }
+@media (max-width: 430px) {
+  .ask-chips { gap: 5px; }
+  .ask-chip { font-size: 12px; padding: 6px 10px; }
+}
+
+/* ---------- one line of a reading, passed on ---------- */
+.turn-share { margin-top: 4px; }
+.share-btn {
+  border: 1px solid rgba(154, 107, 47, 0.3); background: transparent;
+  color: var(--gold); border-radius: 999px; padding: 3px 10px;
+  font-family: var(--sans); font-size: 11.5px; line-height: 1.3; cursor: pointer;
+  min-height: 28px; -webkit-tap-highlight-color: rgba(154, 107, 47, 0.18);
+}
+.share-btn:active { background: rgba(154, 107, 47, 0.14); }
+.share-btn[data-state="done"] { border-color: var(--gold); background: rgba(154, 107, 47, 0.14); }
+
+/* The short confirmation under the thumb: the copy landed. */
+.room-toast {
+  position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%) translateY(6px);
+  background: rgba(31, 29, 26, 0.92); color: #fffdf8; border-radius: 999px;
+  padding: 9px 16px; font-family: var(--sans); font-size: 13px; line-height: 1.3;
+  max-width: 86vw; text-align: center; z-index: 60; opacity: 0;
+  transition: opacity .16s ease, transform .16s ease; pointer-events: none;
+}
+.room-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }

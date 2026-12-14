@@ -766,9 +766,10 @@
 
   function renderTurn(turn) {
     const role = turn.role === "seeker" ? "seeker" : "master";
-    const { wrap, who, txt } = bubble(role);
+    const { wrap, body, who, txt } = bubble(role);
     labelWho(who, role, turn.at || "");
     txt.textContent = turn.text;
+    if (role === "master" && turn.text) body.appendChild(shareRow(turn.text));
     const chat = $("#transcript");
     if (chat) chat.appendChild(wrap);
     scrollChat();
@@ -780,6 +781,120 @@
     el.textContent = text;
     $("#transcript").appendChild(el);
     scrollChat();
+  }
+
+  /* ---------- the free room's three questions ---------- */
+  /* A visitor who does not know what to ask is the bottleneck this room was
+   * losing: three of the questions they actually have sit above the type box,
+   * one tap each, and each one sends itself. They are gone the moment a
+   * question is on its way, and never come back in a room that is locked. */
+  function askedAlready() {
+    return state.turns.some((turn) => turn && turn.role === "seeker");
+  }
+
+  function paintAskChips() {
+    const box = $("#askChips");
+    if (!box) return;
+    box.hidden = !(state.demoChat && !state.demoLocked && !state.chatBusy && !askedAlready());
+  }
+
+  function setupAskChips() {
+    const box = $("#askChips");
+    if (!box) return;
+    box.addEventListener("click", (event) => {
+      const chip = event.target.closest("[data-ask]");
+      if (!chip || state.demoLocked || state.chatBusy) return;
+      const input = $("#typeInput");
+      if (!input || input.disabled) return;
+      input.value = chip.getAttribute("data-ask") || (chip.textContent || "").trim();
+      box.hidden = true;
+      sendTyped();
+    });
+  }
+
+  /* ---------- one line of the reading, passed on ---------- */
+  /* A share carries the sharpest sentence of the answer and the address, and
+   * nothing else: no birth date, no birth time, no chart. What the visitor
+   * sends a friend is the line that made them go quiet. */
+  const SHARE_URL = "https://ksajuvoice.com";
+
+  function shareQuote(text) {
+    let line = String(text || "").replace(/\s+/g, " ").trim();
+    line = line.replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
+               .replace(/\b\d{1,2}:\d{2}\b/g, " ")
+               .replace(/\(?\bborn\b[^.;]*/gi, " ")
+               .replace(/\s+/g, " ").trim();
+    const first = (line.match(/^.*?[.!?。？！](?=\s|$)/) || [line])[0].trim();
+    const cut = first.length > 180 ? first.slice(0, 177).trimEnd() + "…" : first;
+    return `${cut || "A reading from K-Saju"} — ${state.readerName}, K-Saju\n${SHARE_URL}`;
+  }
+
+  function toast(message) {
+    let el = document.querySelector(".room-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "room-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.add("on");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("on"), 2400);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.top = "-1000px";
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      area.remove();
+      if (ok) resolve(); else reject(new Error("copy failed"));
+    });
+  }
+
+  async function shareReading(button, text) {
+    const share = shareQuote(text);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "My K-Saju reading", text: share });
+        toast("Shared.");
+        return;
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await copyText(share);
+      if (button) { button.dataset.state = "done"; button.textContent = "Copied ✓"; }
+      toast("Copied — paste it anywhere.");
+    } catch (error) {
+      toast("Could not copy — long-press the line instead.");
+    }
+  }
+
+  /* Under a finished answer only: a half-typed bubble is not a reading yet. */
+  function shareRow(text) {
+    const row = document.createElement("div");
+    row.className = "turn-share";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "share-btn";
+    button.dataset.share = "1";
+    button.innerHTML = '<span aria-hidden="true">↗</span> Share this reading';
+    button.addEventListener("click", () => shareReading(button, text));
+    row.appendChild(button);
+    return row;
   }
 
   function beginLiveMaster() {
@@ -863,6 +978,9 @@
     if (!node) { if (clean) addTurn("master", clean); runAfterTurn(); return; }
     if (!clean) { if (wrap) wrap.remove(); return; }
     node.textContent = clean;
+    // The answer is whole on screen: the line that landed can be passed on.
+    const body = node.parentElement;
+    if (body && !body.querySelector(".share-btn")) body.appendChild(shareRow(clean));
     const last = state.turns[state.turns.length - 1];
     if (!(last && last.role === "master" && last.text === clean)) {
       state.turns.push({ role: "master", text: clean, at: sayTime() });
@@ -2572,6 +2690,7 @@
     const input = $("#typeInput");
     if (input) { try { input.focus({ preventScroll: true }); } catch (e) { /* focus is a nicety */ } }
     setModeButtons("chat");
+    paintAskChips();
     setStatus("ready", state.typingHint === TYPING_HINTS.chosen
       ? TYPING_HINTS.chosen : (state.typingHint || TYPING_HINTS.chosen));
   }
@@ -2857,6 +2976,7 @@
       const end = $("#endBtn");
       if (end) end.hidden = true;
       paintDemoMeter();
+      paintAskChips();
     } else {
       // The clock and the minute-meter start here, exactly as they do when a
       // Realtime channel opens.
@@ -2905,6 +3025,7 @@
     }
     if (send) send.disabled = true;
     if (box) box.classList.add("typebox-locked");
+    paintAskChips();
     setStatus("ended", "That is your free answer — the full 2027 reading is one tap below.");
     const card = $("#demoChatCard");
     if (card) {
@@ -2964,6 +3085,8 @@
     } finally {
       state.chatBusy = false;
       if (!state.finished && !state.demoLocked) setStatus("ready");
+      // A failed turn keeps the free question, so the chips come back with it.
+      paintAskChips();
     }
   }
 
@@ -2981,6 +3104,7 @@
       input.value = "";
       state.seekerSpoke = true;
       addTurn("seeker", text);
+      paintAskChips();
       countChatMessage();
       askChat(text);
       return;
@@ -3248,6 +3372,7 @@
 
   buildTimezones();
   setupChips();
+  setupAskChips();
   setupCalendar();
   setupPartner();
   setupReaderPick();
