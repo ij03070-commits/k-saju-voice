@@ -227,8 +227,11 @@ def test_movement_never_becomes_a_prediction(birth_payload):
     block = saju.past_years_context(chart)
     for word in ("died", "divorce", "accident", "lost your", "you were fired"):
         assert word not in block.lower()
-    # And the same temperature keeps the same chart answering the same way.
+    # And the same temperature keeps the same chart answering the same way: the
+    # master writes at 0.0, so a question asked twice is not thought twice.
     import inspect
 
     import realtime
-    assert inspect.signature(realtime.chat_reply).parameters["temperature"].default == 0.35
+    assert inspect.signature(realtime.chat_reply).parameters["temperature"].default == 0.0
+    assert inspect.signature(
+        realtime.chat_reply_stream).parameters["temperature"].default == 0.0

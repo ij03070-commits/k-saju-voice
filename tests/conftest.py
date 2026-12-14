@@ -39,11 +39,15 @@ def app_module():
     import sqlite3
     module._LIMITS.clear()
     module.store.init_db()
+    # The same-question table lives in the process, so one test's answer must not
+    # be handed to the next one: each test starts with an empty table.
+    module.chatcache.clear()
     # Demo usage is recorded per day in the database; each test starts empty.
     with sqlite3.connect(module.store.DB_PATH) as conn:
         conn.execute("DELETE FROM demo_hits")
         conn.execute("DELETE FROM events")
     yield module
+    module.chatcache.clear()
     with sqlite3.connect(module.store.DB_PATH) as conn:
         conn.execute("DELETE FROM demo_hits")
         conn.execute("DELETE FROM events")
