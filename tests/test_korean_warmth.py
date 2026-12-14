@@ -244,12 +244,14 @@ def test_the_report_email_ends_on_the_warm_word_and_the_brand_line():
 
 
 def test_the_pages_carry_the_same_warm_identity(client):
-    body = flat(client.get("/").text)
-    assert "Your warm friend, looking ahead to a brighter future" in body
-    assert "You should leave lighter than you came" in body
-    # The hope hook and the free-chart promise are untouched.
-    assert "Love, timing, or carrying too much" in body and "Your free chart comes first" in body
-    # The old money-driven hook is gone.
+    """The warmth is now kept where it is read in full — the report and the mail —
+    while the first screen opens on the verdict instead of the letter."""
+    body = client.get("/").text
+    hook = " ".join(body[body.index('id="hook"'):body.index('class="hook-aside"')].split())
+    assert "Find your 2027 turning-point month" in hook
+    assert "You should leave lighter than you came" not in hook
+    assert "Your warm friend, looking ahead to a brighter future" not in hook
+    # The old money-driven hook is gone, and so is the fear it sold.
     assert "When does your luck" not in body and "2027 Warning" not in body
     report_page = (REPO / "templates/report.html").read_text(encoding="utf-8")
     assert "A last word before you go" in report_page

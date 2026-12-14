@@ -207,8 +207,8 @@ def test_the_landing_page_points_a_crawler_at_the_guides(client):
     home = client.get("/").text
     assert 'href="/bazi-calculator"' in home
     assert 'href="/day-master"' in home
-    # The first screen is untouched: the H1 the site has always opened with.
-    assert "Love, timing, or carrying too much" in home
+    # The first screen is untouched by the guides: still one H1, now the verdict.
+    assert "Find your 2027 turning-point month" in home
 
 
 def test_the_compatibility_page_sends_the_couple_to_the_pair_chart(client):
