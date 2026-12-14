@@ -705,6 +705,16 @@
           session of this reading. No subscription, no card kept on file.</div>
       </div>
       {% endif %}
+      {% if kind == 'demo' %}
+      <!-- Three questions a visitor can tap instead of inventing one: they sit
+           above the type box, are gone the moment a question is asked, and each
+           one sends itself so the free answer arrives in one tap. -->
+      <div class="ask-chips" id="askChips" hidden role="group" aria-label="Questions you can ask">
+        <button type="button" class="ask-chip" data-ask="When is my 2027 turning point?">When is my 2027 turning point?</button>
+        <button type="button" class="ask-chip" data-ask="Which past year hit me hardest — and why?">Which past year hit me hardest — and why?</button>
+        <button type="button" class="ask-chip" data-ask="Love or money — which comes first for me?">Love or money — which comes first for me?</button>
+      </div>
+      {% endif %}
       <div class="typebox" id="typeBox">
         <div class="type-note" id="typeNote" hidden></div>
         <div class="type-row">
