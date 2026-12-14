@@ -1825,6 +1825,27 @@
     }
   }
 
+  /* The hero's door says what it does: one free typed question. With a birth
+   * date already on the form — remembered from the last visit, or typed above —
+   * it opens the free chat at once; without one it lands on the form, the same
+   * place every other free door goes. */
+  function setupHeroFreeChat() {
+    const door = $("#heroFreeChat");
+    if (!door) return;
+    door.addEventListener("click", function (event) {
+      const birth = formState();
+      if (!birth) return;                        // the plain #chart anchor is the form
+      if (birth.year < 1900 || birth.year > 2050) return;
+      const partner = partnerFormState();
+      if (compatMode() === "pair" && !partner) return;
+      event.preventDefault();
+      remember(birth);
+      chartAsked = true;
+      countFreeChat();
+      window.location.href = freeChatHref(birth, partner);
+    });
+  }
+
   buildTimezones();
   setupChips();
   setupCalendar();
@@ -1835,6 +1856,7 @@
   setupDateField();
   setupBuyBar();
   restore();
+  setupHeroFreeChat();
   $("#chartForm").addEventListener("submit", submit);
   preloadSample();
 })();
