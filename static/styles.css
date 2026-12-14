@@ -4389,6 +4389,7 @@ details.faq p { font-size: 14.5px; line-height: 1.75; margin-top: 12px; }
 .voice-guide .vg-list li {
   position: relative; padding-left: 11px; overflow-wrap: anywhere;
   font-size: 12px; line-height: 1.45; color: var(--muted);
+  text-wrap: balance;           /* the two lines of a bullet split evenly */
 }
 .voice-guide .vg-list li::before {
   content: ""; position: absolute; left: 0; top: 0.62em;
@@ -4408,6 +4409,7 @@ details.faq p { font-size: 14.5px; line-height: 1.75; margin-top: 12px; }
   border: 1px solid var(--hair-2); border-radius: 2px;
   background: rgba(253, 250, 242, 0.42);
   font-size: 11px; line-height: 1.45; color: var(--muted-2); overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .voice-guide-strip::before {
   content: ""; display: inline-block; width: 4px; height: 4px; margin-right: 7px;
