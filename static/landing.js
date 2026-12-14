@@ -1732,6 +1732,25 @@
   };
   let chartAsked = false;
 
+  /* The phone bar carries the price, so it waits until the first screen is gone.
+   * A cold visitor meets the free chart first; someone who has read that far and
+   * kept scrolling is the one the price is for. Once shown, it stays. */
+  function setupBuyBar() {
+    const bar = $(".mobile-buybar");
+    if (!bar) return;
+    let shown = false;
+    function check() {
+      if (shown) return;
+      const passed = window.scrollY > Math.max(window.innerHeight * 0.75, 420);
+      if (!passed) return;
+      shown = true;
+      bar.classList.add("mb-shown");
+      document.body.classList.add("mb-on");
+    }
+    window.addEventListener("scroll", check, { passive: true });
+    check();
+  }
+
   async function preloadSample() {
     if (chartAsked || !$("#chartResult") || !$("#chartForm")) return;
     try {
@@ -1757,6 +1776,7 @@
   setupDemoBirthCarry();  setupReel();
   setupReaders();
   setupDateField();
+  setupBuyBar();
   restore();
   $("#chartForm").addEventListener("submit", submit);
   preloadSample();

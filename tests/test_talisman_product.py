@@ -175,9 +175,22 @@ def test_a_bad_date_is_answered_with_a_message_not_a_chart(client, app_module):
 
 
 def test_a_missing_token_opens_nothing(client):
+    # An address that arrives without its token is not a dead page: a mail app that
+    # wraps links, a preview card or someone typing the address from memory all end
+    # here. It says where to find the page again, and it answers 200 so a mail
+    # scanner or a preview does not file the short address as broken. Nothing opens.
     page = client.get("/talisman-claim")
-    assert page.status_code == 404
+    assert page.status_code == 200
     assert "does not open a page" in page.text
+
+    # The trailing-slash form is the same page, reached by a redirect.
+    slashed = client.get("/talisman-claim/", follow_redirects=False)
+    assert slashed.status_code in (301, 307, 308)
+    assert "/talisman-claim" in (slashed.headers.get("location") or "")
+
+    # A token that is present and unknown is still a 404: there is nothing there.
+    unknown = client.get("/talisman-claim?token=not-a-real-token")
+    assert unknown.status_code == 404
 
 
 # ---------------------------------------------------------------------------

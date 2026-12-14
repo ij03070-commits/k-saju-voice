@@ -33,6 +33,7 @@ DEMO_START = "demo_start"              # a free 1-minute demo link was issued
 DEMO_PLAY = "demo_play"                # the free room actually opened
 PAID_START = "paid_start"              # a paid room actually opened
 CHECKOUT_CLICK = "checkout_click"      # the Gumroad buy button was pressed
+TALISMAN_CHECKOUT_CLICK = "talisman_checkout_click"   # a charm's own buy button
 PAY_PING = "pay_ping"                   # a reading payment was confirmed
 EXTEND_CHECKOUT_CLICK = "extend_checkout_click"   # the paid-continuation button
 EXTEND_PING = "extend_ping"            # a continuation payment was confirmed
@@ -46,7 +47,8 @@ CHAT_MESSAGE = "chat_messages"         # one message typed into the room's box
 
 # The only names a browser may report through POST /api/track, and the route each
 # one is filed under. A whitelist, so nothing a visitor sends can become a row.
-TRACKABLE = {CHECKOUT_CLICK: "/", EXTEND_CHECKOUT_CLICK: "/start", CHAT_MESSAGE: "/start"}
+TRACKABLE = {CHECKOUT_CLICK: "/", EXTEND_CHECKOUT_CLICK: "/start", CHAT_MESSAGE: "/start",
+             TALISMAN_CHECKOUT_CLICK: "/"}
 
 # Click-tracking has to be cheap to serve and impossible to inflate from one
 # connection beyond the per-connection ceiling the endpoint applies. A typed
@@ -282,6 +284,7 @@ def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
         "paid_starts": _sum(rows, PAID_START),
         **start_counters(rows),
         "checkout_clicks": _sum(rows, CHECKOUT_CLICK),
+        "talisman_checkout_clicks": _sum(rows, TALISMAN_CHECKOUT_CLICK),
         "paid_pings": _sum(rows, PAY_PING),
         "extend_checkout_clicks": _sum(rows, EXTEND_CHECKOUT_CLICK),
         "extend_pings": _sum(rows, EXTEND_PING),

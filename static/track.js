@@ -7,18 +7,40 @@
  * server for the checkout: the link is already Gumroad's own address, and the
  * browser opens it in a new tab.
  *
- * What is sent: the word "checkout_click" or "extend_checkout_click". No address,
- * no id, no click coordinates, no referrer, nothing typed anywhere.
+ * What is sent: the word "checkout_click", "extend_checkout_click" or
+ * "talisman_checkout_click". No address, no id, no click coordinates, no
+ * referrer, nothing typed anywhere.
+ *
+ * Each one is counted once per session. Two buttons that both lead to Gumroad,
+ * a double tap, a page that re-renders the link under the finger — all of those
+ * are one person deciding once, and the number is meant to be people, not taps.
  */
 (function () {
   "use strict";
 
   var ENDPOINT = "/api/track";
-  // Which button was pressed — the first reading, or five more minutes.
+  // Which button was pressed — the first reading, five more minutes, or a charm.
   var EVENTS = {
     "checkout": "checkout_click",
-    "extend-checkout": "extend_checkout_click"
+    "extend-checkout": "extend_checkout_click",
+    "talisman-checkout": "talisman_checkout_click"
   };
+
+  // The session's own record of what was already counted, kept in the tab's
+  // sessionStorage and thrown away with it. Nothing here identifies the visitor:
+  // it is a local list of three possible words.
+  var SEEN_PREFIX = "kf-sent:";
+
+  function firstOfItsKind(name) {
+    try {
+      if (window.sessionStorage.getItem(SEEN_PREFIX + name)) return false;
+      window.sessionStorage.setItem(SEEN_PREFIX + name, "1");
+      return true;
+    } catch (e) {
+      // A blocked or full storage must never cost a real count: send it.
+      return true;
+    }
+  }
 
   function send(name) {
     try {
@@ -45,6 +67,8 @@
     var link = node.closest("[data-track]");
     if (!link) return;
     var name = EVENTS[link.getAttribute("data-track")];
-    if (name) send(name);
+    if (!name) return;
+    if (!firstOfItsKind(name)) return;
+    send(name);
   }, true);
 })();
