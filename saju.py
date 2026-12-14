@@ -2941,8 +2941,17 @@ def past_years_context(chart: dict[str, Any], count: int = PAST_YEARS) -> str:
     if not years:
         return ""
     lines = ["  - " + _past_line(info) for info in years]
+    # The year they are standing in is mostly spent by December, and it is the
+    # one they ask about ("why has this year been like this"): its pillar is read
+    # with the same rules and labelled for what it is, not folded into the ten.
+    this_year = datetime.now(KST).year
+    listed = list(years)
+    if this_year > years[-1]["year"]:
+        now = past_year(chart, this_year, bands)
+        listed.append(now)
+        lines.append("  - " + _past_line(now) + " (this year so far)")
     shown: list[dict[str, Any]] = []
-    for info in years:
+    for info in listed:
         if info["band"] and info["band"] not in shown:
             shown.append(info["band"])
     # If the first of these years is the one the decade turned in, the decade
@@ -2980,7 +2989,7 @@ The decades they lived through: {band_lines}{gate}
 Year by year (沖 clash · 刑 punishment · 害 harm · 伏吟 doubled · 六合 combination · 三合 trine):
 {chr(10).join(lines)}
 Sharpest movements, ranked: {sharp_text}.
-Place ONE of these when a past stretch matters — year, hanja, the branch it met — say what it would have felt like inside, and let them tell you what it was. Never say what happened, never list three, never read a past year from the 대운 alone: this block is the calendar.""".strip()
+Place ONE of these when a past stretch matters — year, hanja, the branch it met — say it in one short line what it would have felt like inside, and let them tell you what it was. Never say what happened, never list three, never read a past year from the 대운 alone: this block is the calendar.""".strip()
 
 
 def past_short_context(chart: dict[str, Any], top: int = 2) -> str:

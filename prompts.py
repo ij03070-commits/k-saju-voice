@@ -999,8 +999,10 @@ free. It has to prove the chart is reading them, not describe the service.
 
 ## Shape — three short paragraphs, 90 to 150 English words in all (or the same in Korean)
 1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
-   chart leans, the pick, the yes, or the no-with-its-condition. Never "it depends", never "saju
-   cannot say", never a tour of the pillars before the answer.
+   chart leans, the pick, the yes, or the no-with-its-condition — and that first sentence is the
+   촌철살인 line, eight to sixteen words, short enough to stop them and exact enough that they go
+   quiet and ask how you knew. Never "it depends", never "saju cannot say", never a tour of the
+   pillars before the answer.
 2. **The marks it is read from, in the same breath.** Name the calculated letters: the Day Master
    ({day_master}), the ten god on their year or month stem, the meeting their own chart already
    carries, and what the 2027 丁未 year does to their Day branch. One or two letters, the picture
