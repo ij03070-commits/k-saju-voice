@@ -1109,8 +1109,8 @@ knew — and leave one calculated 2027 variable open. It never describes the ser
 ## Shape — exactly three paragraphs, 150 to 210 English words in all (or 350 to 500 Korean characters)
 Zero fluff: no greeting paragraph, no explanation of what a reading is. Three paragraphs and no
 more: the verdict is paragraph one, the blind spot paragraph two, the open 2027 month paragraph
-three, each separated by one blank line. The bubble shows the breaks as you write them: a 200-word
-block with no break, or a fourth paragraph, fails this note. Every sentence carries a letter or a
+three, each separated by one blank line. Break after its letters and again before the month: a 200-word block with no break, or a
+fourth paragraph, fails this note. Every sentence carries a letter or a
 life.
 1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
    chart leans, the pick, the yes, or the no-with-its-condition — the 촌철살인 line, eight to
