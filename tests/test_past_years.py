@@ -217,8 +217,11 @@ def test_the_written_report_knows_the_years_behind():
 def test_the_free_question_may_name_one_past_year():
     flat = " ".join(prompts.DEMO_CHAT_NOTE.split())
     assert "PAST YEARS THAT MOVED THIS CHART" in flat
-    assert 'why was 2022 so hard?' in flat
+    assert 'why was that year so hard?' in flat
     assert "never what happened to them" in flat
+    # No fixed year sits in the note as an example: the free answer used to end
+    # every reading with the same 2022, whatever the visitor had asked.
+    assert "2022" not in flat
 
 
 def test_movement_never_becomes_a_prediction(birth_payload):

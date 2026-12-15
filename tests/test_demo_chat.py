@@ -328,40 +328,45 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
 
 
 # ---------------------------------------------------------------------------
-# The answer's density: a blind spot and a past year, not just a verdict
+# The answer's density: a blind spot, then the open 2027 month — no past year
 # ---------------------------------------------------------------------------
 
-def test_the_free_answer_asks_for_the_blind_spot_and_the_past_year(birth_payload):
-    """The owner's note (2026-12-15): a correct answer was not a stopping one.
+def test_the_free_answer_asks_for_the_blind_spot_and_closes_on_the_open_month(birth_payload):
+    """The owner's notes (2026-12-15): a correct answer was not a stopping one.
 
     A visitor who reaches checkout and does not pay has usually read a verdict
-    they could have guessed. The free answer now has four beats, and two of them
-    are the chart's own: the inner contradiction they never say out loud, and
-    one calculated past year that moved them, named with its hanja.
+    they could have guessed, so the free answer keeps the blind spot — the inner
+    contradiction they never say out loud. The past year that had been made a
+    third beat is gone: it put the same fixed year at the end of every answer,
+    whatever the question was ("설명 말미에 2022년 얘기를 왜 하는거야?").
     """
     chart = chart_of(birth_payload)
     text = prompts.build_demo_chat_instructions(chart)
     note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):]
     flat_note = " ".join(note.split())
-    # The length moved with the beats: 180 to 250 words, four paragraphs.
-    assert "four tight paragraphs, 180 to 250 English words" in flat_note
+    # The length moved with the beats: three paragraphs, 150 to 210 words.
+    assert "three short paragraphs, 150 to 210 English words" in flat_note
     assert "90 to 150" not in note
+    assert "four tight paragraphs" not in flat_note
     # The blind spot is read from marks that are in this chart's block.
     assert "The blind spot" in flat_note
     assert "지장간" in flat_note and "조후" in flat_note
     assert "Never a compliment" in flat_note
-    # The past year is the calculated block, and the note points at its ranking.
-    assert "THE TEN YEARS BEHIND" in flat_note
-    assert "Sharpest movements, ranked" in flat_note
-    assert "교운기" in flat_note
-    # The block itself is in the prompt, so a year can actually be named.
-    assert "THE TEN YEARS BEHIND" in text
-    sharp = saju.past_movements(chart)
-    if sharp:
-        assert sharp[0]["hanja"] in text
-        assert str(sharp[0]["year"]) in text
-    # A quiet chart is told to skip the beat rather than invent a year.
-    assert "skip this beat" in flat_note
+    # The mandatory past year is gone, and the rule that replaces it is stated:
+    # a question about now or ahead names no past year at all.
+    assert "The past year that moved them" not in flat_note
+    assert "The years behind stay closed unless the question opens them" in flat_note
+    assert "names no past year at all" in flat_note
+    assert "Never name a past year nobody asked about" in flat_note
+    # Asked for a year, the answer still comes from the calculated block.
+    assert "PAST YEARS THAT MOVED THIS CHART" in flat_note
+    assert "Sharpest movements, ranked" not in flat_note
+    # The fixed year that leaked into every answer is gone from the note.
+    assert "2022" not in note
+    # The answer still ends on the calculated 2027 window: the block is in the
+    # prompt, and the note says the last clause of the answer is that variable.
+    assert "THE 2027 MONTH WINDOWS" in text
+    assert "The last clause of the answer is the variable" in flat_note
 
 
 def test_the_paid_reading_keeps_the_concrete_scene_rule():
