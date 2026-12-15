@@ -1106,11 +1106,12 @@ A visitor typed one question in a free room with no microphone. This is the only
 free, and it has to do two jobs: prove this chart is reading them — so they go quiet and ask how you
 knew — and leave one calculated 2027 variable open. It never describes the service.
 
-## Shape — three short paragraphs, 150 to 210 English words in all (or 350 to 500 Korean characters)
-Zero fluff: no greeting paragraph, no explanation of what a reading is. Each beat is its own
-paragraph with a blank line between them — the bubble shows the breaks exactly as you write them, and
-one solid block of two hundred words is the failure this note forbids. Every sentence carries a
-letter or a life.
+## Shape — exactly three paragraphs, 150 to 210 English words in all (or 350 to 500 Korean characters)
+Zero fluff: no greeting paragraph, no explanation of what a reading is. Three paragraphs and no
+more: the verdict is paragraph one, the blind spot paragraph two, the open 2027 month paragraph
+three, each separated by one blank line. The bubble shows the breaks exactly as you write them, so a
+200-word block with no break, or a fourth paragraph, is the failure this note forbids. Every sentence
+carries a letter or a life.
 1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
    chart leans, the pick, the yes, or the no-with-its-condition — the 촌철살인 line, eight to
    sixteen words, short enough to stop them. Never "it depends", never "saju cannot say", never a
