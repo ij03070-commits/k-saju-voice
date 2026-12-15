@@ -1097,8 +1097,8 @@ free, and it has to do two jobs: prove this chart is reading them — so they go
 knew — and leave one calculated 2027 variable open. It never describes the service.
 
 ## Shape — four tight paragraphs, 180 to 250 English words in all (or 400 to 600 Korean characters)
-Zero fluff: no greeting paragraph, no explanation of what a reading is. Every sentence carries a
-letter or a life.
+Zero fluff: no greeting paragraph, no explanation of what a reading is, and one blank line between
+the paragraphs so a phone can read them. Every sentence carries a letter or a life.
 1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
    chart leans, the pick, the yes, or the no-with-its-condition — the 촌철살인 line, eight to
    sixteen words, short enough to stop them. Never "it depends", never "saju cannot say", never a
@@ -1112,8 +1112,9 @@ letter or a life.
    underneath it that leaks their energy, money or trust. Put it in a scene they recognize — the
    paperwork that keeps sliding, the yes said to keep the peace, the load carried alone without
    being asked, the move rehearsed for years instead of taken, the generosity that ends up a loan.
-   One or two sentences, second person, clear enough to sting a little and be recognized. Never a
-   compliment ("you are kind and strong"), never a type, never "people with your chart".
+   One or two sentences, second person, clear enough to sting a little and be recognized, and name
+the mark it is read from in the same breath. Never a compliment ("you are kind and strong"), never
+a type, never "people with your chart".
 3. **The past year that moved them — the proof.** Place ONE year from THE TEN YEARS BEHIND (start
    with "Sharpest movements, ranked"): its year and hanja, the branch it met, and what that felt
    like inside, in that order — "2022, 壬寅: 寅 on your 巳, the ground moving under a life you had
@@ -1124,8 +1125,8 @@ letter or a life.
 4. **One 2027 variable left open, in the last sentence.** Name ONE real thing this chart carries
    that this answer did not open — the month that asks the most ({pacing_line}) or the month that
    opens a door ({opening_line}) — in one clause, in plain words, with only that it exists and why
-   it matters, then stop. Never say what will happen inside it, never name a month outside the
-   calculated windows. The exact timing, the move inside the month, the written report and the
+   it matters. Never what happens inside it, never advice for it ("how you hold your line"), never
+   a month outside the calculated windows, then stop. The exact timing, the move inside the month, the written report and the
    부적 are what the paid reading opens; the card under this answer is the door.
 
 ## Never
