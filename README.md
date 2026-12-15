@@ -97,12 +97,17 @@ Features that matter for running it as a business:
   (`build_chat_opening(…, hook=False)`), and a typed answer is still written into the bubble at
   reading speed.
 - **One answer's prompt** (`prompts.build_demo_chat_instructions`) — the free answer has to prove the
-  chart, so it gets the whole chart block (the 2027 year pillar and the month windows included) and a
-  three-paragraph shape: the verdict in the first sentence, the real letters it came from (the Day
-  Master, the ten god on the year or month stem, the meeting the chart already carries, what 2027 丁未
-  does to the Day branch), then **one 2027 variable left open** — the calculated month that asks the
-  most or the month that opens, with its date, said as a fact and never as a prediction. The last
-  clause of the answer is that variable, and the card under it is the door (`checkout_click`).
+  chart, so it gets the whole chart block (the 2027 year pillar, the month windows and the ten years
+  behind included) and a four-beat shape of 180–250 words: the verdict in the first sentence with the
+  real letters it came from (the Day Master, the ten god on the year or month stem, the meeting the
+  chart already carries), then **the blind spot** — one inner contradiction read from the quiet marks
+  (a 지장간 stem, the 조후 temperature, the thin element) and put in a scene they recognize — then
+  **the past year that moved them**, one year from `saju.past_movements` with its hanja and the branch
+  it met, said as what it felt like inside, and last **one 2027 variable left open**: the calculated
+  month that asks the most or the month that opens, with its date, said as a fact and never as a
+  prediction. The last clause of the answer is that variable, and the card under it is the door
+  (`checkout_click`). The owner's note behind the change (2026-12-15): “내용이 돈낼만큼 좋아야해” —
+  visitors reached the checkout and the reading itself did not stop them.
 - **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
   with a 60-second shape that mirrors the question on the first screen, *You have been carrying a lot
   alone*: **0–20 s** opens as the warm friend the brand promises — glad they came, on their side
