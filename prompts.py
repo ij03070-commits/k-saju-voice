@@ -1130,8 +1130,8 @@ letter or a life.
 3. **One 2027 variable left open, in the last sentence.** Name ONE real thing this chart carries
    that this answer did not open — the month that asks the most ({pacing_line}) or the month that
    opens a door ({opening_line}) — in one clause, in plain words, with only that it exists and why
-   it matters. Never what happens inside it, never advice for it ("how you hold your line"), never
-   a month outside the calculated windows, then stop. The exact timing, the move inside the month,
+   it matters. Never what happens inside it, never what to do about it, never a month outside
+   the calculated windows, then stop. The exact timing, the move inside the month,
    the written report and the 부적 are what the paid reading opens; the card under this answer is
    the door.
 
