@@ -83,6 +83,19 @@ Features that matter for running it as a business:
   is reached the page offers the free chart and the paid reading instead. The spoken minute's own
   prompt and timed cues (`prompts.build_demo_instructions`, `prompts.demo_cues`,
   `prompts.build_demo_opening`) remain in the code and the tests, but the public free room is typed.
+- **The free room's first screen** (`templates/consult.html`, `static/styles.css`,
+  `static/consult.js`, `prompts.chat_hook_line`) — the room is one column that fills the phone with
+  no band of paper in it: the four pillars, the reader's greeting, the three one-tap questions and
+  the type box. The chat is only as tall as what it holds (`body.room-demo .chat`) and the room
+  spreads its slack between the blocks instead of dumping it under the box, and the legal line is one
+  line at the bottom, so even a 360 × 640 screen shows all four. The greeting is placed whole the
+  moment the room opens (`showOpening`) — a hello that types itself out at twenty letters a second
+  was a wait in front of the only thing the visitor came to tap — and it carries one calculated line
+  about this chart: the element that fills it, the element it has none of, and the way the year's
+  pillar meets the Day branch (`prompts.chat_hook_line`, no hanja, no month, no date). It closes by
+  pointing at the questions under it. Paid rooms keep the opening they had
+  (`build_chat_opening(…, hook=False)`), and a typed answer is still written into the bubble at
+  reading speed.
 - **One answer's prompt** (`prompts.build_demo_chat_instructions`) — the free answer has to prove the
   chart, so it gets the whole chart block (the 2027 year pillar and the month windows included) and a
   three-paragraph shape: the verdict in the first sentence, the real letters it came from (the Day
