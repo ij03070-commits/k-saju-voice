@@ -64,7 +64,7 @@
     }
     const query = params.toString();
     // The free typed preview's own door. A chat room is what opens there — no
-    // microphone, one question — so the mode is always in the link.
+    // microphone, sixty seconds from the first question — so the mode is always in the link.
     params.set("mode", "chat");
     return query ? `/demo?${params.toString()}` : "/demo?mode=chat";
   }
@@ -119,8 +119,8 @@
     selectReader(match || cards.find((card) => card.classList.contains("selected")) || cards[0], false);
   }
 
-  /* A card's "Free chat →" is the same door as its face: it picks that reader and
-   * opens the free question — scrolling to the form when nothing is typed yet, and
+  /* A card's "Chat 60s Free →" is the same door as its face: it picks that reader and
+   * opens the free 60-second chat — scrolling to the form when nothing is typed yet, and
    * going straight into the typed room when the first screen already has a date. */
   document.addEventListener("click", (event) => {
     const link = event.target.closest(".roll-chart, .entry-chart");
@@ -1692,10 +1692,11 @@
     $("#chartResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  /* ---------- the first screen's one question ----------
+  /* ---------- the first screen's free 60 seconds ----------
    * The form above is the whole intake now: the date, the hour, solar or lunar,
    * the gender, the birth city, the focus and a partner all travel in the link to
-   * the free typed preview, which answers one question from that chart. The static
+   * the free typed preview, which answers from that chart for sixty seconds from
+   * the visitor's first question. The static
    * chart result below stays on the page (its sample, its seals, the $4.99 set),
    * but a visitor no longer has to read a picture of their chart first. */
   function freeChatHref(birth, partner) {
@@ -1768,8 +1769,8 @@
     }
     button.disabled = true;
     msg.className = "form-msg";
-    msg.textContent = partner ? "Opening your free question — both charts…"
-                              : "Opening your free question…";
+    msg.textContent = partner ? "Opening your free 60-second chat — both charts…"
+                              : "Opening your free 60-second chat…";
     // The room draws the same chart from these details, so the device keeps them
     // for the next visit and the link carries them for this one.
     remember(birth);
@@ -1825,7 +1826,7 @@
     }
   }
 
-  /* The hero's door says what it does: one free typed question. With a birth
+  /* The hero's door says what it does: 60 seconds of free typed chat. With a birth
    * date already on the form — remembered from the last visit, or typed above —
    * it opens the free chat at once; without one it lands on the form, the same
    * place every other free door goes. */
