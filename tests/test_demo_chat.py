@@ -311,15 +311,67 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):].lower()
     assert "never an amount" in note and "never fear" in note
     assert "never call it a preview, a teaser or a sample" in note
-    assert "never invent a month, a date or an event" in note
+    assert "never invent a month, a date, an event" in note
     # 5. Short enough for a text model to hold with the chart in it — the cap
     # moved by the ten years behind (2026-12-15), which the free answer may use
     # once when the visitor asks about a past year, and again that day by the
     # topic focus: the marks the question itself points at (the spouse palace for
-    # a love question, 재성·식상 for money) that now ride in front of the note. A
-    # question about two subjects adds two of those blocks, so the ceiling is
-    # 21,500 — and it stays there.
-    assert len(text) < 21500
+    # a love question, 재성·식상 for money) that now ride in front of the note.
+    # It moved once more the same day for the two beats the owner asked for
+    # ("내용이 돈낼만큼 좋아야해", "소름": the blind spot and the calculated past
+    # year), which are instructions rather than chart, so 24,000 stands where
+    # 21,500 did and the with-question case is pinned below with it.
+    assert len(text) < 24000
+    answered = prompts.build_demo_chat_instructions(
+        chart, question="Will I get the job in 2027, and why was 2022 so hard?")
+    assert len(answered) < 27500
+
+
+# ---------------------------------------------------------------------------
+# The answer's density: a blind spot and a past year, not just a verdict
+# ---------------------------------------------------------------------------
+
+def test_the_free_answer_asks_for_the_blind_spot_and_the_past_year(birth_payload):
+    """The owner's note (2026-12-15): a correct answer was not a stopping one.
+
+    A visitor who reaches checkout and does not pay has usually read a verdict
+    they could have guessed. The free answer now has four beats, and two of them
+    are the chart's own: the inner contradiction they never say out loud, and
+    one calculated past year that moved them, named with its hanja.
+    """
+    chart = chart_of(birth_payload)
+    text = prompts.build_demo_chat_instructions(chart)
+    note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):]
+    flat_note = " ".join(note.split())
+    # The length moved with the beats: 180 to 250 words, four paragraphs.
+    assert "four tight paragraphs, 180 to 250 English words" in flat_note
+    assert "90 to 150" not in note
+    # The blind spot is read from marks that are in this chart's block.
+    assert "The blind spot" in flat_note
+    assert "지장간" in flat_note and "조후" in flat_note
+    assert "Never a compliment" in flat_note
+    # The past year is the calculated block, and the note points at its ranking.
+    assert "THE TEN YEARS BEHIND" in flat_note
+    assert "Sharpest movements, ranked" in flat_note
+    assert "교운기" in flat_note
+    # The block itself is in the prompt, so a year can actually be named.
+    assert "THE TEN YEARS BEHIND" in text
+    sharp = saju.past_movements(chart)
+    if sharp:
+        assert sharp[0]["hanja"] in text
+        assert str(sharp[0]["year"]) in text
+    # A quiet chart is told to skip the beat rather than invent a year.
+    assert "skip this beat" in flat_note
+
+
+def test_the_paid_reading_keeps_the_concrete_scene_rule():
+    """Paid turns stay 촌철살인: one scene of the pattern, never an adjective."""
+    text = " ".join(prompts.MASTER_INSTRUCTIONS.split())
+    assert "one concrete scene of that pattern in a real week" in text
+    assert "never an adjective about their character" in text
+    assert "the contract that keeps sliding" in text
+    # The blind spot the paid reading names is the same one the free answer does.
+    assert "the gap between the face they show and the room inside" in text
 
 
 def test_the_paired_preview_prompt_carries_both_charts(birth_payload):
