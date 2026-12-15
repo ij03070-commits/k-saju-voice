@@ -3484,6 +3484,8 @@ TOPIC_WORDS = {
         "lover", "lovers", "my ex", "ex-boyfriend", "ex-girlfriend",
         "wedding", "engage", "engaged", "engagement", "divorce", "divorced", "fiance",
         "fiancee", "my person", "the one for me", "affair", "true love", "remarry",
+        "supposed to be with", "the right person", "settle down", "find someone",
+        "find the one", "future wife", "future husband", "end up with",
         "연애", "결혼", "배우자", "남친", "여친", "애인", "인연", "궁합", "이별", "재회",
         "썸", "신랑", "신부", "아내", "남편", "애정", "연인", "커플", "소개팅", "맞선",
         "이혼", "재혼", "고백", "배필", "혼인", "신접", "홍연",

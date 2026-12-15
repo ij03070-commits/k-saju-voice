@@ -1133,7 +1133,7 @@ letter or a life.
    then stop. A question that reaches for 2027, next year, a month, "when" or the flow ahead closes
    on the calculated 2027 window LAST BEAT names, with its date, saying only that it exists and why
    it matters. Any other question — love, money, work, the self, family, a decision now — names no
-   2027 month and no year at all, and leaves open the mark LAST BEAT gives from this chart's own
+   2027 month and no 2027 timing, and leaves open the mark LAST BEAT gives from this chart's own
    letters (the spouse palace's buried stem, the 재성 that is only hidden, the 관성 count, the thin
    element, the decade ahead), in their words, saying why it decides what they asked. Never what
    happens inside it, never what to do about it. The last clause of the answer is the variable.
@@ -1210,8 +1210,8 @@ def _compat_last_beat(compat: dict[str, Any], question: str) -> str:
         return ("The question reaches for the year ahead or a shared month: close on the pair's "
                 f"calculated 2027 window — {when(months.get('hardest'))}, or "
                 f"{when(months.get('best'))} — and say only that it exists and why it matters.")
-    return ("The question is about the two of them, not the year: name no 2027 month and no year at "
-            f"all. Close on this mark of theirs, in one clause — {hook['one_line'].split('. ')[0]} — "
+    return ("The question is about the two of them, not next year: name no 2027 month and no 2027 "
+            f"timing. Close on this mark of theirs, in one clause — {hook['one_line'].split('. ')[0]} — "
             "and say why it decides what they asked.")
 
 
@@ -1235,7 +1235,7 @@ def _demo_last_beat(chart: dict[str, Any], question: str,
                 f"one of these two calculated 2027 windows, with its date, and no other month — "
                 f"{pacing}, or {opening} — and say only that it exists and why it matters.")
     return (f"The question is about {saju.OPEN_TOPIC_NAMES.get(beat['topic'], 'this chart')}, not "
-            "the year: name no 2027 month and no year at all. Close on this mark of their own "
+            "next year: name no 2027 month and no 2027 timing. Close on this mark of their own "
             f"subject, in one clause — {beat['mark']} — and say why it decides what they asked.")
 
 
