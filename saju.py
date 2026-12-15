@@ -3482,24 +3482,37 @@ TOPIC_WORDS = {
         "dating", "relationship", "relationships", "soulmate", "soul mate", "breakup",
         "break up", "separation", "reunion", "get back together", "chemistry with",
         "lover", "lovers", "my ex", "ex-boyfriend", "ex-girlfriend",
+        "wedding", "engage", "engaged", "engagement", "divorce", "divorced", "fiance",
+        "fiancee", "my person", "the one for me", "affair", "true love", "remarry",
         "연애", "결혼", "배우자", "남친", "여친", "애인", "인연", "궁합", "이별", "재회",
-        "썸", "신랑", "신부", "아내", "남편",
+        "썸", "신랑", "신부", "아내", "남편", "애정", "연인", "커플", "소개팅", "맞선",
+        "이혼", "재혼", "고백", "배필", "혼인", "신접", "홍연",
     ),
     "wealth": (
         "money", "wealth", "wealthy", "rich", "salary", "income", "business",
         "job", "career", "promotion", "raise", "invest", "investment", "debt",
         "loan", "pay", "client", "clients", "company", "work", "hire", "hiring",
         "contract", "customer", "store", "shop", "sell", "selling", "profit",
+        "savings", "save", "saving", "bonus", "cash", "budget", "dividend", "stock",
+        "stocks", "crypto", "coin", "real estate", "rental", "side income", "side hustle",
+        "wage", "paycheck", "commission", "fortune", "finances", "finance", "debt-free",
         "재물", "돈", "사업", "직장", "취업", "이직", "승진", "월급", "연봉", "투자",
-        "빚", "대출", "수입", "매출", "장사", "가게", "계약",
+        "빚", "대출", "수입", "매출", "장사", "가게", "계약", "수익", "횡재", "벌이",
+        "급여", "보너스", "재테크", "주식", "코인", "부동산", "월세", "임대", "목돈",
+        "돈벌이", "재산", "자산", "소득",
     ),
     "study": (
-        "exam", "exams", "test", "tests", "pass", "failed", "failing", "admission",
-        "admissions", "college", "university", "school", "study", "studying",
-        "score", "grade", "grades", "interview", "interviewer", "scholarship",
-        "dissertation", "thesis", "license", "certificate", "apply", "application",
+        "exam", "exams", "test", "tests", "pass", "passed", "passing", "fail", "failed",
+        "fails", "failing", "admission", "admissions", "admitted", "accept", "accepted",
+        "acceptance", "get in", "got in", "getting in", "college", "university", "school",
+        "study", "studying", "score", "grade", "grades", "interview", "interviewer",
+        "scholarship", "dissertation", "thesis", "license", "certificate", "apply",
+        "application", "major", "tuition", "enrol", "enrolled", "enrollment", "semester",
+        "cutoff", "waitlist", "rejected", "rejection", "graduation", "graduate",
         "시험", "합격", "불합격", "입시", "학업", "공부", "대학", "성적", "논술",
-        "면접", "자격증", "유학", "수능", "원서",
+        "면접", "자격증", "유학", "수능", "원서", "붙을까", "붙을 수 있", "붙나", "붙었",
+        "붙는다", "붙느냐", "수시", "정시", "학종", "내신", "모의고사", "입학", "장학금",
+        "추합", "예비번호", "대학원", "학위", "논문", "낙방", "재수", "반수",
     ),
     "health": (
         "health", "healthy", "sick", "illness", "ill", "disease", "body", "energy",
@@ -3512,8 +3525,11 @@ TOPIC_WORDS = {
         "career", "job", "jobs", "work", "working", "profession", "vocation", "calling",
         "aptitude", "talent", "business", "company", "office", "employee", "employed",
         "self-employed", "freelance", "startup", "promotion", "colleague", "boss",
+        "quit", "resign", "resignation", "career change", "transfer", "leadership",
+        "entrepreneur", "own business", "office job", "coworker", "retirement", "retire",
         "직업", "적성", "진로", "사업", "직장", "회사", "창업", "이직", "승진",
-        "취업", "전문직", "장사", "자영업", "상사", "동료",
+        "취업", "전문직", "장사", "자영업", "상사", "동료", "퇴사", "전직", "발령",
+        "부업", "명예퇴직", "은퇴", "직무", "배치",
     ),
     "roots": (
         "ancestor", "ancestors", "ancestry", "roots", "lineage", "family background",
@@ -3589,6 +3605,18 @@ def _word_hit(words: tuple[str, ...], text: str) -> bool:
     return False
 
 
+# A question ending is not a subject. "될까" and "떨어질까" are how Korean ends
+# almost any yes-or-no question — "올해 잘 될까요?" is not an exam — so the endings
+# are matched as one pattern together with the exam object they follow. Every
+# exam-shaped question still lands ("수시 될까", "대학은 될까", "시험 떨어질까"),
+# and a general question stays general instead of being answered as an exam.
+TOPIC_PATTERNS = {
+    "study": (r"(붙|합격|불합격|시험|대학|입시|수시|정시|학종|내신|자격증|면접|수능|논술|원서|학위)"
+              r"[^?？!\n]{0,14}?(될까|될지|되나|되냐|떨어질|떨)",
+              r"(될까|될지|되나|되냐)[^?？!\n]{0,6}?(붙|합격|떨어지)"),
+}
+
+
 def question_topics(question: str, limit: int = 2) -> list[str]:
     """The subjects a question asks about, in the order the chart reads them.
 
@@ -3599,6 +3627,12 @@ def question_topics(question: str, limit: int = 2) -> list[str]:
     """
     text = (question or "").lower()
     hits = [topic for topic in TOPIC_ORDER if _word_hit(TOPIC_WORDS[topic], text)]
+    for topic, patterns in TOPIC_PATTERNS.items():
+        if topic in hits:
+            continue
+        if any(re.search(pattern, text) for pattern in patterns):
+            hits.append(topic)
+    hits = [topic for topic in TOPIC_ORDER if topic in hits]
     return hits[:max(1, limit)]
 
 
@@ -4086,6 +4120,380 @@ _TOPIC_BUILDERS = {"love": _love_marks, "wealth": _wealth_marks, "career": _care
                    "children": _children_marks, "family": _family_marks}
 
 
+# ---------------------------------------------------------------------------
+# 판정 앵커 · the verdict anchor
+# ---------------------------------------------------------------------------
+# The owner's note (2026-12-15): "여전히 이랬다 저랬다해. 합격 불합격을 다른 질문으로
+# 하면" — ask one chart "will he get in?" and then "could he fail?" and the same
+# letters were weighed twice and answered on two sides. ``chatcache`` cannot help:
+# it only hands back an answer to a question it has already seen word for word, and
+# the words changed. What was missing was a decision taken before the model writes
+# a single sentence.
+#
+# So the engine decides it here, once, in plain arithmetic: the pans a Korean
+# reader keeps for each subject — 인성·관성 against 재성·비겁 for an exam, 재성·식상
+# against 비겁 for money, the spouse palace and the spouse star for love, 관성·식상
+# and 驛馬 for a career — read together with the decade they are living and the two
+# years that sit on it, 2026 丙午 closing and 2027 丁未 ahead. The same chart and the
+# same subject always return the same number, and the number sets the direction the
+# answer has to take: ``topic_focus`` puts it at the top of its block, and the rules
+# in ``prompts.py`` forbid the reader from turning it around because the question
+# was worded the other way.
+#
+# What the three verdicts mean, in the words the reader answers with:
+#   Leans Yes     — the energy of this chart and this year stands on the side of it
+#                   happening (붙는 쪽으로 기울어 있음)
+#   Close Contest — the support and the resistance are level, and what decides it is
+#                   a month or a move, not the chart (접전)
+#   Uphill        — clash, pressure and a thin star leave it on the harder side
+#                   (기운이 눌려 있음)
+
+VERDICT_TOPICS = {"study": "exam", "wealth": "money", "love": "love", "career": "career"}
+VERDICT_LABELS = {"exam": "EXAM", "money": "MONEY", "love": "LOVE", "career": "CAREER"}
+VERDICT_SUBJECT = {
+    "exam": "a pass or a place (합격·입시·수시)",
+    "money": "money and what the work earns (재물·돈)",
+    "love": "love and marriage (연애·결혼)",
+    "career": "work, staying or leaving (직장·이직)",
+}
+VERDICT_YEAR = 2027            # the year this service reads
+VERDICT_LEANS = "Leans Yes"
+VERDICT_CLOSE = "Close Contest"
+VERDICT_UPHILL = "Uphill"
+VERDICT_CUT = 2                # from here the score is a direction; under it, a contest
+
+# How the answer is shaped once the direction is fixed. A negative question is a
+# question, never a new reading: "could I fail?" is the same chart asked sideways.
+VERDICT_GUIDE = {
+    VERDICT_LEANS: ("Answer it first, in that direction — \"this one goes your way\" / \"붙는 "
+                    "쪽으로 기운이 기울어 있습니다\" — then the margin it is read from. Leaning is "
+                    "not a promise."),
+    VERDICT_CLOSE: ("Answer it first as a close contest — \"접전입니다\" / \"a close one, and this "
+                    "is what decides it\" — then the mark or the month that decides. Never a flat "
+                    "yes, never a flat no."),
+    VERDICT_UPHILL: ("Answer it first as the harder side — \"기운이 눌려 있습니다\" / \"this one "
+                     "runs uphill\" — then the mark that presses and the month that manages it. "
+                     "Never a flat no, never a certainty of failure."),
+}
+
+
+def _year_pillar_letters(year: int) -> tuple[str, str, str, str]:
+    """The two characters of one year pillar and their elements — for any year.
+
+    ``sewoon`` carries the long description of 2027 only, but the balance behind a
+    verdict needs the year that is closing as well, and 2026 丙午 is the ordinary
+    60-cycle: 丙 Fire over 午 Fire. Counted here rather than looked up.
+    """
+    stem, branch = STEMS[(year - 4) % 10], BRANCHES[(year - 4) % 12]
+    return stem, branch, STEM_ELEMENT[stem], BRANCH_ELEMENT[branch]
+
+
+def _year_reading(chart: dict[str, Any], year: int) -> dict[str, Any]:
+    """A year pillar read against this chart: its god, its elements, its meetings."""
+    stem, branch, stem_element, branch_element = _year_pillar_letters(year)
+    _, god = ten_god(chart["day_master"]["stem"], stem)
+    meets = {key: branch_relations(branch, pillar["branch"])
+             for key, pillar in chart["pillars"].items()}
+    return {"year": year, "hanja": stem + branch, "stem": stem, "branch": branch,
+            "stem_element": stem_element, "branch_element": branch_element,
+            "god": god, "meets": {key: value for key, value in meets.items() if value}}
+
+
+def _relation_lean(relations: list[str]) -> str:
+    """'presses' / 'opens' / '' — the way one set of branch meetings leans.
+
+    A clash, a punishment or a harm is read before a combination: a year branch
+    that both combines and punishes a pillar is still pressing on it.
+    """
+    text = " ".join(relations or [])
+    if any(word in text for word in ("clash", "punishment", "harm", "same branch")):
+        return "presses"
+    if "six-combination" in text or "trine affinity" in text:
+        return "opens"
+    return ""
+
+
+def _decade_now(chart: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """The ten-year cycle the seeker is living, whichever gate this chart reads by."""
+    data = daewoon(chart, 5)
+    cycles = data["forward"] if data["direction"] == "undetermined" else data["cycles"]
+    if not cycles:
+        return None
+    return next((cycle for cycle in cycles if cycle.get("now")), cycles[0])
+
+
+def _pan_margin(groups: dict[str, int], support: tuple[str, ...],
+                against: tuple[str, ...]) -> tuple[int, str]:
+    """The two pans of one subject, and the margin between them.
+
+    A Korean reader keeps two pans rather than a list of bonuses: the groups that
+    carry the subject on one side, the groups that press on it on the other, and
+    the difference between the two counts is what the answer leans on. It is
+    written out so the reader can quote the margin instead of inventing one.
+    """
+    up = sum(groups.get(group, 0) for group in support)
+    down = sum(groups.get(group, 0) for group in against)
+    line = (f"{' + '.join(f'{group} {groups.get(group, 0)}' for group in support)} = {up} "
+            f"against {' + '.join(f'{group} {groups.get(group, 0)}' for group in against)} = {down}")
+    return up - down, line
+
+
+# The two pans each subject is weighed on. The counts are the chart's own; this
+# table only says which side of the scale each group stands on for this question —
+# 인성 and 관성 carry a pass, 재성 and 비겁 press on it; 재성 and 식상 carry money, 비겁
+# and the ease of 인성 take it away; 관성 and 식상 carry a career, 비겁 and the same
+# comfort hold it still. Love is one star against a crowd, so ``_love_pans`` builds
+# it from the seeker's own spouse star.
+VERDICT_PANS = {
+    "exam": (("인성", "관성"), ("재성", "비겁")),
+    "money": (("재성", "식상"), ("비겁", "인성")),
+    "career": (("관성", "식상"), ("비겁", "인성")),
+}
+
+
+def _love_pans(groups: dict[str, int],
+               gender: str) -> tuple[tuple[str, ...], tuple[str, ...], str]:
+    """Love weighs one star against the crowd that competes for it.
+
+    재성 is a man's wife star and 관성 a woman's husband star, and 비겁 is the equals
+    who stand in the same line, so the pan is that star against 비겁. With no gender
+    given both are read and the heavier one speaks, the way the topic block does.
+    """
+    if gender == "female":
+        return ("관성",), ("비겁",), "관성 (the husband star)"
+    if gender == "male":
+        return ("재성",), ("비겁",), "재성 (the wife star)"
+    star = "관성" if groups.get("관성", 0) >= groups.get("재성", 0) else "재성"
+    return (star,), ("비겁",), f"{star} (the spouse star, read both ways)"
+
+
+def _verdict_situations(chart: dict[str, Any], name: str, year: int,
+                        gender: str) -> list[tuple[int, str]]:
+    """The weather on top of the pans: the two years, the decade, and the stars.
+
+    Each row is one mark that moves the scale a single step, and each one is
+    quotable: the year's own god over the day master, the branch it sends against
+    the pillar that subject lives in, the decade's god, the scholar star or the
+    charm. This is what makes two charts with the same counts come out
+    differently — and what the answer names after the margin.
+    """
+    groups = god_counts(chart)["by_group"]
+    made = strength(chart)
+    decade = _decade_now(chart)
+    this_year = _year_reading(chart, year)
+    last_year = _year_reading(chart, year - 1)
+    dm = chart["day_master"]["stem"]
+    rows: list[tuple[int, str]] = []
+
+    def year_god_row(favour: tuple[str, ...], against: tuple[str, ...], forit: str,
+                     opposed: str) -> None:
+        god = this_year["god"]
+        if god in favour:
+            rows.append((1, f"{year} {this_year['stem']} is {god} to your {dm} — {forit}"))
+        elif god in against:
+            rows.append((-1, f"{year} {this_year['stem']} is {god} to your {dm} — {opposed}"))
+
+    def meeting_rows(keys: tuple[str, ...], opening: str, pressing: str) -> None:
+        for key in keys:
+            relations = this_year["meets"].get(key) or []
+            lean = _relation_lean(relations)
+            if lean == "presses":
+                rows.append((-1, f"{this_year['hanja']} meets your {key} branch as "
+                                 f"{_brief(relations[0])} — {pressing}"))
+            elif lean == "opens":
+                rows.append((1, f"{this_year['hanja']} meets your {key} branch as "
+                                f"{_brief(relations[0])} — {opening}"))
+
+    def last_year_row(key: str, opening: str, pressing: str) -> None:
+        relations = last_year["meets"].get(key) or []
+        lean = _relation_lean(relations)
+        if lean == "presses":
+            rows.append((-1, f"{last_year['hanja']}, the year that closes, met your {key} branch "
+                             f"as {_brief(relations[0])} — {pressing}"))
+        elif lean == "opens":
+            rows.append((1, f"{last_year['hanja']}, the year that closes, met your {key} branch "
+                            f"as {_brief(relations[0])} — {opening}"))
+
+    scholar = sorted({key for key in ("year", "month", "day", "hour")
+                      if (chart["pillars"].get(key) or {}).get("branch")
+                      in (_star_hits(chart, MUN_CHANG) + _star_hits(chart, HAK_DANG))})
+    horse = [item["pillars"] for item in symbolic_stars(chart)["stars"] if item["key"] == "horse"]
+    charm = [item["pillars"] for item in symbolic_stars(chart)["stars"] if item["key"] == "peach"]
+    if _star_hits(chart, HONG_YEOM):
+        charm.append(_star_hits(chart, HONG_YEOM))
+
+    if name == "exam":
+        if scholar:
+            rows.append((1, "文昌·學堂 on the " + ", ".join(scholar) + " pillar — the scholar star "
+                            "an exam is read from"))
+        year_god_row(("정인", "편인", "정관", "편관"), ("정재", "편재", "상관"),
+                     "the year itself signs the paper", "the year pulls the other way")
+        meeting_rows(("day", "month"), "the reading seat opens", "the seat is contested")
+        last_year_row("day", "last year's door is still open", "the ground under the study moved")
+        if decade and decade["ten_god"]["korean"] in ("정인", "편인", "정관", "편관"):
+            rows.append((1, f"the decade {decade['hanja']} is {decade['ten_god']['korean']} — a "
+                            "decade that carries study"))
+        elif decade and decade["ten_god"]["korean"] in ("상관", "겁재"):
+            rows.append((-1, f"the decade {decade['hanja']} is {decade['ten_god']['korean']} — a "
+                             "decade that spends it"))
+        officer = groups.get("관성", 0)
+        if made["bias"] == "weak" and officer >= 3:
+            rows.append((-1, f"신약 against 관성 {officer} — the pressure outruns the body this year"))
+
+    elif name == "money":
+        stores = [key for key in ("year", "month", "day", "hour")
+                  if (chart["pillars"].get(key) or {}).get("branch") in _STORAGE_BRANCHES]
+        if stores:
+            opened = [key for key in stores
+                      if _relation_lean(this_year["meets"].get(key) or []) == "presses"]
+            if opened:
+                rows.append((1, f"the vault (재고) on the {', '.join(opened)} branch is opened by "
+                                f"{this_year['hanja']} — money that was stored moves"))
+            else:
+                rows.append((-1, "a vault (재고) sits in the chart and no clash opens it this year"))
+        year_god_row(("정재", "편재", "식신", "상관"), ("비견", "겁재"),
+                     "the year pays for the work", "the year spends what it brings")
+        meeting_rows(("day",), "the money door opens", "the purse is pressed")
+        last_year_row("day", "last year kept a door open", "last year pressed on the purse")
+        if decade and decade["ten_god"]["korean"] in ("정재", "편재", "식신", "상관"):
+            rows.append((1, f"the decade {decade['hanja']} is {decade['ten_god']['korean']} — a "
+                            "decade that earns"))
+        elif decade and decade["ten_god"]["korean"] in ("비견", "겁재"):
+            rows.append((-1, f"the decade {decade['hanja']} is {decade['ten_god']['korean']} — a "
+                             "decade that shares and spends"))
+        wealth = groups.get("재성", 0)
+        if made["bias"] == "weak" and wealth >= 3:
+            rows.append((-1, f"신약 with 재성 {wealth} — more money than the body can carry"))
+
+    elif name == "love":
+        star = "관성" if gender == "female" else "재성" if gender == "male" else ""
+        meeting_rows(("day",), "the spouse palace opens", "the spouse palace is pressed")
+        last_year_row("day", "last year kept the door open", "last year pressed on the palace")
+        if charm:
+            rows.append((1, ", ".join(sum(charm, [])) + " carries 桃花·紅艶 — the pull is in the chart"))
+        natal = branch_relations((chart["pillars"].get("day") or {}).get("branch", ""),
+                                 (chart["pillars"].get("month") or {}).get("branch", ""))
+        if _relation_lean(natal) == "presses":
+            rows.append((-1, "the bed branch and the month branch already meet as "
+                             f"{_brief(natal[0])} — the palace asks distance"))
+        if star:
+            year_god_row((star,), ("상관",) if star == "관성" else ("비견", "겁재"),
+                         "the year brings the person", "the year pushes the bond aside")
+            if decade and decade["ten_god"]["korean"] == star:
+                rows.append((1, f"the decade {decade['hanja']} is {star} — the spouse star's own "
+                                "decade"))
+
+    elif name == "career":
+        if horse:
+            rows.append((1, f"驛馬 on the {', '.join(sum(horse, []))} pillar — work that changes "
+                            "its address"))
+        year_god_row(("정관", "편관", "정인", "편인"), ("상관", "비견", "겁재"),
+                     "the year gives the role a shape", "the year pulls against the role")
+        meeting_rows(("month", "day"), "the office door opens", "the post is unsettled")
+        if decade and decade["ten_god"]["korean"] in ("정관", "편관", "식신", "상관"):
+            rows.append((1, f"the decade {decade['hanja']} is {decade['ten_god']['korean']} — a "
+                            "decade that moves the work"))
+        elif decade and decade["ten_god"]["korean"] == "겁재":
+            rows.append((-1, f"the decade {decade['hanja']} is 겁재 — the same place, shared with "
+                             "rivals"))
+        officer = groups.get("관성", 0)
+        if officer == 0 and groups.get("식상", 0) == 0:
+            rows.append((-1, "no 관성 and no 식상 in the four pillars — no office and no craft"))
+        elif made["bias"] == "weak" and officer >= 3:
+            rows.append((-1, f"신약 with 관성 {officer} — a role heavier than the body carrying it"))
+
+    return rows
+
+
+def _verdict_rows(chart: dict[str, Any], name: str, year: int) -> list[tuple[int, str]]:
+    """The pans and the weather for one subject: (points, reason) in a fixed order.
+
+    The first row is always the margin between the two pans — the counts a Korean
+    reader names first — and the rows after it are the year, the decade and the
+    stars that move the scale a step. Nothing here reads the question, which is
+    why two wordings of one question cannot come out two ways.
+    """
+    groups = god_counts(chart)["by_group"]
+    gender = ((chart.get("input") or {}).get("gender") or "").strip()
+    if name == "love":
+        support, against, _ = _love_pans(groups, gender)
+    else:
+        support, against = VERDICT_PANS[name]
+    margin, line = _pan_margin(groups, support, against)
+    rows = [(margin, "the pans — " + line)]
+    rows.extend(_verdict_situations(chart, name, year, gender))
+    return rows
+
+
+def topic_verdict(chart: dict[str, Any], topic: str, year: int = VERDICT_YEAR) -> dict[str, Any]:
+    """The direction this chart leans on one subject, counted once and fixed.
+
+    ``topic`` is either the verdict's own name (``exam`` · ``money`` · ``love`` ·
+    ``career``) or the topic-focus name it is read from (``study`` · ``wealth`` ·
+    ``love`` · ``career``). The score is the sum of the pans in ``_verdict_rows``;
+    nothing here looks at the words of the question, which is the whole point: two
+    ways of asking one thing cannot return two answers. A subject this engine does
+    not pass a verdict on (health, the self, the family) returns ``{}``.
+    """
+    name = topic if topic in VERDICT_LABELS else VERDICT_TOPICS.get(topic or "", "")
+    if not name:
+        return {}
+    rows = _verdict_rows(chart, name, year)
+    score = sum(points for points, _ in rows)
+    if score >= VERDICT_CUT:
+        verdict = VERDICT_LEANS
+    elif score <= -VERDICT_CUT:
+        verdict = VERDICT_UPHILL
+    else:
+        verdict = VERDICT_CLOSE
+    moved = [(abs(points), points, reason) for points, reason in rows if points]
+    # The reasons that explain the direction come first: for a leaning verdict the
+    # marks on its own side, for a contest the heaviest marks from both sides — the
+    # model has to be able to say what the margin is made of.
+    leaning = 1 if verdict == VERDICT_LEANS else -1 if verdict == VERDICT_UPHILL else 0
+    moved.sort(key=lambda row: (0 if leaning and row[1] * leaning > 0 else 1, -row[0]))
+    reasons = "; ".join(reason for _, _, reason in moved[:3])
+    return {"topic": name, "label": VERDICT_LABELS[name], "score": score,
+            "verdict": verdict, "reasons": reasons or "the marks are level",
+            "rows": rows}
+
+
+def verdict_anchor(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
+                   year: int = VERDICT_YEAR) -> str:
+    """The block that fixes an answer's direction before the reader writes it.
+
+    A question about an exam, money, love or a career carries one line per subject
+    — ``EXAM = Uphill (score -3, core reasons …)`` — and the rule for saying it.
+    Empty for a question with no such subject, and empty for a two-person reading,
+    where the pair's note already forbids a verdict on the bond: a compat answer
+    reads two charts and takes no side, so no anchor may overrule it.
+    """
+    if topic:
+        asked = [topic]
+    else:
+        asked = question_topics(question, limit=2)
+    names = [VERDICT_TOPICS.get(item, "") for item in asked]
+    names = [name for name in dict.fromkeys(names) if name]
+    anchors: list[str] = []
+    guides: list[str] = []
+    for name in names:
+        verdict = topic_verdict(chart, name, year)
+        if not verdict:
+            continue
+        anchors.append(f"DETERMINISTIC VERDICT ANCHOR: {verdict['label']} = {verdict['verdict']} "
+                       f"(score {verdict['score']:+d}, core reasons: {verdict['reasons']})")
+        guide = (f"- {verdict['label']} = {VERDICT_SUBJECT[name]}. "
+                 f"{VERDICT_GUIDE[verdict['verdict']]}")
+        if guide not in guides:
+            guides.append(guide)
+    if not anchors:
+        return ""
+    return ("## DETERMINISTIC VERDICT ANCHOR (calculated once, before the answer is written)\n"
+            + "\n".join(anchors + guides)
+            + "\n- The wording never changes it: \"could I fail?\" and \"떨어질까?\" are this "
+              "same direction, in their words.")
+
+
 def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
                 partner_chart: Optional[dict[str, Any]] = None,
                 year: int = 2027) -> str:
@@ -4095,6 +4503,11 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
     unless one is handed in. Nothing here predicts: every line is a count, a
     relation or a date the engine already computed, so an answer can start on
     the right letters and the model has nothing left to invent.
+
+    A question about an exam, money, love or a career opens with the verdict
+    anchor (``verdict_anchor``): the direction of that subject, counted from this
+    chart, its decade and its years, so the marks below are read toward one
+    answer instead of being weighed fresh at every wording of the question.
     """
     topics = [topic] if topic else question_topics(question)
     if not topics:
@@ -4125,10 +4538,17 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
                  _hidden_gods_line(chart, ("day",))]
         blocks.append("### " + TOPIC_TITLES["general"] + "\n"
                       + "\n".join("- " + line for line in lines))
-    return ("## TOPIC FOCUS, CALCULATED FOR THIS QUESTION (treat as fact)\n"
-            + "\n\n".join(blocks)
-            + "\nAnswer from these marks first: name one or two of them, in the seeker's words, "
-              "and never list the block.")
+    focus = ("## TOPIC FOCUS, CALCULATED FOR THIS QUESTION (treat as fact)\n"
+             + "\n\n".join(blocks)
+             + "\nAnswer from these marks first: name one or two of them, in the seeker's words, "
+               "and never list the block.")
+    # The direction the answer must take, decided before the model writes a word:
+    # the same chart and the same subject return the same line however the question
+    # was worded (see ``verdict_anchor``). A two-person reading passes no anchor —
+    # its own note forbids a verdict on the bond.
+    anchor = "" if partner_chart is not None else verdict_anchor(chart, question, topic=topic,
+                                                                 year=year)
+    return f"{anchor}\n\n{focus}" if anchor else focus
 
 
 def _spouse_star_element(chart: dict[str, Any]) -> tuple[str, str]:
