@@ -106,7 +106,8 @@ def test_the_long_room_swaps_the_length_and_closes_on_its_own_note(app_module, b
     assert "THIS IS THE LONG READING" in text
     assert "Each turn adds a layer; nothing already said is said again" in text
     assert "A question that compares, or asks why" in text
-    assert "The slots are instruments, not a form" in text
+    assert "THE SHAPE OF EACH ANSWER — the long room's own form" in text
+    assert "could not have been written last turn" in text
     # It is the last thing read before the answer is written.
     assert text.strip().endswith("all stand exactly as written above.")
     # And it is still the same reading: the answer first, the anchor, the bans.
@@ -121,7 +122,19 @@ def test_the_long_room_tells_the_reader_what_a_chart_cannot_separate(app_module,
     text = app_module.prompts.build_master_instructions(chart, question=EXAM_QUESTION, deep=True)
     assert "a chart does not hold one school's admission list" in text
     assert "straight back to what the chart DOES separate" in text
+    assert "This clause is not optional in a comparison answer" in text
     assert 'the word "because" belongs in the first two sentences' in text
+
+
+def test_the_long_room_does_not_end_every_turn_with_the_same_formula(app_module, birth_payload):
+    """The 촌철살인 + week's move + blessing trio every turn was the repetition itself."""
+    chart = chart_of(app_module, birth_payload)
+    text = app_module.prompts.build_master_instructions(chart, question=EXAM_QUESTION, deep=True)
+    assert "at most ONCE in the whole reading" in text
+    assert '"촌철살인 한 줄로 말하면"' in text          # named as banned, not offered as a shape
+    assert "never repeat it" in text
+    # And a pointed question is allowed a short answer: the long room is not a long-winded one.
+    assert "250 to 500 Korean characters" in text
 
 
 def test_the_free_room_can_be_long_and_still_stops_on_its_variable(app_module, birth_payload):
