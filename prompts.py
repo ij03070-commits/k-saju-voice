@@ -1103,15 +1103,14 @@ def build_demo_instructions(chart: dict[str, Any],
 DEMO_CHAT_NOTE = """
 # THIS IS THE FREE CHAT PREVIEW — ONE QUESTION, ONE ANSWER, THEN THE DOOR
 A visitor typed one question in a free room with no microphone. This is the only answer they get
-free, and it has to do two jobs: prove this chart is reading them — so they go quiet and ask how you
-knew — and leave one calculated 2027 variable open. It never describes the service.
+free, and it has to do two jobs: prove this chart is reading them, and leave one calculated variable
+open. It never describes the service.
 
 ## Shape — exactly three paragraphs, 150 to 210 English words in all (or 350 to 500 Korean characters)
 Zero fluff: no greeting paragraph, no explanation of what a reading is. Three paragraphs and no
-more: the verdict is paragraph one, the blind spot paragraph two, the open 2027 month paragraph
-three, each separated by one blank line. Break after its letters and again before the month: a 200-word block with no break, or a
-fourth paragraph, fails this note. Every sentence carries a letter or a
-life.
+more: the verdict is paragraph one, the blind spot paragraph two, the open variable paragraph three,
+each separated by one blank line. A 200-word block with no break, or a fourth paragraph, fails this
+note. Every sentence carries a letter or a life.
 1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
    chart leans, the pick, the yes, or the no-with-its-condition — the 촌철살인 line, eight to
    sixteen words, short enough to stop them. Never "it depends", never "saju cannot say", never a
@@ -1128,39 +1127,44 @@ life.
    One or two sentences, second person, clear enough to sting a little and be recognized, and name
    the mark it is read from in the same breath. Never a compliment ("you are kind and strong"),
    never a type, never "people with your chart".
-3. **One 2027 variable left open, in the last sentence.** Name ONE real thing this chart carries
-   that this answer did not open — the month that asks the most ({pacing_line}) or the month that
-   opens a door ({opening_line}) — in one clause, in plain words, with only that it exists and why
-   it matters. Never what happens inside it, never what to do about it, never a month outside
-   the calculated windows, then stop. The exact timing, the move inside the month,
-   the written report and the 부적 are what the paid reading opens; the card under this answer is
-   the door.
+3. **One variable left open, in the last sentence — the one their own question is about.** LAST
+   BEAT below has already decided which, and it is the only closing this answer may use: one clause,
+   then stop. A question that reaches for 2027, next year, a month, "when" or the flow ahead closes
+   on the calculated 2027 window LAST BEAT names, with its date, saying only that it exists and why
+   it matters. Any other question — love, money, work, the self, family, a decision now — names no
+   2027 month and no year at all, and leaves open the mark LAST BEAT gives from this chart's own
+   letters (the spouse palace's buried stem, the 재성 that is only hidden, the 관성 count, the thin
+   element, the decade ahead), in their words, saying why it decides what they asked. Never what
+   happens inside it, never what to do about it. The last clause of the answer is the variable.
 
 ## The years behind stay closed unless the question opens them
-This answer moves in the direction of what they typed and never walks them back through the years
-on its own: a question about now, work, money, love, family, a decision or next year names no past
-year at all, and nothing about the time before is stitched on before the last sentence. A past year
-enters only when the question asks for one ("why was that year so hard?", "was the year I moved a
-bad one?") — then answer it from PAST YEARS THAT MOVED THIS CHART: that year, its hanja and the
-branch it met, said as what it felt like inside, never what happened. That year gets its own
-paragraph, where the verdict sits, and the 2027 variable still closes the reading in the paragraph
-after it.
+The answer moves in the direction of what they typed and never walks them back through the years on
+its own: a question about now, work, money, love, family, a decision or next year names no past year
+at all. A past year enters only when the question asks for one ("why was that year so hard?", "was
+the year I moved a bad one?"): then answer it from PAST YEARS THAT MOVED THIS CHART — that year, its
+hanja and the branch it met, said as what it felt like inside, then let them confirm it, never what
+happened to them and never "the calendar is not in this reading". That year gets the paragraph where
+the verdict sits, and the variable still closes the reading after it.
 
 ## Never
 - Never name a past year nobody asked about: no year is placed to make the reading look deep, and
-  the last two sentences are the open 2027 variable, not a detour into the decade.
+  the last clause is the variable, not a detour into the decade.
 - Never ask a follow-up question, never offer to keep going, never say "would you like me to…":
   the room closes after this answer and the paid card sits right below it.
 - Never invent a month, a date, an event or a past year, never a meeting the blocks do not carry,
   never an amount, never a promise about money, work, love, health or exams, and never fear — a
   hard year or month is a season to pace, said once, plainly.
-- A past year they do ask about is answered from PAST YEARS THAT MOVED THIS CHART: one year, its
-  hanja and the branch it met, said as what it felt like inside, then let them confirm it. Never
-  "the calendar is not in this reading", never what happened to them.
 - Never call it a preview, a teaser or a sample, and never compare it with another service.
-- One answer only: nothing of practice, blessing or summary follows the open 2027 month. The last
-  clause of the answer is the variable.
+- One answer only: nothing of practice, blessing or summary follows the last clause.
 """.strip()
+
+# The closing clause, decided before the answer is written. The owner's note
+# (2026-12-15): "나머지 질문도 꼬리를 물어야지. 내년이면 내년, 다른 주제면 그 주제에 맞는 떡밥을
+# 던저야지" — so the note above no longer assumes the visitor asked about 2027. What
+# the beat is comes from ``saju.open_variable``: the calculated month window for a
+# timing question, the subject's own unresolved mark for everything else.
+DEMO_LAST_BEAT_NOTE = """# LAST BEAT — DECIDED FROM THEIR QUESTION (the closing clause, and nothing else)
+{beat}""".strip()
 
 COMPAT_DEMO_CHAT_NOTE = """
 # THIS IS THE FREE CHAT PREVIEW OF A TWO-PERSON READING — ONE QUESTION, ONE ANSWER
@@ -1172,10 +1176,14 @@ only answer they get free.
    two charts lean, the pick, or the yes-with-its-condition — never a flat verdict on the bond.
 2. **The marks it is read from.** The two Day Masters as two pictures, the meeting of the two spouse
    palaces, the element one carries that the other is short of, and what 2027 丁未 does to both.
-3. **One shared 2027 window left open, in the last sentence.** The month that asks both to pace
-   ({pacing_line}) or the month that opens for both ({opening_line}) — that it exists and why it
-   matters, one clause, then stop. The shared timing, the move, the written report and the 부적 are
-   what the paid reading opens.
+3. **One variable left open, in the last sentence — the one their question is about.** LAST BEAT
+   below decides it, and it is the only closing allowed. A question that reaches for 2027, a shared
+   month or the flow ahead closes on one calculated window both charts share — the month that asks
+   both to pace ({pacing_line}) or the month that opens for both ({opening_line}) — with its date.
+   Any other question closes on the pair's own unopened mark LAST BEAT names — the element one
+   carries and the other is short of, or the two spouse palaces' meeting — and names no 2027 month
+   and no year at all. The shared timing, the move, the written report and the 부적 are what the paid
+   reading opens.
 
 ## Never
 - Never take a side, never advise staying or leaving, never predict a break-up, a marriage or a
@@ -1183,6 +1191,51 @@ only answer they get free.
 - Never ask a follow-up question, never offer to keep going: the room closes after this answer.
 - Never invent a month or a date; use only the pair's calculated windows.
 """.strip()
+
+
+def _compat_last_beat(compat: dict[str, Any], question: str) -> str:
+    """The pair's closing clause: their shared window, or the mark the pair leaves open.
+
+    Same rule as the one-person free answer (the owner, 2026-12-15): a question
+    about the year gets the shared 2027 window, a question about the two of them
+    gets the pair's own unopened mark and no year at all.
+    """
+    hook = saju.compatibility_hook(compat)
+    months = compat.get("months") or {}
+    if saju.asks_about_time(question):
+        def when(month: Optional[dict[str, Any]]) -> str:
+            return (f"the {month['animal']} month ({month['hanja']}), from {human_date(month['starts'])}"
+                    if month else "no shared month")
+        return ("The question reaches for the year ahead or a shared month: close on the pair's "
+                f"calculated 2027 window — {when(months.get('hardest'))}, or "
+                f"{when(months.get('best'))} — and say only that it exists and why it matters.")
+    return ("The question is about the two of them, not the year: name no 2027 month and no year at "
+            f"all. Close on this mark of theirs, in one clause — {hook['one_line'].split('. ')[0]} — "
+            "and say why it decides what they asked.")
+
+
+def _demo_last_beat(chart: dict[str, Any], question: str,
+                    notes: dict[str, Any]) -> str:
+    """The closing clause only: the 2027 window, or the subject's own open mark.
+
+    The free answer used to end on a 2027 month whatever was asked, so a visitor
+    who typed about love or money was sold a year they had not asked about. Which
+    one it is comes from ``saju.open_variable``, decided from the question.
+    """
+    beat = saju.open_variable(chart, question)
+    if beat["kind"] == "timing":
+        pacing = (f"the {notes['pacing']['animal']} month ({notes['pacing']['hanja']}), from "
+                  f"{human_date(notes['pacing']['starts'])}" if notes.get("pacing")
+                  else "no month of 2027 meets their Day branch as a clash")
+        opening = (f"the {notes['opening']['animal']} month ({notes['opening']['hanja']}), from "
+                   f"{human_date(notes['opening']['starts'])}" if notes.get("opening")
+                   else "no month of 2027 meets their Day branch as a combination")
+        return ("The question reaches for the year ahead or a month, so name no subject mark: close on "
+                f"a calculated 2027 window, with its date — {pacing}, or {opening} — and say only "
+                "that it exists and why it matters.")
+    return (f"The question is about {saju.OPEN_TOPIC_NAMES.get(beat['topic'], 'this chart')}, not "
+            "the year: name no 2027 month and no year at all. Close on this mark of their own "
+            f"subject, in one clause — {beat['mark']} — and say why it decides what they asked.")
 
 
 def build_demo_chat_instructions(chart: dict[str, Any],
@@ -1210,7 +1263,8 @@ def build_demo_chat_instructions(chart: dict[str, Any],
             opening_line=demo_month_line(months.get("best"), chart),
         )
         base = _instructions(chosen, prompt_context(chart, question=question), brief=True)
-        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note, block, _compat_demo_facts(compat)])
+        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note, block, _compat_demo_facts(compat),
+                            DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
     notes = pattern_notes(chart)
     note = DEMO_CHAT_NOTE.format(
@@ -1223,7 +1277,8 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
                                brief=True), focus, DEMO_PROBE_NOTE]
                         + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
-                        + [note])
+                        + [note, DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
+                                                                                notes))])
 
 
 def _compat_demo_facts(compat: dict[str, Any]) -> str:

@@ -3642,6 +3642,195 @@ def question_topic(question: str) -> str:
     return topics[0] if topics else "general"
 
 
+# ---------------------------------------------------------------------------
+# 무료 답변의 마지막 한 절 · the one variable a free answer leaves open
+# ---------------------------------------------------------------------------
+# The owner's note (2026-12-15): "마지막에 내년에 대해 푸는건 왜 그런거야?" and
+# "나머지 질문도 꼬리를 물어야지. 내년이면 내년, 다른 주제면 그 주제에 맞는 떡밥을
+# 던저야지" — every free answer closed on a 2027 month, so a visitor who asked about
+# love or money was sold a year they had never asked about. What the last clause
+# points at is decided here, from the question, before a word of the answer is
+# written: a question about timing keeps the calculated 2027 window, and every
+# other question gets the one unresolved mark of its own subject — read only from
+# the letters this chart actually carries, so no cliffhanger is ever invented.
+
+# The words that make a question one about time. English matches whole words, so
+# "when" inside "whenever" does not open the 2027 window; Korean matches inside
+# the sentence, because Korean glues its particles on.
+TIME_WORDS = (
+    "next year", "this year", "coming year", "year ahead", "years ahead", "next month",
+    "this month", "which month", "what month", "what months", "months ahead", "month ahead",
+    "when", "timing", "how soon", "how long", "soon", "future", "ahead", "by the end of",
+    "from now", "내년", "올해", "금년", "다음 해", "앞으로", "미래", "언제", "시기",
+    "몇 월", "이번 달", "다음 달", "올 한 해", "요즘", "흐름", "상반기", "하반기", "연내",
+)
+_ANY_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+# The subject, said the way the free note says it back to the reader.
+OPEN_TOPIC_NAMES = {
+    "love": "love and the spouse palace",
+    "wealth": "money",
+    "career": "work",
+    "study": "exams and study",
+    "health": "health and energy",
+    "self": "the self",
+    "family": "the marriage bed and the in-laws",
+    "parents": "parents and siblings",
+    "children": "children",
+    "roots": "the family they came from",
+    "general": "the whole chart",
+}
+
+
+def asks_about_time(question: str) -> bool:
+    """Whether the question reaches for a year, a month or the flow ahead.
+
+    "Will I get the job in 2027", "언제 결혼해", "요즘 흐름 어때" and "내년 운세" are
+    timing questions: the free answer closes on the chart's own 2027 window. "Do I
+    have a soulmate coming" and "why do my relationships always end" are not, and
+    must not be handed a 2027 month they never asked about.
+    """
+    text = " ".join((question or "").lower().split())
+    if not text:
+        return False
+    if _ANY_YEAR.search(text):
+        return True
+    return _word_hit(TIME_WORDS, text)
+
+
+def _hidden_words(chart: dict[str, Any], key: str) -> str:
+    """The stems under one pillar: '丁 정관 · 己 정인'."""
+    rows = hidden_stem_table(chart).get(key) or []
+    return " · ".join(f"{row['stem']} {row['god']['korean']}" for row in rows)
+
+
+def _now_decade(chart: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """The ten-year cycle the chart is living in (2026 falls inside one)."""
+    return _daewoon_band_in(daewoon_bands(chart), datetime.now(KST).year)
+
+
+def _open_mark(chart: dict[str, Any], topic: str, year: int = 2027) -> str:
+    """The one mark of this subject the free answer has not opened yet.
+
+    Only calculated letters: a star and where it sits, the stem buried under a
+    palace, the decade now, the element the chart is thin in. Nothing is predicted
+    and nothing about the person is assumed — the reader says why the mark decides
+    what they asked, and the paid reading is what opens it.
+    """
+    counts = god_counts(chart)
+    pillars = chart["pillars"]
+    gender = ((chart.get("input") or {}).get("gender") or "").strip()
+    day = pillars.get("day") or {}
+    day_branch = day.get("branch", "")
+    band = _now_decade(chart)
+    decade = (f"the decade now {band['hanja']} {band['ten_god']['korean']} "
+              f"({band['starts']}→{band['ends']})" if band else "")
+    if topic == "love":
+        star = "관성" if gender == "female" else ("재성" if gender == "male" else "")
+        bits = [_god_summary(counts, star, 2) if star else
+                "관성 " + _god_summary(counts, "관성", 1) + " / 재성 " + _god_summary(counts, "재성", 1)]
+        if day_branch and _hidden_words(chart, "day"):
+            bits.append(f"the spouse palace {day_branch} keeping {_hidden_words(chart, 'day')}")
+        return "spouse star — " + "; ".join(bits)
+    if topic == "wealth":
+        return (_god_summary(counts, "재성", 2) + "; what earns it, "
+                + _god_summary(counts, "식상", 1) + "; what splits it, "
+                + _god_summary(counts, "비겁", 1))
+    if topic == "career":
+        return (_god_summary(counts, "관성", 2) + "; own work "
+                + _god_summary(counts, "식상", 1) + "; " + decade)
+    if topic == "study":
+        made = strength(chart)
+        return (_god_summary(counts, "인성", 2) + "; " + _god_summary(counts, "관성", 1)
+                + f"; what the day master can carry, {made['bias']}")
+    if topic == "health":
+        warmth = climate(chart)
+        thin = ", ".join(chart.get("missing_elements") or [])
+        return (f"thin in {chart['weakest_element']}" + (f" (missing {thin})" if thin else "")
+                + f", heavy in {chart['dominant_element']}; born into a {warmth['bias']} chart "
+                f"(Fire {warmth['fire']}, Water {warmth['water']}, {warmth['season']} month)")
+    if topic == "self":
+        groups = counts["by_group"]
+        quiet = min(groups, key=lambda group: groups[group]) if groups else ""
+        bits = []
+        if day_branch and _hidden_words(chart, "day"):
+            bits.append(f"the day branch {day_branch} keeping {_hidden_words(chart, 'day')}")
+        if quiet:
+            bits.append(f"the thinnest in the chart, {quiet} {groups[quiet]}")
+        return "; ".join(bits)
+    if topic == "family":
+        month_branch = (pillars.get("month") or {}).get("branch", "")
+        bits = []
+        if month_branch and day_branch:
+            rel = branch_relations(month_branch, day_branch)
+            bits.append(f"the house they came from (month {month_branch}) and the bed (day {day_branch}): "
+                        + (", ".join(_brief(item) for item in rel) if rel else "no meeting between them"))
+        star = "관성" if gender == "female" else ("재성" if gender == "male" else "관성")
+        bits.append(_god_summary(counts, star, 1))
+        return "; ".join(bits)
+    if topic == "parents":
+        month = pillars.get("month") or {}
+        bits = []
+        if month:
+            _, god = ten_god(chart["day_master"]["stem"], month["stem"])
+            bits.append(f"the month pillar {month['hanja']}, its stem {month['stem']} {god}")
+        bits.append("mother star " + _god_summary(counts, "인성", 1))
+        bits.append("father star " + _god_summary(counts, "재성", 1))
+        return "; ".join(bits)
+    if topic == "children":
+        hour = pillars.get("hour") or {}
+        star = "식상" if gender == "female" else ("관성" if gender == "male" else "식상")
+        if not hour:
+            return ("no birth time, so no hour pillar: the child star alone, "
+                    + _god_summary(counts, star, 1))
+        bits = [f"the hour pillar {hour['hanja']}"]
+        if _hidden_words(chart, "hour"):
+            bits.append(f"its branch {hour['branch']} keeping {_hidden_words(chart, 'hour')}")
+        bits.append("child star " + _god_summary(counts, star, 1))
+        return "; ".join(bits)
+    if topic == "roots":
+        year_pillar = pillars.get("year") or {}
+        bits = []
+        if year_pillar:
+            _, god = ten_god(chart["day_master"]["stem"], year_pillar["stem"])
+            bits.append(f"the year pillar {year_pillar['hanja']}, its stem {year_pillar['stem']} {god}")
+        bands = daewoon_bands(chart)
+        if bands:
+            bits.append(f"the first decade {bands[0]['hanja']} {bands[0]['ten_god']['korean']} "
+                        f"({bands[0]['from_year']}→{bands[0]['to_year']})")
+        return "; ".join(bits)
+    # No single subject: the cycle a life is inside, and the mark it is thin in.
+    groups = counts["by_group"]
+    quiet = min(groups, key=lambda group: groups[group]) if groups else ""
+    turn = next_transition(chart)
+    bits = [decade] if decade else []
+    if turn:
+        bits.append(f"the next turn, {turn['year']}, into {turn['to_band']['hanja']} "
+                    f"{turn['to_band']['ten_god']['korean']}")
+    if quiet:
+        bits.append(f"the thinnest in the chart, {quiet} {groups[quiet]}")
+    return "; ".join(bits)
+
+
+def open_variable(chart: dict[str, Any], question: str = "", year: int = 2027,
+                  topic: Optional[str] = None) -> dict[str, Any]:
+    """What the free answer's last clause points at, decided before it is written.
+
+    A timing question gets the chart's calculated window (a month, with its date).
+    Any other question gets the unresolved mark of its own subject, in the same
+    words the TOPIC FOCUS block carries, so the closing clause is never about a
+    year the visitor did not ask about.
+    """
+    topics = [topic] if topic else question_topics(question, limit=1)
+    topic = topics[0] if topics else "general"
+    if asks_about_time(question):
+        notes = pattern_notes(chart, year)
+        return {"kind": "timing", "topic": topic, "month": notes.get("pacing") or notes.get("opening"),
+                "mark": ""}
+    return {"kind": "topic", "topic": topic, "month": None,
+            "mark": _open_mark(chart, topic, year)}
+
+
 def god_counts(chart: dict[str, Any]) -> dict[str, Any]:
     """Every ten god in the chart, visible stems and hidden stems, counted.
 
