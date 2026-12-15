@@ -98,16 +98,18 @@ Features that matter for running it as a business:
   reading speed.
 - **One answer's prompt** (`prompts.build_demo_chat_instructions`) — the free answer has to prove the
   chart, so it gets the whole chart block (the 2027 year pillar, the month windows and the ten years
-  behind included) and a four-beat shape of 180–250 words: the verdict in the first sentence with the
-  real letters it came from (the Day Master, the ten god on the year or month stem, the meeting the
-  chart already carries), then **the blind spot** — one inner contradiction read from the quiet marks
-  (a 지장간 stem, the 조후 temperature, the thin element) and put in a scene they recognize — then
-  **the past year that moved them**, one year from `saju.past_movements` with its hanja and the branch
-  it met, said as what it felt like inside, and last **one 2027 variable left open**: the calculated
-  month that asks the most or the month that opens, with its date, said as a fact and never as a
-  prediction. The last clause of the answer is that variable, and the card under it is the door
-  (`checkout_click`). The owner's note behind the change (2026-12-15): “내용이 돈낼만큼 좋아야해” —
-  visitors reached the checkout and the reading itself did not stop them.
+  behind included) and a three-paragraph shape of 150–210 words: the verdict in the first sentence
+  with the real letters it came from (the Day Master, the ten god on the year or month stem, the
+  meeting the chart already carries), then **the blind spot** — one inner contradiction read from the
+  quiet marks (a 지장간 stem, the 조후 temperature, the thin element) and put in a scene they recognize
+  — and last **one 2027 variable left open**: the calculated month that asks the most or the month
+  that opens, with its date, said as a fact and never as a prediction. The last clause of the answer
+  is that variable, and the card under it is the door (`checkout_click`). A past year is answered
+  only when the question reaches for one, from `saju.past_movements` with its hanja and the branch it
+  met. The owner's notes behind the shape (2026-12-15): “내용이 돈낼만큼 좋아야해” gave it the blind
+  spot — visitors reached the checkout and the reading itself did not stop them — and “설명 말미에
+  2022년 얘기를 왜 하는거야?” took the mandatory past year back out, because every answer ended on a
+  year the visitor had not asked about.
 - **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
   with a 60-second shape that mirrors the question on the first screen, *You have been carrying a lot
   alone*: **0–20 s** opens as the warm friend the brand promises — glad they came, on their side
