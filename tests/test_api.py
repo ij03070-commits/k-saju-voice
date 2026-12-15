@@ -3640,17 +3640,20 @@ def test_what_openai_says_it_stored_is_reported(app_module):
     assert app_module.realtime._session_echo({}) == {}
 
 
-def test_every_answer_is_a_masters_three_to_five_sentences(app_module, birth_payload):
-    """Three to five sentences a turn — 70 to 140 English words, or 150 to 300 Korean
-    characters — enough room for the natal structure, the principle under it and one
-    move. The sentences have to be whole ones: the owner could not follow the
-    compressed shorthand that came before this."""
+def test_every_answer_is_the_long_reading(app_module, birth_payload):
+    """A buyer's turn is the long reading: 180 to 350 English words, or 700 to 1,300
+    Korean characters, in paragraphs — room for the natal structure, the principle
+    under it and the reasoning earned, mark by mark (the owner read the three-to-five
+    -sentence turn as a customer on 2026-12-15 and called it thin). The sentences
+    still have to be whole ones: the owner could not follow the compressed shorthand
+    that came before this."""
     chart = app_module.saju.build_chart(app_module.saju.BirthInput.from_dict(birth_payload))
     instructions = app_module.prompts.build_master_instructions(chart)
     flat = " ".join(instructions.split())
     # The length is a number, not a mood — and the answer is prose, not a report.
-    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in flat
-    assert "plain spoken prose" in flat
+    assert "180 to 350 English words" in flat and "700 to 1,300 Korean characters" in flat
+    assert "three to six paragraphs of flowing prose" in flat
+    assert "70 to 140 English words" not in flat
     # The old ten-word clip and the fixed two-piece turn are gone from the paid reading.
     assert "ten to fifteen words" not in flat
     assert "The turn has exactly two pieces" not in flat

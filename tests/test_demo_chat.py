@@ -320,12 +320,17 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     # a love question, 재성·식상 for money) that now ride in front of the note.
     # It moved once more the same day for the two beats the owner asked for
     # ("내용이 돈낼만큼 좋아야해", "소름": the blind spot and the calculated past
-    # year), which are instructions rather than chart, so 24,000 stands where
-    # 21,500 did and the with-question case is pinned below with it.
-    assert len(text) < 24000
+    # year), which are instructions rather than chart, so 24,000 stood where
+    # 21,500 did.
+    #
+    # It moved last when the long reading became the house reading (2026-12-15):
+    # the free answer now carries DEEP_DEMO_SHAPE_NOTE (~3,600), which replaces
+    # its word count with the long one (180 to 350 words, 700 to 1,300 Korean
+    # characters) and keeps LAST BEAT as the closing clause.
+    assert len(text) < 33000
     answered = prompts.build_demo_chat_instructions(
         chart, question="Will I get the job in 2027, and why was 2022 so hard?")
-    assert len(answered) < 27500
+    assert len(answered) < 36500
 
 
 # ---------------------------------------------------------------------------

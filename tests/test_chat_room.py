@@ -65,9 +65,10 @@ def test_a_typed_turn_is_answered_by_the_text_model(
     # The model is the high-performance text one, and it answered the question.
     assert box["model"] is None                      # the caller left it at the default
     assert box["messages"][-1] == {"role": "user", "content": "What about my career?"}
-    # The prompt is the compressed master's, with this seeker's chart in it.
-    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in box["instructions"]
-    assert "plain spoken prose" in box["instructions"]
+    # The prompt is the compressed master's, with this seeker's chart in it — and it
+    # is the long reading now (the house reading since 2026-12-15).
+    assert "180 to 350 English words" in box["instructions"]
+    assert "THIS IS THE LONG READING" in box["instructions"]
     assert "THE SEEKER'S CHART" in box["instructions"]
     assert len(box["instructions"]) <= 11200
     # The turns are kept for the report the paid reading earns.

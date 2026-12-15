@@ -68,7 +68,9 @@ def test_the_readers_notes_come_out_as_one_mark_one_number_and_their_meaning(bir
 
 def test_no_turn_is_a_four_part_checklist_any_more(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
-    for heading in ("Every turn", "원국", "작용", "시기", "한 수"):
+    # The forced four-part form is gone. The long reading says "every turn" in its
+    # own sense — a mark this reading has not used yet — never as a checklist.
+    for heading in ("Every turn:", "원국", "작용", "시기", "한 수"):
         assert heading not in text, heading
     # What replaced it: the one or two facts that answer the question.
     assert "Pick the one or two things that answer the question" in text

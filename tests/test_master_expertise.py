@@ -160,8 +160,15 @@ def test_the_prompt_does_not_grow_past_the_model_it_is_spoken_by():
     # year of my life"). 19,600 holds both cases for this chart; the ceiling of
     # 11,200 that several older tests still assert has been failing since the ten
     # years behind were added, and is left alone here.
-    assert len(paid) <= 19600, len(paid)
-    assert len(saju.prompt_context(four)) > len(paid) * 0.24
+    # It moved a fourth time the same day, when the long reading became the house
+    # reading: ``prompts.DEEP_NOTE`` (~7,100) closes every prompt now, and the
+    # whole prompt runs about 26,700 for this chart (27,500 with a question that
+    # names a year). 28,000 holds both cases. The chart block is no longer the
+    # largest single block either — the note that makes the answer reason is — so
+    # what the cap guards is the same thing it always did: a prompt that keeps
+    # growing on its own.
+    assert len(paid) <= 28000, len(paid)
+    assert len(saju.prompt_context(four)) > len(paid) * 0.20
     # A chart without a birth hour has three pillars instead of four and a smaller
     # block; it still carries every layer the four-pillar one does.
     three = chart_of(OWNER)

@@ -74,13 +74,15 @@ def test_the_paid_reading_speaks_plainly_not_a_four_part_report(birth_payload):
     assert "# Every turn: 원국, 작용, 시기, 한 수" not in text
     for move in ("원국", "작용", "시기", "한 수"):
         assert move not in text, move
-    # Two or three whole sentences, then the floor goes back.
-    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
-    assert "plain spoken prose" in text
+    # Two or three whole sentences, then the floor goes back to them: the long
+    # reading's own length line, which every room carries now.
+    assert "180 to 350 English words" in text
+    assert "three to six paragraphs of flowing prose" in text
     # The evidence comes from the chart, the timing from the calculated months.
     assert "what they are made of, what is short, what the next stretch does to it" in text
     assert "Never invent or move one" in text and "a month brings weather, never an event" in text
-    assert "one thing, never a list, never a purchase" in text
+    # One move, never a list: in the long reading that move is the first answer's.
+    assert "one move for this week" in text
     # And it is not a tour of the pillars.
     assert "The chart is the evidence, not the itinerary" in text
 

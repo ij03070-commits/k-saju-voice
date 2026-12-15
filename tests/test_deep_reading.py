@@ -7,8 +7,9 @@ repair to all three:
    instructions now forbid the dodge outright and hand the reader 대운, 격국,
    용신, 신강신약 and 조후 beside the natal pillars, which is everything a
    question can land on;
-2. asked for a master's depth, it sounded thin — the turn is now three to five
-   sentences with the natal structure, the principle under it and one move;
+2. asked for a master's depth, it sounded thin — the turn is now the long reading
+   (180 to 350 words, or 700 to 1,300 characters, in paragraphs) with the natal
+   structure, the principle under it and the reasoning earned;
 3. asked about its own nature, it kept tacking a 2027 date onto the end — so 丁未
    and its months belong only to questions about timing.
 
@@ -133,16 +134,19 @@ def test_the_daewoon_block_arrives_with_the_prompt():
 # 3. Depth — a master's three to five sentences
 # ---------------------------------------------------------------------------
 
-def test_the_turn_is_three_to_five_sentences_of_master():
+def test_the_turn_is_a_long_readings_turn_of_master():
+    """The house reading is the long one: the turn earns its space mark by mark."""
     text = flat(prompts.build_master_instructions(chart_of(LUNAR_1973)))
-    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
-    assert "of plain spoken prose" in text
-    # The old forty-to-seventy-word clip is gone.
+    assert "180 to 350 English words" in text and "700 to 1,300 Korean characters" in text
+    assert "three to six paragraphs of flowing prose" in text
+    # The old clips are gone: neither the forty-to-seventy-word one nor the three-to
+    # five-sentence one that read thin to the owner (2026-12-15).
     assert "40 to 70 words" not in text
+    assert "70 to 140 English words" not in text
     # Structure, principle, one move — named as the shape of every answer.
     assert "why this structure makes that habit, that luck, that kind of person" in text
     assert "what they are made of, what is short, what the next stretch does to it" in text
-    assert "one thing, never a list, never a purchase" in text
+    assert "one move for this week" in text
 
 
 def test_the_reading_is_told_to_name_what_the_person_never_said():

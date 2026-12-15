@@ -49,10 +49,10 @@ def test_no_prompt_asks_for_a_reassurance_after_every_answer():
     assert "Comfort is not a formula" in text
 
 
-def test_the_paid_reading_is_two_or_three_sentences_of_chart(birth_payload):
+def test_the_paid_reading_is_the_long_turn_of_chart(birth_payload):
     text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
     assert "ten to fifteen words" not in text
-    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
+    assert "180 to 350 English words" in text and "700 to 1,300 Korean characters" in text
     # The free minute keeps its own sixty-second shape: one sentence a turn.
     demo = flat(prompts.build_demo_instructions(chart_of(birth_payload)))
     assert "One sentence a turn" in demo
@@ -97,8 +97,9 @@ def test_the_reader_is_told_to_answer_from_the_evidence_and_the_dates(birth_payl
     assert chart["day_master"]["hanja"] in text
     pacing = saju.pattern_notes(chart)["pacing"]
     assert pacing["starts"] in text
-    # And the answer must land on one concrete move, never a list of them.
-    assert "one thing, never a list" in text
+    # And the answer must land on one concrete move, never a list of them: the long
+    # reading keeps the week's move for the answer that earns one.
+    assert "one move for this week" in text
 
 
 def test_the_year_pillar_and_its_months_arrive_with_their_dates(birth_payload):

@@ -80,8 +80,9 @@ def test_the_paid_reading_answers_in_the_language_it_is_asked_in(birth_payload):
     # The example answer is not a phrase to lift: the Korean rule points at this
     # chart's own day image, never at a worked example.
     assert "차가운 강철" not in text.split("# What good sounds like")[0]
-    # And the everyday language of the reading is unchanged.
-    assert "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters" in text
+    # And the everyday language of the reading is unchanged: the long reading's own
+    # length line, which every room is written with now.
+    assert "180 to 350 English words" in text and "700 to 1,300 Korean characters" in text
 
 
 def test_the_free_minute_follows_the_seeker_too(birth_payload):
