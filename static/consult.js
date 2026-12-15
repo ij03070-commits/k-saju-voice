@@ -49,11 +49,15 @@
     /* the typed room: no WebRTC at all, answers from the text model */
     chatOnly: false,
     chatBusy: false,
-    /* the free chat preview: one typed question, then the paid card */
+    /* the free chat preview: one minute of typed chat from the first question,
+     * then the paid card. No question count — the minute is the meter. */
     demoChat: false,
     demoLocked: false,
-    freeQuestions: (window.KSAJU && window.KSAJU.freeQuestions) || 0,
-    questionsLeft: (window.KSAJU && window.KSAJU.questionsLeft) || 0,
+    chatSeconds: (window.KSAJU && window.KSAJU.chatSeconds) || 0,
+    secondsLeft: (window.KSAJU && window.KSAJU.secondsLeft) || 0,
+    /* the free minute's own clock: 0 until the first question is sent */
+    demoClockAt: 0,
+    demoClockLeft: 0,
     demoCheckout: (window.KSAJU && window.KSAJU.demoCheckout) || "",
     /* the spoken room: the Realtime session is the ear, gpt-4.1 the mind, and the
      * speech model the mouth — one answer, one file, spoken word for word */
@@ -629,8 +633,9 @@
     mic: "Microphone blocked (often inside in-app browsers). Open in Chrome/Safari or allow mic & reload to speak — for now, listen and type your question below.",
     chosen: "Chat mode — nothing is played aloud. Type your question and press Enter; switch to Voice at the top any time.",
     note: "Your microphone is off. Switch to Voice above (or allow the microphone and reload) whenever you want to speak.",
-    /* the free preview: typed only, one question, and there is no voice to switch to */
-    demo: "Your free question — type it and press Enter. Nothing is played aloud and no microphone is used."
+    /* the free preview: typed only, sixty seconds from the first question, and
+     * there is no voice to switch to */
+    demo: "Your free 60-second chat — type your first question and press Enter. The minute starts with it, so ask as much as you like once it does. Nothing is played aloud and no microphone is used."
   };
 
   function typingStatus(kind) {
@@ -1178,7 +1183,7 @@
     endLiveMaster();
     closeVoice();
     if (state.kind === "demo" && $("#demoPanel")) {
-      setStatus("ended", "Your free minute is complete. Everything you said is kept.");
+      setStatus("ended", "Your 60 seconds are up. Everything you said is kept.");
       const tease = $("#demoTease");
       if (tease) tease.hidden = true;
       openDemoPanel();
@@ -2880,7 +2885,7 @@
   /* ---------- free demo: one date, one tap ---------- */
 
   function fastStartLabel(mode) {
-    if (state.kind === "demo") return "Ask my free question";
+    if (state.kind === "demo") return `Start my ${demoTotal()}-second free chat — text, no mic`;
     return mode === "chat" ? "Start 1-Min Free Chat" : "Start 1-Min Free Voice";
   }
 
@@ -2969,7 +2974,7 @@
   /* The opening line is already written when the room is handed over, so it is
    * placed whole the moment the room appears — one bubble, no typewriter. A
    * greeting that arrives one letter at a time is a wait in front of the first
-   * question, and a visitor who came to try one free question leaves during it.
+   * question, and a visitor who came to try the free 60-second chat leaves during it.
    * Only the answers are typed at reading speed. The greeting carries no Share
    * line either: a hello is not a line to pass on. */
   function showOpening(text) {
@@ -2992,9 +2997,9 @@
     state.typingHint = state.kind === "demo" ? TYPING_HINTS.demo : TYPING_HINTS.chosen;
     openTypingMode();
     if (state.kind === "demo") {
-      /* The free preview is not on a clock: it is one typed question, and the
-       * meter says how many are left. Nothing connects and no timer starts, so
-       * a visitor reading slowly loses nothing. */
+      /* The free preview is not on the page's clock: the visitor's minute starts
+       * with their first question (see startDemoClock), and there is no question
+       * limit inside it. Until then the meter says so and no timer runs. */
       state.demoChat = true;
       state.connected = true;
       const timer = $("#timer");
@@ -3013,30 +3018,105 @@
     setStatus("ready");
   }
 
-  /* ---------- the free preview's meter and its paid card ---------- */
+  /* ---------- the free preview's clock, its meter and its paid card ---------- */
+  /* The free room is sixty seconds of text chat, and the minute is the visitor's
+   * own: it does not start when the page opens, only when they send their first
+   * question — so nobody is counted down at while they are still reading the
+   * intake. Inside the minute there is no question limit; the clock is what
+   * closes the room, and the answer already being written when it runs out is
+   * finished on screen before the paid card opens under it. */
 
   function demoTotal() {
-    return state.freeQuestions || 1;
+    const total = Number(state.chatSeconds || (window.KSAJU && window.KSAJU.chatSeconds) || 0);
+    return total > 0 ? total : 60;
+  }
+
+  function demoClockRunning() {
+    return !!state.demoClockAt;
+  }
+
+  function demoLeft() {
+    if (!demoClockRunning()) return demoTotal();
+    const elapsed = Math.floor((Date.now() - state.demoClockAt) / 1000);
+    return Math.max(0, state.demoClockLeft - elapsed);
   }
 
   function paintDemoMeter() {
     const meter = $("#demoMeter");
     if (!meter) return;
     const total = demoTotal();
-    const left = Math.max(0, state.questionsLeft || 0);
-    meter.textContent = left > 0
-      ? `${left} of ${total} free question${total === 1 ? "" : "s"} left`
-      : `Free question used · ${total} of ${total}`;
-    meter.classList.toggle("used", left <= 0);
+    if (state.demoLocked) {
+      meter.textContent = `Free chat preview · your ${total} seconds are done`;
+      meter.classList.add("used");
+      return;
+    }
+    meter.classList.remove("used");
+    meter.textContent = demoClockRunning()
+      ? `${total}-second free chat · ${demoLeft()}s left`
+      : `${total}-second free chat · the clock starts with your first question`;
   }
 
-  /* The one free answer is on screen and nothing more will be answered in this
-   * room: the type box stays where it is, locked, and the paid card opens under
-   * the answer that earned it. */
+  /* The first question opens the minute. ``seconds`` is the server's own count
+   * when the room was reopened on a thread that already started, so a reload
+   * picks the clock up where it was instead of starting it over. */
+  function startDemoClock(seconds) {
+    stopTimer();
+    const total = demoTotal();
+    const left = (typeof seconds === "number" && seconds > 0)
+      ? Math.min(Math.floor(seconds), total) : total;
+    state.demoClockLeft = left;
+    state.demoClockAt = Date.now();
+    const timer = $("#timer");
+    if (timer) {
+      timer.hidden = false;
+      timer.textContent = `${left}s left`;
+    }
+    const tick = () => {
+      const rest = demoLeft();
+      const clock = $("#timer");
+      if (clock) {
+        clock.textContent = `${rest}s left`;
+        clock.classList.toggle("warn", rest <= 20 && rest > 10);
+        clock.classList.toggle("urgent", rest <= 10);
+      }
+      paintDemoMeter();
+      const tease = $("#demoTease");
+      if (tease && rest <= 10 && rest > 0) {
+        tease.hidden = false;
+        tease.textContent = `${rest}s left · the move inside that month and the two ` +
+          `2027 date windows are what ${state.readerName} opens in the full five minutes`;
+      }
+      if (rest === 0) demoTimeUp();
+    };
+    state.timerId = setInterval(tick, 1000);
+    tick();
+  }
+
+  /* The minute is spent. An answer still being written is allowed to land — the
+   * card opens under it, never over it — and everything asked so far stays on
+   * screen while the type box locks. */
+  function demoTimeUp() {
+    if (state.demoLocked) return;
+    stopTimer();
+    state.demoClockLeft = 0;
+    const tease = $("#demoTease");
+    if (tease) tease.hidden = true;
+    paintDemoMeter();
+    setStatus("ended", "Your 60 seconds are up — everything you asked is kept.");
+    if (state.chatBusy || state.liveEl) {
+      state.afterTurn = lockDemoChat;
+      return;
+    }
+    lockDemoChat();
+  }
+
+  /* The minute is over and nothing more will be answered in this room: the type
+   * box stays where it is, locked, and the paid card opens under the answer that
+   * earned it. */
   function lockDemoChat() {
     if (state.demoLocked) return;
     state.demoLocked = true;
-    state.questionsLeft = 0;
+    stopTimer();
     paintDemoMeter();
     const input = $("#typeInput");
     const send = $("#typeSend");
@@ -3044,17 +3124,17 @@
     if (input) {
       input.value = "";
       input.disabled = true;
-      input.placeholder = "Free question used — the full reading is below";
+      input.placeholder = "Your free 60 seconds are used — the full reading is below";
     }
     if (send) send.disabled = true;
     if (box) box.classList.add("typebox-locked");
     paintAskChips();
-    setStatus("ended", "That is your free answer — your full Saju reading is one tap below.");
+    setStatus("ended", "That is your free 60 seconds — your full Saju reading is one tap below.");
     const card = $("#demoChatCard");
     if (card) {
-      // Inside the conversation, under the answer that earned it: the room is a
-      // fixed-height column and the transcript is what scrolls, so the card rides
-      // the same scroll instead of pushing the room out of the viewport.
+      // Inside the conversation, under the last answer: the room is a fixed-height
+      // column and the transcript is what scrolls, so the card rides the same
+      // scroll instead of pushing the room out of the viewport.
       const log = $("#transcript");
       if (log && card.parentElement !== log) log.appendChild(card);
       card.hidden = false;
@@ -3083,8 +3163,8 @@
       });
       const data = await response.json();
       if (!response.ok) {
-        // The free question was already used (or another tab used it): the card
-        // is the answer, not an error line.
+        // The free minute is spent (or another tab spent it): the card is the
+        // answer, not an error line.
         if (state.demoChat && data && data.locked) {
           stopLiveTyping();
           state.liveEl = null;
@@ -3095,9 +3175,8 @@
         throw new Error(data.detail || "The reader could not answer.");
       }
       if (state.demoChat) {
-        if (typeof data.questions_left === "number") state.questionsLeft = data.questions_left;
+        if (typeof data.seconds_left === "number") state.secondsLeft = data.seconds_left;
         if (data.checkout_url) state.demoCheckout = data.checkout_url;
-        paintDemoMeter();
         if (data.locked) state.afterTurn = lockDemoChat;
       }
       pushLiveMaster(data.reply || "");
@@ -3107,8 +3186,9 @@
       $("#stageSub").textContent = String((error && error.message) || error);
     } finally {
       state.chatBusy = false;
-      if (!state.finished && !state.demoLocked) setStatus("ready");
-      // A failed turn keeps the free question, so the chips come back with it.
+      if (!state.finished && !state.demoLocked &&
+          !(state.demoChat && demoClockRunning() && demoLeft() <= 0)) setStatus("ready");
+      // A failed turn keeps the minute, so the chips come back with it.
       paintAskChips();
     }
   }
@@ -3118,6 +3198,16 @@
     const input = $("#typeInput");
     const text = input.value.trim();
     if (!text) return;
+    // The free minute belongs to the visitor: it opens on this question, and it
+    // is spent the moment the clock says so — a question typed into a room that
+    // has already run out is the card, not another turn.
+    if (state.demoChat && !state.demoLocked) {
+      if (demoClockRunning() && demoLeft() <= 0) {
+        demoTimeUp();
+        return;
+      }
+      if (!demoClockRunning()) startDemoClock();
+    }
     if (state.chatOnly) {
       // The typed room: no channel to send through, so the turn goes to the
       // server and the answer comes back from the text model. A greeting still
@@ -3389,7 +3479,7 @@
     // must not start while the owner is still looking at the page.
     if (state.testMode) return;
     const msg = $("#intakeMsg");
-    if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free minute…"; }
+    if (msg) { msg.className = "form-msg"; msg.textContent = "Opening your free 60-second chat…"; }
     startReading(payload, chosenEntryMode() === "voice");
   }
 
@@ -3523,10 +3613,11 @@
     setupModeSheet();
   }
 
-  if (state.mode === "demo_done") {
-    // Back on a free preview whose question was already answered: the answer is
-    // theirs, so it is on screen again with the paid card under it. No intake,
-    // no clock, and never a second free question.
+  if (state.mode === "demo_done" || state.mode === "demo_resume") {
+    // Back on a free preview whose first question was already asked: while the
+    // minute still has seconds in it the same thread opens again on the same
+    // clock, so a reload or a second tab costs the visitor nothing. Once it is
+    // spent, the answers are theirs and the paid card is the only thing left.
     $("#intake").hidden = true;
     $("#room").hidden = false;
     if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
@@ -3539,16 +3630,21 @@
     state.demoChat = true;
     state.typingMode = true;
     state.connected = false;
-    state.questionsLeft = typeof KS.questionsLeft === "number" ? KS.questionsLeft : 0;
+    const left = typeof KS.secondsLeft === "number" ? KS.secondsLeft : 0;
     $("#timer").hidden = true;
     $("#endBtn").hidden = true;
     if (state.turns.length === 0) {
-      // Nothing was said yet: the room is still theirs to ask in.
+      // Nothing was asked yet: the room is still theirs to ask in.
       openTypingMode();
-    } else if (state.questionsLeft > 0) {
       paintDemoMeter();
+    } else if (left > 0) {
+      // The minute is still running: the thread comes back and the clock picks
+      // up from the server's own count instead of starting over.
       openTypingMode();
+      paintDemoMeter();
+      startDemoClock(left);
     } else {
+      paintDemoMeter();
       lockDemoChat();
     }
   }
