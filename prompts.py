@@ -1321,10 +1321,69 @@ def build_master_instructions(chart: dict[str, Any],
     return "\n\n".join(notes + [PROBE_NOTE, FRICTION_NOTE])
 
 
+# How the year's pillar meets the Day branch, said as a verb a stranger feels first:
+# the openings first, so a chart that has one is greeted with it.
+CHAT_HOOK_VERBS = {
+    "six-combination": "locks onto",
+    "trine": "lines up with",
+    "clash": "pulls hard against",
+    "punishment": "repeats a knot on",
+    "harm": "rubs against",
+    "same branch": "doubles",
+}
+CHAT_HOOK_ORDER = ("six-combination", "trine", "clash", "punishment", "harm", "same branch")
+
+
+def chat_hook_line(chart: Optional[dict[str, Any]], year: int = 2027) -> str:
+    """One calculated sentence that proves the chart was read before it was asked.
+
+    The free room prints this inside the greeting, on the first screen, before a
+    single question: the element that fills the chart, the one it has none of, and
+    the way the year's pillar meets the Day branch — all of it read off the
+    pillars and the element counts, none of it invented. No hanja, no month, no
+    date and no promise: the calendar is still what the five minutes open.
+    """
+    if not chart:
+        return ""
+    counts = chart.get("elements") or {}
+    percents = chart.get("element_percent") or {}
+    if not counts or not any(counts.values()):
+        return ""
+    top = max(saju.ELEMENTS, key=lambda element: (percents.get(element, 0), counts.get(element, 0)))
+    share = percents.get(top) or 0
+    said = "Half" if 45 <= share <= 55 else f"{round(share)}%"
+    head = f"{said} of your chart is {top}"
+    missing = next((element for element in saju.ELEMENTS if counts.get(element, 0) == 0), "")
+    if missing:
+        head += f", none of it {missing}"
+    try:
+        pillar = saju.sewoon(year, chart)
+    except Exception:  # a year this service does not read: the elements still stand
+        return f"{head}."
+    day = (chart.get("pillars") or {}).get("day") or {}
+    meets = (pillar.get("branch_relations") or {}).get("day") or []
+    kind = next((one for one in CHAT_HOOK_ORDER
+                 if any(one in relation for relation in meets)), "")
+    year_name = f"{pillar['stem_element']} {pillar['animal']}"
+    if day and kind:
+        return f"{head} — and {year}'s {year_name} {CHAT_HOOK_VERBS[kind]} your {day['animal']} day branch."
+    support = (pillar.get("element_support") or {}).get(pillar["stem_element"]) or {}
+    if support.get("state") == "missing":
+        return (f"{head} — and {year} brings {pillar['stem_element']}, the one element your chart "
+                "holds none of.")
+    return f"{head} — and {year}'s {year_name} adds more {pillar['stem_element']} to it."
+
+
 def build_chat_opening(chart: Optional[dict[str, Any]] = None,
                        reader: Optional[dict[str, Any]] = None,
-                       partner_chart: Optional[dict[str, Any]] = None) -> str:
-    """The first line of a typed reading: the chart is open, the floor is theirs."""
+                       partner_chart: Optional[dict[str, Any]] = None,
+                       hook: bool = False) -> str:
+    """The first line of a typed reading: the chart is open, the floor is theirs.
+
+    ``hook`` is the free room's: one calculated line about their own elements and
+    their own 2027 goes in before the question, so the visitor reads themselves in
+    it and taps a question instead of deciding whether this thing really read them.
+    """
     chosen = reader or reader_registry.get_reader(None)
     name = chosen["name"]
     if chart and partner_chart:
@@ -1338,8 +1397,15 @@ def build_chat_opening(chart: Optional[dict[str, Any]] = None,
         # chart's own one-word feel ("cold steel") is the only door in.
         day_short = ((chart.get("plain") or {}).get("day") or {}).get("short") or ""
         if day_short:
-            return (f"Hi, I'm {name}, your AI K-Saju reader — I have your chart open, and your "
-                    f"day reads like {day_short}. What would you like to look at first?")
+            opening = (f"Hi, I'm {name}, your AI K-Saju reader — I have your chart open, and your "
+                       f"day reads like {day_short}.")
+            line = chat_hook_line(chart) if hook else ""
+            if line:
+                # The free room has the three questions on screen right under this
+                # line, so it points at them instead of asking the visitor to cast
+                # about for a question of their own.
+                return f"{opening} {line} Pick one below — or type your own question."
+            return f"{opening} What would you like to look at first?"
     return "I have your chart open. What would you like to look at first?"
 
 

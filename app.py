@@ -2903,7 +2903,8 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "demo_chat": is_demo and mode == "chat",
         "free_questions": DEMO_FREE_QUESTIONS if is_demo else 0,
         "questions_left": (demo_questions_left(claimed) if is_demo else 0),
-        "chat_opening": (prompts.build_chat_opening(chart, chosen, partner_chart=partner_chart)
+        "chat_opening": (prompts.build_chat_opening(chart, chosen, partner_chart=partner_chart,
+                                                    hook=is_demo)
                          if mode == "chat" else ""),
     })
 
