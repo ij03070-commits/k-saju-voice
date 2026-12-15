@@ -2679,7 +2679,13 @@
     const note = $("#typeNote");
     if (note) {
       // A deliberate Chat choice needs no warning line; a blocked mic does.
-      if (state.typingHint && state.typingHint !== TYPING_HINTS.chosen) {
+      if (state.kind === "demo" && state.typingHint === TYPING_HINTS.demo) {
+        // The free room already says this once, under the reader's name at the
+        // top of the same screen: two copies of one sentence on a 390px phone is
+        // a line of the first screen spent on nothing.
+        note.textContent = "";
+        note.hidden = true;
+      } else if (state.typingHint && state.typingHint !== TYPING_HINTS.chosen) {
         note.textContent = state.typingHint;
         note.hidden = false;
       } else {
@@ -2960,6 +2966,26 @@
    * master's chart, and typed into the bubble at reading speed — the 50 ms tick
    * below is the same one a spoken transcript uses.
    */
+  /* The opening line is already written when the room is handed over, so it is
+   * placed whole the moment the room appears — one bubble, no typewriter. A
+   * greeting that arrives one letter at a time is a wait in front of the first
+   * question, and a visitor who came to try one free question leaves during it.
+   * Only the answers are typed at reading speed. The greeting carries no Share
+   * line either: a hello is not a line to pass on. */
+  function showOpening(text) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    const { wrap, who, txt } = bubble("master");
+    labelWho(who, "master", sayTime());
+    txt.textContent = clean;
+    const chat = $("#transcript");
+    if (chat) chat.appendChild(wrap);
+    state.turns.push({ role: "master", text: clean, at: sayTime() });
+    // Reading starts at the top: on a short phone the last line of the greeting
+    // can wait, but the AI disclosure above it is not the thing to scroll off.
+    if (chat) chat.scrollTop = 0;
+  }
+
   function openChatOnly(first) {
     state.chatOnly = true;
     state.typingMode = true;
@@ -2983,10 +3009,7 @@
       markConnected();
     }
     const line = (first || "").trim();
-    if (line) {
-      pushLiveMaster(line);
-      endLiveMaster(line);
-    }
+    if (line) showOpening(line);
     setStatus("ready");
   }
 

@@ -625,6 +625,23 @@ body.room { overflow: hidden; height: 100vh; height: 100dvh; display: flex; flex
 }
 /* keep a short conversation sitting just above the input instead of floating at the top */
 .chat::before { content: ""; display: block; margin-top: auto; }
+/* The free preview's first screen is one column with nothing floating in it: the
+   four pillars, the greeting, the three questions and the type box follow each
+   other with no dead space, so the thumb reaches a question before the fold. The
+   chat is only as tall as what it holds (it still shrinks and scrolls once the
+   answer and the paid card are in it) instead of growing to fill the room and
+   pushing the greeting down to the bottom. */
+body.room-demo .chat { flex: 0 1 auto; }
+body.room-demo .chat::before { display: none; }
+/* The room is taller than what a first screen holds, and the slack is spread
+   between the blocks rather than left as one band under the type box: the reader
+   bar, the pillars, the greeting, the three questions and the box stay in one
+   airy column, and the box sits where the thumb already is. When the answer and
+   the card fill the room the gaps close by themselves. */
+body.room-demo .room-shell { justify-content: space-between; gap: 0; }
+/* The legal line is one line at the very bottom of the phone, not ninety pixels of
+   air under it: on a 360 × 640 screen that air was most of the greeting. */
+body.room-demo footer.site.room-legal { padding: 2px 0 max(8px, env(safe-area-inset-bottom)); }
 .chat-sys {
   align-self: center; max-width: 34em; text-align: center;
   font-size: 11px; line-height: 1.5; color: var(--muted-2);
