@@ -345,7 +345,7 @@ def test_the_free_answer_asks_for_the_blind_spot_and_closes_on_the_open_month(bi
     note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):]
     flat_note = " ".join(note.split())
     # The length moved with the beats: three paragraphs, 150 to 210 words.
-    assert "three short paragraphs, 150 to 210 English words" in flat_note
+    assert "exactly three paragraphs, 150 to 210 English words" in flat_note
     assert "90 to 150" not in note
     assert "four tight paragraphs" not in flat_note
     # The blind spot is read from marks that are in this chart's block.
