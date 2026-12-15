@@ -771,6 +771,25 @@ def _same_question_key(session: dict[str, Any], *, question: str,
                          context=_prior_seeker_question(turns, question), extra=extra)
 
 
+def _question_with_context(question: str, turns: list[dict[str, Any]]) -> str:
+    """This turn's question, with the seeker's words behind it when it names no subject.
+
+    The engine fixes the direction of an answer from the subject the question names
+    (``saju.verdict_anchor``). A short follow-up — "그럼 떨어질까?" — names none, and
+    reading it as a general question is how one chart came to answer one subject two
+    ways. So a question with no subject of its own is read together with the seeker's
+    own earlier words; a question that names its subject is read alone, so a new
+    subject is never dragged back to the old one.
+    """
+    if saju.question_topics(question):
+        return question
+    earlier = " ".join(str(turn.get("text") or "") for turn in turns
+                       if turn.get("role") == "seeker"
+                       and str(turn.get("text") or "").strip() != question.strip())
+    earlier = " ".join(earlier.split())[-400:].strip()
+    return f"{earlier} {question}".strip() if earlier else question
+
+
 def _answer_from_cache(cache_key: Optional[str], session: dict[str, Any]) -> Optional[dict[str, Any]]:
     """The answer already given to this question, in the model's own shape.
 
@@ -3132,12 +3151,15 @@ async def api_consult_chat(request: Request):
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     partner_chart = session.get("partner_chart")
+    # A follow-up that names no subject ("그럼 떨어질까?") is read with the question
+    # before it, so the direction the engine fixed for this subject holds across both.
+    asked = _question_with_context(message, turns)
     instructions = (prompts.build_demo_chat_instructions(chart, chosen, partner_chart=partner_chart,
-                                                        question=message)
+                                                        question=asked)
                     if is_demo
                     else prompts.build_master_instructions(chart, chosen,
                                                           partner_chart=partner_chart,
-                                                          question=message))
+                                                          question=asked))
     # The same chart asked this same question already has one answer; it is kept
     # and handed back instead of being written a second time (see ``chatcache``).
     cache_key = _same_question_key(session, question=message, turns=turns,
@@ -3228,7 +3250,10 @@ async def _voice_turn_brief(payload: dict[str, Any], session: dict[str, Any]) ->
     if message and (not turns or turns[-1].get("text") != message or turns[-1].get("role") != "seeker"):
         turns.append({"role": "seeker", "text": message, "at": ""})
 
-    instructions = _voice_brain_instructions(session, turns, question=message)
+    # The same carry as the typed room: a short spoken follow-up is read with the
+    # question before it, never as a fresh general reading.
+    instructions = _voice_brain_instructions(session, turns,
+                                             question=_question_with_context(message, turns))
     if directive:
         instructions += "\n\n# This turn\n" + directive
     # The free minute's length is the last thing read, after the turn's own
