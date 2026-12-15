@@ -126,6 +126,26 @@ def test_the_long_room_tells_the_reader_what_a_chart_cannot_separate(app_module,
     assert 'the word "because" belongs in the first two sentences' in text
 
 
+def test_the_long_room_replaces_the_closing_formulas_where_they_are_written(app_module, birth_payload):
+    """A note at the end did not stop the formula; the rule itself had to change.
+
+    Measured on the live server (2026-12-15): with only an end note, three turns
+    produced three "촌철살인 한 줄로 말하면" openers and three week's moves.
+    """
+    chart = chart_of(app_module, birth_payload)
+    deep = app_module.prompts.build_master_instructions(chart, question=EXAM_QUESTION, deep=True)
+    plain = app_module.prompts.build_master_instructions(chart, question=EXAM_QUESTION)
+    assert "Once, never twice" in plain and "Once, never twice" not in deep
+    assert "At most once in the whole reading" in deep
+    assert "Close with one move for this week" in plain
+    assert "no week's move, no blessing" in deep
+
+
+def test_a_drifted_prompt_is_refused_rather_than_half_swapped(app_module):
+    with pytest.raises(RuntimeError):
+        app_module.prompts.deep_swaps("a prompt that no longer says any of it")
+
+
 def test_the_long_room_does_not_end_every_turn_with_the_same_formula(app_module, birth_payload):
     """The 촌철살인 + week's move + blessing trio every turn was the repetition itself."""
     chart = chart_of(app_module, birth_payload)
