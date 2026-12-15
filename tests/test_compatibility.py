@@ -401,7 +401,7 @@ def test_the_free_minute_keeps_the_chemistry_and_not_the_months(client, app_modu
         "turns": [{"role": "seeker", "text": "Do we fit?"}],
         "duration_sec": 55})
     page = client.get(finished.json()["url"]).text
-    assert "The chemistry the free minute found" in page
+    assert "The chemistry the free 60 seconds found" in page
     assert started["compatibility"]["day_line"] in page
     # The calculated pair's paid half is not in this page at all.
     assert "Day branch (spouse palace)" not in page

@@ -139,7 +139,7 @@ def test_the_greeting_is_on_screen_whole_when_the_room_opens(client):
     assert "function showOpening(" in js
     # Placed, not typed: the 50 ms tick is for answers only.
     room = js[js.index("function openChatOnly("):]
-    room = room[:room.index("/* ---------- the free preview's meter")]
+    room = room[:room.index("/* ---------- the free preview's clock")]
     assert "showOpening(line)" in room
     assert "pushLiveMaster(line)" not in room
     assert "endLiveMaster(line)" not in room

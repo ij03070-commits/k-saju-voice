@@ -99,9 +99,13 @@ def test_the_history_alternates_as_chat_messages(client, app_module, monkeypatch
     assert sum(1 for item in sent if "Four Pillars open" in item["content"]) == 0
 
 
-def test_the_free_preview_answers_one_typed_turn_and_then_locks(client, app_module,
-                                                                monkeypatch, birth_payload):
-    """The free room is the chat room's own: one answer, the whole chart behind it."""
+def test_the_free_preview_answers_inside_the_minute_and_then_locks(client, app_module,
+                                                                  monkeypatch, birth_payload):
+    """The free room is the chat room's own: the whole chart behind every answer.
+
+    Inside the free minute the room answers again and again; the clock, not a
+    question count, is what locks it, so the first answer comes back unlocked.
+    """
     box: dict = {}
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
     token = demo_token(client, app_module)
@@ -115,10 +119,10 @@ def test_the_free_preview_answers_one_typed_turn_and_then_locks(client, app_modu
                              "message": "What do you see?", "turns": []})
     assert turn.status_code == 200
     body = turn.json()
-    assert body["locked"] is True and body["questions_left"] == 0
-    # The free preview's own prompt: one answer, the verdict first, one variable
-    # left open — and the whole chart, so the letters it cites are real.
-    assert "FREE CHAT PREVIEW" in box["instructions"]
+    assert body["locked"] is False and 58 <= body["seconds_left"] <= 60
+    # The free preview's own prompt: the verdict first, one variable left open —
+    # and the whole chart, so the letters it cites are real.
+    assert "FREE 60-SECOND CHAT" in box["instructions"]
     assert "THE 2027 MONTH WINDOWS" in box["instructions"]
     assert "One variable left open, in the last sentence" in box["instructions"]
     assert "# LAST BEAT" in box["instructions"]

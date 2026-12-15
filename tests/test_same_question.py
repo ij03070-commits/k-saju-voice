@@ -191,15 +191,37 @@ def test_a_short_question_that_points_at_the_turn_before_keeps_its_context(
     assert after_exam.json()["reply"] != after_money.json()["reply"]
 
 
-def test_the_free_preview_still_answers_one_question_only(
+def test_the_free_preview_still_answers_inside_the_minute_only(
         client, app_module, monkeypatch, birth_payload):
-    """The same-question table must not hand a second free answer to anyone."""
+    """The same-question table must not answer a spent minute, nor cost a second call.
+
+    The table is not a free-answer meter any more: inside the minute the same
+    question is answered once from the model and handed back from the table
+    after that, and a minute that is spent is the paid card — never a third call.
+    """
+    from datetime import timedelta
+
+    import store as store_module
+
     calls = counting_model(monkeypatch, app_module)
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
     token = app_module.store.create_session(kind="demo", ttl=timedelta(days=1))["token"]
     session_id, _ = open_chat(client, app_module, monkeypatch, birth_payload, token=token)
 
-    assert ask(client, session_id, "Will my son pass the exam?").status_code == 200
+    first = ask(client, session_id, "Will my son pass the exam?")
+    assert first.status_code == 200
+    again = ask(client, session_id, "Will my son pass the exam?")
+    assert again.status_code == 200                 # the minute is still running
+    assert again.json()["cached"] is True            # and the table answered, not the model
+    assert len(calls) == 1
+
+    # Once the minute is spent the room is the card, whatever the table holds.
+    import sqlite3
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        conn.execute("UPDATE sessions SET demo_started_at=? WHERE id=?",
+                     (store_module.iso(store_module.now() - timedelta(
+                         seconds=app_module.DEMO_SECONDS + app_module.CHAT_DEMO_GRACE + 1)),
+                      session_id))
     locked = ask(client, session_id, "Will my son pass the exam?")
     assert locked.status_code == 403
     assert locked.json()["locked"] is True

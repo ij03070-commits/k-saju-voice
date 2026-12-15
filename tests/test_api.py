@@ -98,7 +98,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="chartForm"' in body                      # the calculator lives on the first screen
     assert 'id="chart"' in body and 'class="hero' in body
     assert "Free K-Saju chart" in body
-    assert "See My Chart &amp; Ask 1 Free Question" in body
+    assert "See My Chart &amp; Start My Free 60-Second Chat" in body
     assert 'id="chartResult"' in body
     assert 'id="timeKnown"' in body                      # birth time may be unknown
     assert 'data-calendar="lunar"' in body                # Korean lunar input, in the open
@@ -391,12 +391,13 @@ def test_chart_preview_rejects_bad_input(client):
     assert client.post("/api/chart", json={"birth": future}).status_code == 400
 
 
-def test_the_free_preview_is_one_typed_question_per_link(client, app_module, birth_payload,
-                                                        monkeypatch):
-    """The free room is a chat room: no Realtime secret, one question in it.
+def test_the_free_preview_is_sixty_seconds_of_typed_chat(client, app_module, birth_payload,
+                                                         monkeypatch):
+    """The free room is a chat room: no Realtime secret, sixty seconds from the first question.
 
-    The link still opens once, and the session it opened comes back — with the
-    answer already given — rather than dying at "this link has already started".
+    Inside that minute there is no question limit, and the link still opens once:
+    the session it opened comes back — with the answers already given — rather
+    than dying at "this link has already started".
     """
     mock_secret(monkeypatch, app_module)
     box: dict = {}
@@ -404,7 +405,7 @@ def test_the_free_preview_is_one_typed_question_per_link(client, app_module, bir
     token = demo_token(client)
     page = client.get(f"/start?token={token}")
     assert page.status_code == 200
-    assert "Your free question with" in page.text
+    assert "Your free 60-second chat with" in page.text
     assert "Free chat preview" in page.text and "No mic" in page.text
 
     first = start_session(client, token, birth_payload)
@@ -413,34 +414,85 @@ def test_the_free_preview_is_one_typed_question_per_link(client, app_module, bir
     assert body["client_secret"] == ""            # no Realtime session for a demo
     assert body["chat"] is True and body["demo_chat"] is True
     assert body["max_seconds"] == 60
-    assert body["free_questions"] == 1 and body["questions_left"] == 1
+    assert body["chat_seconds"] == 60 and 58 <= body["seconds_left"] <= 60
     assert body["chart"]["four_pillars"] == "庚午 庚辰 庚午 癸未"
     assert body["chat_opening"].startswith("Hi, I'm")
 
-    # The free question, answered once.
+    # The minute is the meter: the first question opens it, and the questions
+    # after it inside the same minute are answered too.
     turn = client.post("/api/consult/chat",
                        json={"session_id": body["session_id"], "message": "Will I move?",
                              "turns": [{"role": "master", "text": body["chat_opening"]}]})
     assert turn.status_code == 200
     answered = turn.json()
-    assert answered["locked"] is True and answered["questions_left"] == 0
-    assert answered["free_questions"] == 1
-
-    # A second free question is refused, and nothing is spent on a model.
+    assert answered["locked"] is False and 58 <= answered["seconds_left"] <= 60
+    assert answered["chat_seconds"] == 60
     again = client.post("/api/consult/chat",
-                        json={"session_id": body["session_id"], "message": "And money?"})
-    assert again.status_code == 403
-    assert again.json()["locked"] is True
-    assert box["calls"] == 1                    # one free answer, one model call
+                        json={"session_id": body["session_id"], "message": "And money?",
+                              "turns": [{"role": "seeker", "text": "Will I move?"},
+                                        {"role": "master", "text": answered["reply"]},
+                                        {"role": "seeker", "text": "And money?"}]})
+    assert again.status_code == 200            # no question count inside the minute
+    assert box["calls"] == 2                    # one model call a question, no more
+    # The follow-up is written by the free minute's follow-up note, not by the
+    # first answer's shape, so the minute is not spent on three paragraphs again.
+    assert "A FOLLOW-UP INSIDE THE SAME FREE MINUTE" in box["instructions"]
 
-    # The claim itself is still one-time, but the link re-opens on the answer.
+    # The claim itself is still one-time, but the link re-opens on the thread.
     second = start_session(client, token, birth_payload)
     assert second.status_code == 409
     revisit = client.get(f"/start?token={token}")
     assert revisit.status_code == 200
-    assert "Your free answer is given" in revisit.text     # the card, not a dead end
-    assert 'id="demoChatCard"' in revisit.text
-    assert "Will I move?" in revisit.text                  # the question is kept
+    assert "Will I move?" in revisit.text                  # the questions are kept
+    assert 'id="demoChatCard"' in revisit.text             # and so is the card
+
+
+def test_a_question_typed_at_the_last_second_still_lands(client, app_module, monkeypatch,
+                                                        birth_payload):
+    """A question written at second 59 is answered, and the card opens under it.
+
+    The minute is spent the moment its last second is, but a request that crossed
+    the line on its way in was written inside the minute: it gets its answer, and
+    the answer carries ``locked`` so the room opens the paid card below it.
+    """
+    from datetime import datetime, timezone
+
+    mock_secret(monkeypatch, app_module)
+    box: dict = {}
+    fake_chat(monkeypatch, app_module, box)
+    token = demo_token(client)
+    started = start_session(client, token, birth_payload).json()
+    app_module.store.start_demo_chat(
+        started["session_id"],
+        at=datetime.now(timezone.utc) - timedelta(seconds=app_module.DEMO_SECONDS + 1))
+    late = client.post("/api/consult/chat",
+                       json={"session_id": started["session_id"], "message": "And in March?"})
+    assert late.status_code == 200
+    assert late.json()["locked"] is True and late.json()["seconds_left"] == 0
+    assert box["calls"] == 1
+
+
+def test_a_spent_minute_answers_with_the_card(client, app_module, monkeypatch, birth_payload):
+    """Past the minute and its grace, the room is the card: nothing is spent."""
+    from datetime import datetime, timezone
+
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    mock_secret(monkeypatch, app_module)
+    box: dict = {}
+    fake_chat(monkeypatch, app_module, box)
+    token = demo_token(client)
+    started = start_session(client, token, birth_payload).json()
+    app_module.store.start_demo_chat(
+        started["session_id"],
+        at=datetime.now(timezone.utc) - timedelta(
+            seconds=app_module.DEMO_SECONDS + app_module.CHAT_DEMO_GRACE + 1))
+    refused = client.post("/api/consult/chat",
+                          json={"session_id": started["session_id"], "message": "And love?"})
+    assert refused.status_code == 403
+    assert refused.json()["locked"] is True and refused.json()["seconds_left"] == 0
+    assert refused.json()["checkout_url"].startswith("https://kfortune.gumroad.com/l/ksaju")
+    assert box.get("calls", 0) == 0             # a spent minute costs no model call
 
 
 def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_module, monkeypatch):
@@ -468,7 +520,7 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     assert "Your Personal 2027 Korean 부적" in flat
     assert "all three in one $4.99 set" in flat
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
-    assert "Keep my free answer instead" in body
+    assert "Keep what I already heard" in body
     assert "still has your chart and the thread" in body
     assert "10:46 KST" in body                      # the KASI Ipchun minute, plainly stated
     assert "https://kfortune.gumroad.com/l/ksaju?wanted=true" in body
@@ -629,7 +681,7 @@ def test_the_free_preview_never_opens_a_realtime_voice_session(client, app_modul
     assert body["chat"] is True and body["demo_chat"] is True
     assert body["max_seconds"] == 60
     assert body["cues"] == {}                       # the minute's timed cues are voice's
-    assert body["questions_left"] == 1
+    assert body["chat_seconds"] == 60 and 58 <= body["seconds_left"] <= 60
 
 
 def test_the_2027_month_windows_are_calculated_not_improvised(birth_payload):
@@ -681,7 +733,7 @@ def test_following_the_demo_link_lands_in_the_typed_room(client):
     """A browser that follows the door reads the free question's own intake."""
     page = client.get("/demo?dob=1990-05-05", follow_redirects=True)
     assert page.status_code == 200
-    assert "Your free question with" in page.text
+    assert "Your free 60-second chat with" in page.text
     assert "Free chat preview" in page.text and "No mic" in page.text
     # Nothing of the voice room is on the page: no microphone advice, no mode switch.
     assert "For the clearest voice reading" not in page.text
@@ -998,13 +1050,13 @@ def test_health_reports_the_one_minute_demo_and_its_caps(client):
 def test_landing_offers_the_free_chart_and_one_typed_question_not_a_minute(client):
     page = client.get("/")
     assert page.status_code == 200
-    # The free doors are the chart and one typed question; the paid door is the set.
-    # Nothing sells a minute any more.
+    # The free doors are the chart and sixty seconds of typed chat; the paid door is
+    # the set. Nothing sells the old counted question any more.
     assert "1-minute demo" not in page.text and "1-min" not in page.text
     assert "free minute" not in page.text
     assert page.text.count('href="/demo') == 1
     assert 'href="/demo?mode=chat"' in page.text
-    assert "See your chart — and ask it one free question" in page.text
+    assert "See your chart — then chat with it for 60 seconds, free" in page.text
     assert "5-minute reading" in page.text         # the paid session still reads five minutes
 
 
@@ -1934,8 +1986,8 @@ def test_every_reader_card_opens_the_free_chart_with_its_name(client):
 
     body = client.get("/").text
     for reader in reader_registry.READERS:
-        assert f'aria-label="Ask one free question of {reader["name"]}"' in body, reader["id"]
-        assert f'aria-label="Ask one free question of {reader["name"]}"' in body, reader["id"]
+        assert f'aria-label="Chat free for 60 seconds with {reader["name"]}"' in body, reader["id"]
+        assert f'aria-label="Chat free for 60 seconds with {reader["name"]}"' in body, reader["id"]
     # Each card's own door is the free chart; the one typed-question door sits
     # under the chart result, never on a card.
     assert body.count('href="/demo') == 1
@@ -1988,10 +2040,10 @@ def test_first_screen_rolls_the_ten_faces_in_a_carousel(client):
 def test_the_quiet_reader_cta_promises_the_same_free_chat(client):
     """The button under the lineup says the free chat question, not a static chart."""
     body = client.get("/").text
-    assert "Ask 1 Free Question (Chat)" in body
+    assert "Start a 60-Second Free Chat" in body
     assert 'id="heroFreeChat"' in body
     assert "Calculate my free K-Saju chart" not in body
-    assert "for the free 1-question chat and the paid session" in body
+    assert "for the free 60-second chat and the paid session" in body
     assert "for the free chart and the paid session" not in body
     # The door leads to the same free question room as every face on the page.
     hero = body[body.index('id="heroFreeChat"') - 120:body.index('id="heroFreeChat"')]
@@ -2004,7 +2056,7 @@ def test_hero_keeps_one_line_copy_and_folds_the_long_story(client):
     """The first screen is photos and three doors; the essay sits folded below them."""
     body = client.get("/").text
     assert "10 K-culture AI readers · <b>$4.99 once</b>" in body
-    assert "Ask 1 free question" in body
+    assert "Free 60-second chat" in body
     assert "Book 5-min reading · $4.99" in body
     folded = body.index('<details class="hero-more">')
     folded_block = body[folded:body.index("</details>", folded)]
@@ -2020,7 +2072,7 @@ def test_reader_lineup_comes_first_before_the_free_chart(client):
     assert body.index('id="readers"') < body.index('id="chartForm"')
     assert body.index('id="readers"') < body.index('class="kstrip"')
     # The free chart is still on the page, unchanged, just below the lineup.
-    assert "See My Chart &amp; Ask 1 Free Question" in body
+    assert "See My Chart &amp; Start My Free 60-Second Chat" in body
     assert 'id="chartResult"' in body
 
 
@@ -2188,7 +2240,7 @@ def test_free_demo_asks_for_a_date_and_an_optional_gender(client):
 
     # One button, one door: the free preview is typed, so there is no voice
     # alternative beside it and no two-card choice screen.
-    assert 'id="beginBtn"' in page and "Ask my free question" in page
+    assert 'id="beginBtn"' in page and "Start my 60-second free chat" in page
     assert 'id="startAlt"' not in page
     assert 'id="entryChoice"' not in page
     assert "Start chatting" not in page
@@ -2209,10 +2261,10 @@ def test_free_demo_asks_for_a_date_and_an_optional_gender(client):
     assert "Optional: first name, focus, time zone" in page
 
     # What was there before is still there: the reader rail, the AI disclosure,
-    # the one-question promise and the full legal notice.
+    # the 60-second promise and the full legal notice.
     assert 'class="reader-pick reader-rail"' in page and 'class="pick" data-reader="yuna"' in page
     assert "a K-Saju AI reader" in page and "not a human" in page.lower()
-    assert "Free chat preview · 1 question · No mic" in page
+    assert "Free chat preview · 60 seconds · Text only · No mic" in page
     assert "not licensed medical, legal, financial or mental health advice" in page
     assert 'id="demoPanel"' in page and "$4.99" in page
     assert 'id="transcript"' in page
@@ -2222,7 +2274,7 @@ def test_a_voice_link_to_the_free_preview_still_opens_a_typed_room(client):
     """An old `mode=voice` link is answered with the typed room, not a microphone."""
     token = demo_token(client)
     page = client.get(f"/start?token={token}&mode=voice").text
-    assert "Ask my free question" in page
+    assert "Start my 60-second free chat" in page
     assert "Start 1-Min Free Voice" not in page
     assert 'entryMode: "chat"' in page
 
@@ -2854,7 +2906,7 @@ def test_share_description_carries_the_launch_offer(client):
         assert len(lines) == 1, key
         line = lines[0]
         assert "$4.99 Launch Special (was $7.99)" in line, key
-        assert "one free typed question first" in line and "Chat or Voice" in line, key
+        assert "60 seconds of free typed chat first" in line and "Chat or Voice" in line, key
         assert "no signup" in line, key
 
 
@@ -2862,7 +2914,7 @@ def test_share_description_drops_the_old_price_without_a_launch_offer(client, ap
     monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", app_module.PRICE_LABEL)
     body = client.get("/").text
     line = next(line for line in body.splitlines() if 'property="og:description"' in line)
-    assert "$4.99 · one free typed question first" in line
+    assert "$4.99 · 60 seconds of free typed chat first" in line
     assert "Launch Special" not in line and "(was" not in line
 
 
@@ -3058,8 +3110,8 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert hook < body.index('id="readers"')
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
-    assert "See My 2027 Chart &amp; Ask 1 Free Question" in body
-    assert "2027 months · one free typed question" in body
+    assert "See My 2027 Chart &amp; Start My Free 60-Second Chat" in body
+    assert "2027 months · 60 seconds of free typed chat" in body
     assert "Find your 2027 turning-point month" in body and "weakest element" in body
 
 
@@ -3117,7 +3169,7 @@ def test_the_room_starts_itself_when_the_date_came_in_the_link(client):
     script = client.get("/static/consult.js").text
     assert "prefillRoom();" in script
     assert "window.KSAJU.prefill" in script
-    assert "Opening your free minute" in script
+    assert "Opening your free 60-second chat" in script
 
 
 def test_the_landing_hands_every_demo_door_the_typed_date(client):
@@ -3717,7 +3769,7 @@ def test_the_free_room_asks_for_the_date_calendar_and_hour_in_the_open(client):
     assert 'id="birthDate"' in head
     assert 'data-calendar="lunar"' in head and 'id="birthTime"' in head
     assert 'data-gender="female"' in head and 'data-gender="male"' in head
-    assert "Ask my free question" in head
+    assert "Start my 60-second free chat" in head
     for folded in ('id="name"', 'id="tz"', 'id="concern"'):
         assert folded in intake and folded not in head, folded
 

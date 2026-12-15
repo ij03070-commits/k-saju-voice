@@ -54,11 +54,11 @@ def test_the_button_says_couple_when_the_couple_is_chosen(client):
     """The promise under the thumb follows the chips: a pair is told so."""
     body = client.get("/").text
     cta = slice_between(body, 'id="hookCta"', "</button>")
-    assert 'data-pair-main="See Our 2027 Compatibility &amp; Ask Free Question →"' in cta
-    assert 'data-solo-main="See My 2027 Chart &amp; Ask 1 Free Question →"' in cta
+    assert 'data-pair-main="See Our 2027 Compatibility &amp; Start Our Free 60-Second Chat →"' in cta
+    assert 'data-solo-main="See My 2027 Chart &amp; Start My Free 60-Second Chat →"' in cta
     # Even before the tap, the first screen says the couple is possible.
     assert "Two charts" in flat(cta)
-    assert "2027 months · one free typed question" in flat(cta)
+    assert "2027 months · 60 seconds of free typed chat" in flat(cta)
     js = (REPO / "static/landing.js").read_text(encoding="utf-8")
     assert "function syncHookCta(pair)" in js
     assert "syncHookCta(pair);" in js          # on the chip tap
@@ -70,7 +70,7 @@ def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     hook = slice_between(body, 'class="hook" id="hook"', 'class="hook-aside"')
     text = flat(hook)
     # The charm is the decided reward, named with the reading it comes with...
-    assert "Free 1-question chat first, then" in text and "the answer, and a charm to keep" in text
+    assert "Free 60-second chat first, then" in text and "the answer, and a charm to keep" in text
     assert "$4.99" in text
     assert "the 2027 부적" in text or "부적 beside them" in text
     assert "Full Saju Summary" in text
@@ -125,9 +125,10 @@ def test_the_minute_ends_one_line_before_the_answer(client):
     body = flat(client.get("/start?token=" +
                            client.get("/demo-room", follow_redirects=False)
                            .headers["location"].split("token=")[1].split("&")[0]).text)
-    # The typed preview ends on what one answer left open, not on a minute that ran out.
-    assert "Your free answer is given" in body
-    assert "answered one question" in body
+    # The typed preview ends on what the free minute left open, and it says the
+    # minute is what ended — never a single answer.
+    assert "Your 60 seconds of free chat are done" in body
+    assert "answered what you asked in your free 60 seconds" in body
     # The finish is named as one set: the sentence, the report and the charm.
     assert "The next five minutes finish it — and you keep all three" in body
     assert "your written 2027 report and your own 2027 부적" in body

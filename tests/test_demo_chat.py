@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import pathlib
 import sqlite3
+from datetime import timedelta
 
 import pytest
 
@@ -66,14 +67,14 @@ def test_the_landing_chart_offers_the_typed_question_under_the_gold_button(clien
     """One quiet door beside the paid one — a link, not a second gold button."""
     body = client.get("/").text
     gold = body.index("Sit with me for five minutes")
-    chat = body.index("Ask 1 Free Question (Chat · No Mic)")
+    chat = body.index("Start My 60-Second Free Chat (Text · No Mic)")
     assert gold < chat                                     # the paid set keeps the eye
     assert body.count('href="/demo') == 1                   # exactly one free door
     assert 'href="/demo?mode=chat"' in body
     assert 'data-track="demo-chat"' in body
     # It says what it is: typed, one question, no microphone.
     flat = " ".join(body.split())
-    assert "Type it, don’t say it. One question" in flat
+    assert "Type it, don’t say it. 60 seconds" in flat
     for banned in ("free minute", "1-minute", "Start my free minute"):
         assert banned not in body, banned
 
@@ -107,7 +108,7 @@ def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
                   'data-calendar="lunar"', 'data-gender="female"', 'id="birthPlace"',
                   'id="partnerDate"', 'id="partnerPlace"', 'data-concern="love"'):
         assert field in form, field
-    assert "See My Chart &amp; Ask 1 Free Question" in form
+    assert "See My Chart &amp; Start My Free 60-Second Chat" in form
 
     js = client.get("/static/landing.js").text
     assert 'params.set("mode", "chat")' in js
@@ -129,8 +130,8 @@ def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
 def test_the_reader_cards_open_the_free_chat_with_that_reader(client):
     """Ten faces, ten doors: each card's first button is the free typed question."""
     body = client.get("/").text
-    assert body.count("Ask 1 Free Q →") >= 10
-    assert body.count("Ask one free question of ") >= 10
+    assert body.count("Chat 60s Free →") >= 10
+    assert body.count("Chat free for 60 seconds with ") >= 10
     assert "Read my free chart" not in body
     assert "Free chart →" not in body
     js = client.get("/static/landing.js").text
@@ -193,10 +194,10 @@ def test_the_free_room_is_typed_and_says_so(client, checkout):
     body = client.get(f"/start?token={token}").text
 
     # What kind of room it is, and how much of it is left.
-    assert "Free chat preview · 1 question · No mic" in body
-    assert "Your free question with" in body
-    assert "1 of 1 free question left" in body
-    assert "Ask my free question — chat, no mic" in body
+    assert "Free chat preview · 60 seconds · Text only · No mic" in body
+    assert "Your free 60-second chat with" in body
+    assert "60-second free chat · the clock starts with your first question" in body
+    assert "Start my 60-second free chat — text, no mic" in body
 
     # No microphone, no voice tab, no microphone advice, no voice alternative.
     assert 'class="mode-switch"' not in body
@@ -205,6 +206,44 @@ def test_the_free_room_is_typed_and_says_so(client, checkout):
     assert "Start 1-Min Free" not in body
     assert "Headphones make the reading clearer" not in body
     assert 'id="typeBox"' in body and 'id="typeInput"' in body
+
+
+def test_the_room_reopens_on_the_same_clock_then_locks_once_the_minute_is_spent(
+        client, app_module, monkeypatch, birth_payload):
+    """A reload inside the minute costs the visitor nothing; past it, the room is the card."""
+    import sqlite3
+    from datetime import timedelta
+
+    import store as store_module
+
+    monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
+    fake_chat(monkeypatch, app_module, {})
+    token = demo_token(client)
+    started = client.post("/api/consult/start",
+                          json={"token": token, "birth": birth_payload}).json()
+    answered = client.post("/api/consult/chat",
+                           json={"session_id": started["session_id"],
+                                 "message": "Will I move?"})
+    assert answered.status_code == 200
+
+    # Inside the minute the thread comes back on the server's own count.
+    page = client.get(f"/start?token={token}").text
+    assert 'mode: "demo_resume"' in page
+    assert "Will I move?" in page
+    assert 'secondsLeft: ' in page
+
+    # Past the minute the same link is the paid card, with the question kept.
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        conn.execute("UPDATE sessions SET demo_started_at=? WHERE id=?",
+                     (store_module.iso(store_module.now() - timedelta(
+                         seconds=app_module.DEMO_SECONDS + app_module.CHAT_DEMO_GRACE + 1)),
+                      started["session_id"]))
+    spent = client.get(f"/start?token={token}").text
+    assert 'mode: "demo_done"' in spent
+    assert "Will I move?" in spent
+    assert "Your 60 seconds of free chat are done" in spent
+    assert 'id="demoChatCard"' in spent
+    assert "Unlock Full Saju Reading" in spent
 
 
 def test_the_paid_card_waits_hidden_with_the_one_press_checkout(client, checkout):
@@ -228,44 +267,64 @@ def test_the_room_locks_the_box_and_opens_the_card_after_the_answer(client):
     assert "function lockDemoChat()" in js
     assert "state.demoLocked = true" in js
     assert "input.disabled = true" in js                     # the box is shut, not hidden
-    assert 'input.placeholder = "Free question used' in js
+    assert 'input.placeholder = "Your free 60 seconds are used' in js
     assert 'state.afterTurn = lockDemoChat' in js            # after the answer, not over it
     assert 'card.scrollIntoView' in js
-    assert "state.demoLocked) return" in js                  # no second free question
-    assert "Free question used · " in js or "Free question used ·" in js
+    assert "state.demoLocked) return" in js                  # nothing is answered once locked
+    # The minute is the meter: a clock that starts on the first question, and no
+    # question count anywhere in the room.
+    assert "function startDemoClock(" in js and "demoClockRunning()" in js
+    assert "function demoTimeUp(" in js
+    assert "questionsLeft" not in js and "freeQuestions" not in js
 
 
 def test_the_health_page_reports_the_typed_preview(client):
     demo = client.get("/health").json()["demo"]
     assert demo["mode"] == "chat"
     assert demo["voice"] is False
-    assert demo["free_questions"] == 1
+    assert demo["chat_seconds"] == 60
+    assert demo["unlimited_questions_within_the_minute"] is True
 
 
 # ---------------------------------------------------------------------------
 # What the server allows a demo session to spend
 # ---------------------------------------------------------------------------
 
-def test_one_answer_then_nothing_but_the_card(client, app_module, monkeypatch, birth_payload):
+def test_questions_inside_the_minute_are_answered_and_only_the_card_after_it(
+        client, app_module, monkeypatch, birth_payload):
+    """Sixty seconds of chat: no question count inside, the card once it is spent."""
     box: dict = {}
     monkeypatch.setattr(app_module.realtime, "configured", lambda: True)
     fake_chat(monkeypatch, app_module, box)
     token = demo_token(client)
     started = client.post("/api/consult/start",
                           json={"token": token, "birth": birth_payload}).json()
-    first = client.post("/api/consult/chat",
-                        json={"session_id": started["session_id"],
-                              "message": "When does my money move?"})
-    assert first.status_code == 200
-    assert first.json()["locked"] is True
-    assert first.json()["questions_left"] == 0
-    for _ in range(3):
-        refused = client.post("/api/consult/chat",
-                              json={"session_id": started["session_id"],
-                                    "message": "And love?"})
-        assert refused.status_code == 403
-        assert refused.json()["locked"] is True
-    assert box["calls"] == 1                       # one free answer, one model call
+    turns: list = []
+    for asked in ("When does my money move?", "And love?", "What about work?"):
+        turns.append({"role": "seeker", "text": asked})
+        answer = client.post("/api/consult/chat",
+                             json={"session_id": started["session_id"],
+                                   "message": asked, "turns": turns})
+        assert answer.status_code == 200, asked
+        assert answer.json()["locked"] is False
+        turns.append({"role": "master", "text": answer.json()["reply"]})
+    assert box["calls"] == 3                       # one model call a question, no more
+
+    # The minute spent: the same questions now get the card, and cost nothing.
+    # (The stamp is written once by the first question, so the clock is moved
+    # back on the row itself — the same thing the passing of time does.)
+    import store as store_module
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        conn.execute("UPDATE sessions SET demo_started_at=? WHERE id=?",
+                     (store_module.iso(store_module.now() - timedelta(
+                         seconds=app_module.DEMO_SECONDS + app_module.CHAT_DEMO_GRACE + 1)),
+                      started["session_id"]))
+    refused = client.post("/api/consult/chat",
+                          json={"session_id": started["session_id"],
+                                "message": "And health?"})
+    assert refused.status_code == 403
+    assert refused.json()["locked"] is True and refused.json()["seconds_left"] == 0
+    assert box["calls"] == 3
 
 
 def test_the_free_room_refuses_voice_and_speech(client, app_module, monkeypatch, birth_payload):
@@ -293,9 +352,12 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     dm = chart["day_master"]
 
     # 1. The answer is the only one, and it starts with the verdict.
-    assert "FREE CHAT PREVIEW" in text
+    assert "FREE 60-SECOND CHAT" in text
     assert "The verdict, in the first sentence" in text
-    assert "Never ask a follow-up question" in text
+    # The minute, not a question count, is the meter: the note may not tell the
+    # reader the room closes after this answer.
+    assert "Never ask them a question of your own" in text
+    assert "the room closes after this answer" not in text
     # 2. The real letters: the day master by name, in this chart's own words.
     assert dm["hanja"] in text and dm["roman"] in text
     assert "THE SEEKER'S CHART" in text
@@ -309,7 +371,7 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     month = notes.get("pacing") or notes.get("opening")
     assert month is not None
     # 4. No fear, no promise, no preview-speak: the bans are stated in the note.
-    note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):].lower()
+    note = text[text.index("# THIS IS THE FREE 60-SECOND CHAT"):].lower()
     assert "never an amount" in note and "never fear" in note
     assert "never call it a preview, a teaser or a sample" in note
     assert "never invent a month, a date, an event" in note
@@ -348,7 +410,7 @@ def test_the_free_answer_asks_for_the_blind_spot_and_closes_on_the_open_month(bi
     """
     chart = chart_of(birth_payload)
     text = prompts.build_demo_chat_instructions(chart)
-    note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):]
+    note = text[text.index("# THIS IS THE FREE 60-SECOND CHAT"):]
     flat_note = " ".join(note.split())
     # The length moved with the beats: three paragraphs, 150 to 210 words.
     assert "exactly three paragraphs, 150 to 210 English words" in flat_note
@@ -482,7 +544,7 @@ def test_the_paired_preview_prompt_carries_both_charts(birth_payload):
     text = prompts.build_demo_chat_instructions(mine, partner_chart=theirs)
     assert "THE TWO OF YOU" in text
     assert mine["day_master"]["hanja"] in text and theirs["day_master"]["hanja"] in text
-    assert "FREE CHAT PREVIEW OF A TWO-PERSON READING" in text
+    assert "FREE 60-SECOND CHAT OF A TWO-PERSON READING" in text
     assert "Never take a side" in text
 
 
