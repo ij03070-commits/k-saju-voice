@@ -1096,20 +1096,53 @@ def compat_friction_note(compat: dict[str, Any]) -> str:
     )
 
 
+# Where the long room edits the rules above, rather than adding to them.
+#
+# The closing formula could not be lifted from a note at the end of the prompt:
+# the base rules ask every answer for a 촌철살인 line and a week's move, and the
+# model kept producing both every turn even with a later note saying otherwise
+# (measured on the live server, 2026-12-15 — three turns, three "촌철살인 한 줄로
+# 말하면" openers). So in the long room those two sentences are REPLACED where
+# they are written. ``deep_swaps`` is applied only when `deep` is set; the
+# default prompt is the same string it always was, which the tests pin.
+DEEP_SWAPS = (
+    ("Once, never twice, give one sentence short enough to stop them:",
+     "At most once in the whole reading, never two turns running and never in a follow-up that "
+     "already has its verdict; if the chart has not handed you a line worth stopping for, no line. "
+     "When one comes, it is never announced (no \"촌철살인 한 줄로 말하면\", no \"한 줄로 말하면\", no "
+     "\"in one line:\") — the sentence stands as a sentence. One sentence short enough to stop them:"),
+    ("Close with one move for this week, small enough for a bad day, and a sentence with weight that "
+     "leaves them steadier — one thing, never a list, never a purchase.",
+     "The reading's first answer closes with one move for this week, small enough for a bad day, and "
+     "a sentence with weight; a follow-up closes on the consequence it just named and stops — no "
+     "week's move, no blessing, no report line, no summary of what was already said."),
+)
+
+
+def deep_swaps(text: str) -> str:
+    """The long room's version of the same rules: two closing formulas replaced."""
+    for old, new in DEEP_SWAPS:
+        if old not in text:                  # the prompt drifted: say so, never ship half of it
+            raise RuntimeError(f"deep swap target missing: {old[:60]!r}")
+        text = text.replace(old, new, 1)
+    return text
+
+
 def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False,
                   deep: bool = False) -> str:
     """The compact master's rules + one reader's character + this chart.
 
-    ``deep`` swaps only the one line that fixes a turn's length; everything else
-    in the rules is the same reading, so the long room can never become a
-    different service.
+    ``deep`` swaps the one line that fixes a turn's length and the two sentences
+    that fix every answer's closing shape; everything else in the rules is the
+    same reading, so the long room can never become a different service.
     """
-    return MASTER_INSTRUCTIONS.format(
+    text = MASTER_INSTRUCTIONS.format(
         name=chosen["name"], hangul=chosen["hangul"], title=chosen["title"],
         persona=chosen["persona_prompt"], chart=chart_text,
         today=date_context(brief=brief),
         length_rule=LENGTH_RULE_DEEP if deep else LENGTH_RULE,
     )
+    return deep_swaps(text) if deep else text
 
 
 # ---------------------------------------------------------------------------
