@@ -3049,7 +3049,7 @@
     if (send) send.disabled = true;
     if (box) box.classList.add("typebox-locked");
     paintAskChips();
-    setStatus("ended", "That is your free answer — the full 2027 reading is one tap below.");
+    setStatus("ended", "That is your free answer — your full Saju reading is one tap below.");
     const card = $("#demoChatCard");
     if (card) {
       // Inside the conversation, under the answer that earned it: the room is a
