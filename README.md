@@ -633,6 +633,51 @@ short ask that only points ("what about that?") also carries the question before
 table is an LRU of `CHAT_CACHE_MAX` answers (800) in memory, and `/health` reports its temperature
 and its `entries`/`hits`/`misses` under `consistency`.
 
+## The verdict is decided before the answer is written (2026-12-15)
+
+The founder tested the reader again: **"여전히 이랬다 저랬다해. 합격 불합격을 다른 질문으로 하면"** — ask
+"대학 붙을까요?" and then "이번 수시 합격 가능성 어떨까요?" and the same chart answered on two sides.
+Neither lock above could catch it: the temperature was already 0.0, and `chatcache` only hands back a
+question it has seen *word for word*. What was missing was a decision taken before the model wrote
+anything — the engine weighing the chart once and fixing the direction.
+
+**`saju.topic_verdict(chart, "exam" | "money" | "love" | "career")`** does that in plain arithmetic,
+and `saju.verdict_anchor(...)` writes it as the first block of `topic_focus`:
+
+```
+DETERMINISTIC VERDICT ANCHOR: EXAM = Uphill (score -3, core reasons: the pans — 인성 1 + 관성 2 = 3
+against 재성 2 + 비겁 2 = 4; 2027 丁 is 정재 to your 辛 — the year pulls the other way; 未 meets your
+day branch as clash (沖) — the seat is contested)
+```
+
+| The subject | The two pans | Who stands on each side |
+|---|---|---|
+| EXAM (합격·입시·수시·정시·자격증) | 인성 + 관성 ·against· 재성 + 비겁 | the paper and the seat given, against the money and the rivals |
+| MONEY (재물·돈·매출) | 재성 + 식상 ·against· 비겁 + 인성 | wealth and what produces it, against the rivals and the ease |
+| LOVE (연애·결혼) | the spouse star (재성 for a man, 관성 for a woman) ·against· 비겁 | the person, against the crowd in the same line |
+| CAREER (직장·이직·진로) | 관성 + 식상 ·against· 비겁 + 인성 | the office and the craft, against the rivals and the comfort |
+
+The margin between the pans is the score, and the weather on top of it is one step each: the year's own
+god over the day master, the branch **2027 丁未** sends against the pillar that subject lives in, the
+same for **2026 丙午** behind it, the decade they are living (`대운`), the scholar star (文昌·學堂), the
+charm (桃花·紅艶), 재고 opened or not, 驛馬. From **+2** up the verdict is **Leans Yes** (붙는 쪽으로 기울어
+있음), from **−2** down **Uphill** (기운이 눌려 있음), and between them **Close Contest** (접전) — the
+three words the anchor hands the reader. Nothing here reads the wording of the question, which is the
+whole point: two ways of asking one thing return one number and one line. Over 200 random charts the
+three come out roughly 25–35% each, so the anchor is not a flattering "yes" machine.
+
+**The rule that stops the flip** rides in `MASTER_INSTRUCTIONS` (both typed rooms and the paid voice
+turn): when a `DETERMINISTIC VERDICT ANCHOR` line is present, the first sentence gives that direction,
+however the seeker phrased it — "will I pass?" and "could I fail?", "붙을까?" and "떨어질까?" are one
+chart and one direction, and a question that leans the other way is a question, never a new reading. A
+two-person reading carries **no** anchor: its own note forbids a verdict on the bond, so nothing may
+overrule it.
+
+**A follow-up keeps its subject.** "그럼 떨어질까?" names no subject by itself, so `_question_with_context`
+(typed room and voice turn) reads it together with the seeker's own earlier words — the direction holds
+across the two questions. A question that names its own subject is always read alone, so a new subject is
+never dragged back to the old one. `chatcache` is untouched: the key is still the question as asked.
+
 ## The question is read before it is answered (2026-12-15)
 
 A free visitor who does not know what to type is the bottleneck this room was losing, and an answer
