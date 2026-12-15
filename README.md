@@ -102,14 +102,19 @@ Features that matter for running it as a business:
   with the real letters it came from (the Day Master, the ten god on the year or month stem, the
   meeting the chart already carries), then **the blind spot** — one inner contradiction read from the
   quiet marks (a 지장간 stem, the 조후 temperature, the thin element) and put in a scene they recognize
-  — and last **one 2027 variable left open**: the calculated month that asks the most or the month
-  that opens, with its date, said as a fact and never as a prediction. The last clause of the answer
-  is that variable, and the card under it is the door (`checkout_click`). A past year is answered
+  — and last **one variable left open, decided from what they asked** (`saju.open_variable`): a
+  timing question (2027, next year, a month, "when", the flow ahead) closes on one of the chart's two
+  calculated 2027 windows, with its date, and every other question closes on the unresolved mark of
+  its own subject — the spouse star and the stem buried under the spouse palace, the 재성 that is only
+  hidden, the 관성 count, the thin element, the decade ahead — with no 2027 month and no year at all.
+  Said as a fact and never as a prediction; the last clause of the answer is that variable, and the
+  card under it is the door (`checkout_click`). A past year is answered
   only when the question reaches for one, from `saju.past_movements` with its hanja and the branch it
   met. The owner's notes behind the shape (2026-12-15): “내용이 돈낼만큼 좋아야해” gave it the blind
-  spot — visitors reached the checkout and the reading itself did not stop them — and “설명 말미에
+  spot — visitors reached the checkout and the reading itself did not stop them — “설명 말미에
   2022년 얘기를 왜 하는거야?” took the mandatory past year back out, because every answer ended on a
-  year the visitor had not asked about.
+  year the visitor had not asked about, and “나머지 질문도 꼬리를 물어야지. 내년이면 내년, 다른 주제면 그
+  주제에 맞는 떡밥을 던저야지” made the closing variable follow the question instead of always being 2027.
 - **The free minute as three steps** — the demo runs its own prompt (`prompts.build_demo_instructions`)
   with a 60-second shape that mirrors the question on the first screen, *You have been carrying a lot
   alone*: **0–20 s** opens as the warm friend the brand promises — glad they came, on their side
