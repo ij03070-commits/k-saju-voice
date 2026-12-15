@@ -137,17 +137,16 @@ PILLAR_SAY = {
 # ---------------------------------------------------------------------------
 # How long one turn is (the short reading, and the long one)
 # ---------------------------------------------------------------------------
-# The reading a visitor pays $4.99 for is one breath a turn: three to five
-# sentences, so a five-minute voice reading can hold ten questions. That length
-# is what the owner called thin when they read it as a customer (2026-12-15:
-# "돈 주기 아까운", "해설이 똑같은 말만 반복해", "설명이 설득력이 약해").
-# The long reading (`deep_mode`, reachable only through the owner's own
-# `/admin/free-test?...&deep=1` link) is the same master on the same chart with
-# room to reason: the length line is substituted, and ``DEEP_NOTE`` — appended
-# after every other note, where it is read last — lifts the per-turn slots and
-# settles how a comparison question is answered. A visitor's room never carries
-# it: ``deep`` defaults to False everywhere, and the default string below is the
-# one every existing prompt was written with, character for character.
+# The reading a visitor pays $4.99 for used to be one breath a turn — three to five
+# sentences — and read as a customer in their own paid room it was thin,
+# repetitive and it dodged the question that compares two things (the owner,
+# 2026-12-15: "돈 주기 아까운", "해설이 똑같은 말만 반복해", "설명이 설득력이 약해").
+# So the long reading became the house reading: every room — a buyer's chat or
+# voice turn, the free answer, a continuation — is written with ``LENGTH_RULE_DEEP``
+# and closes on ``DEEP_NOTE``, which lifts the per-turn slots and settles how a
+# comparison question is answered. ``deep`` therefore defaults to True everywhere
+# below; False is the short room of before, kept alive only for the owner's own
+# comparison link (`/admin/free-test?...&deep=0`) and for the tests that pin it.
 LENGTH_RULE = (
     "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters — of "
     "plain spoken prose, no headings or lists, then stop and let them answer. If it does not fit, "
@@ -1103,8 +1102,10 @@ def compat_friction_note(compat: dict[str, Any]) -> str:
 # model kept producing both every turn even with a later note saying otherwise
 # (measured on the live server, 2026-12-15 — three turns, three "촌철살인 한 줄로
 # 말하면" openers). So in the long room those two sentences are REPLACED where
-# they are written. ``deep_swaps`` is applied only when `deep` is set; the
-# default prompt is the same string it always was, which the tests pin.
+# they are written. ``deep_swaps`` is applied whenever `deep` is set — which is
+# every room unless the owner's `&deep=0` link asked for the short one; the short
+# string below is the prompt this reading was written with before 2026-12-15,
+# character for character, and the tests that pin it pass ``deep=False``.
 DEEP_SWAPS = (
     ("Once, never twice, give one sentence short enough to stop them:",
      "At most once in the whole reading, never two turns running and never in a follow-up that "
@@ -1129,7 +1130,7 @@ def deep_swaps(text: str) -> str:
 
 
 def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False,
-                  deep: bool = False) -> str:
+                  deep: bool = True) -> str:
     """The compact master's rules + one reader's character + this chart.
 
     ``deep`` swaps the one line that fixes a turn's length and the two sentences
@@ -1227,7 +1228,7 @@ def compatibility_block(chart: dict[str, Any], partner_chart: dict[str, Any]
 def build_demo_instructions(chart: dict[str, Any],
                             reader: Optional[dict[str, Any]] = None,
                             partner_chart: Optional[dict[str, Any]] = None,
-                            deep: bool = False) -> str:
+                            deep: bool = True) -> str:
     """The one-minute free preview: the same master, a sixty-second shape.
 
     The chart block is the free minute's own — the quick hits it opens on,
@@ -1424,7 +1425,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
                                  reader: Optional[dict[str, Any]] = None,
                                  partner_chart: Optional[dict[str, Any]] = None,
                                  question: str = "",
-                                 deep: bool = False) -> str:
+                                 deep: bool = True) -> str:
     """The free typed preview: one answer that proves the chart, then the door.
 
     The text model is not on a sixty-second clock, so this preview gets the whole
@@ -1435,9 +1436,10 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     touring the chart. The shape is the free room's own note, appended last,
     where the answer is written.
 
-    ``deep`` is the owner's own test room only (`&deep=1`): the answer gets room
-    to argue (``DEEP_NOTE``, ``DEEP_DEMO_SHAPE_NOTE``) and still stops on the one
-    variable the paid reading opens.
+    ``deep`` is the house reading now (True unless the owner's ``&deep=0`` link
+    asked for the short room): the answer gets room to argue (``DEEP_NOTE``,
+    ``DEEP_DEMO_SHAPE_NOTE``) and still stops on the one variable the paid reading
+    opens.
     """
     chosen = reader or reader_registry.get_reader(None)
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
@@ -1583,7 +1585,7 @@ def build_master_instructions(chart: dict[str, Any],
                               reader: Optional[dict[str, Any]] = None,
                               partner_chart: Optional[dict[str, Any]] = None,
                               question: str = "",
-                              deep: bool = False) -> str:
+                              deep: bool = True) -> str:
     """The paid reading's instructions: the rules, the reader, and the chart.
 
     Short on purpose. The founder's note was that a 7,700-word prompt buried the
@@ -1596,10 +1598,11 @@ def build_master_instructions(chart: dict[str, Any],
     turn being answered: its topic decides which marks the engine puts in front of
     the reader (see ``saju.topic_focus``).
 
-    ``deep`` is the owner's own long test room only (`&deep=1`): the room's length
-    line is the long one and ``DEEP_NOTE`` closes the prompt — no per-turn slots,
-    no repeated evidence, and a comparison question answered as a comparison. A
-    visitor's reading never reaches here with it set.
+    ``deep`` is the house reading now, and the default: the room's length line is
+    the long one and ``DEEP_NOTE`` closes the prompt — no per-turn slots, no
+    repeated evidence, and a comparison question answered as a comparison. Only
+    the owner's ``&deep=0`` link reaches here with it False, for the short room of
+    before the switch.
     """
     chosen = reader or reader_registry.get_reader(None)
     base = _instructions(chosen, prompt_context(chart, question=question), deep=deep)
@@ -1737,7 +1740,7 @@ def build_continuation_instructions(chart: dict[str, Any],
                                     turns: Optional[list[dict[str, Any]]] = None,
                                     minutes: int = 5,
                                     partner_chart: Optional[dict[str, Any]] = None,
-                                    deep: bool = False) -> str:
+                                    deep: bool = True) -> str:
     """The same reader and chart, with the conversation so far carried over.
 
     A Realtime session lives as long as one connection, so continuing means a new

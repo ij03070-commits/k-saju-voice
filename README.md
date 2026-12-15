@@ -1034,34 +1034,43 @@ GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo     # the free one-minute prev
 `ADMIN_TOKEN` must be set in the Render dashboard (Environment). Until it is, the path answers 503 on
 `/stats` and 404 here; `/health` → `owner_test.configured` says which.
 
-### The long test room (`&deep=1`)
+### The reading's room — the long reading, and `&deep=0` for the one before it
 
 ```
-GET /admin/free-test?token=$ADMIN_TOKEN&kind=paid&deep=1   # the five minutes, answered long
-GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo&deep=1   # the free answer, answered long
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=paid        # the five minutes, the house reading
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo        # the free answer, the house reading
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=paid&deep=0 # the short room of before, to compare
 ```
 
-The visitor's reading is one breath a turn — three to five sentences, 70 to 140 words — because a
-five-minute voice reading has to hold ten questions. Read as a customer, that is thin: the same day
-master re-announced every turn, and a question that compared two things ("A works and B does not —
-why?") answered with a general saju tour (the owner, 2026-12-15). `&deep=1` mints the same session
-with `deep_mode=1`, which changes one thing only: the master's prompt. `prompts.LENGTH_RULE` is
-swapped for the long one (180 to 350 English words, or 700 to 1,300 Korean characters, in
-paragraphs) and `prompts.DEEP_NOTE` is appended last — each turn must bring a mark the reading has
-not used yet instead of restating the day master and the element counts, the per-turn slots
-(촌철살인 line, week's move, scene) are instruments rather than a form, and a question that compares
-is answered as a comparison: the seeker's own options named side by side, each with its reason, one
-honest clause about what a chart cannot separate, then the part it can. The anchor's direction, the
-free room's closing variable and every safety rule stay exactly as they are.
+The reading was sold as one breath a turn — three to five sentences, 70 to 140 words — because a
+five-minute voice reading had to hold ten questions. Read as a customer on 2026-12-15, that was thin:
+the same day master re-announced every turn, and a question that compared two things ("A works and B
+does not — why?") answered with a general saju tour ("돈 주기 아까운", "해설이 똑같은 말만 반복해",
+"설명이 설득력이 약해"). So the long reading became **the house reading that day**: every session a
+visitor's money or visit earns — the five minutes, the free answer, a continuation — is answered with
+`prompts.LENGTH_RULE_DEEP` (180 to 350 English words, or 700 to 1,300 Korean characters, in
+paragraphs) and closes on `prompts.DEEP_NOTE`: each turn brings a mark the reading has not used yet
+instead of restating the day master and the element counts, the per-turn slots (촌철살인 line, week's
+move, scene) are instruments rather than a form, and a question that compares is answered as a
+comparison — the seeker's own options named side by side, each with its reason, one honest clause
+about what a chart cannot separate, then the part it can. The anchor's direction, the free room's
+closing variable and every safety rule stay exactly as they are.
 
-- Stored on the session (`sessions.deep_mode`, migrated on boot), never taken from a request — a
-  browser cannot make its own room long, and a visitor's session always has 0. `&deep=1` is read the
-  way the other flags are (`1`, `true`, `yes`, `on`); anything else leaves the room ordinary.
-- The long room is its own answer-cache key, so a visitor's kept answer is never handed to it and a
-  long answer is never handed to a visitor.
-- A long turn does not fit the reading's 900-token ceiling, so the deep room asks the model for
-  `OPENAI_DEEP_CHAT_MAX_TOKENS` (2400 by default) instead. Nothing else changes: same room, same
-  five minutes, same report and charm, all still `is_test` and out of every counter.
+- `deep_mode` is 1 on every session `store.create_session` mints. It is never read from a request, so
+  a browser cannot choose how its room is written. `&deep=0` on the owner's link (also `false`, `no`,
+  `off`) is the only way a session is minted with 0 — the short room, kept to read the two side by
+  side on one chart.
+- The first boot after the switch moves the sessions already in the database onto the long reading
+  (`meta.deep_default_since`, written once): a buyer's link lasts `PAID_TOKEN_DAYS`, and the thin
+  reading is the one the switch was made against, so it should not outlive the deploy. An owner's
+  `&deep=0` room minted afterwards stays short.
+- The answer cache keys the two rooms apart, so a short answer kept for a question is never handed to
+  a long room and a long answer is never handed to a visitor.
+- `OPENAI_CHAT_MAX_TOKENS` is floored at `OPENAI_DEEP_CHAT_MAX_TOKENS` (2400): the long turn does not
+  fit the old 900-token ceiling, and every room is now written under the long one, so a deployment
+  still carrying 900 in its environment cannot cut a paying answer in half.
+- A deep test session is still an ordinary test: same room, same five minutes, same report and charm,
+  all `is_test` and out of every counter.
 
 ## Visit metering (anonymous)
 

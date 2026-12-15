@@ -207,6 +207,9 @@ RETRIEVE_LIMIT_PER_HOUR = int(os.getenv("RETRIEVE_LIMIT_PER_HOUR", "10"))
 # Show the link on screen even when email delivery works (handy while testing).
 RETRIEVE_SHOW_ON_SCREEN = os.getenv("RETRIEVE_SHOW_ON_SCREEN", "0").strip().lower() in ("1", "true", "yes", "on")
 TRUTHY = {"1", "true", "yes", "on"}
+# The words that say no. `&deep=0` is how the owner asks `/admin/free-test` for the
+# short room the reading had before 2026-12-15; the long reading is the default.
+FALSY = {"0", "false", "no", "off"}
 
 # How the visitor wants to start: typing in the chat, or speaking. It is a
 # starting point only — the room switches between the two while it is open.
@@ -2199,11 +2202,16 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
     carries them: `&dob=1973-03-15&calendar=lunar&birth_time=05:30`. `&sample=1`
     is the explicit one-tap test, which opens on the sample chart instead.
 
-    `&deep=1` is the long test room: the same room, chart and reader, answered
-    with ``prompts.DEEP_NOTE`` — room to reason per turn, no repeated evidence
-    between turns, and a comparison question ("why A and not B") answered as a
-    comparison. It is stored on the session (``deep_mode``), so every door into
-    that room reads it and no visitor's session can ever carry it.
+    The room a test opens is the house reading — the long one: the same room,
+    chart and reader a visitor gets, answered with ``prompts.DEEP_NOTE`` — room to
+    reason per turn, no repeated evidence between turns, and a comparison question
+    ("why A and not B") answered as a comparison.
+
+    `&deep=0` (or `false`, `no`, `off`) opens the short room instead: three to
+    five sentences a turn, the reading this service was sold with before
+    2026-12-15, kept so the two can be read side by side on one chart. It is the
+    only link that ever mints a short session; it is stored on the session
+    (``deep_mode``), so every door into that room reads it.
     """
     if not ADMIN_TOKEN:
         raise HTTPException(404, "Not found.")
@@ -2220,11 +2228,13 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
         raise HTTPException(404, "Not found.")
 
     chosen_kind = OWNER_TEST_KINDS.get((kind or "").strip().lower(), "paid")
-    deep_room = (deep or "").strip().lower() in TRUTHY
+    # The long reading is the house reading, so this link opens it; `&deep=0` is
+    # the owner asking for the short room to compare against.
+    deep_room = (deep or "").strip().lower() not in FALSY
     session = store.create_session(kind=chosen_kind, ttl=timedelta(days=OWNER_TEST_TTL_DAYS),
                                    is_test=True, deep_mode=deep_room)
     log.info("Owner test session %s minted (%s%s) for %s", session["id"], chosen_kind,
-             ", deep" if deep_room else "", client_ip(request))
+             ", short room" if not deep_room else "", client_ip(request))
     query: dict[str, str] = {"token": session["token"]}
     chosen_id = (reader or "").strip().lower()
     if readers.is_known(chosen_id):
@@ -2824,8 +2834,9 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     # five minutes. The hook is computed once, shown on screen at once, and
     # handed to the reader so the first spoken sentence matches it.
     is_demo = session["kind"] == "demo"
-    # The owner's long test room only (`&deep=1` on `/admin/free-test`), read from
-    # the session so every door into that room answers the same way.
+    # The reading's room, read from the session so every door into it answers the
+    # same way: the long reading is the house reading, and only the owner's
+    # `&deep=0` link mints a session with 0 here.
     deep = bool(session.get("deep_mode"))
     if partner_chart:
         compat = saju.build_compatibility(chart, partner_chart)
@@ -3142,9 +3153,9 @@ async def api_consult_chat(request: Request):
     if not message:
         raise HTTPException(400, "Ask the reader something first.")
     is_demo = session.get("kind") == "demo"
-    # The owner's long test room. Stored on the session, never taken from the
-    # request: the browser cannot turn a reading long, and a visitor's session
-    # has 0 here, so this branch is the same code path as before for everyone.
+    # The reading's room. Stored on the session, never taken from the request: the
+    # browser cannot change how it is read, and every session is the long reading
+    # unless the owner's own `&deep=0` comparison link minted it short.
     deep = bool(session.get("deep_mode"))
     # The free preview is counted in questions, not in seconds: one typed question
     # opens the whole chart, and the second knock is answered with the paid card
@@ -3188,9 +3199,9 @@ async def api_consult_chat(request: Request):
     answer = _answer_from_cache(cache_key, session)
     if answer is None:
         try:
-            answer = await realtime.chat_reply(instructions, chat_messages(turns),
-                                               **({"max_tokens": realtime.DEEP_CHAT_MAX_TOKENS}
-                                                  if deep else {}))
+            # No ceiling is named here: every room is written under the house
+            # reading's own (realtime.CHAT_MAX_TOKENS, the long ceiling).
+            answer = await realtime.chat_reply(instructions, chat_messages(turns))
         except realtime.RealtimeError as exc:
             log.error("Chat turn failed for session %s: %s", session["id"], exc)
             if is_demo:
@@ -3289,12 +3300,13 @@ async def _voice_turn_brief(payload: dict[str, Any], session: dict[str, Any]) ->
         messages = chat_messages(turns)
     else:
         messages = [{"role": "user", "content": "(The seeker has just joined and is listening. Speak now.)"}]
-    # The long test room writes a longer turn, so it needs its own ceiling; every
-    # other room keeps the one it always had.
+    # The room this turn is written in. The long reading is the house reading, so
+    # this is 1 for every session except the owner's `&deep=0` comparison room,
+    # and it only decides which prompt is built — the ceiling is the long one for
+    # every room (realtime.CHAT_MAX_TOKENS).
     deep = bool(session.get("deep_mode"))
     return {"mode": mode, "message": message, "utterance": utterance, "turns": turns,
-            "instructions": instructions, "messages": messages, "deep": deep,
-            "max_tokens": realtime.DEEP_CHAT_MAX_TOKENS if deep else None}
+            "instructions": instructions, "messages": messages, "deep": deep}
 
 
 @app.post("/api/consult/voice-turn")
@@ -3340,9 +3352,7 @@ async def api_consult_voice_turn(request: Request):
                                        + (" deep" if brief.get("deep") else ""))
         answer = _answer_from_cache(cache_key, session)
         if answer is None:
-            answer = await realtime.chat_reply(brief["instructions"], brief["messages"],
-                                               **({"max_tokens": brief["max_tokens"]}
-                                                  if brief.get("max_tokens") else {}))
+            answer = await realtime.chat_reply(brief["instructions"], brief["messages"])
             chatcache.put(cache_key, answer["text"], answer.get("model") or "")
     except realtime.RealtimeError as exc:
         log.error("Voice turn failed for session %s: %s", session["id"], exc)
@@ -3446,9 +3456,7 @@ async def api_consult_voice_turn_stream(request: Request):
             return
         try:
             async for delta in realtime.chat_reply_stream(brief["instructions"],
-                                                          brief["messages"], meta=meta,
-                                                          **({"max_tokens": brief["max_tokens"]}
-                                                             if brief.get("max_tokens") else {})):
+                                                          brief["messages"], meta=meta):
                 text += delta
                 parts = realtime.split_sentences(text, final=False)
                 while sent < len(parts):
@@ -3533,8 +3541,8 @@ def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     partner_chart = session.get("partner_chart")
-    # The long test room, from the session — a spoken turn answers with the same
-    # long reading a typed one does.
+    # The session's room — the long reading — so a spoken turn answers with the
+    # same reading a typed one does.
     deep = bool(session.get("deep_mode"))
     if session.get("kind") == "demo":
         return prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart,

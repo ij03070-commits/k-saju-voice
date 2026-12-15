@@ -30,16 +30,20 @@ REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4.1")
 # one: a chat turn has seconds to spare, and the deeper reasoning is the whole
 # point of it. gpt-4.1 reads the master's rules and the whole chart (원국·십신·
 # 격국·용신·대운·조후) and writes the answer; the voice room keeps gpt-realtime
-# for speech. The ceiling leaves room for the master's three to five sentences in
-# either language — a Korean turn of 300 characters is close to 600 tokens.
+# for speech. The ceiling leaves room for the master's long turn in either
+# language — 1,300 Korean characters run past 2,000 tokens.
 CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4.1")
-CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "900"))
-# The owner's long test room (`&deep=1`) writes the long reading — 180 to 350
-# English words, or up to 1,300 Korean characters (see prompts.LENGTH_RULE_DEEP).
-# That does not fit 900 tokens, and a cut-off answer would look like a bad
-# reading rather than a short ceiling, so the long room gets its own ceiling.
-# Nothing else reads it: a visitor's turn is still written under 900.
+# The long reading is what every room is written with since 2026-12-15 (see
+# prompts.LENGTH_RULE_DEEP and prompts.DEEP_NOTE): 180 to 350 English words, or
+# up to 1,300 Korean characters a turn. Nothing shorter than its ceiling can hold
+# that — a cut-off answer looks like a bad reading rather than a short ceiling —
+# so the long reading's ceiling is the floor under every other turn here.
 DEEP_CHAT_MAX_TOKENS = int(os.getenv("OPENAI_DEEP_CHAT_MAX_TOKENS", "2400"))
+# The ceiling a turn is written under when the caller names none. It is the long
+# reading's own: an ordinary visitor's chat and voice turns are long readings too
+# now, and a deployment still carrying the old "900" from its environment cannot
+# shorten a paying answer back into the thin one.
+CHAT_MAX_TOKENS = max(int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "0") or 0), DEEP_CHAT_MAX_TOKENS)
 # The master does not guess. The same chart asked the same question has one
 # answer, and the temperature is what used to move it: at 0.85 a seeker heard
 # "he will pass" and then "it looks difficult" for one question, and at 0.35 it

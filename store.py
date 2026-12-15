@@ -160,10 +160,10 @@ MIGRATIONS = {
     # mints for themselves, free and repeatable. They are kept out of the visit
     # and sales numbers and the report sweeper leaves them alone.
     "is_test": "ALTER TABLE sessions ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0",
-    # The owner's long test room (`/admin/free-test?...&deep=1`): the same rooms,
-    # the same chart and the same reader, answered with the long reading's prompt
-    # (see prompts.DEEP_NOTE). Off for every visitor's session — the column only
-    # ever holds 1 for a link the operator minted with `&deep=1`.
+    # The long reading (see prompts.DEEP_NOTE) — the house reading since 2026-12-15:
+    # every session is written long, and the column holds 0 only for the owner's
+    # short comparison room (`/admin/free-test?...&deep=0`). Readings already open
+    # when the switch shipped were moved onto it once, in init_db().
     "deep_mode": "ALTER TABLE sessions ADD COLUMN deep_mode INTEGER NOT NULL DEFAULT 0",
     # A two-person compatibility reading: the partner's birth details and the
     # partner's chart, kept beside the seeker's own so the room, the report and
@@ -185,6 +185,11 @@ TALISMAN_MIGRATIONS = {
 
 # The sweeper's floor, written once by the first boot that has the sweeper.
 REPORT_WATCH_KEY = "report_watch_since"
+
+# The switch to the long reading as the house reading, written once by the first
+# boot that carries it: the sessions already in the database were minted short,
+# and a buyer's link is PAID_TOKEN_DAYS long, so they are moved onto it then.
+DEEP_DEFAULT_KEY = "deep_default_since"
 
 
 def now() -> datetime:
@@ -216,6 +221,15 @@ def init_db() -> None:
         for name, statement in TALISMAN_MIGRATIONS.items():
             if name not in talisman_columns:
                 conn.execute(statement)
+        # The readings already open when the long reading became the house reading
+        # are moved onto it once: a link already in a buyer's hands runs for
+        # PAID_TOKEN_DAYS, and the thin reading is the one this switch was made
+        # against, so it should not outlive the deploy. Written once, so an owner's
+        # `&deep=0` comparison row minted afterwards stays short.
+        if conn.execute("SELECT 1 FROM meta WHERE key=?", (DEEP_DEFAULT_KEY,)).fetchone() is None:
+            conn.execute("UPDATE sessions SET deep_mode=1")
+            conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES (?,?)",
+                         (DEEP_DEFAULT_KEY, iso(now())))
 
 
 # --- facts about this deployment ------------------------------------------
@@ -291,8 +305,16 @@ def create_session(
     token: Optional[str] = None,
     ttl: Optional[timedelta] = None,
     is_test: bool = False,
-    deep_mode: bool = False,
+    deep_mode: bool = True,
 ) -> dict[str, Any]:
+    """Mint one reading.
+
+    ``deep_mode`` is True unless a caller says otherwise: the long reading is what
+    every room is sold with now (2026-12-15). The only caller that passes False is
+    the owner's comparison link — `/admin/free-test?...&deep=0` — which mints the
+    short room the reading had before that date, so the two can be read side by
+    side on the same chart.
+    """
     session_id = new_id("ses")
     token = token or new_token()
     created = now()
