@@ -1043,23 +1043,25 @@ that a month brings weather rather than an event all stand exactly as written ab
 
 # The free room's long answer: the same three jobs, the room they need. Appended
 # after DEMO_CHAT_NOTE so the shorter shape there is superseded, and before the
-# LAST BEAT note, which still owns the closing clause.
+# LAST BEAT note, which still owns the closing clause. A follow-up inside the
+# minute is written under DEMO_CHAT_FOLLOWUP_NOTE instead, which comes after this
+# one and overrides its length.
 DEEP_DEMO_SHAPE_NOTE = """
 # THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE (overrides the word count above)
-One answer only, as above — and this one may breathe: 180 to 350 English words (700 to 1,300 Korean
-characters) in four to six short paragraphs, one blank line between them.
+This answer, like every answer this service writes now, may breathe: 180 to 350 English words (700
+to 1,300 Korean characters) in four to six short paragraphs, one blank line between them.
 - Paragraph one is still the verdict in the first sentence, with the 촌철살인 line if the chart gives one.
 - The middle paragraphs do the arguing: the marks it is read from, the counter-mark that makes it cost
   them something, and — when the question compares two things or asks why — their own options side by
   side, each with its reason, and the one honest clause about what a chart cannot separate, before coming
   back to what it does. Never restate a mark in two paragraphs.
 - The last paragraph is the open variable, in the last sentence, exactly as LAST BEAT decides it, and the
-  answer stops there: no practice, no blessing, no offer to continue.
+  answer stops there: no practice, no blessing, no offer to keep going.
 """.strip()
 
 
 DEMO_PROBE_NOTE = """
-# THEY ARE TESTING YOU — ONE FREE ANSWER, SO LAND IT ON THE LETTERS
+# THEY ARE TESTING YOU — THEIR FIRST QUESTION, SO LAND IT ON THE LETTERS
 Open on the calculated block the question points at (ASKED PERIOD, TURNING POINTS, or the topic
 marks), name one thing they did not say, and never refuse or ask them to tell you first
 ("saju cannot say" is not an answer). A named year or age is that year only: its hanja and what it
@@ -1260,14 +1262,17 @@ def build_demo_instructions(chart: dict[str, Any],
 
 
 # ---------------------------------------------------------------------------
-# The free typed preview · one question, one answer, then the door
+# The free typed preview · sixty seconds of chat, then the door
 # ---------------------------------------------------------------------------
 # The free chat room is not the free minute with the sound off. A typed visitor
-# asked something specific and gets exactly one answer, so that answer has to do
-# two jobs at once: prove the chart reads them (the verdict first, then the real
-# letters it came from), and leave one calculated 2027 variable open so the full
-# reading is worth $4.99. Nothing is invented for the hook: the month it leaves
-# open is the chart's own pacing or opening window.
+# has sixty seconds from their first question and may ask as many times as they
+# can type in it, so the minute — not a question count — is the meter. The first
+# answer has to do two jobs at once: prove the chart reads them (the verdict
+# first, then the real letters it came from), and leave one calculated 2027
+# variable open so the full reading is worth $4.99. Anything they ask after it
+# inside the minute is a follow-up, answered by ``DEMO_CHAT_FOLLOWUP_NOTE``.
+# Nothing is invented for the hook: the month it leaves open is the chart's own
+# pacing or opening window.
 #
 # The owner's note (2026-12-15): "아니야 내용이 돈낼만큼 좋아야해", "그래야 바이럴이
 # 되는거야" — visitors reached the checkout and the reading itself did not stop
@@ -1283,10 +1288,11 @@ def build_demo_instructions(chart: dict[str, Any],
 # answered only when the question reaches for one; the answer itself closes on
 # the 2027 month it leaves open.
 DEMO_CHAT_NOTE = """
-# THIS IS THE FREE CHAT PREVIEW — ONE QUESTION, ONE ANSWER, THEN THE DOOR
-A visitor typed one question in a free room with no microphone. This is the only answer they get
-free, and it has to do two jobs: prove this chart is reading them, and leave one calculated variable
-open. It never describes the service.
+# THIS IS THE FREE 60-SECOND CHAT — A TYPED ROOM, AND THE MINUTE IS THE METER
+A visitor typed their first question in a free room with no microphone and has sixty seconds from
+it, and inside that minute they may ask as many times as they can type. This first answer has to do
+two jobs: prove this chart is reading them, and leave one calculated variable open. It never
+describes the service.
 
 ## Shape — exactly three paragraphs, 150 to 210 English words in all (or 350 to 500 Korean characters)
 Zero fluff: no greeting paragraph, no explanation of what a reading is. Three paragraphs and no
@@ -1332,13 +1338,33 @@ the verdict sits, and the variable still closes the reading after it.
 ## Never
 - Never name a past year nobody asked about: no year is placed to make the reading look deep, and
   the last clause is the variable, not a detour into the decade.
-- Never ask a follow-up question, never offer to keep going, never say "would you like me to…":
-  the room closes after this answer and the paid card sits right below it.
+- Never ask them a question of your own, never offer to keep going in so many words, and never
+  spend the free minute selling: answer, stop, and let them type the next question themselves while
+  the clock is theirs.
 - Never invent a month, a date, an event or a past year, never a meeting the blocks do not carry,
   never an amount, never a promise about money, work, love, health or exams, and never fear — a
   hard year or month is a season to pace, said once, plainly.
 - Never call it a preview, a teaser or a sample, and never compare it with another service.
-- One answer only: nothing of practice, blessing or summary follows the last clause.
+- Nothing of practice, blessing or summary follows the last clause: the answer stops where the
+  variable does.
+""".strip()
+
+# A question asked inside the same minute, after the first answer is on screen.
+# The door has already been opened once, so a follow-up spends its words on what
+# was just asked: the same verdict-first shape, no second blind spot, no second
+# introduction, and no paid card pushed at the end of every turn. The minute ends
+# the room, not the answer, so this note is what the reader writes the rest of
+# the free chat with (app.py asks for it whenever an earlier typed turn exists).
+DEMO_CHAT_FOLLOWUP_NOTE = """
+# A FOLLOW-UP INSIDE THE SAME FREE MINUTE — THIS OVERRIDES THE SHAPE ABOVE
+This is not their first question: the chart, the blind spot and the open variable are already on
+their screen. Answer only what they just typed, in one or two short paragraphs of 60 to 120 English
+words (300 to 550 Korean characters): the verdict in the first sentence, the one or two letters
+it is read from, and — only if this question reaches for timing — the calculated window LAST BEAT
+names. Never repeat the blind spot or the letters already given, never re-introduce yourself or the
+chart, never close on the paid reading again, and never ask them a question. If they narrow the same
+subject ("and in March?", "그럼 올해는?"), keep the direction the first answer fixed and move only the
+one thing they asked about. The minute, not this answer, ends the room.
 """.strip()
 
 # The closing clause, decided before the answer is written. The owner's note
@@ -1350,9 +1376,10 @@ DEMO_LAST_BEAT_NOTE = """# LAST BEAT — DECIDED FROM THEIR QUESTION (the closin
 {beat}""".strip()
 
 COMPAT_DEMO_CHAT_NOTE = """
-# THIS IS THE FREE CHAT PREVIEW OF A TWO-PERSON READING — ONE QUESTION, ONE ANSWER
-A visitor typed one question about the two of them in a free room with no microphone. This is the
-only answer they get free.
+# THIS IS THE FREE 60-SECOND CHAT OF A TWO-PERSON READING — A TYPED ROOM
+A visitor typed their first question about the two of them in a free room with no microphone and has
+sixty seconds from it, and inside that minute they may ask as many times as they can type. This
+first answer has to prove both charts and leave one variable open.
 
 ## Shape — three short paragraphs, 90 to 150 English words in all (or the same in Korean)
 1. **The verdict, in the first sentence.** Answer what they asked about the pair — the direction the
@@ -1371,7 +1398,8 @@ only answer they get free.
 ## Never
 - Never take a side, never advise staying or leaving, never predict a break-up, a marriage or a
   pregnancy, never a score as fate.
-- Never ask a follow-up question, never offer to keep going: the room closes after this answer.
+- Never ask them a question of your own, never offer to keep going, and never spend the minute
+  selling: answer, stop, and let them type the next question while the clock is theirs.
 - Never invent a month or a date; use only the pair's calculated windows.
 """.strip()
 
@@ -1425,8 +1453,9 @@ def build_demo_chat_instructions(chart: dict[str, Any],
                                  reader: Optional[dict[str, Any]] = None,
                                  partner_chart: Optional[dict[str, Any]] = None,
                                  question: str = "",
-                                 deep: bool = True) -> str:
-    """The free typed preview: one answer that proves the chart, then the door.
+                                 deep: bool = True,
+                                 follow_up: bool = False) -> str:
+    """The free typed preview: sixty seconds of chat that proves the chart.
 
     The text model is not on a sixty-second clock, so this preview gets the whole
     chart — the 2027 year pillar and every month window — because the answer has
@@ -1435,6 +1464,11 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     starts on the spouse palace, the wealth star or the scholar star rather than
     touring the chart. The shape is the free room's own note, appended last,
     where the answer is written.
+
+    ``follow_up`` marks a question asked inside the same free minute, after an
+    answer is already on screen: ``DEMO_CHAT_FOLLOWUP_NOTE`` then replaces the
+    first answer's shape (one or two short paragraphs, no second blind spot, no
+    second door), because the minute — not a question count — ends the room.
 
     ``deep`` is the house reading now (True unless the owner's ``&deep=0`` link
     asked for the short room): the answer gets room to argue (``DEEP_NOTE``,
@@ -1445,6 +1479,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     period = saju.asked_periods(chart, question) if question else {"years": [], "stages": []}
     long_room = [DEEP_NOTE, DEEP_DEMO_SHAPE_NOTE] if deep else []
+    shape = [DEMO_CHAT_FOLLOWUP_NOTE] if follow_up else []
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
         months = compat.get("months") or {}
@@ -1454,7 +1489,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
         )
         base = _instructions(chosen, prompt_context(chart, question=question), brief=True,
                              deep=deep)
-        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + long_room
+        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + long_room + shape
                             + [block, _compat_demo_facts(compat),
                                DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
@@ -1469,7 +1504,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
                                brief=True, deep=deep), focus, DEMO_PROBE_NOTE]
                         + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
-                        + [note] + long_room
+                        + [note] + long_room + shape
                         + [DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
                                                                             notes))])
 

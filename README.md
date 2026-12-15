@@ -64,21 +64,27 @@ Features that matter for running it as a business:
   back (from the sale record, or from Gumroad's sales API when the database no longer has it).
   `/thanks` tells the buyer to save the link and where to recover it.
 - **Chart preview before payment** — a conversion hook that also proves the engine works.
-- **The free typed preview** (`GET /demo`, and the older `/demo-room`) — one typed question, no
-  microphone, then the paid card. The landing page's own form opens it directly: the button in the
-  calculator reads *See My Chart & Ask 1 Free Question*, and the date, born hour, solar or lunar,
+- **The free typed preview** (`GET /demo`, and the older `/demo-room`) — sixty seconds of typed chat,
+  no microphone, then the paid card. The landing page's own form opens it directly: the button in the
+  calculator reads *See My Chart & Start My Free 60-Second Chat*, and the date, born hour, solar or lunar,
   gender, birth city, focus and a partner all travel in the link (`?dob=…&birth_time=…&place=…`), so
   the room draws the same chart the form would have and the visitor never meets a static chart
   picture first. The chart result below stays on the page for its sample, its seals and the $4.99 set,
-  and its quieter button *Ask 1 Free Question (Chat · No Mic)* is the same door. The date entered
+  and its quieter button *Start My 60-Second Free Chat (Text · No Mic)* is the same door. The date entered
   there rides the link
   (`?dob=…&calendar=…&birth_time=…`) so the room opens on the visitor's own chart with no second
   form. The room is **chat only**: no Realtime session is ever minted for a demo (`/api/consult/start`
   answers with an empty `client_secret`, and `/api/consult/voice-turn` and `/api/consult/speak` refuse
-  a demo session with 403), so one visitor costs one `gpt-4.1` answer. The free question is counted in
-  the session, not on a clock (`DEMO_FREE_QUESTIONS`, default 1): a reader can take as long as they
-  need, and `/api/consult/chat` answers once, then returns `403 {locked:true}`. The room's own meter
-  says `1 of 1 free question left` → `Free question used · 1 of 1`. The two caps still hold — 20 demos
+  a demo session with 403), so one visitor costs text-model answers only. The minute is counted from
+  the visitor's **first typed question** (`sessions.demo_started_at`, written once by
+  `store.start_demo_chat`), not from the page: before it the whole minute is theirs, and inside it
+  they may ask as many times as they can type — the clock, not a question count, is the meter
+  (`DEMO_SECONDS`, default 60, with `CHAT_DEMO_GRACE` so a question typed at second 59 lands). A
+  reload or a second tab on a thread that already started reopens the room on the same clock
+  (`mode: demo_resume`), and once the minute is spent `/api/consult/chat` answers
+  `403 {locked:true}` and the paid card opens under the last answer. The room's own meter says
+  *60-second free chat · the clock starts with your first question* → *… · 42s left* → *your 60
+  seconds are done*. The two caps still hold — 20 demos
   a day in total and 2 per network by default (`DEMO_DAILY_CAP` / `DEMO_IP_DAILY_CAP`) — and when one
   is reached the page offers the free chart and the paid reading instead. The spoken minute's own
   prompt and timed cues (`prompts.build_demo_instructions`, `prompts.demo_cues`,
@@ -96,7 +102,7 @@ Features that matter for running it as a business:
   pointing at the questions under it. Paid rooms keep the opening they had
   (`build_chat_opening(…, hook=False)`), and a typed answer is still written into the bubble at
   reading speed.
-- **One answer's prompt** (`prompts.build_demo_chat_instructions`) — the free answer has to prove the
+- **The free answer's prompt** (`prompts.build_demo_chat_instructions`) — the first answer has to prove the
   chart, so it gets the whole chart block (the 2027 year pillar, the month windows and the ten years
   behind included) and a three-paragraph shape of 150–210 words: the verdict in the first sentence
   with the real letters it came from (the Day Master, the ten god on the year or month stem, the
@@ -533,7 +539,8 @@ What is covered:
   back — typed room, voice room and streamed room, same words and same sentences, one model call,
   both turns still written for the report. Case, spacing and the closing `?` do not make a new
   question; another question, another chart or another reader does; a short pointing question
-  carries the turn before it; the free preview still answers one question only; the table is an LRU.
+  carries the turn before it; the free preview's minute is what closes it, not a question count; the
+  table is an LRU.
 - `tests/test_topic_focus.py`, `test_luck_transitions.py`, `test_pair_precision.py`,
   `test_year_names.py`, `test_ask_chips_share.py` (added 2026-12-15) — the question's own marks by
   subject (and that "birth date" is not a love question), the 교운기 window around every turn of the

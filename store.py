@@ -170,6 +170,11 @@ MIGRATIONS = {
     # the mail all read the same pair. Both stay NULL for a one-person reading.
     "partner_birth_json": "ALTER TABLE sessions ADD COLUMN partner_birth_json TEXT",
     "partner_chart_json": "ALTER TABLE sessions ADD COLUMN partner_chart_json TEXT",
+    # The free chat preview's clock (2026-12-16): the moment the visitor's first
+    # typed question reached the room. Until then the whole minute is theirs, and
+    # once it is written nothing can restart it — a reload, a second tab or a
+    # resent request all read this one stamp.
+    "demo_started_at": "ALTER TABLE sessions ADD COLUMN demo_started_at TEXT",
 }
 
 # The talisman table grew a purpose and a second person after it first shipped:
@@ -475,6 +480,21 @@ def finish_session(session_id: str, turns: list[dict[str, Any]], duration_sec: i
             "spent_sec=?, last_seen_at=?, transcript_json=? WHERE id=?",
             (stamp, int(spent), int(spent), stamp, json.dumps(turns, ensure_ascii=False), session_id),
         )
+
+
+def start_demo_chat(session_id: str, at: Optional[datetime] = None) -> str:
+    """Stamp the moment the free chat's minute began — the first typed question.
+
+    ``COALESCE`` keeps the first stamp: the minute is started once, so a reload,
+    a second tab or a resent question cannot buy another one. Returns the stamp
+    that is now on the session.
+    """
+    stamp = iso(at or now())
+    with _connect() as conn:
+        conn.execute("UPDATE sessions SET demo_started_at=COALESCE(demo_started_at, ?) WHERE id=?",
+                     (stamp, session_id))
+        row = conn.execute("SELECT demo_started_at FROM sessions WHERE id=?", (session_id,)).fetchone()
+    return str(row["demo_started_at"]) if row and row["demo_started_at"] else stamp
 
 
 def begin_segment(session_id: str) -> None:

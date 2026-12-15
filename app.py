@@ -79,12 +79,12 @@ LIST_PRICE_LABEL = os.getenv("LIST_PRICE_LABEL", "$7.99").strip()
 # The only address the service publishes; never a personal one.
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "kfortune.voice@gmail.com").strip() or "kfortune.voice@gmail.com"
 SESSION_SECONDS = int(os.getenv("SESSION_SECONDS", "300"))
+# The free preview: one minute of typed chat, then the paid card. The clock
+# starts with the visitor's first question (not with the page), so a slow reader
+# is never hurried, and inside that minute there is no limit on how many times
+# they can ask — the minute itself is the meter. Voice stays off: the free room
+# is a text room, so nothing in it is spoken.
 DEMO_SECONDS = int(os.getenv("DEMO_SECONDS", "60"))
-# The free preview is one typed question, one answer, then the paid card. It is
-# counted in questions rather than seconds: a visitor reading a paragraph on a
-# phone must not lose the answer they asked for. 0 would mean no free answer,
-# which the room cannot offer, so the floor is 1.
-DEMO_FREE_QUESTIONS = max(1, int(os.getenv("DEMO_FREE_QUESTIONS", "1")))
 # A paid continuation: five more minutes of the same reading, bought on its own.
 # The timer is one block of EXTEND_SECONDS; a customer may buy as many as they like.
 EXTEND_SECONDS = int(os.getenv("EXTEND_SECONDS", "300"))
@@ -657,8 +657,10 @@ MIN_RESUME_SECONDS = 10
 # The typed reading keeps the last few turns as context and no more: the
 # chart must stay the biggest thing in the request.
 CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "16"))
-# Seconds of grace on the free minute, so a question typed at second 59 lands.
-CHAT_DEMO_GRACE = int(os.getenv("CHAT_DEMO_GRACE", "60"))
+# Seconds of grace on the free minute of chat, so a question typed at second 59
+# is still answered: the clock is the room's, and a request that crosses the
+# line on its way in was written inside the minute.
+CHAT_DEMO_GRACE = int(os.getenv("CHAT_DEMO_GRACE", "10"))
 # A spoken turn is one model call and one speech call, where a typed turn is one
 # model call: the faucet gets a slightly larger bucket, still far above what a
 # five-minute reading can spend.
@@ -691,40 +693,65 @@ def can_resume(session: Optional[dict[str, Any]]) -> bool:
         and not session.get("report_id") and remaining_seconds(session) >= MIN_RESUME_SECONDS
 
 
+def demo_chat_started(session: dict[str, Any]) -> Optional[datetime]:
+    """The moment the free chat's minute began — the visitor's first question.
+
+    Written once on the session by the first typed question (``store.
+    start_demo_chat``), so a reload, a second tab or a resend cannot restart the
+    clock. None means the visitor has not asked anything yet and the whole
+    minute is still ahead of them.
+    """
+    stamp = session.get("demo_started_at")
+    if not stamp:
+        return None
+    try:
+        started = datetime.fromisoformat(str(stamp))
+    except (TypeError, ValueError):
+        return None
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return started
+
+
+def demo_seconds_left(session: dict[str, Any]) -> int:
+    """How much of the free minute of chat is left, from the server's clock.
+
+    Before the first question the whole minute is there — the room does not
+    count down while the visitor is still reading the intake. After it, the
+    minute runs from that question and never reads above its own length; the
+    extra ``CHAT_DEMO_GRACE`` is not shown to anyone, it only lets a question
+    written at second 59 finish (see ``demo_chat_over``).
+    """
+    started = demo_chat_started(session)
+    if started is None:
+        return DEMO_SECONDS
+    elapsed = (datetime.now(timezone.utc) - started).total_seconds()
+    return max(0, min(DEMO_SECONDS, int(round(DEMO_SECONDS - elapsed))))
+
+
+def demo_chat_over(session: dict[str, Any]) -> bool:
+    """Whether the free minute of chat is spent (a demo that never asked is not).
+
+    The minute itself is what ends the room, and a request that began inside it
+    (typed at second 59, answered a moment later) still lands: the room closes
+    once the minute and its short grace are both gone.
+    """
+    started = demo_chat_started(session)
+    if started is None:
+        return False
+    elapsed = (datetime.now(timezone.utc) - started).total_seconds()
+    return elapsed >= DEMO_SECONDS + CHAT_DEMO_GRACE
+
+
 def chat_remaining_seconds(session: dict[str, Any]) -> int:
     """How much of a typed reading is left, from the server's own clock.
 
     A paid reading is metered by its heartbeat, exactly as the voice room is. The
-    free minute is not metered that way (its room is one page and one minute), so
-    its remaining time is counted from when the link was opened, with a short
-    grace so the last question typed at second 59 is still answered.
+    free room is one minute of chat, counted from its first question.
     """
     if session.get("kind") == "paid":
         return remaining_seconds(session)
-    opened = session.get("started_at") or session.get("created_at") or ""
-    try:
-        started = datetime.fromisoformat(str(opened))
-    except (TypeError, ValueError):
-        return DEMO_SECONDS
-    if started.tzinfo is None:
-        started = started.replace(tzinfo=timezone.utc)
-    elapsed = (datetime.now(timezone.utc) - started).total_seconds()
-    return max(0, int(DEMO_SECONDS + CHAT_DEMO_GRACE - elapsed))
-
-
-def demo_questions_used(session: dict[str, Any]) -> int:
-    """How many questions the free preview has already answered.
-
-    Counted from the session's own transcript, so it survives a reload and cannot
-    be reset from the page: one seeker turn with words in it is one question.
-    """
-    return sum(1 for turn in (session.get("transcript") or [])
-               if turn.get("role") == "seeker" and (turn.get("text") or "").strip())
-
-
-def demo_questions_left(session: dict[str, Any]) -> int:
-    """What is left of the free preview — never below zero."""
-    return max(0, DEMO_FREE_QUESTIONS - demo_questions_used(session))
+    return demo_seconds_left(session)
 
 
 def chat_messages(turns: list[dict[str, Any]], limit: int = CHAT_HISTORY_TURNS) -> list[dict[str, str]]:
@@ -2096,14 +2123,15 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
                partner_dob: str = "", partner_calendar: str = "", partner_leap: str = "",
                partner_birth_time: str = "", partner_gender: str = "", partner_name: str = "",
                partner_place: str = ""):
-    """The free preview room — one typed question, no microphone.
+    """The free preview room — one minute of typed chat, no microphone.
 
-    `/demo` is the door the landing page's free chart opens ("Ask 1 Free Question
-    — Chat · No Mic"), and `/demo-room` is the same room under the address it has
-    had since the free minute: an old link keeps working either way. The room is
-    chat only — no Realtime session is minted for it, so a visitor costs one
-    text-model answer — and the free question is counted in the session, not on
-    a clock.
+    `/demo` is the door the landing page's free chart opens ("Start My
+    60-Second Free Chat — Chat · No Mic"), and `/demo-room` is the same room
+    under the address it has had since the free minute: an old link keeps working
+    either way. The room is chat only — no Realtime session is minted for it, so
+    a visitor costs a text-model answer — and the minute is counted from the
+    visitor's first typed question, not from the page, so nobody is hurried
+    before they have asked anything.
     """
     ip = client_ip(request)
     # A burst of taps in one hour: still a page, never the raw 429 a browser
@@ -2115,7 +2143,7 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
             request,
             title="The free preview needs a moment",
             body=("This network has opened several free previews in the last hour. Give it a little "
-                  f"while and the free question opens again — or take the whole reading now: "
+                  f"while and the free 60-second chat opens again — or take the whole reading now: "
                   f"{minutes_label(SESSION_SECONDS)} minutes of live chat or voice for {PRICE_LABEL}, "
                   "no subscription."),
             meter="Free preview · the hourly window is full",
@@ -2130,7 +2158,7 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
         return demo_limited(
             request,
             title="Today's free demo quota is full",
-            body=(f"Today's free demo quota is full — every free preview question has been "
+            body=(f"Today's free demo quota is full — every free 60-second chat has been "
                   "taken. You can still preview your full Four Pillars chart for "
                   f"free on the home page, or start the full {minutes_label(SESSION_SECONDS)}-minute "
                   f"reading right now for {PRICE_LABEL}."),
@@ -2334,18 +2362,20 @@ async def start_page(request: Request, background: BackgroundTasks,
         # reading, with the chart and everything said carried over.
         if session["kind"] == "paid":
             return reading_over_page(request, session)
-        # A free preview whose question was already asked: the answer they got is
-        # theirs, so a reload or a second visit shows it again with the paid card,
-        # never a dead end and never a second free question.
+        # A free preview whose first question was already asked: while the minute
+        # still has seconds in it the room opens again on the same thread and the
+        # same clock, so a reload or a second tab costs the visitor nothing. Once
+        # it is spent, the answer they got is theirs and the paid card is the only
+        # thing left, never a dead end and never a second free minute.
         if session.get("chart"):
-            left_questions = demo_questions_left(session)
-            log.info("Demo session %s re-opened for %s (%s free questions left)",
-                     session["id"], client_ip(request), left_questions)
+            left_chat = demo_seconds_left(session)
+            log.info("Demo session %s re-opened for %s (%ss of free chat left)",
+                     session["id"], client_ip(request), left_chat)
             return remember_reading(templates.TemplateResponse(request, "consult.html", {
                 "brand": BRAND,
                 "token": session["token"],
                 "kind": session["kind"],
-                "mode": "demo_done",
+                "mode": "demo_resume" if left_chat > 0 else "demo_done",
                 "session_minutes": minutes_label(DEMO_SECONDS),
                 "max_seconds": DEMO_SECONDS,
                 "entry_mode": "chat",
@@ -2363,8 +2393,8 @@ async def start_page(request: Request, background: BackgroundTasks,
                 **talisman_context(session.get("chart") or {}, paid=False),
                 "prefill": {},
                 "prefill_partner": {},
-                "free_questions": DEMO_FREE_QUESTIONS,
-                "questions_left": left_questions,
+                "chat_seconds": DEMO_SECONDS,
+                "seconds_left": left_chat,
                 "test_mode": bool(session.get("is_test")),
                 "reader": readers.public_card(readers.get_reader(session.get("reader_id") or "")),
                 "reader_pinned": True,
@@ -2404,9 +2434,9 @@ async def start_page(request: Request, background: BackgroundTasks,
         "extend_minutes": minutes_label(EXTEND_SECONDS),
         "can_extend": session["kind"] == "paid",
         "pending_extensions": 0,
-        "free_questions": DEMO_FREE_QUESTIONS,
-        "questions_left": (demo_questions_left(session)
-                           if session["kind"] == "demo" else 0),
+        "chat_seconds": DEMO_SECONDS,
+        "seconds_left": (demo_seconds_left(session)
+                         if session["kind"] == "demo" else 0),
         "checkout_url": direct_checkout(resolve_checkout()["url"]),
         "extend_checkout_url": (extension_checkout(session["id"])
                                 if session["kind"] == "paid" else ""),
@@ -2458,7 +2488,7 @@ async def extend_page(request: Request, background: BackgroundTasks,
     if session["kind"] != "paid":
         return templates.TemplateResponse(request, "message.html", {
             "brand": BRAND, "title": "A free demo can't be extended",
-            "body": (f"The free demo is one minute. A paid reading is {minutes_label(SESSION_SECONDS)} "
+            "body": (f"The free demo is 60 seconds of typed chat. A paid reading is {minutes_label(SESSION_SECONDS)} "
                      f"minutes for {PRICE_LABEL}, and it can be continued for {EXTEND_PRICE_LABEL} at a "
                      "time for as long as you like."),
             "cta_href": "/#pricing", "cta_label": f"Book a reading · {PRICE_LABEL}",
@@ -2922,10 +2952,12 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
                     else ("" if is_demo else prompts.build_greeting_instruction(chosen, chart))),
         # A chat room opens with one written line and no channel behind it.
         "chat": mode == "chat",
-        # The free preview's own meter: one question, and the paid card after it.
+        # The free preview's own meter: one minute of typed chat, and how much of
+        # it is left. Before the first question the whole minute is theirs; the
+        # clock starts on that question (see ``/api/consult/chat``).
         "demo_chat": is_demo and mode == "chat",
-        "free_questions": DEMO_FREE_QUESTIONS if is_demo else 0,
-        "questions_left": (demo_questions_left(claimed) if is_demo else 0),
+        "chat_seconds": DEMO_SECONDS if is_demo else 0,
+        "seconds_left": (demo_seconds_left(claimed) if is_demo else max_seconds),
         "chat_opening": (prompts.build_chat_opening(chart, chosen, partner_chart=partner_chart,
                                                     hook=is_demo)
                          if mode == "chat" else ""),
@@ -2962,7 +2994,7 @@ def _extension_ready(session: Optional[dict[str, Any]], request: Request,
     if not session:
         raise HTTPException(404, "This reading could not be found.")
     if session["kind"] != "paid":
-        raise HTTPException(403, "The free demo is one minute and cannot be extended. A paid reading "
+        raise HTTPException(403, "The free demo is 60 seconds of typed chat and cannot be extended. A paid reading "
                                  f"can be continued for five more minutes at a time.")
     if store.is_expired(session):
         raise HTTPException(410, "This reading link has expired.")
@@ -3157,16 +3189,21 @@ async def api_consult_chat(request: Request):
     # browser cannot change how it is read, and every session is the long reading
     # unless the owner's own `&deep=0` comparison link minted it short.
     deep = bool(session.get("deep_mode"))
-    # The free preview is counted in questions, not in seconds: one typed question
-    # opens the whole chart, and the second knock is answered with the paid card
-    # instead of another reading. Counted from the stored transcript, so a reload
-    # or a rewritten request cannot buy a second free answer.
-    if is_demo and demo_questions_left(session) <= 0:
-        return JSONResponse(status_code=403, content={
-            "detail": "Your free question has been answered. The full reading is right below.",
-            "locked": True, "questions_left": 0, "free_questions": DEMO_FREE_QUESTIONS,
-            "checkout_url": direct_checkout(resolve_checkout()["url"]),
-        })
+    # The free preview is one minute of chat, counted from its first question and
+    # from nothing else: inside that minute the visitor may ask as many times as
+    # they can type, and the clock — not a question count — is what closes the
+    # room. The stamp is written on the session, so a reload or a resent request
+    # neither restarts the minute nor buys a second one.
+    if is_demo:
+        if demo_chat_started(session) is None:
+            store.start_demo_chat(session["id"])
+            session = store.get(session["id"]) or session
+        if demo_chat_over(session):
+            return JSONResponse(status_code=403, content={
+                "detail": "Your free 60 seconds of chat are over. The full reading is right below.",
+                "locked": True, "seconds_left": 0, "chat_seconds": DEMO_SECONDS,
+                "checkout_url": direct_checkout(resolve_checkout()["url"]),
+            })
     left = chat_remaining_seconds(session)
     if not is_demo and left <= 0:
         raise HTTPException(410, "The minutes for this reading are used up.")
@@ -3176,6 +3213,11 @@ async def api_consult_chat(request: Request):
     turns = _clean_turns(payload.get("turns"))
     if not turns or turns[-1]["text"] != message:
         turns.append({"role": "seeker", "text": message, "at": ""})
+    # A question asked after an earlier one in the same free room is a follow-up:
+    # the chart and the first answer are already on screen, so the free minute's
+    # note for follow-ups closes the shape instead of opening the door again.
+    asked_before = sum(1 for turn in turns[:-1]
+                       if turn.get("role") == "seeker" and (turn.get("text") or "").strip())
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     partner_chart = session.get("partner_chart")
@@ -3183,7 +3225,8 @@ async def api_consult_chat(request: Request):
     # before it, so the direction the engine fixed for this subject holds across both.
     asked = _question_with_context(message, turns)
     instructions = (prompts.build_demo_chat_instructions(chart, chosen, partner_chart=partner_chart,
-                                                        question=asked, deep=deep)
+                                                        question=asked, deep=deep,
+                                                        follow_up=asked_before > 0)
                     if is_demo
                     else prompts.build_master_instructions(chart, chosen,
                                                           partner_chart=partner_chart,
@@ -3205,24 +3248,28 @@ async def api_consult_chat(request: Request):
         except realtime.RealtimeError as exc:
             log.error("Chat turn failed for session %s: %s", session["id"], exc)
             if is_demo:
-                # Nothing is spent on a failed answer: the free question is still theirs.
-                raise HTTPException(503, "The reader could not answer just now — your free question "
-                                         "was not used. Try again in a moment.")
+                # Nothing is spent on a failed answer: the minute keeps running,
+                # but the question that failed is not held against them.
+                raise HTTPException(503, "The reader could not answer just now — your free minute "
+                                         "is still running. Try again in a moment.")
             raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
                                      "try again in a moment.")
         chatcache.put(cache_key, answer["text"], answer.get("model") or "")
     turns.append({"role": "master", "text": answer["text"], "at": ""})
     store.save_turns(session["id"], turns)
     saved = store.get(session["id"]) or session
-    questions_left = demo_questions_left(saved) if is_demo else 0
-    log.info("Chat turn %s (%s, %s chars, %ss left, %s free questions left)",
-             session["id"], answer["model"], len(answer["text"]), left, questions_left)
+    # The answer that was already being written when the minute ran out is shown
+    # in full; the room locks under it, so the closing card is never opened over
+    # an answer the visitor has not read yet.
+    left_now = chat_remaining_seconds(saved) if is_demo else left
+    log.info("Chat turn %s (%s, %s chars, %ss left of the free chat)",
+             session["id"], answer["model"], len(answer["text"]), left_now)
     return JSONResponse({"reply": answer["text"], "model": answer["model"],
-                         "remaining_sec": left, "turns": len(turns),
+                         "remaining_sec": left_now, "turns": len(turns),
                          "cached": bool(answer.get("cached")),
-                         "locked": is_demo and questions_left <= 0,
-                         "questions_left": questions_left,
-                         "free_questions": DEMO_FREE_QUESTIONS if is_demo else 0,
+                         "locked": is_demo and left_now <= 0,
+                         "seconds_left": left_now if is_demo else 0,
+                         "chat_seconds": DEMO_SECONDS if is_demo else 0,
                          "checkout_url": (direct_checkout(resolve_checkout()["url"])
                                           if is_demo else "")})
 
@@ -3234,7 +3281,7 @@ def _voice_turn_room(payload: dict[str, Any], request: Request) -> dict[str, Any
         raise HTTPException(404, "This reading could not be found.")
     if session.get("kind") == "demo":
         # The free preview has no microphone and no voice: nothing is spoken into
-        # it, so nothing is read out of it. This keeps the room at one text answer.
+        # it, so nothing is read out of it. This keeps the room a text room.
         raise HTTPException(403, "The free preview is typed — there is no voice in this room.")
     if store.is_expired(session):
         raise HTTPException(410, "This reading link has expired.")
@@ -4551,10 +4598,12 @@ async def health():
                  "daily_cap": DEMO_DAILY_CAP,
                  "per_ip_daily_cap": DEMO_IP_DAILY_CAP,
                  "used_today": store.demo_hits_today("0.0.0.0")[0],
-                 # The free preview is typed: one question, no microphone, no
-                 # Realtime voice. These are what a deploy can be checked against.
+                 # The free preview is a typed 60-second chat: no microphone, no
+                 # Realtime voice, and the minute is counted from the visitor's
+                 # first question. These are what a deploy can be checked against.
                  "mode": "chat",
-                 "free_questions": DEMO_FREE_QUESTIONS,
+                 "chat_seconds": DEMO_SECONDS,
+                 "unlimited_questions_within_the_minute": True,
                  "voice": False},
         "extension": {
             "price": EXTEND_PRICE_LABEL,
