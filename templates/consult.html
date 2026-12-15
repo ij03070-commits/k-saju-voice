@@ -24,12 +24,12 @@
 
     <!-- intake -->
     {% if kind == 'demo' %}
-    <section class="intake intake-fast" id="intake"{% if mode in ('extend', 'demo_done') %} hidden{% endif %}>
-      <div class="eyebrow">Free chat preview · {{ free_questions }} question{% if free_questions != 1 %}s{% endif %} · No mic</div>
-      <h1 class="fast-h1">Your free question with {{ reader.name }}</h1>
-      <p class="sub fast-sub" id="intakeSub">Type it in your own words — no microphone, nothing to say
+    <section class="intake intake-fast" id="intake"{% if mode in ('extend', 'demo_done', 'demo_resume') %} hidden{% endif %}>
+      <div class="eyebrow">Free chat preview · {{ chat_seconds }} seconds · Text only · No mic</div>
+      <h1 class="fast-h1">Your free {{ chat_seconds }}-second chat with {{ reader.name }}</h1>
+      <p class="sub fast-sub" id="intakeSub">Type, don’t speak — no microphone, nothing to say
         out loud. Your chart is drawn from your date of birth, and {{ reader.name }} answers it from your
-        own four pillars.</p>
+        own four pillars. The clock starts with your first question, so read at your own pace.</p>
 
       <form id="intakeForm" class="form-card form-card-fast" data-kind="demo">
         <div class="field fast-reader">
@@ -166,7 +166,7 @@
 
         <div class="start-row">
           <button type="submit" class="btn btn-gold btn-start" id="beginBtn">
-            <span id="beginLabel">Ask my free question — chat, no mic</span></button>
+            <span id="beginLabel">Start my {{ chat_seconds }}-second free chat — text, no mic</span></button>
         </div>
         <div class="form-msg" id="intakeMsg"></div>
 
@@ -195,8 +195,8 @@
           </div>
         </details>
 
-        <div class="notice">One typed answer, then the full reading is one tap below. Nothing you type
-          here is spoken aloud, and your transcript stays in this session. AI Cultural &amp;
+        <div class="notice">{{ chat_seconds }} seconds of text chat, then the full reading is one tap below.
+          Nothing you type here is spoken aloud, and your transcript stays in this session. AI Cultural &amp;
           Self-Reflection Guide: entertainment and traditional Korean K-Saju perspective only — this
           is not licensed medical, legal, financial or mental health advice.</div>
       </form>
@@ -464,12 +464,12 @@
           <span class="timer" id="timer" hidden>--:--</span>
         </div>
       </div>
-      <div class="room-sub" id="stageSub">{% if kind == 'demo' %}Opening your free question…{% else %}Opening a secure voice channel.{% endif %}</div>
+      <div class="room-sub" id="stageSub">{% if kind == 'demo' %}Opening your free chat…{% else %}Opening a secure voice channel.{% endif %}</div>
 
       {% if kind == 'demo' %}
       <div class="demo-strip" id="demoStrip" role="status" aria-live="polite">
-        <span class="ds-tag">Free chat preview · No mic</span>
-        <span class="ds-meter" id="demoMeter">{{ free_questions }} of {{ free_questions }} free question{% if free_questions != 1 %}s{% endif %} left</span>
+        <span class="ds-tag">Free chat preview · {{ chat_seconds }}s · No mic</span>
+        <span class="ds-meter" id="demoMeter">{{ chat_seconds }}-second free chat · the clock starts with your first question</span>
       </div>
       {% else %}
       {% with compact = true %}{% include "_voice_guide.html" %}{% endwith %}
@@ -502,11 +502,11 @@
       <div class="chat-cue" id="demoTease" hidden></div>
 
       {% if kind == 'demo' %}
-      <!-- The free question is answered: one card, one price, one button. It sits
-           inside the conversation, under the answer that earned it, and the type
+      <!-- The free 60 seconds are over: one card, one price, one button. It sits
+           inside the conversation, under the last answer, and the type
            box stays on screen above it but locked. -->
       <div class="demo-card" id="demoChatCard" hidden aria-live="polite">
-        <div class="dc-eyebrow">Your free answer is given</div>
+        <div class="dc-eyebrow">Your {{ chat_seconds }} seconds of free chat are done</div>
         <h2 class="dc-title">Unlock Full Saju Reading · {{ price }}</h2>
         <p class="dc-sub">Your natal chart and the ten years you are living, the timing and the
           move inside each month, the written report and the 부적 cut from this chart — one set.</p>
@@ -536,14 +536,14 @@
           <img id="upsellPhoto" src="{{ reader.avatar_url }}"
                alt="{{ reader.name }}, K-Saju AI reader — {{ reader.title }}" width="72" height="72">
           <div class="upsell-who">
-            <div class="upsell-eyebrow" id="upsellEyebrow">Your free answer is given — this is the rest of the year it opened</div>
+            <div class="upsell-eyebrow" id="upsellEyebrow">Your free chat is over — this is the rest of the year it opened</div>
             <div class="upsell-name">{{ reader.name }}</div>
             <div class="upsell-role">K-Saju · {{ reader.title }} · {{ reader.specialty }}</div>
           </div>
         </div>
-        <h2 id="upsellTitle">{{ reader.name }} answered one question — the month inside it, the exact move, and the 부적 cut for your chart are one {{ price }} set.</h2>
-        <p id="upsellText">You have the answer and the 2027 variable it left open; what one answer
-          could not hold is the timing inside it. <span id="upsellHook">{{ reader.name }} can give you the exact move for that
+        <h2 id="upsellTitle">{{ reader.name }} answered what you asked in your free 60 seconds — the month inside it, the exact move, and the 부적 cut for your chart are one {{ price }} set.</h2>
+        <p id="upsellText">You have the answers and the 2027 variable they left open; what a minute
+          cannot hold is the timing inside it. <span id="upsellHook">{{ reader.name }} can give you the exact move for that
           month — the day it has to start — the two 2027 date windows where your own door opens, and
           the practice for your next ninety days.</span> The five minutes that open right here are not
           a longer talk: they are the answer in full — your Day Master read aloud, the 2027 Fire Goat
@@ -627,7 +627,7 @@
           <div class="upsell-sub">5 full minutes with {{ reader.name }} · the move, the two
             date windows, your written 2027 report and your own 2027 부적 — all three in one
             {{ price }} set, no sign-up, no card kept on file</div>
-          <button class="btn btn-ghost" id="upsellReport">Keep my free answer instead</button>
+          <button class="btn btn-ghost" id="upsellReport">Keep what I already heard</button>
         </div>
         <!-- What the five minutes add: the charm is already cut and sealed above,
              and the paid reading opens it. No image and no download here. -->
@@ -708,7 +708,7 @@
       {% if kind == 'demo' %}
       <!-- Three questions a visitor can tap instead of inventing one: they sit
            above the type box, are gone the moment a question is asked, and each
-           one sends itself so the free answer arrives in one tap. -->
+           one sends itself so the free chat starts in one tap. -->
       <div class="ask-chips" id="askChips" hidden role="group" aria-label="Questions you can ask">
         <button type="button" class="ask-chip" data-ask="When is my 2027 turning point?">When is my 2027 turning point?</button>
         <button type="button" class="ask-chip" data-ask="Which past year hit me hardest — and why?">Which past year hit me hardest — and why?</button>
@@ -763,9 +763,9 @@
     entryMode: {{ entry_mode|tojson }},
     /* an owner test reading: free, repeatable, and never counted */
     testMode: {{ (test_mode|default(false))|tojson }},
-    /* the free chat preview: one typed question, then the paid card */
-    freeQuestions: {{ (free_questions|default(0))|tojson }},
-    questionsLeft: {{ (questions_left|default(0))|tojson }},
+    /* the free chat preview: one minute of typed chat from the first question, then the paid card */
+    chatSeconds: {{ (chat_seconds|default(0))|tojson }},
+    secondsLeft: {{ (seconds_left|default(0))|tojson }},
     demoCheckout: {{ (checkout_url|default(''))|tojson }},
     /* the date of birth typed on the landing page, when it came in the link */
     prefill: {{ prefill|tojson }},
@@ -776,7 +776,7 @@
     concernLabels: {{ concern_labels|tojson }},
     /* the 2027 talisman, already drawn from this chart on the server (paid only) */
     talisman: {{ (talisman if talisman is defined else none)|tojson }},
-    /* the same charm with its month and line still sealed (the free answer's own) */
+    /* the same charm with its month and line still sealed (the free chat's own) */
     talisman_preview: {{ (talisman_preview if talisman_preview is defined else none)|tojson }}
   };
 </script>
