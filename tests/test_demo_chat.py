@@ -213,7 +213,7 @@ def test_the_paid_card_waits_hidden_with_the_one_press_checkout(client, checkout
     card = body[body.index('id="demoChatCard"'):]
     card = card[:card.index("</div>\n      </div>") if "</div>\n      </div>" in card else 4000]
     flat = " ".join(card.split())
-    assert "Unlock Full 2027 Reading · $4.99" in flat
+    assert "Unlock Full Saju Reading · $4.99" in flat
     assert "5-minute live chat or voice" in flat
     assert "Full 2027 report" in flat
     assert "Custom 2027" in flat and "부적" in flat
