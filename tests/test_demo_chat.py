@@ -300,13 +300,14 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     assert dm["hanja"] in text and dm["roman"] in text
     assert "THE SEEKER'S CHART" in text
     assert "THE 2027 YEAR PILLAR" in text and "丁未" in text
-    # 3. The 2027 variable it leaves open is a calculated month with its date.
-    assert "One 2027 variable left open" in text
+    # 3. What it leaves open is decided from the question, not assumed to be
+    # 2027: the decision rides in as the LAST BEAT block the note points at.
+    assert "One variable left open, in the last sentence" in text
+    assert "LAST BEAT" in text
     assert "THE 2027 MONTH WINDOWS" in text
     notes = saju.pattern_notes(chart)
     month = notes.get("pacing") or notes.get("opening")
     assert month is not None
-    assert month["starts"] in text                 # the date the answer may name
     # 4. No fear, no promise, no preview-speak: the bans are stated in the note.
     note = text[text.index("# THIS IS THE FREE CHAT PREVIEW"):].lower()
     assert "never an amount" in note and "never fear" in note
@@ -369,6 +370,79 @@ def test_the_free_answer_asks_for_the_blind_spot_and_closes_on_the_open_month(bi
     assert "The last clause of the answer is the variable" in flat_note
 
 
+# ---------------------------------------------------------------------------
+# The closing clause: the year when they asked about the year, their own subject
+# otherwise ("나머지 질문도 꼬리를 물어야지" — 2026-12-15)
+# ---------------------------------------------------------------------------
+
+def test_the_engine_decides_whether_the_question_asks_about_time():
+    for asked in ("Will I get the job in 2027?", "내년 운세 어때?", "요즘 흐름이 어때",
+                  "When will I meet someone?", "what month is good for a move",
+                  "what about 2028"):
+        assert saju.asks_about_time(asked), asked
+    for not_asked in ("Do I have a soulmate coming?", "why do my relationships always end",
+                      "Will I be rich?", "Read my personality", "우리 애 성격", ""):
+        assert not saju.asks_about_time(not_asked), not_asked
+
+
+def test_a_timing_question_closes_on_the_calculated_2027_month(birth_payload):
+    """Asked about the year, the last clause is the chart's own window, with its date."""
+    chart = chart_of(birth_payload)
+    text = prompts.build_demo_chat_instructions(chart, question="When does my money move in 2027?")
+    beat = text[text.index("# LAST BEAT"):]
+    notes = saju.pattern_notes(chart)
+    assert "2027" in beat
+    assert notes["pacing"]["hanja"] in beat              # the month that asks the most
+    assert notes["opening"]["hanja"] in beat             # the month that opens a door
+    assert prompts.human_date(notes["pacing"]["starts"]) in beat
+    assert "no year at all" not in beat
+
+
+def test_a_question_about_love_closes_on_its_own_mark_and_never_on_2027(birth_payload):
+    """The complaint that started this: a love question was sold next year."""
+    chart = chart_of(birth_payload)
+    text = prompts.build_demo_chat_instructions(chart, question="Do I have a soulmate coming?")
+    beat = text[text.index("# LAST BEAT"):]
+    assert "no 2027 month and no year at all" in beat
+    assert beat.count("2027") == 1                        # only the ban, no year offered
+    assert saju.pattern_notes(chart)["pacing"]["hanja"] not in beat
+    assert prompts.human_date(saju.pattern_notes(chart)["pacing"]["starts"]) not in beat
+    # The mark it does close on is this chart's own letters, not a made-up hook.
+    assert chart["pillars"]["day"]["branch"] in beat
+    assert str(saju.god_counts(chart)["by_group"]["관성"]) in beat
+    assert "the spouse palace" in beat
+
+
+def test_every_subject_leaves_a_real_mark_of_its_own(birth_payload):
+    """Whatever they ask about, the free answer has a calculated thing left to open."""
+    chart = chart_of(birth_payload)
+    for topic in saju.OPEN_TOPIC_NAMES:
+        beat = saju.open_variable(chart, topic=topic)
+        assert beat["kind"] == "topic", topic
+        assert beat["mark"], topic
+        assert "2027" not in beat["mark"], topic
+    # The subjects a visitor actually types land on their own block.
+    for question, topic in (("Do I have a soulmate coming?", "love"),
+                            ("Will I be rich?", "wealth"),
+                            ("will I pass the exam", "study"),
+                            ("Am I healthy?", "health"),
+                            ("Read my personality", "self"),
+                            ("What about my parents", "parents"),
+                            ("How about children", "children")):
+        beat = saju.open_variable(chart, question)
+        assert beat["kind"] == "topic" and beat["topic"] == topic, question
+        assert beat["mark"], question
+
+
+def test_a_chart_without_a_birth_time_still_gets_its_mark(birth_payload):
+    """No hour pillar is said once, not turned into an invented child star."""
+    without_hour = saju.build_chart(saju.BirthInput.from_dict(
+        dict(birth_payload, time_known=False)))
+    mark = saju.open_variable(without_hour, topic="children")["mark"]
+    assert "no hour pillar" in mark and "hour pillar " not in mark.replace("no hour pillar", "")
+    assert mark.strip()
+
+
 def test_the_paid_reading_keeps_the_concrete_scene_rule():
     """Paid turns stay 촌철살인: one scene of the pattern, never an adjective."""
     text = " ".join(prompts.MASTER_INSTRUCTIONS.split())
@@ -389,6 +463,25 @@ def test_the_paired_preview_prompt_carries_both_charts(birth_payload):
     assert mine["day_master"]["hanja"] in text and theirs["day_master"]["hanja"] in text
     assert "FREE CHAT PREVIEW OF A TWO-PERSON READING" in text
     assert "Never take a side" in text
+
+
+def test_the_paired_preview_closes_on_the_pair_when_the_year_was_not_asked(birth_payload):
+    """Same rule for two charts: a question about the pair gets the pair's mark."""
+    mine = chart_of(birth_payload)
+    theirs = saju.build_chart(saju.BirthInput.from_dict(
+        {"calendar": "solar", "year": 1988, "month": 11, "day": 2,
+         "time_known": False, "gender": "male"}))
+    asked = prompts.build_demo_chat_instructions(mine, partner_chart=theirs,
+                                                 question="Are we a good match?")
+    beat = asked[asked.index("# LAST BEAT"):]
+    assert "no 2027 month and no year at all" in beat
+    assert beat.count("2027") == 1
+    assert "the pair" in beat or "chart is thin in" in beat
+    timed = prompts.build_demo_chat_instructions(mine, partner_chart=theirs,
+                                                 question="Will we marry in 2027?")
+    timed_beat = timed[timed.index("# LAST BEAT"):]
+    assert "2027" in timed_beat and "month (" in timed_beat
+    assert "no year at all" not in timed_beat
 
 
 def test_the_preview_keeps_the_same_legal_line_as_the_paid_reading(birth_payload):

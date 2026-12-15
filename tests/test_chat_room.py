@@ -115,11 +115,12 @@ def test_the_free_preview_answers_one_typed_turn_and_then_locks(client, app_modu
     assert turn.status_code == 200
     body = turn.json()
     assert body["locked"] is True and body["questions_left"] == 0
-    # The free preview's own prompt: one answer, the verdict first, one 2027
-    # variable left open — and the whole chart, so the letters it cites are real.
+    # The free preview's own prompt: one answer, the verdict first, one variable
+    # left open — and the whole chart, so the letters it cites are real.
     assert "FREE CHAT PREVIEW" in box["instructions"]
     assert "THE 2027 MONTH WINDOWS" in box["instructions"]
-    assert "One 2027 variable left open" in box["instructions"]
+    assert "One variable left open, in the last sentence" in box["instructions"]
+    assert "# LAST BEAT" in box["instructions"]
     assert "FREE ONE-MINUTE PREVIEW" not in box["instructions"]
 
 
