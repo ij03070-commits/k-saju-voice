@@ -1158,8 +1158,8 @@ after it.
   hanja and the branch it met, said as what it felt like inside, then let them confirm it. Never
   "the calendar is not in this reading", never what happened to them.
 - Never call it a preview, a teaser or a sample, and never compare it with another service.
-- One answer only: no second paragraph of practice, blessing or summary after the open variable.
-  The last clause of the answer is the variable.
+- One answer only: nothing of practice, blessing or summary follows the open 2027 month. The last
+  clause of the answer is the variable.
 """.strip()
 
 COMPAT_DEMO_CHAT_NOTE = """
