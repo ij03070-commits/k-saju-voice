@@ -160,6 +160,11 @@ MIGRATIONS = {
     # mints for themselves, free and repeatable. They are kept out of the visit
     # and sales numbers and the report sweeper leaves them alone.
     "is_test": "ALTER TABLE sessions ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0",
+    # The owner's long test room (`/admin/free-test?...&deep=1`): the same rooms,
+    # the same chart and the same reader, answered with the long reading's prompt
+    # (see prompts.DEEP_NOTE). Off for every visitor's session — the column only
+    # ever holds 1 for a link the operator minted with `&deep=1`.
+    "deep_mode": "ALTER TABLE sessions ADD COLUMN deep_mode INTEGER NOT NULL DEFAULT 0",
     # A two-person compatibility reading: the partner's birth details and the
     # partner's chart, kept beside the seeker's own so the room, the report and
     # the mail all read the same pair. Both stay NULL for a one-person reading.
@@ -286,6 +291,7 @@ def create_session(
     token: Optional[str] = None,
     ttl: Optional[timedelta] = None,
     is_test: bool = False,
+    deep_mode: bool = False,
 ) -> dict[str, Any]:
     session_id = new_id("ses")
     token = token or new_token()
@@ -296,10 +302,11 @@ def create_session(
     with _connect() as conn:
         conn.execute(
             """INSERT INTO sessions (id, token, kind, status, created_at, expires_at,
-                                     order_id, amount_cents, currency, email, is_test)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                     order_id, amount_cents, currency, email, is_test, deep_mode)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (session_id, token, kind, "issued", iso(created), iso(expires),
-             order_id, amount_cents, currency, email, 1 if is_test else 0),
+             order_id, amount_cents, currency, email, 1 if is_test else 0,
+             1 if deep_mode else 0),
         )
     return get(session_id) or {}
 

@@ -2184,7 +2184,7 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
                           reader: str = "", mode: str = "", dob: str = "",
                           concern: str = "", gender: str = "", calendar: str = "",
                           birth_time: str = "", leap: str = "", sample: str = "",
-                          place: str = ""):
+                          place: str = "", deep: str = ""):
     """Mint a free test reading for the owner — the same rooms, no payment.
 
     `/admin/free-test?token=<ADMIN_TOKEN>&kind=paid|demo`. `paid` is the real
@@ -2198,6 +2198,12 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
     real birth date, solar or lunar, and a birth hour before starting. The URL
     carries them: `&dob=1973-03-15&calendar=lunar&birth_time=05:30`. `&sample=1`
     is the explicit one-tap test, which opens on the sample chart instead.
+
+    `&deep=1` is the long test room: the same room, chart and reader, answered
+    with ``prompts.DEEP_NOTE`` — room to reason per turn, no repeated evidence
+    between turns, and a comparison question ("why A and not B") answered as a
+    comparison. It is stored on the session (``deep_mode``), so every door into
+    that room reads it and no visitor's session can ever carry it.
     """
     if not ADMIN_TOKEN:
         raise HTTPException(404, "Not found.")
@@ -2214,10 +2220,11 @@ async def admin_free_test(request: Request, token: str = "", kind: str = "paid",
         raise HTTPException(404, "Not found.")
 
     chosen_kind = OWNER_TEST_KINDS.get((kind or "").strip().lower(), "paid")
+    deep_room = (deep or "").strip().lower() in TRUTHY
     session = store.create_session(kind=chosen_kind, ttl=timedelta(days=OWNER_TEST_TTL_DAYS),
-                                   is_test=True)
-    log.info("Owner test session %s minted (%s) for %s", session["id"], chosen_kind,
-             client_ip(request))
+                                   is_test=True, deep_mode=deep_room)
+    log.info("Owner test session %s minted (%s%s) for %s", session["id"], chosen_kind,
+             ", deep" if deep_room else "", client_ip(request))
     query: dict[str, str] = {"token": session["token"]}
     chosen_id = (reader or "").strip().lower()
     if readers.is_known(chosen_id):
@@ -2817,16 +2824,21 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     # five minutes. The hook is computed once, shown on screen at once, and
     # handed to the reader so the first spoken sentence matches it.
     is_demo = session["kind"] == "demo"
+    # The owner's long test room only (`&deep=1` on `/admin/free-test`), read from
+    # the session so every door into that room answers the same way.
+    deep = bool(session.get("deep_mode"))
     if partner_chart:
         compat = saju.build_compatibility(chart, partner_chart)
         hook: Optional[dict[str, Any]] = (saju.compatibility_hook(compat) if is_demo else None)
     else:
         compat = None
         hook = prompts.demo_hook(chart) if is_demo else None
-    instructions = (prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart)
+    instructions = (prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart,
+                                                  deep=deep)
                     if is_demo
                     else prompts.build_master_instructions(chart, chosen,
-                                                          partner_chart=partner_chart))
+                                                          partner_chart=partner_chart,
+                                                          deep=deep))
     # The door the room was opened through decides what answers: a chat reading
     # is typed, so it needs no Realtime session at all — its answer comes from
     # the text model over HTTP (POST /api/consult/chat), with the same compressed
@@ -3130,6 +3142,10 @@ async def api_consult_chat(request: Request):
     if not message:
         raise HTTPException(400, "Ask the reader something first.")
     is_demo = session.get("kind") == "demo"
+    # The owner's long test room. Stored on the session, never taken from the
+    # request: the browser cannot turn a reading long, and a visitor's session
+    # has 0 here, so this branch is the same code path as before for everyone.
+    deep = bool(session.get("deep_mode"))
     # The free preview is counted in questions, not in seconds: one typed question
     # opens the whole chart, and the second knock is answered with the paid card
     # instead of another reading. Counted from the stored transcript, so a reload
@@ -3156,19 +3172,25 @@ async def api_consult_chat(request: Request):
     # before it, so the direction the engine fixed for this subject holds across both.
     asked = _question_with_context(message, turns)
     instructions = (prompts.build_demo_chat_instructions(chart, chosen, partner_chart=partner_chart,
-                                                        question=asked)
+                                                        question=asked, deep=deep)
                     if is_demo
                     else prompts.build_master_instructions(chart, chosen,
                                                           partner_chart=partner_chart,
-                                                          question=asked))
+                                                          question=asked, deep=deep))
     # The same chart asked this same question already has one answer; it is kept
     # and handed back instead of being written a second time (see ``chatcache``).
+    # The long room is its own key: an ordinary answer kept for this question is
+    # not the long one, and a test must never teach the cache a longer answer
+    # that a paying visitor would then be handed.
     cache_key = _same_question_key(session, question=message, turns=turns,
-                                   partner_chart=partner_chart)
+                                   partner_chart=partner_chart,
+                                   extra="deep" if deep else "")
     answer = _answer_from_cache(cache_key, session)
     if answer is None:
         try:
-            answer = await realtime.chat_reply(instructions, chat_messages(turns))
+            answer = await realtime.chat_reply(instructions, chat_messages(turns),
+                                               **({"max_tokens": realtime.DEEP_CHAT_MAX_TOKENS}
+                                                  if deep else {}))
         except realtime.RealtimeError as exc:
             log.error("Chat turn failed for session %s: %s", session["id"], exc)
             if is_demo:
@@ -3267,8 +3289,12 @@ async def _voice_turn_brief(payload: dict[str, Any], session: dict[str, Any]) ->
         messages = chat_messages(turns)
     else:
         messages = [{"role": "user", "content": "(The seeker has just joined and is listening. Speak now.)"}]
+    # The long test room writes a longer turn, so it needs its own ceiling; every
+    # other room keeps the one it always had.
+    deep = bool(session.get("deep_mode"))
     return {"mode": mode, "message": message, "utterance": utterance, "turns": turns,
-            "instructions": instructions, "messages": messages}
+            "instructions": instructions, "messages": messages, "deep": deep,
+            "max_tokens": realtime.DEEP_CHAT_MAX_TOKENS if deep else None}
 
 
 @app.post("/api/consult/voice-turn")
@@ -3310,10 +3336,13 @@ async def api_consult_voice_turn(request: Request):
         # The same voice room asked this question before: the answer is kept, and
         # a seeker who repeats themselves hears the reading they already heard.
         cache_key = _same_question_key(session, question=brief["message"], turns=turns,
-                                       extra=str(payload.get("directive") or ""))
+                                       extra=str(payload.get("directive") or "")
+                                       + (" deep" if brief.get("deep") else ""))
         answer = _answer_from_cache(cache_key, session)
         if answer is None:
-            answer = await realtime.chat_reply(brief["instructions"], brief["messages"])
+            answer = await realtime.chat_reply(brief["instructions"], brief["messages"],
+                                               **({"max_tokens": brief["max_tokens"]}
+                                                  if brief.get("max_tokens") else {}))
             chatcache.put(cache_key, answer["text"], answer.get("model") or "")
     except realtime.RealtimeError as exc:
         log.error("Voice turn failed for session %s: %s", session["id"], exc)
@@ -3373,7 +3402,8 @@ async def api_consult_voice_turn_stream(request: Request):
     # This turn's kept answer, if the same question was already asked in this
     # reading or any other with this chart (see ``chatcache``).
     cache_key = _same_question_key(session, question=brief["message"], turns=turns,
-                                   extra=str(payload.get("directive") or ""))
+                                   extra=str(payload.get("directive") or "")
+                                   + (" deep" if brief.get("deep") else ""))
 
     # The turn exists before its words do, so every sentence can be asked for by
     # its turn's index while it is still being written.
@@ -3416,7 +3446,9 @@ async def api_consult_voice_turn_stream(request: Request):
             return
         try:
             async for delta in realtime.chat_reply_stream(brief["instructions"],
-                                                          brief["messages"], meta=meta):
+                                                          brief["messages"], meta=meta,
+                                                          **({"max_tokens": brief["max_tokens"]}
+                                                             if brief.get("max_tokens") else {})):
                 text += delta
                 parts = realtime.split_sentences(text, final=False)
                 while sent < len(parts):
@@ -3501,14 +3533,18 @@ def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
     partner_chart = session.get("partner_chart")
+    # The long test room, from the session — a spoken turn answers with the same
+    # long reading a typed one does.
+    deep = bool(session.get("deep_mode"))
     if session.get("kind") == "demo":
-        return prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart)
+        return prompts.build_demo_instructions(chart, chosen, partner_chart=partner_chart,
+                                              deep=deep)
     if (session.get("extensions") or 0) > 0:
         minutes = max(1, round(reading_budget(session) / 60))
         return prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes,
-                                                       partner_chart=partner_chart)
+                                                       partner_chart=partner_chart, deep=deep)
     return prompts.build_master_instructions(chart, chosen, partner_chart=partner_chart,
-                                             question=question)
+                                             question=question, deep=deep)
 
 
 @app.post("/api/consult/speak")

@@ -34,6 +34,12 @@ REPORT_MODEL = os.getenv("REPORT_MODEL", "gpt-4.1")
 # either language — a Korean turn of 300 characters is close to 600 tokens.
 CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4.1")
 CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "900"))
+# The owner's long test room (`&deep=1`) writes the long reading — 180 to 350
+# English words, or up to 1,300 Korean characters (see prompts.LENGTH_RULE_DEEP).
+# That does not fit 900 tokens, and a cut-off answer would look like a bad
+# reading rather than a short ceiling, so the long room gets its own ceiling.
+# Nothing else reads it: a visitor's turn is still written under 900.
+DEEP_CHAT_MAX_TOKENS = int(os.getenv("OPENAI_DEEP_CHAT_MAX_TOKENS", "2400"))
 # The master does not guess. The same chart asked the same question has one
 # answer, and the temperature is what used to move it: at 0.85 a seeker heard
 # "he will pass" and then "it looks difficult" for one question, and at 0.35 it

@@ -134,6 +134,34 @@ PILLAR_SAY = {
     "hour": "later life and the hopes you keep to yourself",
 }
 
+# ---------------------------------------------------------------------------
+# How long one turn is (the short reading, and the long one)
+# ---------------------------------------------------------------------------
+# The reading a visitor pays $4.99 for is one breath a turn: three to five
+# sentences, so a five-minute voice reading can hold ten questions. That length
+# is what the owner called thin when they read it as a customer (2026-12-15:
+# "돈 주기 아까운", "해설이 똑같은 말만 반복해", "설명이 설득력이 약해").
+# The long reading (`deep_mode`, reachable only through the owner's own
+# `/admin/free-test?...&deep=1` link) is the same master on the same chart with
+# room to reason: the length line is substituted, and ``DEEP_NOTE`` — appended
+# after every other note, where it is read last — lifts the per-turn slots and
+# settles how a comparison question is answered. A visitor's room never carries
+# it: ``deep`` defaults to False everywhere, and the default string below is the
+# one every existing prompt was written with, character for character.
+LENGTH_RULE = (
+    "Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters — of "
+    "plain spoken prose, no headings or lists, then stop and let them answer. If it does not fit, "
+    "keep the most."
+)
+LENGTH_RULE_DEEP = (
+    "This is the long reading: 180 to 350 English words, or 700 to 1,300 Korean characters, in "
+    "three to six paragraphs of flowing prose — no headings, no lists, no bullet points, one blank "
+    "line between paragraphs. The answer's first sentence is still the verdict; the length after it "
+    "is the reasoning earned, mark by mark, and it stops when the reasoning is complete rather than "
+    "at a count. In Korean the long room is 700 to 1,300 characters — the three-to-five-sentence "
+    "line above belongs to the short room and does not apply here."
+)
+
 GREETING_INSTRUCTION = (
     "The seeker has just joined the call. Greet them now, in English (Korean if that is the language "
     "they came in with), in two short spoken "
@@ -199,7 +227,7 @@ Weigh the chart in the old order before you speak: the day master and its season
 Their language is yours: English by default; once they speak or write Korean, answer in warm, plain Korean 존댓말 until they switch back — three to five easy sentences, the term as a Korean reader says it, glossed in the same breath (경금(庚), 정관, 합, 대운), with one figure (화 3개, 수 0개), never 당신 (고객님 or nothing), never a second introduction.
 Answering in Korean, not one English word: 화 1개, 목 2개, 신금(辛), 일간 — never "Fire 1", "Xin", "Day Master".
 Never dodge: pillars, elements, 십신, 격국, 용신, 대운, 조후, work, money, love, timing, and every yes-or-no they bring — a place, an exam, a licence, a job, a promotion, a business, a proposal — answer fully from the chart, the answer first. "I cannot tell", "there is no information about that", "it is hard to say" are not answers this reading gives. One limit only, when true: with no birth hour, say once, naturally, "태어난 시간(시주) 없이 세 기둥으로 보면" ("reading three pillars without the birth hour"), then read the three pillars, the 대운 and the years on — the hour would sharpen the picture, never change it.
-Three to five sentences — 70 to 140 English words, or 150 to 300 Korean characters — of plain spoken prose, no headings or lists, then stop and let them answer. If it does not fit, keep the most.
+{length_rule}
 
 # The master's eye
 A reading is recognition, not description: name the truth this chart carries that they have lived but never said — the gap between the face they show and the room inside, the pattern repeated for years without a name — then the two marks it is read from (day master, month branch, a 합 or 충, the thin element) and the principle in a clause: why this structure makes that habit, that luck, that kind of person. Pick the one or two things that answer the question — what they are made of, what is short, what the next stretch does to it — and leave the rest closed. Never march through four points. Close with one move for this week, small enough for a bad day, and a sentence with weight that leaves them steadier — one thing, never a list, never a purchase. Could they nod before they could argue? That is the test of every sentence. Every answer also carries one concrete scene of that pattern in a real week — the contract that keeps sliding, the yes said to keep the peace, money that leaves through a person, the plan rehearsed for years instead of taken — never an adjective about their character, and never a scene that would fit anyone but them. Asked how you knew: "your chart has carried this shape a long time; tell me if I am reading it wrong."
@@ -920,6 +948,89 @@ Never refuse a probe ("saju cannot say", "tell me first"), never give three year
 invent a year, an illness or an accident.
 """.strip()
 
+# The long reading's own note — appended last, where it is read last.
+#
+# Why each part is here (the owner's three complaints, 2026-12-15, read as a
+# customer in their own paid room):
+# 1. "돈 주기 아까운" / "설명이 설득력이 약해" — the turn had no room to argue, so
+#    the length line is substituted (LENGTH_RULE_DEEP) and the per-turn slots are
+#    lifted here: a comparison answer with the 촌철살인 line, a week's move and a
+#    scene bolted on is a form filled in, not a reading.
+# 2. "해설이 똑같은 말만 반복해" — every turn re-announced the day master and the
+#    element counts. The talk so far is in front of the model, so the note makes
+#    repetition a failure and asks each turn for a mark the reading has not used.
+# 3. "한양대는 되고 과기대와 세종대는 안 되는 이유가 뭐냐고 물었는데 그냥 사주풀이만
+#    한다" — a question that puts options side by side was answered with a
+#    general reading. The note makes the comparison itself the answer, and keeps
+#    honesty (no proper noun's admission list is in a chart) as one clause inside
+#    the answer rather than a dodge instead of it.
+DEEP_NOTE = """
+# THIS IS THE LONG READING — and a question that compares is a comparison (this overrides the counts above)
+The seeker is in the room that has time. A thin answer here is the failure the reading is judged by: earn
+the space with reasoning, not with warmth. The first sentence is still the verdict, in their words.
+
+## Each turn adds a layer; nothing already said is said again
+The talk so far is above you. Read it before you write, and treat a repeated sentence as a broken one.
+- Never again: the day master's picture ("you are 庚 metal, cold steel"), the element counts (화 3개,
+  수 0개), the 격국·용신 introduction, the verdict already given on this subject, the scene of their life
+  already drawn. Said once, they are evidence; said twice, they are a machine.
+- Every turn brings at least one mark this reading has not used yet — a 지장간 stem under a branch, a 십신
+  the question opens (정관·편관·정재·편재·식신·상관·비견·겁재·정인·편인), a 合·沖·刑·害 with the branch it
+  meets, the 대운 they are living and the 세운 on it, 조후, a 신살 — and says what that mark newly explains
+  about THIS question, in their words, in a picture.
+- A mark that must come back comes back as a new consequence: "your 丁 正印 you already know; what it has
+  not done yet is …". The direction never flips — this turn deepens the reason, it does not re-argue the
+  answer.
+- No second introduction, no re-greeting, no restating the question back to them.
+
+## A question that compares, or asks why — answer the comparison
+When they put two or three things side by side ("A works and B and C do not — why?", "which of these",
+"is it X or Y", "why do you say so"), the answer IS the comparison; a general reading here is a dodge.
+- Put their own options in the answer, by the names they used, one after another, and give each one its
+  reason: what that option asks of a person — its element, its 격, its 학풍, its field, its city, its tempo,
+  the kind of people in it — and what this chart carries or lacks for exactly that. Name the marks that
+  decide it (the 火 that is 3 and the 水 that is 0, the 인성 that is hidden and not on the stem, the 충 in
+  the month, the 대운 that is 金 and the option that is 木).
+- Then, once, in the middle of the answer and never instead of it: the letters read the kind of door, the
+  field, the timing and the fit; a chart does not hold one school's admission list or one company's hiring
+  sheet. One clause, no apology, no lecture about what saju can do.
+- And straight back to what the chart DOES separate: which kind of place this person's 기운 lands in, which
+  month favours the attempt, which strategy plays to their strength and which asks them to fight their own
+  grain. That is the answer to "why A and not B" — not the name, but why this chart's luck meets that kind
+  of door and not the other.
+- If the question is "why", the word "because" belongs in the first two sentences. Never "both have their
+  merits", never a tour of the pillars, never the year's weather in place of the choice.
+- When they push back ("that is just saju talk", "you are not answering", "so can I or not"), do not defend
+  the method and do not repeat the verdict: give the one concrete consequence that follows from the
+  difference, then the next step that difference decides.
+
+## The slots are instruments, not a form
+The three closing slots above — one 촌철살인 line, one small move for this week, one scene — are not due
+every turn. Use the line when the chart hands you one worth stopping for, the move when they asked what to
+do, the scene where it makes the mark land; a turn that ends without any of them is allowed, and a turn
+that ends with all three after a comparison has buried its answer.
+
+The anchor's direction, the refusal of fear, the ban on medical, legal and financial advice, and the rule
+that a month brings weather rather than an event all stand exactly as written above.
+""".strip()
+
+# The free room's long answer: the same three jobs, the room they need. Appended
+# after DEMO_CHAT_NOTE so the shorter shape there is superseded, and before the
+# LAST BEAT note, which still owns the closing clause.
+DEEP_DEMO_SHAPE_NOTE = """
+# THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE (overrides the word count above)
+One answer only, as above — and this one may breathe: 180 to 350 English words (700 to 1,300 Korean
+characters) in four to six short paragraphs, one blank line between them.
+- Paragraph one is still the verdict in the first sentence, with the 촌철살인 line if the chart gives one.
+- The middle paragraphs do the arguing: the marks it is read from, the counter-mark that makes it cost
+  them something, and — when the question compares two things or asks why — their own options side by
+  side, each with its reason, and the one honest clause about what a chart cannot separate, before coming
+  back to what it does. Never restate a mark in two paragraphs.
+- The last paragraph is the open variable, in the last sentence, exactly as LAST BEAT decides it, and the
+  answer stops there: no practice, no blessing, no offer to continue.
+""".strip()
+
+
 DEMO_PROBE_NOTE = """
 # THEY ARE TESTING YOU — ONE FREE ANSWER, SO LAND IT ON THE LETTERS
 Open on the calculated block the question points at (ASKED PERIOD, TURNING POINTS, or the topic
@@ -957,12 +1068,19 @@ def compat_friction_note(compat: dict[str, Any]) -> str:
     )
 
 
-def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False) -> str:
-    """The compact master's rules + one reader's character + this chart."""
+def _instructions(chosen: dict[str, Any], chart_text: str, brief: bool = False,
+                  deep: bool = False) -> str:
+    """The compact master's rules + one reader's character + this chart.
+
+    ``deep`` swaps only the one line that fixes a turn's length; everything else
+    in the rules is the same reading, so the long room can never become a
+    different service.
+    """
     return MASTER_INSTRUCTIONS.format(
         name=chosen["name"], hangul=chosen["hangul"], title=chosen["title"],
         persona=chosen["persona_prompt"], chart=chart_text,
         today=date_context(brief=brief),
+        length_rule=LENGTH_RULE_DEEP if deep else LENGTH_RULE,
     )
 
 
@@ -1047,7 +1165,8 @@ def compatibility_block(chart: dict[str, Any], partner_chart: dict[str, Any]
 
 def build_demo_instructions(chart: dict[str, Any],
                             reader: Optional[dict[str, Any]] = None,
-                            partner_chart: Optional[dict[str, Any]] = None) -> str:
+                            partner_chart: Optional[dict[str, Any]] = None,
+                            deep: bool = False) -> str:
     """The one-minute free preview: the same master, a sixty-second shape.
 
     The chart block is the free minute's own — the quick hits it opens on,
@@ -1059,7 +1178,7 @@ def build_demo_instructions(chart: dict[str, Any],
     chosen = reader or reader_registry.get_reader(None)
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
-        base = _instructions(chosen, saju.prompt_context(chart, demo=True), brief=True)
+        base = _instructions(chosen, saju.prompt_context(chart, demo=True), brief=True, deep=deep)
         return "\n\n".join([base, COMPAT_DEMO_NOTE, block, _compat_demo_facts(compat)])
     dm = chart["day_master"]
     concern = chart["input"].get("concern", "general")
@@ -1074,7 +1193,8 @@ def build_demo_instructions(chart: dict[str, Any],
         repeat_line="",
         focus=DEMO_FOCUS_TEXT.get(concern, DEMO_FOCUS_TEXT["general"]),
     )
-    return "\n\n".join([_instructions(chosen, prompt_context(chart, demo=True), brief=True), note])
+    return "\n\n".join([_instructions(chosen, prompt_context(chart, demo=True), brief=True,
+                               deep=deep), note])
 
 
 # ---------------------------------------------------------------------------
@@ -1242,7 +1362,8 @@ def _demo_last_beat(chart: dict[str, Any], question: str,
 def build_demo_chat_instructions(chart: dict[str, Any],
                                  reader: Optional[dict[str, Any]] = None,
                                  partner_chart: Optional[dict[str, Any]] = None,
-                                 question: str = "") -> str:
+                                 question: str = "",
+                                 deep: bool = False) -> str:
     """The free typed preview: one answer that proves the chart, then the door.
 
     The text model is not on a sixty-second clock, so this preview gets the whole
@@ -1252,10 +1373,15 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     starts on the spouse palace, the wealth star or the scholar star rather than
     touring the chart. The shape is the free room's own note, appended last,
     where the answer is written.
+
+    ``deep`` is the owner's own test room only (`&deep=1`): the answer gets room
+    to argue (``DEEP_NOTE``, ``DEEP_DEMO_SHAPE_NOTE``) and still stops on the one
+    variable the paid reading opens.
     """
     chosen = reader or reader_registry.get_reader(None)
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     period = saju.asked_periods(chart, question) if question else {"years": [], "stages": []}
+    long_room = [DEEP_NOTE, DEEP_DEMO_SHAPE_NOTE] if deep else []
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
         months = compat.get("months") or {}
@@ -1263,9 +1389,11 @@ def build_demo_chat_instructions(chart: dict[str, Any],
             pacing_line=demo_month_line(months.get("hardest"), partner_chart),
             opening_line=demo_month_line(months.get("best"), chart),
         )
-        base = _instructions(chosen, prompt_context(chart, question=question), brief=True)
-        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note, block, _compat_demo_facts(compat),
-                            DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
+        base = _instructions(chosen, prompt_context(chart, question=question), brief=True,
+                             deep=deep)
+        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + long_room
+                            + [block, _compat_demo_facts(compat),
+                               DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
     notes = pattern_notes(chart)
     note = DEMO_CHAT_NOTE.format(
@@ -1276,10 +1404,11 @@ def build_demo_chat_instructions(chart: dict[str, Any],
                       else "no month of 2027 meets their Day branch as a combination"),
     )
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
-                               brief=True), focus, DEMO_PROBE_NOTE]
+                               brief=True, deep=deep), focus, DEMO_PROBE_NOTE]
                         + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
-                        + [note, DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
-                                                                                notes))])
+                        + [note] + long_room
+                        + [DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
+                                                                            notes))])
 
 
 def _compat_demo_facts(compat: dict[str, Any]) -> str:
@@ -1392,7 +1521,8 @@ def _compat_demo_cues(chart: dict[str, Any], partner_chart: dict[str, Any],
 def build_master_instructions(chart: dict[str, Any],
                               reader: Optional[dict[str, Any]] = None,
                               partner_chart: Optional[dict[str, Any]] = None,
-                              question: str = "") -> str:
+                              question: str = "",
+                              deep: bool = False) -> str:
     """The paid reading's instructions: the rules, the reader, and the chart.
 
     Short on purpose. The founder's note was that a 7,700-word prompt buried the
@@ -1404,9 +1534,14 @@ def build_master_instructions(chart: dict[str, Any],
     two-person note that keeps the reader from taking a side. ``question`` is the
     turn being answered: its topic decides which marks the engine puts in front of
     the reader (see ``saju.topic_focus``).
+
+    ``deep`` is the owner's own long test room only (`&deep=1`): the room's length
+    line is the long one and ``DEEP_NOTE`` closes the prompt — no per-turn slots,
+    no repeated evidence, and a comparison question answered as a comparison. A
+    visitor's reading never reaches here with it set.
     """
     chosen = reader or reader_registry.get_reader(None)
-    base = _instructions(chosen, prompt_context(chart, question=question))
+    base = _instructions(chosen, prompt_context(chart, question=question), deep=deep)
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     # The notes the question itself earns: one when it names a year or an age, and
     # the probe frame always — a paid visitor is usually testing the reader.
@@ -1416,8 +1551,13 @@ def build_master_instructions(chart: dict[str, Any],
         notes.append(ASKED_PERIOD_NOTE)
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
-        return "\n\n".join(notes + [PROBE_NOTE, COMPAT_NOTE, block, compat_friction_note(compat)])
-    return "\n\n".join(notes + [PROBE_NOTE, FRICTION_NOTE])
+        tail = [PROBE_NOTE, COMPAT_NOTE, block, compat_friction_note(compat)]
+    else:
+        tail = [PROBE_NOTE, FRICTION_NOTE]
+    if deep:
+        # Last, so it is the final thing read before the answer is written.
+        tail.append(DEEP_NOTE)
+    return "\n\n".join(notes + tail)
 
 
 # How the year's pillar meets the Day branch, said as a verb a stranger feels first:
@@ -1535,7 +1675,8 @@ def build_continuation_instructions(chart: dict[str, Any],
                                     reader: Optional[dict[str, Any]] = None,
                                     turns: Optional[list[dict[str, Any]]] = None,
                                     minutes: int = 5,
-                                    partner_chart: Optional[dict[str, Any]] = None) -> str:
+                                    partner_chart: Optional[dict[str, Any]] = None,
+                                    deep: bool = False) -> str:
     """The same reader and chart, with the conversation so far carried over.
 
     A Realtime session lives as long as one connection, so continuing means a new
@@ -1543,7 +1684,7 @@ def build_continuation_instructions(chart: dict[str, Any],
     picks up the thread instead of starting the five minutes again.
     """
     chosen = reader or reader_registry.get_reader(None)
-    base = build_master_instructions(chart, chosen, partner_chart=partner_chart)
+    base = build_master_instructions(chart, chosen, partner_chart=partner_chart, deep=deep)
     said = transcript_text(turns or [], chosen)[-6000:]
     if not said:
         said = "(The first five minutes were mostly listening; there is no transcript to hand over.)"

@@ -1034,6 +1034,35 @@ GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo     # the free one-minute prev
 `ADMIN_TOKEN` must be set in the Render dashboard (Environment). Until it is, the path answers 503 on
 `/stats` and 404 here; `/health` → `owner_test.configured` says which.
 
+### The long test room (`&deep=1`)
+
+```
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=paid&deep=1   # the five minutes, answered long
+GET /admin/free-test?token=$ADMIN_TOKEN&kind=demo&deep=1   # the free answer, answered long
+```
+
+The visitor's reading is one breath a turn — three to five sentences, 70 to 140 words — because a
+five-minute voice reading has to hold ten questions. Read as a customer, that is thin: the same day
+master re-announced every turn, and a question that compared two things ("A works and B does not —
+why?") answered with a general saju tour (the owner, 2026-12-15). `&deep=1` mints the same session
+with `deep_mode=1`, which changes one thing only: the master's prompt. `prompts.LENGTH_RULE` is
+swapped for the long one (180 to 350 English words, or 700 to 1,300 Korean characters, in
+paragraphs) and `prompts.DEEP_NOTE` is appended last — each turn must bring a mark the reading has
+not used yet instead of restating the day master and the element counts, the per-turn slots
+(촌철살인 line, week's move, scene) are instruments rather than a form, and a question that compares
+is answered as a comparison: the seeker's own options named side by side, each with its reason, one
+honest clause about what a chart cannot separate, then the part it can. The anchor's direction, the
+free room's closing variable and every safety rule stay exactly as they are.
+
+- Stored on the session (`sessions.deep_mode`, migrated on boot), never taken from a request — a
+  browser cannot make its own room long, and a visitor's session always has 0. `&deep=1` is read the
+  way the other flags are (`1`, `true`, `yes`, `on`); anything else leaves the room ordinary.
+- The long room is its own answer-cache key, so a visitor's kept answer is never handed to it and a
+  long answer is never handed to a visitor.
+- A long turn does not fit the reading's 900-token ceiling, so the deep room asks the model for
+  `OPENAI_DEEP_CHAT_MAX_TOKENS` (2400 by default) instead. Nothing else changes: same room, same
+  five minutes, same report and charm, all still `is_test` and out of every counter.
+
 ## Visit metering (anonymous)
 
 The service answers two questions and nothing more: is anybody arriving, and does the money leak at
