@@ -871,6 +871,56 @@ an event.
 """.strip()
 
 
+# ---------------------------------------------------------------------------
+# The question that names a time, and the visitor who is testing the reader
+# ---------------------------------------------------------------------------
+# The owner's note (2026-12-15): "내가 어릴때 교통사고를 당했어. 7세에. 근데 못맞추네" —
+# the reading carried the year ahead and the ten years behind, so a year outside
+# those windows simply was not in front of the model. The engine now calculates
+# the period a question names and, when the question is a probe, the three years
+# of the whole life that moved it most (``saju.asked_years_context``,
+# ``saju.turning_points_context``). These two notes are the frame around them:
+# permission to land the year, and the ban on turning it into an event. The
+# second note is what the same visitor brings from a fortune-teller's chair —
+# ancestor, childhood, parents, job, spouse, children, in-laws — asked to be
+# tested rather than told.
+
+ASKED_PERIOD_NOTE = """
+# WHEN THE QUESTION NAMES A YEAR OR AN AGE
+ASKED PERIOD is that year calculated — read it before the rest of the chart and answer from it: its
+hanja, the branch it met, the decade it fell inside.
+- A clash, a punishment or a three-way punishment (三刑) there is said plainly: that year something
+  hit, and the body or the ground took it. That level only — "your body or your world was knocked
+  that year" — and then let them name it. No disease, no accident type, no name, no month inside it.
+- One or two sentences, that year only. They are testing whether you saw them; the proof is the
+  letters, not the length.
+""".strip()
+
+PROBE_NOTE = """
+# THEY ARE TESTING YOU (a 점집 probe, not a conversation)
+Most visitors give nothing and wait to see whether you can read them. Every answer opens on the
+chart's own letters and names one thing they never said — never on the service.
+- A year or a stretch they name ("at 7", "1979", "my childhood") — ASKED PERIOD, that year only.
+- "The hardest year of my life", "guess my past", "언제 힘들었어" — TURNING POINTS: one of the three.
+- "What do I hide?" — the Day Master and the star buried under it (지장간).
+- "Guess what I am worried about" — the heaviest god and the year's hard month, said as a worry.
+- "Have I moved a lot, changed jobs?" — 驛馬, the month branch's clashes, the decade's turns.
+- "Why do my relationships always…" — the spouse palace and the spouse star.
+- "My parents, siblings, children, in-laws" — those palaces, the six kin, the stems under them.
+Never refuse a probe ("saju cannot say", "tell me first"), never give three years at once, never
+invent a year, an illness or an accident.
+""".strip()
+
+DEMO_PROBE_NOTE = """
+# THEY ARE TESTING YOU — ONE FREE ANSWER, SO LAND IT ON THE LETTERS
+Open on the calculated block the question points at (ASKED PERIOD, TURNING POINTS, or the topic
+marks), name one thing they did not say, and never refuse or ask them to tell you first
+("saju cannot say" is not an answer). A named year or age is that year only: its hanja and what it
+met, said as what that felt like inside — never what happened, never an illness or an accident.
+Never list three years at once.
+""".strip()
+
+
 def compat_friction_note(compat: dict[str, Any]) -> str:
     """The same permission for a two-person reading, with the pair's own window.
 
@@ -1102,6 +1152,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     """
     chosen = reader or reader_registry.get_reader(None)
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
+    period = saju.asked_periods(chart, question) if question else {"years": [], "stages": []}
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
         months = compat.get("months") or {}
@@ -1109,8 +1160,8 @@ def build_demo_chat_instructions(chart: dict[str, Any],
             pacing_line=demo_month_line(months.get("hardest"), partner_chart),
             opening_line=demo_month_line(months.get("best"), chart),
         )
-        base = _instructions(chosen, prompt_context(chart), brief=True)
-        return "\n\n".join([base, focus, note, block, _compat_demo_facts(compat)])
+        base = _instructions(chosen, prompt_context(chart, question=question), brief=True)
+        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note, block, _compat_demo_facts(compat)])
     dm = chart["day_master"]
     notes = pattern_notes(chart)
     note = DEMO_CHAT_NOTE.format(
@@ -1120,7 +1171,10 @@ def build_demo_chat_instructions(chart: dict[str, Any],
         opening_line=(demo_month_line(notes.get("opening"), chart) if notes.get("opening")
                       else "no month of 2027 meets their Day branch as a combination"),
     )
-    return "\n\n".join([_instructions(chosen, prompt_context(chart), brief=True), focus, note])
+    return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
+                               brief=True), focus, DEMO_PROBE_NOTE]
+                        + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
+                        + [note])
 
 
 def _compat_demo_facts(compat: dict[str, Any]) -> str:
@@ -1247,12 +1301,18 @@ def build_master_instructions(chart: dict[str, Any],
     the reader (see ``saju.topic_focus``).
     """
     chosen = reader or reader_registry.get_reader(None)
-    base = _instructions(chosen, prompt_context(chart))
+    base = _instructions(chosen, prompt_context(chart, question=question))
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
+    # The notes the question itself earns: one when it names a year or an age, and
+    # the probe frame always — a paid visitor is usually testing the reader.
+    period = saju.asked_periods(chart, question) if question else {"years": [], "stages": []}
+    notes = [base, focus]
+    if period["years"] or period["stages"]:
+        notes.append(ASKED_PERIOD_NOTE)
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
-        return "\n\n".join([base, focus, COMPAT_NOTE, block, compat_friction_note(compat)])
-    return "\n\n".join([base, focus, FRICTION_NOTE])
+        return "\n\n".join(notes + [PROBE_NOTE, COMPAT_NOTE, block, compat_friction_note(compat)])
+    return "\n\n".join(notes + [PROBE_NOTE, FRICTION_NOTE])
 
 
 def build_chat_opening(chart: Optional[dict[str, Any]] = None,

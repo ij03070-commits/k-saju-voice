@@ -1758,7 +1758,8 @@ def current_month_context(chart: dict[str, Any], today: Optional[date] = None) -
             "cover \"now\" and \"next month\"): " + "; ".join(bits) + ".")
 
 
-def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
+def prompt_context(chart: dict[str, Any], *, demo: bool = False,
+                   question: str = "") -> str:
     """The chart written out for the AI master's instructions (English).
 
     Compact on purpose. The rules are short, so this block is most of what the
@@ -1769,6 +1770,12 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
     A paid reading gets the year pillar and the month windows, because that is
     where its answers land. The free minute gets the quick hits instead: it has
     sixty seconds, two months named in its own note, and no time for the year.
+
+    ``question`` is what the seeker typed or said. When it names a year, an age
+    or a life stage — "at seven", "in 1979", "when I was a child" — that stretch
+    is calculated and carried here; when it asks the reader to guess the past,
+    the three turning points of the whole life ride along with it. Both blocks
+    are empty for a question that names no time, so the chart keeps its size.
     """
     p = chart["pillars"]
     dm = chart["day_master"]
@@ -1797,6 +1804,13 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False) -> str:
             continue
         english, korean = ten_god(dm["stem"], pillar["stem"])
         gods.append(f"{key} {pillar['stem']} {english} ({korean})")
+    # The period the question itself names, and — when the question is a probe —
+    # the three years of the whole life that moved it most. Empty strings when the
+    # question names nothing, so an ordinary reading is not charged for them.
+    asked = asked_years_context(chart, question) if question else ""
+    turning = turning_points_context(chart, question) if question else ""
+    asked_block = (asked + "\n\n") if asked else ""
+    turning_block = (turning + "\n\n") if turning else ""
     meetings = []
     order = ("year", "month", "day", "hour")
     for index, first in enumerate(order):
@@ -1834,7 +1848,7 @@ Elements: {' · '.join(f'{name} {elements[name]} {percent[name]:.0f}%' for name 
 {hits}
 {current_month_context(chart)}
 {past_short_context(chart)}
-## Day image
+{asked_block}{turning_block}## Day image
 {(plain.get('day') or {}).get('line', '')}
 """.strip()
 
@@ -1863,7 +1877,7 @@ Yongsin (용신, calculated): {balance['line']}.
 
 {past_years_context(chart)}
 
-{current_month_context(chart)}
+{asked_block}{turning_block}{current_month_context(chart)}
 
 {sewoon_context(chart)}
 
@@ -2890,6 +2904,9 @@ def past_year(chart: dict[str, Any], year: int,
     relations = {key: branch_relations(branch, pillar["branch"])
                  for key, pillar in chart["pillars"].items()}
     kinds = {key: _relation_kinds(items) for key, items in relations.items()}
+    # 三刑: a completed three-way punishment is a louder mark than any pair, so it
+    # is calculated apart from the 刑 that branch_relations already names.
+    triples = triple_punishments(branch, chart)
     stem_meeting = ("clash" if STEM_CLASH.get(stem) == day_stem
                     else "combine" if STEM_COMBINE.get(stem) == day_stem else "")
     if bands is None:
@@ -2931,6 +2948,10 @@ def past_year(chart: dict[str, Any], year: int,
         score += 12
     elif stem_meeting == "combine":
         score += 6
+    # The two classical triples sit above every pair: 寅巳申 is the year a body is
+    # thrown and 丑戌未 the year the ground itself goes, which is exactly what a
+    # seeker means when they say the reading "did not catch it".
+    score += 18 * len(triples)
     if turns:
         score += 14
     birth_year = date.fromisoformat(chart["solar_date"]).year
@@ -2947,6 +2968,7 @@ def past_year(chart: dict[str, Any], year: int,
         "branch_element": BRANCH_ELEMENT[branch],
         "ten_god": {"english": god_en, "korean": god_ko, "meaning": TEN_GOD_MEANING[god_ko]},
         "stem_meeting": stem_meeting,
+        "triples": triples,
         "branch_relations": relations,
         "kinds": kinds,
         "pillars": {key: chart["pillars"][key]["branch"] for key in chart["pillars"]},
@@ -2992,6 +3014,8 @@ def past_movements(chart: dict[str, Any], count: int = PAST_YEARS,
 def _past_meetings(info: dict[str, Any]) -> str:
     """'刑·六合 day 巳 · 沖 month 寅' — the meetings of one past year, compact."""
     bits: list[str] = []
+    for triple in info.get("triples") or []:
+        bits.append(f"三刑 {triple['triple']} ({triple['branches']})")
     for key in ("day", "month", "year", "hour"):
         kinds = info["kinds"].get(key) or []
         if not kinds:
@@ -3019,6 +3043,9 @@ def _past_line(info: dict[str, Any]) -> str:
 def _past_sharp_mark(info: dict[str, Any]) -> str:
     """The one mark that made a past year matter, in four or five words."""
     best: tuple[int, str] = (0, "")
+    if info.get("triples"):
+        triple = info["triples"][0]
+        return f"三刑 {triple['triple']} ({triple['branches']})"
     if info.get("transition") and not info.get("sharp"):
         return info["transition"]
     for key in ("day", "month", "year", "hour"):
@@ -3140,6 +3167,284 @@ def past_short_context(chart: dict[str, Any], top: int = 2) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 삼형 · a completed three-way punishment
+# ---------------------------------------------------------------------------
+# A 刑 between two branches is a chafe, and branch_relations already names it.
+# The two classical triples are a different mark: when a year brings the third
+# branch into a chart that already holds the other two, the ground itself moves.
+# That is the sentence a seeker remembers, and its absence is what they mean when
+# they say the reading "did not catch it".
+PUNISHMENT_TRIPLES = (("寅", "巳", "申"), ("丑", "戌", "未"))
+PUNISHMENT_TRIPLE_NOTE = {
+    "寅巳申": ("the travelling set (驛馬) — movement that is not chosen: a body thrown, "
+               "a road, a move, being taken somewhere"),
+    "丑戌未": ("the earth set — the ground itself shifting: land, a house, the slow weight "
+               "the body carries"),
+}
+
+
+def triple_punishments(year_branch: str, chart: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every three-way punishment (三刑) the year branch completes inside this chart.
+
+    Two triples only — 寅巳申 and 丑戌未 — and nothing invented for a chart that
+    does not hold the other two branches: the absence is a fact the reader may
+    use too, because a year that carries no triple must not be spoken as one.
+    """
+    pillars = chart["pillars"]
+    found: list[dict[str, Any]] = []
+    for triple in PUNISHMENT_TRIPLES:
+        if year_branch not in triple:
+            continue
+        others = [branch for branch in triple if branch != year_branch]
+        held = [(key, pillars[key]["branch"]) for key in ("year", "month", "day", "hour")
+                if key in pillars and pillars[key]["branch"] in others]
+        if len({branch for _, branch in held}) < len(others):
+            continue
+        name = "".join(triple)
+        found.append({
+            "triple": name,
+            "branches": (f"{year_branch} the year · "
+                         + " · ".join(f"{branch} {key}" for key, branch in held)),
+            "pillars": [key for key, _ in held],
+            "note": PUNISHMENT_TRIPLE_NOTE.get(name, ""),
+        })
+    return found
+
+
+# ---------------------------------------------------------------------------
+# 질문이 지목한 시기 · the year, the age, the stage a question names
+# ---------------------------------------------------------------------------
+# The reading carries the year ahead and the ten years behind, so a seeker who
+# says "at seven", "in 1979" or "when I was a child" was answered from those two
+# windows or not at all. The question is read here for the period it names — a
+# four-digit year, an age in Korean or English, a life stage — and each of those
+# years is calculated the way a past year already is: its pillar, its ten gods,
+# its meetings (沖·刑·害·合·三刑) and the decade it fell inside.
+
+ASKED_YEAR_MIN, ASKED_YEAR_MAX = 1950, 2030
+STAGE_YEARS = 4          # years named for a life stage, sharpest first
+TURNING_POINTS = 3       # the whole life, scanned, keeps three
+TURNING_GAP = 3          # ... and they sit at least this many years apart
+
+_KO_AGE = re.compile(r"(?:만\s*)?(\d{1,2})\s*(?:세|살)")
+_EN_AGE = (
+    re.compile(r"\bage(?:d)?\s*(\d{1,2})\b"),
+    re.compile(r"\bat\s+(?:the\s+age\s+of\s+)?(\d{1,2})\b"),
+    re.compile(r"\b(\d{1,2})\s*(?:years?|yrs?)\s*old\b"),
+    re.compile(r"\bwhen\s+i\s+was\s+(\d{1,2})\b"),
+)
+_FOUR_DIGIT_YEAR = re.compile(r"(?<!\d)(19[4-9]\d|20[0-3]\d)(?!\d)")
+
+# The stage words a question uses, with the ages each one covers. Korean glues
+# its particles on, so those match inside the sentence; English matches whole.
+LIFE_STAGES = (
+    ("childhood", (0, 12),
+     ("어릴 때", "어릴때", "어렸을 때", "어렸을때", "어릴 적", "어린 시절", "어린시절",
+      "유년기", "초년", "childhood", "as a kid", "as a child", "when i was young",
+      "when i was little", "growing up", "my early years")),
+    ("teens", (10, 19), ("10대", "십대", "teen", "teens", "teenage", "teenager",
+                         "high school")),
+    ("twenties", (20, 29), ("20대", "이십대", "twenties", "in my 20s", "my 20s")),
+    ("thirties", (30, 39), ("30대", "삼십대", "thirties", "in my 30s", "my 30s")),
+    ("forties", (40, 49), ("40대", "사십대", "forties", "in my 40s", "my 40s")),
+    ("fifties", (50, 59), ("50대", "오십대", "fifties", "in my 50s", "my 50s")),
+    ("sixties", (60, 69), ("60대", "육십대", "sixties", "in my 60s", "my 60s")),
+)
+
+
+# The questions a visitor asks when they are testing the reader rather than
+# talking with one: "guess my past", "when was the hardest year". They are the
+# ones that make the whole life worth scanning, so they are the ones that open it.
+TURNING_WORDS = (
+    "hardest", "hardest year", "worst", "worst year", "turning point", "turn of my life",
+    "changed my life", "biggest change", "rock bottom", "broke me", "broke my life",
+    "hit me hardest", "hit me hardest", "shake", "shook", "unstable", "difficult time",
+    "guess", "read my past", "my past", "tell me my past", "what happened to me",
+    "my whole life", "life so far", "so far in my life",
+    "힘들었", "힘들었던", "힘든 때", "힘든 시기", "힘들었던 때", "가장 힘", "제일 힘",
+    "변곡점", "전환점", "맞혀", "맞춰봐", "떠보", "과거", "인생에서", "언제 크게",
+    "언제 힘들", "내 인생",
+)
+
+
+def _stage_hits(text: str) -> list[tuple[str, int, int]]:
+    """The life stages a question names, in the order they are listed above."""
+    found: list[tuple[str, int, int]] = []
+    for key, span, words in LIFE_STAGES:
+        if _word_hit(words, text):
+            found.append((key, span[0], span[1]))
+    return found
+
+
+def asked_periods(chart: dict[str, Any], question: str = "") -> dict[str, Any]:
+    """Every period a question names: years, ages (both counts) and stages.
+
+    An age is read twice on purpose — ``birth + age - 1`` is the count that
+    starts at one and ``birth + age`` the count that starts at birth — because a
+    person who says "seven" may mean either, and the reading must not choose for
+    them and then be wrong by a year.
+    """
+    text = " ".join((question or "").lower().split())
+    birth = date.fromisoformat(chart["solar_date"]).year
+    this_year = datetime.now(KST).year
+    last = min(this_year, ASKED_YEAR_MAX)
+    first = max(birth, ASKED_YEAR_MIN)
+    explicit: list[int] = []
+    for match in _FOUR_DIGIT_YEAR.finditer(text):
+        year = int(match.group(1))
+        # "1990s" is a decade, not a year, and the stage words already read it.
+        if text[match.end():match.end() + 1] == "s":
+            continue
+        if first <= year <= last and year not in explicit:
+            explicit.append(year)
+    ages: list[int] = []
+    for regex in (_KO_AGE,) + _EN_AGE:
+        for match in regex.finditer(text):
+            age = int(match.group(1))
+            if 0 <= age <= 120 and age not in ages:
+                ages.append(age)
+    years = list(explicit)
+    for age in ages:
+        for year in (birth + age - 1, birth + age):
+            if first <= year <= last and year not in years:
+                years.append(year)
+    stages = []
+    for key, low, high in _stage_hits(text):
+        from_year, to_year = max(birth, birth + low), min(last, birth + high)
+        if from_year <= to_year:
+            stages.append({"key": key, "from_age": low, "to_age": high,
+                           "from_year": from_year, "to_year": to_year})
+    return {"years": sorted(years), "explicit_years": explicit, "ages": ages,
+            "stages": stages}
+
+
+def _asked_year_line(info: dict[str, Any]) -> str:
+    """A named year with the decade it fell in — one line, prompt-sized."""
+    line = _past_line(info)
+    band = info.get("band")
+    if band:
+        line += (f" · 대운 {band['hanja']} {band['ten_god']['korean']} "
+                 f"({band['ages']}, {band['starts']}→{band['ends']})")
+    return line
+
+
+def asked_years_context(chart: dict[str, Any], question: str = "") -> str:
+    """The years this question names, calculated, for the prompts.
+
+    Nothing is predicted and nothing about the person is assumed: the block is
+    the calendar of the stretch they pointed at, so the reader can say "1980,
+    庚申 — it met your 寅 and your 巳 as the three-way punishment" and stop,
+    letting them say what happened. A stage with no meeting says so plainly; a
+    reader who invents drama for a quiet childhood is not reading the chart.
+    """
+    period = asked_periods(chart, question)
+    if not period["years"] and not period["stages"]:
+        return ""
+    bands = daewoon_bands(chart)
+    lines: list[str] = []
+    for year in period["years"]:
+        lines.append("  - " + _asked_year_line(past_year(chart, year, bands)))
+    stage_lines: list[str] = []
+    for stage in period["stages"]:
+        span = [past_year(chart, year, bands)
+                for year in range(stage["from_year"], stage["to_year"] + 1)]
+        ranked = sorted([item for item in span if item["score"] > 0],
+                        key=lambda item: (-item["score"], item["year"]))[:STAGE_YEARS]
+        ranked.sort(key=lambda item: item["year"])
+        label = (f"{stage['key']} (age {stage['from_age']}–{stage['to_age']}, "
+                 f"{stage['from_year']}–{stage['to_year']})")
+        if ranked:
+            stage_lines.append("  - " + label + ": "
+                               + "; ".join(_asked_year_line(item) for item in ranked))
+        else:
+            stage_lines.append("  - " + label + ": no year in it makes a clash, punishment, "
+                               "three-way punishment, stem clash or turn of the decade — say the "
+                               "stretch ran quiet, never invent one")
+    counted = ""
+    if period["ages"] and period["years"]:
+        birth = date.fromisoformat(chart["solar_date"]).year
+        named = "; ".join(f"{year} = age {year - birth} counted from birth, "
+                          f"age {year - birth + 1} counted from one"
+                          for year in period["years"])
+        ages = ", ".join(str(age) for age in period["ages"])
+        counted = (f"The question's age {ages} is read both ways — the count that starts at birth "
+                   f"and the count that starts at one — and both years are calculated: {named}.")
+    elif period["explicit_years"]:
+        counted = ("The question names " + ", ".join(str(year) for year in period["explicit_years"])
+                   + ", calculated below against this chart.")
+    stages_text = ("\nLife stage, the four years in it that moved most:\n" + "\n".join(stage_lines)
+                   if stage_lines else "")
+    years_text = ("Year by year (沖 clash · 刑 punishment · 三刑 three-way punishment · 害 harm · "
+                  "六合 combination · 三合 trine):\n" + "\n".join(lines) if lines else
+                  "No single year is named by the question — read the stage below.")
+    return f"""
+## ASKED PERIOD — THE YEAR(S) THIS QUESTION NAMES (calculated — treat as fact)
+{counted}
+{years_text}{stages_text}
+Answer from THIS year (or this one stretch) before the rest of the chart: its hanja, the branch it met, the decade it fell in, and one short line of what that felt like inside. Never say what happened in it — they will tell you — and never move to another year of the stretch they did not ask about.""".strip()
+
+
+def life_turning_points(chart: dict[str, Any], top: int = TURNING_POINTS,
+                        gap: int = TURNING_GAP) -> list[dict[str, Any]]:
+    """The years that moved this life most, from birth to now.
+
+    The ten years behind answer "why was 2022 hard"; a seeker asking "when was
+    the hardest year of my life" is asking about the whole of it, and answering
+    from the last decade is how a reader misses a childhood accident forty years
+    back. Every year the person has lived is scored by the same arithmetic the
+    year ahead gets — 沖·刑·三刑·天干沖 against the four pillars, and the years a
+    decade turns — and the three that stand highest are kept, spaced so that one
+    event is not counted three times as three turning points.
+    """
+    birth = date.fromisoformat(chart["solar_date"]).year
+    this_year = datetime.now(KST).year
+    bands = daewoon_bands(chart)
+    scored = [past_year(chart, year, bands) for year in range(birth + 1, this_year + 1)]
+    scored = [item for item in scored if item["score"] > 0]
+    scored.sort(key=lambda item: (-item["score"], item["year"]))
+    picked: list[dict[str, Any]] = []
+    for item in scored:
+        if all(abs(item["year"] - other["year"]) >= gap for other in picked):
+            picked.append(item)
+        if len(picked) >= top:
+            break
+    if len(picked) < top:                      # a short life, or a quiet chart
+        for item in scored:
+            if item["year"] not in [other["year"] for other in picked]:
+                picked.append(item)
+            if len(picked) >= top:
+                break
+    picked.sort(key=lambda item: -item["score"])
+    return picked[:top]
+
+
+def turning_points_context(chart: dict[str, Any], question: str = "") -> str:
+    """The three years of the whole life that moved it most, when asked to guess.
+
+    Only when the question is a probe ("guess my past", "hardest year"): the scan
+    is cheap but the block is not free, and a reading asked about 2027 does not
+    need 1979 in it.
+    """
+    text = " ".join((question or "").lower().split())
+    if not text or not _word_hit(TURNING_WORDS, text):
+        return ""
+    this_year = datetime.now(KST).year
+    points = life_turning_points(chart)
+    if not points:
+        return ("## THE TURNING POINTS OF THE WHOLE LIFE (calculated — treat as fact)\n"
+                "No year from birth to now makes a clash, punishment, three-way punishment or a "
+                "turn of the decade: say the life has run quiet on the branch weather and read the "
+                "natal chart instead — never invent a hard year.")
+    numbered = "\n".join(f"{index}. {_asked_year_line(item)}"
+                          for index, item in enumerate(points, 1))
+    return f"""
+## THE TURNING POINTS OF THE WHOLE LIFE, TO {this_year} (calculated — treat as fact)
+The years that moved this chart most, scored on 沖·刑·三刑·天干沖 and the turn of the decade:
+{numbered}
+Place ONE of them — the year, its hanja, the branch it met, one line of what that felt like inside — then stop and let them say what it was. Never three at once, never what happened, never a cause, never a name.""".strip()
+
+
+# ---------------------------------------------------------------------------
 # 질문 주제별 핵심 지표 · the topic focus
 # ---------------------------------------------------------------------------
 # A reading answers a question, and the question already says which part of the
@@ -3149,25 +3454,34 @@ def past_short_context(chart: dict[str, Any], top: int = 2) -> str:
 # The block is handed over as fact, the way the chart itself is, so an answer
 # starts from the right letters instead of touring all of them first.
 
-TOPIC_ORDER = ("love", "wealth", "study", "health")
+TOPIC_ORDER = ("love", "wealth", "career", "study", "health", "self", "roots", "parents",
+               "children", "family")
 
 TOPIC_TITLES = {
     "love": "LOVE · MARRIAGE · THE SPOUSE PALACE",
+    "self": "THE SELF · WHAT IS SHOWN · WHAT IS KEPT UNDER IT",
     "wealth": "MONEY · WORK · BUSINESS",
+    "career": "WORK · CALLING · BUSINESS OR EMPLOYMENT",
     "study": "EXAMS · STUDY · DOCUMENTS",
     "health": "HEALTH · ENERGY · THE BODY",
+    "roots": "ANCESTORS · THE HOUSE YOU CAME FROM · THE FIRST YEARS",
+    "parents": "PARENTS · SIBLINGS · THE FAMILY YOU CAME UP IN",
+    "children": "CHILDREN · THE HOUR PILLAR · THE CHILD STAR",
+    "family": "MARRIAGE BED · IN-LAWS · RELATIVES (부부·시댁·처가·친척)",
     "general": "WHOLE CHART — NO SINGLE TOPIC ASKED",
 }
 
 # The words a question uses. English words match whole, so "date" in "birth date"
 # never opens the love block; the Korean ones match inside the sentence, because
-# Korean glues its particles on.
+# Korean glues its particles on. Only words that can stand alone are listed: a
+# bare 형 would open the family block on 형편 or 유형.
 TOPIC_WORDS = {
     "love": (
         "love", "lover", "romance", "romantic", "marriage", "marry", "married",
         "partner", "boyfriend", "girlfriend", "husband", "wife", "spouse", "crush",
-        "dating", "relationship", "soulmate", "soul mate", "breakup", "break up",
-        "separation", "reunion", "get back together", "chemistry with",
+        "dating", "relationship", "relationships", "soulmate", "soul mate", "breakup",
+        "break up", "separation", "reunion", "get back together", "chemistry with",
+        "lover", "lovers", "my ex", "ex-boyfriend", "ex-girlfriend",
         "연애", "결혼", "배우자", "남친", "여친", "애인", "인연", "궁합", "이별", "재회",
         "썸", "신랑", "신부", "아내", "남편",
     ),
@@ -3193,6 +3507,42 @@ TOPIC_WORDS = {
         "surgery", "recovery", "stress", "burnout", "weight",
         "건강", "병", "아픈", "아파", "아프", "수술", "잠", "피로", "체력",
         "컨디션", "스트레스", "다이어트", "면역",
+    ),
+    "career": (
+        "career", "job", "jobs", "work", "working", "profession", "vocation", "calling",
+        "aptitude", "talent", "business", "company", "office", "employee", "employed",
+        "self-employed", "freelance", "startup", "promotion", "colleague", "boss",
+        "직업", "적성", "진로", "사업", "직장", "회사", "창업", "이직", "승진",
+        "취업", "전문직", "장사", "자영업", "상사", "동료",
+    ),
+    "roots": (
+        "ancestor", "ancestors", "ancestry", "roots", "lineage", "family background",
+        "house i came from", "where i come from", "early environment", "early life",
+        "조상", "뿌리", "가문", "집안", "초년", "태생", "어느 집안", "집안 환경",
+    ),
+    "self": (
+        "personality", "character", "my true self", "true self", "real me", "what do i hide",
+        "what am i hiding", "what i hide", "hidden self", "inner self", "strengths",
+        "weaknesses", "성격", "속마음", "본성", "내면", "나라는 사람", "장단점",
+    ),
+    "parents": (
+        "parent", "parents", "mother", "father", "mom", "mum", "dad", "siblings",
+        "brother", "brothers", "sister", "sisters", "upbringing", "raised",
+        "부모", "부모님", "어머니", "아버지", "엄마", "아빠", "모친", "부친",
+        "형제", "자매", "누나", "언니", "오빠", "동생", "남매", "형님",
+    ),
+    "children": (
+        "child", "children", "son", "sons", "daughter", "daughters", "kid", "kids",
+        "baby", "babies", "pregnant", "pregnancy", "my child", "자식", "자녀", "아들",
+        "딸", "출산", "임신", "자식운", "아이 운",
+    ),
+    "family": (
+        "family", "in-law", "in law", "in-laws", "inlaws", "mother-in-law",
+        "father-in-law", "sister-in-law", "brother-in-law", "relatives", "relative",
+        "cousins", "clan", "husband's family", "wife's family",
+        "가족", "부부", "부부관계", "시댁", "처가", "시어머니", "시아버지",
+        "장모", "장인", "친척", "친인척", "인덕", "며느리", "사위", "혼인",
+        "결혼생활",
     ),
 }
 
@@ -3311,6 +3661,36 @@ def _god_summary(counts: dict[str, Any], group: str, limit: int = 2) -> str:
     return f"{group} ({GROUP_HANJA[group]}) {total} ({_group_state(total)}) — {shown}{more}"
 
 
+def _hidden_gods_line(chart: dict[str, Any],
+                      keys: tuple[str, ...] = ("year", "month", "day", "hour")) -> str:
+    """The ten gods sitting *under* the visible stems — what a pillar really holds.
+
+    A branch is not one character: 巳 holds 丙 戊 庚, 未 holds 己 丁 乙. A family
+    star that is nowhere on the four stems may be sitting in a hidden stem, and
+    that is the difference between "no father star" (false) and "the father star
+    is buried in the month branch" — the sentence a seeker remembers.
+    """
+    table = hidden_stem_table(chart)
+    bits: list[str] = []
+    for key in keys:
+        rows = table.get(key) or []
+        if not rows:
+            continue
+        branch = (chart["pillars"].get(key) or {}).get("branch", "")
+        names = " · ".join(f"{row['stem']} {row['god']['korean']}" for row in rows)
+        bits.append(f"{key} {branch} (藏 {names})")
+    return ("Hidden stems (지장간, what the visible chart does not show): "
+            + (" · ".join(bits) if bits else "none"))
+
+
+def _six_kin_line(chart: dict[str, Any]) -> str:
+    """육친 전체 in one line, so a family question can open on the group that is loud."""
+    counts = god_counts(chart)
+    parts = [f"{group} {counts['by_group'].get(group, 0)}" for group in
+             ("비겁", "식상", "재성", "관성", "인성")]
+    return "Six kin (육친), counted: " + " · ".join(parts)
+
+
 def _star_hits(chart: dict[str, Any], table: dict[str, str]) -> list[str]:
     """Which pillars carry the star branch the day stem sets (文昌, 學堂, 紅艶)."""
     day_stem = chart["day_master"]["stem"]
@@ -3388,6 +3768,7 @@ def _love_marks(chart: dict[str, Any], year: int) -> list[str]:
     opens = _day_branch_months(chart, year, ("six-combination", "trine affinity"))
     if opens:
         lines.append(f"{year} months meeting the spouse palace as a combination: " + "; ".join(opens))
+    lines.append(_hidden_gods_line(chart, ("day", "month")))
     return lines
 
 
@@ -3456,8 +3837,253 @@ def _health_marks(chart: dict[str, Any], year: int) -> list[str]:
     return lines
 
 
-_TOPIC_BUILDERS = {"love": _love_marks, "wealth": _wealth_marks,
-                   "study": _study_marks, "health": _health_marks}
+def _roots_marks(chart: dict[str, Any], year: int) -> list[str]:
+    """Ancestors, the house they came from, and the first years — the Year pillar.
+
+    The Year pillar is 조상 and 초년 in the old reading: what was handed over
+    before the person could choose anything. Its stem is named as a god, its
+    branch as the meetings it makes, and its hidden stems as whatever family star
+    is buried there — a root that never shows on the surface still counts.
+    """
+    lines: list[str] = []
+    pillars = chart["pillars"]
+    year_pillar = pillars.get("year") or {}
+    day_stem = chart["day_master"]["stem"]
+    if year_pillar:
+        _, god = ten_god(day_stem, year_pillar["stem"])
+        lines.append(f"Year pillar {year_pillar['hanja']} (조상·초년) — its stem "
+                     f"{year_pillar['stem']} is {god} to the Day Master: the root of the line, "
+                     "and the first dozen years")
+        inside = []
+        for key in ("month", "day", "hour"):
+            other = pillars.get(key)
+            if not other:
+                continue
+            rel = branch_relations(year_pillar["branch"], other["branch"])
+            if rel:
+                inside.append(f"{key} {other['branch']} " + ", ".join(_brief(item) for item in rel))
+        lines.append(f"The root branch {year_pillar['branch']}: "
+                     + (" · ".join(inside) if inside else
+                        "no combination, clash, harm or punishment inside the chart — the root sits quiet"))
+    bands = daewoon_bands(chart)
+    if bands:
+        first = bands[0]
+        lines.append(f"The first decade (초년 대운) {first['hanja']} {first['ten_god']['korean']} "
+                     f"{first['ages']} ({first['starts']}→{first['ends']}) — what the house gave "
+                     "and what it asked, before the person chose anything")
+    void = (symbolic_stars(chart).get("void") or {})
+    lines.append("空亡 on the root: "
+                 + ("the " + ", ".join(void.get("pillars") or []) + " pillar — a bond that asks "
+                    "distance, never a lost one" if void.get("pillars") else "none"))
+    lines.append(_hidden_gods_line(chart, ("year",)))
+    lines.append("Support star that carries a family line (인성): " + _god_summary(god_counts(chart), "인성", 1))
+    return lines
+
+
+def _career_marks(chart: dict[str, Any], year: int) -> list[str]:
+    """What the chart is built to do: structure, the balancing element, the three gods.
+
+    격국 says the shape of the work, 용신 what it needs around it, and the three
+    gods say which side of it thrills: 식상 for craft and voice, 관성 for office,
+    duty and a name, 재성 for the result and the money. 驛馬 and 華蓋 sit beside
+    them — the chart that travels and the chart that works alone — and the stems
+    buried under the pillars say what the work is when nobody is watching.
+    """
+    lines: list[str] = []
+    counts = god_counts(chart)
+    structure = gyeokguk(chart)
+    balance = yongsin(chart)
+    lines.append("Structure (격국): " + (structure["line"] or "not set by the month branch"))
+    lines.append("The element the work needs around it (용신): " + balance["line"])
+    lines.append("Craft, voice, the work of one's own hands (식상): " + _god_summary(counts, "식상"))
+    lines.append("Office, duty, a name, a rank (관성): " + _god_summary(counts, "관성"))
+    lines.append("Result and the money it makes (재성): " + _god_summary(counts, "재성"))
+    stars = symbolic_stars(chart)["stars"]
+    horse = ", ".join(", ".join(item["pillars"]) for item in stars if item["key"] == "horse")
+    canopy = ", ".join(", ".join(item["pillars"]) for item in stars if item["key"] == "canopy")
+    lines.append("驛馬 (movement, travel, a trade that moves): "
+                 + (f"on the {horse} pillar" if horse else "none in the four pillars"))
+    lines.append("華蓋 (solitary craft, the specialist's temperament): "
+                 + (f"on the {canopy} pillar" if canopy else "none in the four pillars"))
+    lines.append(_hidden_gods_line(chart, ("month", "day")))
+    groups = counts["by_group"]
+    lines.append(f"Employment or one's own business, as the chart weighs it: 관성 {groups.get('관성', 0)} "
+                 f"(an organization) against 식상 {groups.get('식상', 0)} + 재성 {groups.get('재성', 0)} "
+                 "(one's own work and its money)")
+    return lines
+
+
+def _parents_marks(chart: dict[str, Any], year: int) -> list[str]:
+    """Parents and siblings: the Month pillar, the mother·father·sibling stars.
+
+    The Month pillar is 부모·형제궁 — the house a person grew up in — so it is
+    read with the same branch rules as any palace, its 空亡 named, and the stems
+    buried under it read as the kinship nobody says out loud.
+    """
+    lines: list[str] = []
+    pillars = chart["pillars"]
+    counts = god_counts(chart)
+    day_stem = chart["day_master"]["stem"]
+    month = pillars.get("month") or {}
+    if month:
+        _, god = ten_god(day_stem, month["stem"])
+        lines.append(f"Month pillar {month['hanja']} (부모·형제궁, the house you came up in) — its "
+                     f"stem {month['stem']} is {god}")
+        inside = []
+        for key in ("year", "day", "hour"):
+            other = pillars.get(key)
+            if not other:
+                continue
+            rel = branch_relations(month["branch"], other["branch"])
+            if rel:
+                inside.append(f"{key} {other['branch']} " + ", ".join(_brief(item) for item in rel))
+        lines.append(f"The house branch {month['branch']}: "
+                     + (" · ".join(inside) if inside else
+                        "no combination, clash, harm or punishment inside the chart — the "
+                        "parents' house stands quiet, and so does the leaving of it"))
+    lines.append("Mother star (인성, 印星): " + _god_summary(counts, "인성"))
+    lines.append("Father star (재성, 財星): " + _god_summary(counts, "재성"))
+    lines.append("Siblings and equals (비겁, 比劫): " + _god_summary(counts, "비겁"))
+    void = (symbolic_stars(chart).get("void") or {})
+    lines.append("空亡 on the family pillars: "
+                 + (", ".join(void.get("pillars") or [])
+                    + " — a bond that asks distance, never a bond that is gone"
+                    if void.get("pillars") else "none"))
+    lines.append(_hidden_gods_line(chart, ("year", "month")))
+    lines.append(_six_kin_line(chart))
+    return lines
+
+
+def _children_marks(chart: dict[str, Any], year: int) -> list[str]:
+    """Children: the Hour pillar, the child star, and what the hour meets.
+
+    자녀궁 is the hour, and the child star differs by gender — 식상 for a woman,
+    관성 for a man — so both are carried when the gender is not given. Without a
+    birth time there is no hour pillar at all, and the block says so once rather
+    than reading a palace that is not in the chart.
+    """
+    lines: list[str] = []
+    pillars = chart["pillars"]
+    counts = god_counts(chart)
+    gender = ((chart.get("input") or {}).get("gender") or "").strip()
+    hour = pillars.get("hour") or {}
+    if hour:
+        inside = []
+        for key in ("year", "month", "day"):
+            other = pillars.get(key)
+            if not other:
+                continue
+            rel = branch_relations(hour["branch"], other["branch"])
+            if rel:
+                inside.append(f"{key} {other['branch']} " + ", ".join(_brief(item) for item in rel))
+        lines.append(f"Hour pillar {hour['hanja']} (자녀궁, the children's palace) = branch "
+                     f"{hour['branch']}: "
+                     + (" · ".join(inside) if inside else
+                        "no meeting inside the chart — the palace stands quiet"))
+        lines.append(_hidden_gods_line(chart, ("hour",)))
+    else:
+        lines.append("No birth time was given, so this chart has no Hour pillar: the children are "
+                     "read from the child star alone — say once, in half a sentence, that the hour "
+                     "is not in the chart")
+    if gender == "female":
+        lines.append("Her child star is 식상 (食傷, her output): " + _god_summary(counts, "식상"))
+    elif gender == "male":
+        lines.append("His child star is 관성 (官星, the officer): " + _god_summary(counts, "관성"))
+    else:
+        lines.append("Child star (gender not given, so both are shown): "
+                     + _god_summary(counts, "식상", 2) + " / " + _god_summary(counts, "관성", 2))
+    return lines
+
+
+def _family_marks(chart: dict[str, Any], year: int) -> list[str]:
+    """The marriage bed, the in-law house, and the relatives a life leans on.
+
+    부부 is read from the Day branch — the spouse palace — and the balance of the
+    spouse star; 시댁·처가 from that star's household meeting the Month branch
+    (the family one came from) and the Day branch (the bed): the further apart
+    they sit, the more the marriage asks a separate house. 친척 and 인덕 are the
+    비겁·인성 counts and whatever the hidden stems keep of them.
+    """
+    lines: list[str] = []
+    pillars = chart["pillars"]
+    counts = god_counts(chart)
+    gender = ((chart.get("input") or {}).get("gender") or "").strip()
+    day_branch = (pillars.get("day") or {}).get("branch", "")
+    month_branch = (pillars.get("month") or {}).get("branch", "")
+    if day_branch:
+        inside = []
+        for key in ("year", "month", "hour"):
+            other = pillars.get(key)
+            if not other:
+                continue
+            rel = branch_relations(day_branch, other["branch"])
+            if rel:
+                inside.append(f"{key} {other['branch']} " + ", ".join(_brief(item) for item in rel))
+        lines.append(f"The marriage bed (일지 배우자궁 {day_branch}): "
+                     + (" · ".join(inside) if inside else
+                        "nothing inside the chart meets it — the bond is read from the spouse star alone"))
+    if gender == "female":
+        lines.append("Spouse star, and the house she marries into (관성, 시댁): "
+                     + _god_summary(counts, "관성"))
+    elif gender == "male":
+        lines.append("Spouse star, and the house he marries into (재성, 처가): "
+                     + _god_summary(counts, "재성"))
+    else:
+        lines.append("Spouse star (gender not given, both shown): 관성 "
+                     + _god_summary(counts, "관성", 1) + " / " + _god_summary(counts, "재성", 1))
+    if month_branch and day_branch:
+        rel = branch_relations(month_branch, day_branch)
+        lines.append(f"The two houses — the one you came from (month {month_branch}) and the bed "
+                     f"(day {day_branch}): "
+                     + (", ".join(_brief(item) for item in rel)
+                        + " — how close the two families end up living, in the old reading"
+                        if rel else
+                        "no meeting between them — the marriage asks its own house, at a distance"))
+    lines.append("Relatives and the support of people (비겁 + 인성): "
+                 + _god_summary(counts, "비겁", 1) + " / " + _god_summary(counts, "인성", 1))
+    lines.append(_hidden_gods_line(chart, ("month", "day")))
+    lines.append(_six_kin_line(chart))
+    return lines
+
+
+def _self_marks(chart: dict[str, Any], year: int) -> list[str]:
+    """The self: the Day Master, the mask, and what is kept under the surface.
+
+    "Read my personality" is the question a visitor asks to see whether the
+    reader has anything at all, and the answer that lands is never a list of
+    traits: it is the Day Master's own image, the god the world meets (관성 is the
+    mask, 인성 what is kept private, 식상 what leaks out) and the stems buried under
+    the day branch — the part that only shows when someone gets close.
+    """
+    lines: list[str] = []
+    dm = chart["day_master"]
+    plain = chart.get("plain") or plain_chart(chart)
+    image = ((plain.get("day") or {}).get("short") or "")
+    lines.append(f"Day Master {dm['hanja']} ({dm['roman']}) — {dm['yin_yang']} {dm['element']}"
+                 + (f", which reads like {image}" if image else ""))
+    counts = god_counts(chart)
+    groups = counts["by_group"]
+    if groups:
+        loud = max(groups, key=lambda group: groups[group])
+        quiet = min(groups, key=lambda group: groups[group])
+        lines.append(f"What the world meets first: {loud} {groups[loud]} ({GROUP_PLAIN[loud]}); "
+                     f"what is thinnest in the chart: {quiet} {groups[quiet]}")
+    lines.append("The mask and the private room — 관성 (the face kept) / 인성 (what is kept back): "
+                 + _god_summary(counts, "관성", 1) + " / " + _god_summary(counts, "인성", 1))
+    lines.append("What leaks out without meaning to (식상): " + _god_summary(counts, "식상", 1))
+    lines.append(_hidden_gods_line(chart, ("day",)))
+    canopy = ", ".join(", ".join(item["pillars"]) for item in symbolic_stars(chart)["stars"]
+                       if item["key"] == "canopy")
+    if canopy:
+        lines.append(f"華蓋 on the {canopy} pillar — the solitary streak: someone who is alone "
+                     "well, and needs it")
+    return lines
+
+
+_TOPIC_BUILDERS = {"love": _love_marks, "wealth": _wealth_marks, "career": _career_marks,
+                   "study": _study_marks, "health": _health_marks, "self": _self_marks,
+                   "roots": _roots_marks, "parents": _parents_marks,
+                   "children": _children_marks, "family": _family_marks}
 
 
 def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
@@ -3495,7 +4121,8 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
                  f"Thin element {chart['weakest_element']}, heaviest {chart['dominant_element']}",
                  (f"The month that asks the most: {notes['pacing']['hanja']} month, "
                   f"{year} {notes['pacing']['starts']}→{notes['pacing']['ends']}" if notes.get("pacing")
-                  else "No month of the year meets the Day branch as a clash")]
+                  else "No month of the year meets the Day branch as a clash"),
+                 _hidden_gods_line(chart, ("day",))]
         blocks.append("### " + TOPIC_TITLES["general"] + "\n"
                       + "\n".join("- " + line for line in lines))
     return ("## TOPIC FOCUS, CALCULATED FOR THIS QUESTION (treat as fact)\n"

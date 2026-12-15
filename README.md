@@ -683,6 +683,69 @@ woman). It rides in `compatibility_context` and in the love block of a pair read
 masters' 合·沖, the spouse palaces' 六合·三合·方合·沖·刑·害, and the element each answers in the
 other's 용신.
 
+## The year they name, and the questions they came to test you with (2026-12-15)
+
+The owner tested the reader with a sentence: **"내가 어릴때 교통사고를 당했어. 7세에. 근데 못맞추네"** — and he was
+right. `saju.prompt_context` carried the year ahead (2027) and the ten years behind, so 1980 was
+nowhere in front of the model; nothing about the year he was seven ever reached it. His chart
+(癸丑 甲寅 辛巳 癸巳) shows exactly what was missed: **1980 庚申** brings the third branch, and 寅·巳·申
+complete **三刑, the three-way punishment**. The engine calculated the 沖 and the 刑 pair by pair and had
+no name for the triple.
+
+**The period a question names** (`saju.asked_periods`, `saju.asked_years_context`). The question is read
+for every period in it, and each one is calculated like any past year (pillar, ten gods, 沖·刑·三刑·害·合,
+the decade it fell in):
+
+| In the question | What is calculated |
+|---|---|
+| a four-digit year (`1979`, `1980년`) | that year, if the person was alive in it |
+| an age (`7세`, `만 7세`, `age 7`, `at 7`, `7 years old`, `when I was 7`) | **both counts** — `birth + age - 1` and `birth + age` |
+| a life stage (`어릴 때`, `유년기`, `childhood`, `as a kid`, `20대`, `twenties`, …) | the range (childhood = birth to 12), and the four years inside it that moved most |
+
+Two ages are carried because a Korean speaker who says "seven" may mean the count that starts at one
+(1979 here) or the count on the birth certificate (1980): choosing one and being wrong by a year is
+how a reader looks like they guessed. The block is injected by `prompt_context(chart, question=…)`, so
+the paid turn, the free chat room and the free minute all carry it, and it names what to do with it:
+that year's hanja, the branch it met, the decade it fell in, one line of what it felt like inside —
+never what happened.
+
+**三刑 apart from 刑** (`saju.triple_punishments`). A year that completes 寅巳申 or 丑戌未 is scored above
+every pair (18 points on top of the clash), marked in the year's line as `三刑 寅巳申 (申 the year · 寅
+month · 巳 day)`, and named first when the year is ranked. For the owner's chart, 1980 reads:
+`1980 庚申 (金/金), age 7: 庚 겁재 · 三刑 寅巳申 · 六合·刑 day 巳 · 沖 month 寅 · 대운 癸丑 식신`.
+A chart that does not hold the other two branches reports none — the absence is a fact too.
+
+**The whole life, when they ask you to guess** (`saju.life_turning_points`, `turning_points_context`).
+"When was the hardest year of my life?", "guess my past", "언제 힘들었어", "떠보" — a probe, not a question
+about 2027. The engine scans **every year from birth to today**, scores it by the same arithmetic, and
+keeps the top three, spaced three years apart so one event is not counted three times. On the owner's
+chart: 2016 (교운기 + 三刑), 1986 (교운기 + 害·刑 + 伏吟), **1980 (三刑, age seven)**. The block opens only for
+a probe, so a reading about next year does not pay for a scan of 1979.
+
+**The blocks a 점집 visitor asks for.** `topic_focus` grew five subjects, all counted, all reaching
+into 藏干 — a star that is nowhere on the four stems may still be sitting in a branch:
+
+| Subject | The marks |
+|---|---|
+| `self` — "what do I hide?" | the Day Master and its image, the loud and the thin god, 관성 (the face kept) / 인성 (what is kept back) / 식상 (what leaks out), the stems under the Day branch, 華蓋 |
+| `career` — job, aptitude, business or employment | 격국, 용신, 식상·관성·재성 counted, 驛馬 and 華蓋 where they sit, the stems under the month and day, and 관성 against 식상+재성 as the balance between an organization and one's own work |
+| `roots` — ancestors, the house they came from | the Year pillar as 조상·초년, what its branch meets, the first 대운, 空亡 on the root, the stems under it |
+| `parents` — parents and siblings | the Month pillar (부모·형제궁) and its meetings, 인성 (mother) · 재성 (father) · 비겁 (siblings) counted, 空亡, 藏干, 六親 counts |
+| `children` — children | the Hour pillar (자녀궁) and its meetings, the child star by gender (식상 for a woman, 관성 for a man), 藏干; with no birth time it says once that the hour is not in the chart |
+| `family` — the marriage bed, in-laws, relatives | the Day branch (배우자궁), the spouse star's household against the Month branch (the family you came from) and the Day branch (the bed) — 沖·刑·害 between them is how close the two families end up living — plus 비겁·인성 for 인덕, 藏干 |
+
+**They are testing you** (`prompts.PROBE_NOTE`, `DEMO_PROBE_NOTE`, `ASKED_PERIOD_NOTE`). The rules now say
+it out loud: answer first from the calculated block the question points at, never "saju cannot say" and
+never "tell me first"; for a named year, say the year carried a hard meeting at the level of **"your body
+or your world was knocked that year"** — and never a disease, an accident type, a name or a month inside
+it. Fear-selling stays banned; the reading just stops dodging.
+
+Tests: `tests/test_asked_years.py` (33 cases — both age counts, a year, a stage, the 寅巳申 and 丑戌未
+triples, the whole-life scan, all ten probe questions routed to a block, and the prompt that carries
+them). The paid prompt grew about 1,100 characters for the probe frame and up to ~1,500 more when a year
+is named (`test_master_expertise` moved 18,600 → 19,600 for that reason; the 11,200-character ceilings in
+the older tests were already failing since the ten years behind were added).
+
 ## Chat or voice: two doors on every card
 
 Each of the ten AI readers carries two entry buttons in the reel and in the grid:
