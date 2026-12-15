@@ -403,14 +403,30 @@ def test_a_question_about_love_closes_on_its_own_mark_and_never_on_2027(birth_pa
     chart = chart_of(birth_payload)
     text = prompts.build_demo_chat_instructions(chart, question="Do I have a soulmate coming?")
     beat = text[text.index("# LAST BEAT"):]
-    assert "no 2027 month and no year at all" in beat
-    assert beat.count("2027") == 1                        # only the ban, no year offered
+    assert "no 2027 month and no 2027 timing" in beat
+    assert beat.count("2027") == 2                        # only the ban, no month offered
     assert saju.pattern_notes(chart)["pacing"]["hanja"] not in beat
     assert prompts.human_date(saju.pattern_notes(chart)["pacing"]["starts"]) not in beat
     # The mark it does close on is this chart's own letters, not a made-up hook.
     assert chart["pillars"]["day"]["branch"] in beat
     assert str(saju.god_counts(chart)["by_group"]["관성"]) in beat
     assert "the spouse palace" in beat
+
+
+def test_the_phrases_visitors_actually_type_land_on_their_subject(birth_payload):
+    """"the person I am supposed to be with" is a love question, not a general one."""
+    chart = chart_of(birth_payload)
+    for question in ("Will I ever find the person I am supposed to be with?",
+                     "I want to settle down, and I am scared it will not last",
+                     "Do I have a soulmate coming?"):
+        beat = saju.open_variable(chart, question)
+        assert beat["kind"] == "topic" and beat["topic"] == "love", question
+        assert "spouse" in beat["mark"], question
+    # A question with no subject of its own still gets a calculated mark: the
+    # decade they are living, which may carry its own years — never a 2027 month.
+    general = saju.open_variable(chart, "What do you see for me?")
+    assert general["kind"] == "topic" and general["topic"] == "general"
+    assert general["mark"] and "2027" not in general["mark"]
 
 
 def test_every_subject_leaves_a_real_mark_of_its_own(birth_payload):
@@ -474,8 +490,8 @@ def test_the_paired_preview_closes_on_the_pair_when_the_year_was_not_asked(birth
     asked = prompts.build_demo_chat_instructions(mine, partner_chart=theirs,
                                                  question="Are we a good match?")
     beat = asked[asked.index("# LAST BEAT"):]
-    assert "no 2027 month and no year at all" in beat
-    assert beat.count("2027") == 1
+    assert "no 2027 month and no 2027 timing" in beat
+    assert beat.count("2027") == 2
     assert "the pair" in beat or "chart is thin in" in beat
     timed = prompts.build_demo_chat_instructions(mine, partner_chart=theirs,
                                                  question="Will we marry in 2027?")
