@@ -1126,7 +1126,10 @@
   function liveStep() {
     if (!state.liveEl) { stopLiveTyping(); return; }
     if (state.liveQueue) {
-      const size = state.liveQueue.length > 240 ? 2 : 1;
+      // The free 60-second room cannot spend its minute on a slow typewriter:
+      // its short answer lands at streaming pace, while a paid answer keeps
+      // the reading pace below.
+      const size = state.demoChat ? 6 : (state.liveQueue.length > 240 ? 2 : 1);
       state.liveShown += state.liveQueue.slice(0, size);
       state.liveQueue = state.liveQueue.slice(size);
       state.liveEl.textContent = state.liveShown;
