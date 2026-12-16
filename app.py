@@ -3270,9 +3270,14 @@ async def api_consult_chat(request: Request):
     answer = _answer_from_cache(cache_key, session)
     if answer is None:
         try:
-            # No ceiling is named here: every room is written under the house
-            # reading's own (realtime.CHAT_MAX_TOKENS, the long ceiling).
-            answer = await realtime.chat_reply(instructions, chat_messages(turns))
+            # The paid room names no ceiling (realtime.CHAT_MAX_TOKENS, the long
+            # one). The free 60-second room answers in 70 to 100 words at its own
+            # short ceiling, so a runaway answer cannot eat the minute.
+            if is_demo:
+                answer = await realtime.chat_reply(instructions, chat_messages(turns),
+                                                   max_tokens=realtime.DEMO_CHAT_MAX_TOKENS)
+            else:
+                answer = await realtime.chat_reply(instructions, chat_messages(turns))
         except realtime.RealtimeError as exc:
             log.error("Chat turn failed for session %s: %s", session["id"], exc)
             if is_demo:

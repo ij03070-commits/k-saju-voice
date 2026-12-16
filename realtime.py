@@ -44,6 +44,11 @@ DEEP_CHAT_MAX_TOKENS = int(os.getenv("OPENAI_DEEP_CHAT_MAX_TOKENS", "2400"))
 # now, and a deployment still carrying the old "900" from its environment cannot
 # shorten a paying answer back into the thin one.
 CHAT_MAX_TOKENS = max(int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "0") or 0), DEEP_CHAT_MAX_TOKENS)
+# The free 60-second chat answers in 70 to 100 English words (prompts.DEMO_CHAT_NOTE),
+# so its ceiling is its own: roomy enough for that count in either language (English
+# ~150 tokens; 450 Korean characters ~700) and low enough that a runaway answer
+# cannot eat the visitor's minute. The paid room's ceiling above is untouched.
+DEMO_CHAT_MAX_TOKENS = int(os.getenv("OPENAI_DEMO_CHAT_MAX_TOKENS", "800"))
 # The master does not guess. The same chart asked the same question has one
 # answer, and the temperature is what used to move it: at 0.85 a seeker heard
 # "he will pass" and then "it looks difficult" for one question, and at 0.35 it

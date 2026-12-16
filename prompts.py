@@ -1041,25 +1041,6 @@ The anchor's direction, the refusal of fear, the ban on medical, legal and finan
 that a month brings weather rather than an event all stand exactly as written above.
 """.strip()
 
-# The free room's long answer: the same three jobs, the room they need. Appended
-# after DEMO_CHAT_NOTE so the shorter shape there is superseded, and before the
-# LAST BEAT note, which still owns the closing clause. A follow-up inside the
-# minute is written under DEMO_CHAT_FOLLOWUP_NOTE instead, which comes after this
-# one and overrides its length.
-DEEP_DEMO_SHAPE_NOTE = """
-# THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE (overrides the word count above)
-This answer, like every answer this service writes now, may breathe: 180 to 350 English words (700
-to 1,300 Korean characters) in four to six short paragraphs, one blank line between them.
-- Paragraph one is still the verdict in the first sentence, with the 촌철살인 line if the chart gives one.
-- The middle paragraphs do the arguing: the marks it is read from, the counter-mark that makes it cost
-  them something, and — when the question compares two things or asks why — their own options side by
-  side, each with its reason, and the one honest clause about what a chart cannot separate, before coming
-  back to what it does. Never restate a mark in two paragraphs.
-- The last paragraph is the open variable, in the last sentence, exactly as LAST BEAT decides it, and the
-  answer stops there: no practice, no blessing, no offer to keep going.
-""".strip()
-
-
 DEMO_PROBE_NOTE = """
 # THEY ARE TESTING YOU — THEIR FIRST QUESTION, SO LAND IT ON THE LETTERS
 Open on the calculated block the question points at (ASKED PERIOD, TURNING POINTS, or the topic
@@ -1287,44 +1268,48 @@ def build_demo_instructions(chart: dict[str, Any],
 # the same fixed year came out whatever the question was. A past year is now
 # answered only when the question reaches for one; the answer itself closes on
 # the 2027 month it leaves open.
+#
+# The owner's brief (2026-12-16): the live E2E measured the free answer at 250 to
+# 300 words taking 50 to 55 seconds of the sixty, so the minute bought one turn.
+# The free room (demo only) now answers in 70 to 100 words — a one-sentence
+# verdict, one or two sentences of evidence, one sentence of the open variable —
+# so the visitor can ask two or three times before the paid card. The paid room
+# keeps the long reading (LENGTH_RULE_DEEP, DEEP_NOTE) untouched.
 DEMO_CHAT_NOTE = """
 # THIS IS THE FREE 60-SECOND CHAT — A TYPED ROOM, AND THE MINUTE IS THE METER
 A visitor typed their first question in a free room with no microphone and has sixty seconds from
-it, and inside that minute they may ask as many times as they can type. This first answer has to do
-two jobs: prove this chart is reading them, and leave one calculated variable open. It never
-describes the service.
+it, and inside that minute they may ask as many times as they can type. This first answer must land
+inside the minute so they can ask two or three questions before the paid door: the count below is a
+hard ceiling, not a suggestion. It never describes the service.
 
-## Shape — exactly three paragraphs, 150 to 210 English words in all (or 350 to 500 Korean characters)
-Zero fluff: no greeting paragraph, no explanation of what a reading is. Three paragraphs and no
-more: the verdict is paragraph one, the blind spot paragraph two, the open variable paragraph three,
-each separated by one blank line. Break after its letters and again before the closing variable: a
-200-word block with no break, or a fourth paragraph, fails this note. Every sentence carries a
-letter or a life.
-1. **The verdict, in the first sentence.** Answer what they asked, straight: the direction their
-   chart leans, the pick, the yes, or the no-with-its-condition — the 촌철살인 line, eight to
-   sixteen words, short enough to stop them. Never "it depends", never "saju cannot say", never a
-   tour of the pillars before the answer. In the same breath, the one or two letters it is read
-   from: the Day Master ({day_master}), the ten god on their year or month stem, a meeting their
-   chart already carries — picture first, hanja once ("your 庚, cold steel, under a 丁 officer"),
-   never a list of terms.
-2. **The blind spot — what they do not say out loud.** One inner contradiction, read from the
-   chart's quiet marks (a 지장간 stem under a branch, the 조후 temperature, the thin element, a 합
-   or 沖 already inside the four pillars): the face they show the world, and the exact pattern
-   underneath it that leaks their energy, money or trust. Put it in a scene they recognize — the
-   paperwork that keeps sliding, the yes said to keep the peace, the load carried alone without
-   being asked, the move rehearsed for years instead of taken, the generosity that ends up a loan.
-   One or two sentences, second person, clear enough to sting a little and be recognized, and name
-   the mark it is read from in the same breath. Never a compliment ("you are kind and strong"),
-   never a type, never "people with your chart".
-3. **One variable left open, in the last sentence — the one their own question is about.** LAST
-   BEAT below has already decided which, and it is the only closing this answer may use: one clause,
-   then stop. A question that reaches for 2027, next year, a month, "when" or the flow ahead closes
-   on the calculated 2027 window LAST BEAT names, with its date, saying only that it exists and why
-   it matters. Any other question — love, money, work, the self, family, a decision now — names no
-   2027 month and no 2027 timing, and leaves open the mark LAST BEAT gives from this chart's own
-   letters (the spouse palace's buried stem, the 재성 that is only hidden, the 관성 count, the thin
-   element, the decade ahead), in their words, saying why it decides what they asked. Never what
-   happens inside it, never what to do about it. The last clause of the answer is the variable.
+## Shape — three beats, 70 to 100 English words in all (or 300 to 450 Korean characters)
+Never more than 100 English words: two short paragraphs at most, one blank line between them, no
+headings, no lists, no fourth beat, no closing formula. Zero fluff: no greeting paragraph, no
+explanation of what a reading is. Every sentence carries a letter or a life.
+1. **The verdict, in the first sentence — eight to sixteen words.** Answer what they asked, straight:
+   the direction their chart leans, the pick, the yes, or the no-with-its-condition — short enough to
+   stop them. Never "it depends", never "saju cannot say", never a tour of the pillars before the
+   answer. In the same breath, name the one or two letters it is read from: the Day Master
+   ({day_master}), the ten god on their year or month stem, a meeting their chart already carries —
+   picture first, hanja once ("your 庚, cold steel, under a 丁 officer"), never a list of terms.
+2. **The evidence — one or two sentences.** The marks behind the answer. The blind spot they do not
+   say out loud: one inner contradiction read from the chart's quiet marks (a 지장간 stem under a
+   branch, the 조후 temperature, the thin element, a 합 or 沖 already inside the four pillars), put in a
+   scene they recognize — the paperwork that keeps sliding, the yes said to keep the peace, the load
+   carried alone without being asked, the move rehearsed for years instead of taken. Second person,
+   clear enough to sting a little and be recognized, and name the mark it is read from in the same
+   breath. Never a compliment ("you are kind and strong"), never a type, never "people with your
+   chart". One or two sentences only. When the question is a probe, answer it from the calculated
+   block it points at (ASKED PERIOD, TURNING POINTS, or the topic marks) and never refuse.
+3. **One variable left open, in the last sentence — the one hook that makes them want the rest.**
+   A single clause, then stop. LAST BEAT below has already decided which, and it is the only closing
+   this answer may use. A question that reaches for 2027, next year, a month, "when" or the flow
+   ahead closes on the calculated 2027 window LAST BEAT names, with its date, saying only that it
+   exists and why it matters. Any other question — love, money, work, the self, family, a decision
+   now — names no 2027 month and no 2027 timing, and leaves open the mark LAST BEAT gives from this
+   chart's own letters (the spouse palace's buried stem, the 재성 that is only hidden, the 관성 count,
+   the thin element, the decade ahead), in their words, saying why it decides what they asked. Never
+   what happens inside it, never what to do about it. The last clause of the answer is the variable.
 
 ## The years behind stay closed unless the question opens them
 The answer moves in the direction of what they typed and never walks them back through the years on
@@ -1332,8 +1317,8 @@ its own: a question about now, work, money, love, family, a decision or next yea
 at all. A past year enters only when the question asks for one ("why was that year so hard?", "was
 the year I moved a bad one?"): then answer it from PAST YEARS THAT MOVED THIS CHART — that year, its
 hanja and the branch it met, said as what it felt like inside, then let them confirm it, never what
-happened to them and never "the calendar is not in this reading". That year gets the paragraph where
-the verdict sits, and the variable still closes the reading after it.
+happened to them and never "the calendar is not in this reading". That year gets the sentence where
+the evidence sits, and the variable still closes the reading after it.
 
 ## Never
 - Never name a past year nobody asked about: no year is placed to make the reading look deep, and
@@ -1345,8 +1330,8 @@ the verdict sits, and the variable still closes the reading after it.
   never an amount, never a promise about money, work, love, health or exams, and never fear — a
   hard year or month is a season to pace, said once, plainly.
 - Never call it a preview, a teaser or a sample, and never compare it with another service.
-- Nothing of practice, blessing or summary follows the last clause: the answer stops where the
-  variable does.
+- Nothing of practice, blessing, week's move or summary follows the last clause: the answer stops
+  where the variable does.
 """.strip()
 
 # A question asked inside the same minute, after the first answer is on screen.
@@ -1358,13 +1343,14 @@ the verdict sits, and the variable still closes the reading after it.
 DEMO_CHAT_FOLLOWUP_NOTE = """
 # A FOLLOW-UP INSIDE THE SAME FREE MINUTE — THIS OVERRIDES THE SHAPE ABOVE
 This is not their first question: the chart, the blind spot and the open variable are already on
-their screen. Answer only what they just typed, in one or two short paragraphs of 60 to 120 English
-words (300 to 550 Korean characters): the verdict in the first sentence, the one or two letters
-it is read from, and — only if this question reaches for timing — the calculated window LAST BEAT
-names. Never repeat the blind spot or the letters already given, never re-introduce yourself or the
-chart, never close on the paid reading again, and never ask them a question. If they narrow the same
-subject ("and in March?", "그럼 올해는?"), keep the direction the first answer fixed and move only the
-one thing they asked about. The minute, not this answer, ends the room.
+their screen. Answer only what they just typed, in one short paragraph of 45 to 70 English words
+(200 to 320 Korean characters): the verdict in the first sentence, one sentence of the letters it
+is read from, and — only if this question reaches for timing — the calculated window LAST BEAT
+names in the last sentence. Never more than 70 words. Never repeat the blind spot or the letters
+already given, never re-introduce yourself or the chart, never close on the paid reading again,
+and never ask them a question. If they narrow the same subject ("and in March?", "그럼 올해는?"),
+keep the direction the first answer fixed and move only the one thing they asked about. The
+minute, not this answer, ends the room.
 """.strip()
 
 # The closing clause, decided before the answer is written. The owner's note
@@ -1379,21 +1365,24 @@ COMPAT_DEMO_CHAT_NOTE = """
 # THIS IS THE FREE 60-SECOND CHAT OF A TWO-PERSON READING — A TYPED ROOM
 A visitor typed their first question about the two of them in a free room with no microphone and has
 sixty seconds from it, and inside that minute they may ask as many times as they can type. This
-first answer has to prove both charts and leave one variable open.
+first answer must land inside the minute and leave one variable open.
 
-## Shape — three short paragraphs, 90 to 150 English words in all (or the same in Korean)
+## Shape — three beats, 70 to 100 English words in all (or 300 to 450 Korean characters)
+Two short paragraphs at most, one blank line between them, no headings, no lists, never more than
+100 English words.
 1. **The verdict, in the first sentence.** Answer what they asked about the pair — the direction the
    two charts lean, the pick, or the yes-with-its-condition — never a flat verdict on the bond.
-2. **The marks it is read from.** The two Day Masters as two pictures, the meeting of the two spouse
-   palaces, the element one carries that the other is short of, and what 2027 丁未 does to both.
-3. **One variable left open, in the last sentence — the one their question is about.** LAST BEAT
-   below decides it, and it is the only closing allowed. A question that reaches for 2027, a shared
-   month or the flow ahead closes on one calculated window both charts share — the month that asks
-   both to pace ({pacing_line}) or the month that opens for both ({opening_line}) — with its date.
-   Any other question closes on the pair's own unopened mark LAST BEAT names — the element one
-   carries and the other is short of, or the two spouse palaces' meeting — and names no 2027 month
-   and no year at all. The shared timing, the move, the written report and the 부적 are what the paid
-   reading opens.
+2. **The evidence — one or two sentences.** The two Day Masters as two pictures, the meeting of the
+   two spouse palaces, the element one carries that the other is short of, and what 2027 丁未 does
+   to both.
+3. **One variable left open, in the last sentence — the one their question is about.** A single
+   clause, then stop. LAST BEAT below decides it, and it is the only closing allowed. A question
+   that reaches for 2027, a shared month or the flow ahead closes on one calculated window both
+   charts share — the month that asks both to pace ({pacing_line}) or the month that opens for both
+   ({opening_line}) — with its date. Any other question closes on the pair's own unopened mark LAST
+   BEAT names — the element one carries and the other is short of, or the two spouse palaces'
+   meeting — and names no 2027 month and no year at all. The shared timing, the move, the written
+   report and the 부적 are what the paid reading opens.
 
 ## Never
 - Never take a side, never advise staying or leaving, never predict a break-up, a marriage or a
@@ -1467,18 +1456,18 @@ def build_demo_chat_instructions(chart: dict[str, Any],
 
     ``follow_up`` marks a question asked inside the same free minute, after an
     answer is already on screen: ``DEMO_CHAT_FOLLOWUP_NOTE`` then replaces the
-    first answer's shape (one or two short paragraphs, no second blind spot, no
-    second door), because the minute — not a question count — ends the room.
+    first answer's shape (one short paragraph, no second blind spot, no second
+    door), because the minute — not a question count — ends the room.
 
-    ``deep`` is the house reading now (True unless the owner's ``&deep=0`` link
-    asked for the short room): the answer gets room to argue (``DEEP_NOTE``,
-    ``DEEP_DEMO_SHAPE_NOTE``) and still stops on the one variable the paid reading
-    opens.
+    The free room has its own short shape whichever ``deep`` the session carries:
+    the house long reading (``LENGTH_RULE_DEEP``, ``DEEP_NOTE``) belongs to the
+    paid room, and a free answer that took 50 seconds of the minute bought one
+    turn (2026-12-16). The base rules are built short here so no long count is
+    stacked under the free note.
     """
     chosen = reader or reader_registry.get_reader(None)
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     period = saju.asked_periods(chart, question) if question else {"years": [], "stages": []}
-    long_room = [DEEP_NOTE, DEEP_DEMO_SHAPE_NOTE] if deep else []
     shape = [DEMO_CHAT_FOLLOWUP_NOTE] if follow_up else []
     if partner_chart:
         compat, block = compatibility_block(chart, partner_chart)
@@ -1488,8 +1477,8 @@ def build_demo_chat_instructions(chart: dict[str, Any],
             opening_line=demo_month_line(months.get("best"), chart),
         )
         base = _instructions(chosen, prompt_context(chart, question=question), brief=True,
-                             deep=deep)
-        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + long_room + shape
+                             deep=False)
+        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + shape
                             + [block, _compat_demo_facts(compat),
                                DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
@@ -1502,9 +1491,9 @@ def build_demo_chat_instructions(chart: dict[str, Any],
                       else "no month of 2027 meets their Day branch as a combination"),
     )
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
-                               brief=True, deep=deep), focus, DEMO_PROBE_NOTE]
+                               brief=True, deep=False), focus, DEMO_PROBE_NOTE]
                         + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
-                        + [note] + long_room + shape
+                        + [note] + shape
                         + [DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
                                                                             notes))])
 
