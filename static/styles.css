@@ -376,10 +376,14 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .cb-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; padding: 9px 1px 2px;
-  max-height: min(32vh, 320px);
+  max-height: min(30vh, 300px);
 }
-.chart-brief.collapsed .cb-body { display: none; }
-@media (min-width: 760px) { .cb-body { max-height: min(44vh, 430px); } }
+/* The sealed 2027 line is pinned under the box, outside its scroll: the four
+   blocks move, the one line that opens the paid reading does not. */
+.chart-brief .astro-2027 { flex: 0 0 auto; margin: 7px 0 0; }
+.chart-brief.collapsed .cb-body,
+.chart-brief.collapsed .astro-2027 { display: none; }
+@media (min-width: 760px) { .cb-body { max-height: min(38vh, 380px); } }
 /* When the room is folded (the paid card or the talisman on screen) the page
    itself scrolls, so the box need not. */
 body.room-extended .cb-body { max-height: none; overflow: visible; }
