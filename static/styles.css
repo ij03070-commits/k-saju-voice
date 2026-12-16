@@ -336,28 +336,47 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
    box of its own that scrolls — and it folds to its head the moment the
    visitor asks their first question, leaving the minute to the conversation. */
 .room-shell .chart-brief {
-  flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
+  flex: 0 1 auto; min-height: 36px; display: flex; flex-direction: column;
   margin: 8px 0 2px;
 }
 .chart-brief[hidden] { display: none; }
+/* One fixed line, so the head is never the part that gets squeezed: on a short
+   screen the body gives way (and scrolls) while the head, and the way back into
+   the chart, stay on screen. */
 .cb-head {
-  flex: 0 0 auto; display: flex; align-items: baseline; gap: 4px 9px; flex-wrap: wrap;
-  width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 12px;
+  flex: 0 0 auto; display: flex; align-items: center; gap: 2px 9px; flex-wrap: nowrap;
+  width: 100%; height: 36px; padding: 0 11px; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 12px;
   background: linear-gradient(180deg, #fffdf8, #faf3e6);
   font: inherit; color: var(--text); text-align: left; cursor: pointer;
 }
 .cb-head:focus-visible { outline: 2px solid rgba(154, 107, 47, 0.45); outline-offset: 1px; }
-.cb-title { font-family: var(--serif); font-size: 13.5px; font-weight: 600; color: var(--text); }
+.cb-title {
+  flex: 1 1 auto; min-width: 0; font-family: var(--serif); font-size: 13.5px;
+  font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
+}
 .cb-title .hanja-inline { font-size: 10px; letter-spacing: .06em; color: var(--gold); }
-.cb-count { font-size: 10.5px; color: var(--muted-2); letter-spacing: .01em; }
+.cb-count {
+  flex: 0 0 auto; font-size: 10.5px; color: var(--muted-2); letter-spacing: .01em;
+  white-space: nowrap;
+}
 .cb-toggle {
-  margin-left: auto; flex: 0 0 auto; font-size: 9.5px; letter-spacing: .14em;
+  flex: 0 0 auto; font-size: 9.5px; letter-spacing: .14em;
   text-transform: uppercase; color: var(--gold);
+}
+@media (max-width: 520px) {
+  /* The title on a phone, the numbers beside it: the hanja caption is the first
+     thing to go, never the counts. */
+  .cb-title .hanja-inline { display: none; }
+  .cb-head { gap: 2px 7px; padding: 0 9px; }
+  .cb-title { font-size: 12.5px; }
+  .cb-count { font-size: 10px; }
 }
 .cb-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; padding: 9px 1px 2px;
-  max-height: min(34vh, 330px);
+  max-height: min(32vh, 320px);
 }
 .chart-brief.collapsed .cb-body { display: none; }
 @media (min-width: 760px) { .cb-body { max-height: min(44vh, 430px); } }
