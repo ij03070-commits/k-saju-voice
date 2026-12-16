@@ -4658,3 +4658,37 @@ body:has(.mode-btn[data-mode="chat"][aria-pressed="true"]) .voice-guide-strip {
   transition: opacity .16s ease, transform .16s ease; pointer-events: none;
 }
 .room-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---------- payment methods line + instant checkout feedback ---------- */
+/* The small line under a buy button: what a phone can pay with. */
+.pay-methods {
+  margin: 8px 0 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: var(--muted-2);
+  text-align: center;
+}
+.pay-methods b { font-weight: 600; color: var(--muted); }
+
+/* The pressed buy button says so at once (static/checkout-feedback.js). */
+a.is-opening { opacity: 0.72; cursor: progress; }
+.pay-open-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 2147483600;
+  max-width: 92vw;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(31, 29, 26, 0.94);
+  color: #fffdf8;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
