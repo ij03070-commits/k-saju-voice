@@ -4575,9 +4575,19 @@ body:has(.mode-btn[data-mode="chat"][aria-pressed="true"]) .voice-guide-strip {
   background: rgba(184, 134, 59, 0.08);
   font-size: 11px; line-height: 1.4; color: var(--muted);
 }
-.demo-strip .ds-tag { letter-spacing: .04em; text-transform: uppercase; font-size: 10px; color: var(--gold); }
-.demo-strip .ds-meter { font-weight: 600; color: var(--text); white-space: nowrap; }
+.demo-strip .ds-tag { letter-spacing: .04em; text-transform: uppercase; font-size: 10px; color: var(--gold); min-width: 0; }
+.demo-strip .ds-meter { font-weight: 600; color: var(--text); white-space: nowrap; min-width: 0; }
 .demo-strip .ds-meter.used { color: var(--muted-2); font-weight: 500; }
+/* A phone has no room for the badge and the clock side by side: the badge gets
+   its own line and the sentence under it wraps, instead of the badge being
+   squeezed into a column and the sentence running off the right edge. */
+@media (max-width: 560px) {
+  .demo-strip {
+    flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    gap: 2px; padding: 6px 10px 7px;
+  }
+  .demo-strip .ds-meter { white-space: normal; overflow-wrap: anywhere; }
+}
 
 /* The paid card, inside the conversation under the answer that earned it. */
 .demo-card {
