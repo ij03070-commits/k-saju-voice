@@ -533,27 +533,29 @@
             <div class="luck-row" id="luckRow"></div>
             <p class="luck-note" id="luckNote" hidden></p>
           </div>
-          <!-- The one line that leads a chart to the calendar: the 2027 pillar is
-               drawn against this chart in the paid reading, and the dates stay
-               sealed. It is a promise, not a hidden value. -->
-          <div class="astro-2027" id="astro2027">
-            <span class="lock-seal" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                   stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
-                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
-              </svg>
-            </span>
-            <span class="astro-2027-copy"><b>2027 Fire Goat Interactions</b> — exact clash &amp;
-              opportunity dates unlocked in the full reading.</span>
-            <span class="lock-badge" aria-label="sealed">████ 2027</span>
-            {% if checkout_url %}
-            <a class="astro-2027-cta" href="{{ checkout_url }}" data-track="checkout"
-               target="_blank" rel="noopener" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
-            {% else %}
-            <a class="astro-2027-cta" href="/#pricing" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
-            {% endif %}
-          </div>
+        </div>
+        <!-- The one line that leads a chart to the calendar: the 2027 pillar is
+             drawn against this chart in the paid reading, and the dates stay
+             sealed. It is a promise, not a hidden value — and it sits under the
+             box, never inside its scroll, so the one line that opens the paid
+             reading is on screen while the four blocks are being read. -->
+        <div class="astro-2027" id="astro2027">
+          <span class="lock-seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+            </svg>
+          </span>
+          <span class="astro-2027-copy"><b>2027 Fire Goat Interactions</b> — exact clash &amp;
+            opportunity dates unlocked in the full reading.</span>
+          <span class="lock-badge" aria-label="sealed">████ 2027</span>
+          {% if checkout_url %}
+          <a class="astro-2027-cta" href="{{ checkout_url }}" data-track="checkout"
+             target="_blank" rel="noopener" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+          {% else %}
+          <a class="astro-2027-cta" href="/#pricing" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+          {% endif %}
         </div>
       </section>
       {% endif %}
