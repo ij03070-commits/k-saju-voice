@@ -182,15 +182,23 @@ def test_the_long_room_does_not_end_every_turn_with_the_same_formula(app_module,
     assert "250 to 500 Korean characters" in text
 
 
-def test_the_free_answer_is_long_and_still_stops_on_its_variable(app_module, birth_payload):
+def test_the_free_answer_is_short_and_still_stops_on_its_variable(app_module, birth_payload):
+    """The free minute's own shape (2026-12-16): 70 to 100 words, two or three
+    questions inside the sixty seconds; the paid reading stays long."""
     chart = chart_of(app_module, birth_payload)
     text = app_module.prompts.build_demo_chat_instructions(chart, question=EXAM_QUESTION)
-    assert "180 to 350 English words" in text
-    assert "THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE" in text
+    assert "70 to 100 English words in all" in text
+    assert "Never more than 100 English words" in text
+    assert "180 to 350 English words" not in text
+    assert "THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE" not in text
+    assert "THIS IS THE LONG READING" not in text
     # The closing clause is still LAST BEAT's, and it is still last.
-    assert text.index("THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE") < \
+    assert text.index("# THIS IS THE FREE 60-SECOND CHAT") < \
         text.index("# LAST BEAT — DECIDED FROM THEIR QUESTION")
     assert text.strip().startswith("You are Master")
+    # The paid room is still the long reading on the same chart.
+    paid = app_module.prompts.build_master_instructions(chart, question=EXAM_QUESTION)
+    assert "180 to 350 English words" in paid and "THIS IS THE LONG READING" in paid
 
 
 def test_a_continuation_keeps_the_long_reading(app_module, birth_payload):
@@ -288,7 +296,8 @@ def test_the_two_rooms_do_not_share_a_kept_answer(client, app_module, monkeypatc
     assert second.json()["reply"] != first.json()["reply"]
 
 
-def test_the_free_room_answers_long_too(client, app_module, monkeypatch, birth_payload):
+def test_the_free_room_answers_short_under_its_own_ceiling(client, app_module, monkeypatch,
+                                                            birth_payload):
     box: dict = {}
     fake_model(monkeypatch, app_module, box)
     session = started(app_module, birth_payload, kind="demo")
@@ -296,7 +305,11 @@ def test_the_free_room_answers_long_too(client, app_module, monkeypatch, birth_p
     response = client.post("/api/consult/chat",
                            json={"session_id": session["id"], "message": EXAM_QUESTION})
     assert response.status_code == 200
-    assert "THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE" in box["instructions"]
+    assert "70 to 100 English words in all" in box["instructions"]
+    assert "THIS IS THE LONG READING" not in box["instructions"]
+    # A runaway free answer cannot eat the minute; the paid ceiling is untouched.
+    assert box["max_tokens"] == app_module.realtime.DEMO_CHAT_MAX_TOKENS
+    assert app_module.realtime.CHAT_MAX_TOKENS >= app_module.realtime.DEEP_CHAT_MAX_TOKENS
 
 
 def test_a_spoken_turn_gets_the_long_reading(app_module, birth_payload):

@@ -385,10 +385,10 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
     # year), which are instructions rather than chart, so 24,000 stood where
     # 21,500 did.
     #
-    # It moved last when the long reading became the house reading (2026-12-15):
-    # the free answer now carries DEEP_DEMO_SHAPE_NOTE (~3,600), which replaces
-    # its word count with the long one (180 to 350 words, 700 to 1,300 Korean
-    # characters) and keeps LAST BEAT as the closing clause.
+    # The free answer is its own short shape again (2026-12-16: 70 to 100 words),
+    # so the long reading's notes are not in it and the prompt is smaller.
+    assert "180 to 350 English words" not in text
+    assert "70 to 100 English words" in text
     assert len(text) < 33000
     answered = prompts.build_demo_chat_instructions(
         chart, question="Will I get the job in 2027, and why was 2022 so hard?")
@@ -400,22 +400,34 @@ def test_the_preview_prompt_proves_the_chart_in_one_answer(birth_payload):
 # ---------------------------------------------------------------------------
 
 def test_the_free_answer_asks_for_the_blind_spot_and_closes_on_the_open_month(birth_payload):
-    """The owner's notes (2026-12-15): a correct answer was not a stopping one.
+    """The owner's notes: a correct answer was not a stopping one, and the minute
+    must hold two or three of them (2026-12-16: 70 to 100 words).
 
     A visitor who reaches checkout and does not pay has usually read a verdict
     they could have guessed, so the free answer keeps the blind spot — the inner
-    contradiction they never say out loud. The past year that had been made a
-    third beat is gone: it put the same fixed year at the end of every answer,
-    whatever the question was ("설명 말미에 2022년 얘기를 왜 하는거야?").
+    contradiction they never say out loud — inside its three beats: the verdict
+    in the first sentence, the evidence in one or two sentences, and the one
+    open variable in the last sentence.
     """
     chart = chart_of(birth_payload)
     text = prompts.build_demo_chat_instructions(chart)
     note = text[text.index("# THIS IS THE FREE 60-SECOND CHAT"):]
     flat_note = " ".join(note.split())
-    # The length moved with the beats: three paragraphs, 150 to 210 words.
-    assert "exactly three paragraphs, 150 to 210 English words" in flat_note
-    assert "90 to 150" not in note
-    assert "four tight paragraphs" not in flat_note
+    # The free room's own short shape: three beats, 70 to 100 words, no long count
+    # stacked under it.
+    assert "70 to 100 English words in all" in flat_note
+    assert "Never more than 100 English words" in flat_note
+    assert "150 to 210" not in note
+    assert "180 to 350 English words" not in text
+    assert "THE SHAPE OF THIS FREE ANSWER IS THE LONG ONE" not in text
+    assert "THIS IS THE LONG READING" not in text
+    # A follow-up inside the minute is shorter still.
+    follow = prompts.DEMO_CHAT_FOLLOWUP_NOTE
+    assert "45 to 70 English words" in " ".join(follow.split())
+    # Three beats, in order: the verdict, the evidence, the last-sentence variable.
+    assert flat_note.index("The verdict, in the first sentence") < \
+        flat_note.index("The evidence — one or two sentences") < \
+        flat_note.index("One variable left open, in the last sentence")
     # The blind spot is read from marks that are in this chart's block.
     assert "The blind spot" in flat_note
     assert "지장간" in flat_note and "조후" in flat_note

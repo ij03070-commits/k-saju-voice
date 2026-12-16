@@ -179,6 +179,6 @@ def test_the_sixty_seconds_are_untouched(client, app_module, monkeypatch):
     # 60 seconds and the same chat note answers it.
     body = client.get("/demo?mode=chat").text
     assert "60 seconds" in re.sub(r"\s+", " ", body)
-    # The answer's own length is not this change's business: the demo chat note
-    # is the one that was there, three paragraphs of 150 to 210 words.
-    assert "150 to 210 English words" in prompts.DEMO_CHAT_NOTE
+    # The free room keeps its short shape: 70 to 100 words, so the sixty seconds
+    # hold two or three questions.
+    assert "70 to 100 English words in all" in prompts.DEMO_CHAT_NOTE

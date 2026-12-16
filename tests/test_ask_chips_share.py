@@ -37,9 +37,11 @@ def test_the_free_room_carries_three_question_chips_above_the_box(client, app_mo
     chips = chips[:chips.index("</div>")]
     asks = [part.split('"')[0] for part in chips.split('data-ask="')[1:]]
     assert len(asks) == 3
-    assert "2027 turning point" in asks[0]
-    assert "past year" in asks[1]
-    assert "Love or money" in asks[2]
+    # The owner's three (2026-12-16): the turning-point month, love & marriage,
+    # and the 2027 career-or-money move.
+    assert asks[0] == "When is my 2027 turning-point month?"
+    assert asks[1] == "What does my chart say about love &amp; marriage?"
+    assert asks[2] == "Career or money move in 2027?"
     # Hidden until the room says the visitor has not asked yet.
     assert 'id="askChips" hidden' in body
     # And above the type box, so the tap is where the thumb already is.
@@ -66,10 +68,16 @@ def test_the_chips_send_themselves_and_disappear_once_asked(client):
     assert "paintAskChips();" in js
 
 
-def test_the_chips_are_two_to_a_row_so_they_fit_two_lines_on_a_phone(client):
+def test_the_chips_stack_one_to_a_row_so_they_fit_a_phone_without_clipping(client):
     css = client.get("/static/styles.css").text
     assert ".ask-chips" in css and ".ask-chip" in css
-    assert "flex: 1 1 calc(50% - 3px)" in css          # two to a row at 390px
+    # One question to a row: the longest sentence fits a 390px screen on one line
+    # and can still wrap inside the button if a font is wider.
+    assert "display: flex; flex-direction: column" in css
+    assert ".ask-chip" in css and "width: 100%" in css
+    assert "white-space: normal; overflow-wrap: anywhere" in css
+    chip_block = css[css.index(".ask-chip {"):css.index(".ask-chip:active")]
+    assert "text-overflow: ellipsis" not in chip_block
     assert ".ask-chips[hidden] { display: none !important; }" in css
 
 
