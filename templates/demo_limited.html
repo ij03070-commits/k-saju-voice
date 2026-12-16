@@ -6,6 +6,13 @@
 <title>{{ brand }} — {{ title }}</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+<!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
+<link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
+<link rel="preconnect" href="https://pay.ksajuvoice.com">
+<link rel="dns-prefetch" href="https://gumroad.com">
+<link rel="preconnect" href="https://gumroad.com">
+<link rel="dns-prefetch" href="https://assets.gumroad.com">
+<link rel="preconnect" href="https://assets.gumroad.com">
 </head>
 <body class="limit-body">
 <main class="limit-shell">
@@ -31,6 +38,7 @@
       <span class="limit-cta-main">Start my {{ session_minutes }}-minute reading — {{ price }}</span>
       <span class="limit-cta-sub">Live voice with a K-Saju reader · one payment, no subscription</span>
     </a>
+    <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
     <a class="limit-back" href="/">← Back to home</a>
 
     <p class="limit-alt">The K-Saju chart itself stays free:
@@ -43,5 +51,6 @@
   <footer class="limit-foot">{% include "_legal.html" %}</footer>
 
 </main>
+<script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
 </body>
 </html>

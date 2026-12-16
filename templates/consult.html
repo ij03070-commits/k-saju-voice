@@ -7,6 +7,13 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
+<!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
+<link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
+<link rel="preconnect" href="https://pay.ksajuvoice.com">
+<link rel="dns-prefetch" href="https://gumroad.com">
+<link rel="preconnect" href="https://gumroad.com">
+<link rel="dns-prefetch" href="https://assets.gumroad.com">
+<link rel="preconnect" href="https://assets.gumroad.com">
 </head>
 <body class="room{% if kind == 'demo' %} room-demo{% endif %}">
 <div class="wrap" style="display:flex;flex-direction:column;height:100vh">
@@ -589,6 +596,7 @@
         {% else %}
         <a class="btn btn-gold dc-buy" id="demoChatBuy" href="/#pricing">Unlock Full Saju Reading — {{ price }}</a>
         {% endif %}
+        <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
         <p class="dc-fine">One payment{% if launch_offer %}, launch special (was {{ list_price }}){% endif %} ·
           no subscription · no card kept on file · instant digital AI session · final sale.</p>
         <button type="button" class="linkish" id="demoDetail">See the charm cut from your chart →</button>
@@ -657,6 +665,7 @@
             {% else %}
             <a class="btn btn-gold tp-lock-cta" href="/#pricing">Unlock your full 9:16 lock-screen charm + <span class="nw">5-minute reading</span> · {{ price }}</a>
             {% endif %}
+            <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
             <p class="tp-lock-fine">Made once, for you alone · sealed until the five minutes are done ·
               nothing on it identifies you · final sale</p>
           </div>
@@ -690,6 +699,7 @@
           {% else %}
           <a class="btn btn-gold upsell-buy" id="upsellBuy" href="/#pricing"><span class="cta-main">Stay for the full five minutes — {{ price }}</span>{% if launch_offer %}<span class="cta-was">(Launch Special, was {{ list_price }})</span>{% endif %}</a>
           {% endif %}
+          <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
           <div class="upsell-sub">5 full minutes with {{ reader.name }} · the move, the two
             date windows, your written 2027 report and your own 2027 부적 — all three in one
             {{ price }} set, no sign-up, no card kept on file</div>
@@ -747,6 +757,7 @@
           <button class="btn btn-gold" id="extendStart" hidden>Start my {{ extend_minutes }} minutes</button>
           <button class="btn btn-ghost" id="extendFinish">Finish — write my report</button>
         </div>
+        <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
         <div class="extend-status" id="extendStatus" role="status"></div>
         <!-- The five minutes are done, so the talisman is made. It is a gift, not
              part of what is for sale: nothing here asks for anything. -->
@@ -851,5 +862,6 @@
 <script src="/static/consult.js?v={{ asset_v }}"></script>
 <script src="/static/talisman.js?v={{ asset_v }}"></script>
 <script src="/static/track.js?v={{ asset_v }}"></script>
+<script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
 </body>
 </html>

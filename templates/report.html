@@ -8,6 +8,13 @@
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="stylesheet" href="/static/dossier.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
+<!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
+<link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
+<link rel="preconnect" href="https://pay.ksajuvoice.com">
+<link rel="dns-prefetch" href="https://gumroad.com">
+<link rel="preconnect" href="https://gumroad.com">
+<link rel="dns-prefetch" href="https://assets.gumroad.com">
+<link rel="preconnect" href="https://assets.gumroad.com">
 </head>
 <body>
 <div class="wrap">
@@ -183,6 +190,7 @@
           {% else %}
           <p style="margin-top:16px"><a class="btn btn-gold" href="/#pricing">Sit the full five minutes — {{ price }}</a></p>
           {% endif %}
+          <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
           <p class="chart-note" style="margin-top:12px">One set, one payment: the 5-minute reading,
             the full saju summary and your own 2027 부적.</p>
         </div>
@@ -361,6 +369,7 @@
         <a class="btn btn-gold" id="extendBuy" href="{{ extend_checkout or extend_url }}"{% if extend_checkout %} target="_blank" rel="noopener"{% endif %}>Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
       </div>
       {% if extend_checkout %}
+      <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
       <p class="chart-note" id="payWatch" role="status" style="margin-top:12px" hidden></p>
       {% endif %}
       {% endif %}
@@ -463,5 +472,6 @@
 <script type="application/json" id="talismanJson">{{ talisman|tojson }}</script>
 <script src="/static/talisman.js?v={{ asset_v }}" defer></script>
 {% endif %}
+<script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
 </body>
 </html>

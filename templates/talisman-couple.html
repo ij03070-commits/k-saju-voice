@@ -6,6 +6,13 @@
 <title>{{ brand }} — your two 2027 talismans</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+<!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
+<link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
+<link rel="preconnect" href="https://pay.ksajuvoice.com">
+<link rel="dns-prefetch" href="https://gumroad.com">
+<link rel="preconnect" href="https://gumroad.com">
+<link rel="dns-prefetch" href="https://assets.gumroad.com">
+<link rel="preconnect" href="https://assets.gumroad.com">
 </head>
 <body>
 <div class="wrap wrap-narrow" style="padding-top:24px;padding-bottom:48px">
@@ -276,5 +283,6 @@
 })();
 </script>
 {% endif %}
+<script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
 </body>
 </html>

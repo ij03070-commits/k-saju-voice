@@ -6,6 +6,13 @@
 <title>{{ brand }} — {{ title }}</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+<!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
+<link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
+<link rel="preconnect" href="https://pay.ksajuvoice.com">
+<link rel="dns-prefetch" href="https://gumroad.com">
+<link rel="preconnect" href="https://gumroad.com">
+<link rel="dns-prefetch" href="https://assets.gumroad.com">
+<link rel="preconnect" href="https://assets.gumroad.com">
 </head>
 <body class="limit-body">
 <main class="limit-shell">
@@ -31,6 +38,9 @@
       <span class="limit-cta-main">{{ cta_label }}</span>
       <span class="limit-cta-sub">{{ cta_sub }}</span>
     </a>
+    {% if cta_external %}
+    <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
+    {% endif %}
     {% if watch %}
     <p class="limit-watch" id="payWatch" role="status" hidden></p>
     {% endif %}
@@ -62,5 +72,6 @@
 </script>
 <script src="/static/extend-watch.js?v={{ asset_v }}" defer></script>
 {% endif %}
+<script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
 </body>
 </html>
