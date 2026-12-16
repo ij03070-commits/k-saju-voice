@@ -378,6 +378,15 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   -webkit-overflow-scrolling: touch; padding: 9px 1px 2px;
   max-height: min(30vh, 300px);
 }
+/* The room's box is a compact dossier: the four blocks at a desk's density, not
+   a page's, so the cards and the ten-year row both fit above the sealed line. */
+.room-shell .astro-card { padding: 10px 12px 9px; border-radius: 12px; }
+.room-shell .astro-title { font-size: 14px; margin-bottom: 6px; }
+.room-shell .hs-table { gap: 6px; }
+.room-shell .hs-item b { font-size: 14px; }
+.room-shell .astro-list { gap: 5px; }
+.room-shell .luck-block { margin: 10px 0 2px; }
+.room-shell .luck-head { margin-bottom: 6px; }
 /* The sealed 2027 line is pinned under the box, outside its scroll: the four
    blocks move, the one line that opens the paid reading does not. */
 .chart-brief .astro-2027 { flex: 0 0 auto; margin: 7px 0 0; }
