@@ -714,6 +714,185 @@
     if (!$("#timer").hidden) return;
   }
 
+  /* ---------- the visitor's own chart, in full ----------
+   * The landing page's sample chart carries the hidden stems (藏干), the chart's
+   * own combinations and clashes (合·沖·刑), the symbolic stars (神煞) and the
+   * ten-year cycles (大運). The free room's chart is the visitor's own and must
+   * not be thinner than the sample: the same four blocks are drawn here from the
+   * chart the server just calculated. Nothing in them names a 2027 month or
+   * date — that one line with the seal under them is where the paid reading
+   * starts. The block folds to its head so the minute's conversation keeps the
+   * room, and the head still says what is inside. */
+  let chartBriefOpen = true;
+
+  function paintHiddenStems(table, chart) {
+    const host = $("#hiddenStems");
+    if (!host) return;
+    host.textContent = "";
+    const labels = { year: "Year", month: "Month", day: "Day", hour: "Hour" };
+    ["year", "month", "day", "hour"].forEach((key) => {
+      const rows = (table && table[key]) || [];
+      const pillar = (chart.pillars || {})[key];
+      if (!pillar || !rows.length) return;
+      const line = document.createElement("div");
+      line.className = "hs-line";
+      const head = document.createElement("span");
+      head.className = "hs-line-head";
+      head.textContent = `${labels[key]} ${pillar.branch}`;
+      line.appendChild(head);
+      rows.forEach((row) => {
+        const item = document.createElement("span");
+        item.className = "hs-item";
+        const char = document.createElement("b");
+        char.textContent = row.stem;
+        const god = document.createElement("span");
+        god.className = "hs-item-god";
+        god.textContent = (row.god || {}).english || "";
+        const role = document.createElement("span");
+        role.className = "hs-item-role";
+        role.textContent = `${row.role_korean || ""} · ${(row.god || {}).hanja || ""}`;
+        item.appendChild(char);
+        item.appendChild(god);
+        item.appendChild(role);
+        line.appendChild(item);
+      });
+      host.appendChild(line);
+    });
+  }
+
+  function paintInteractions(interactions) {
+    const host = $("#natalInteractions");
+    const empty = $("#interactionsEmpty");
+    if (!host) return;
+    host.textContent = "";
+    const items = (interactions && Array.isArray(interactions.items)) ? interactions.items : [];
+    items.forEach((item) => {
+      const row = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = "astro-mark";
+      mark.textContent = item.hanja || "";
+      const text = document.createElement("span");
+      text.textContent = item.text || "";
+      row.appendChild(mark);
+      row.appendChild(text);
+      host.appendChild(row);
+    });
+    if (empty) empty.hidden = items.length > 0;
+  }
+
+  function paintStars(stars) {
+    const host = $("#symbolicStars");
+    const empty = $("#starsEmpty");
+    if (!host) return;
+    host.textContent = "";
+    const list = (stars && Array.isArray(stars.stars)) ? stars.stars.slice() : [];
+    const voidMark = stars && stars.void;
+    if (voidMark && voidMark.line) list.push(voidMark);
+    list.forEach((star) => {
+      const row = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = "astro-mark";
+      mark.textContent = star.hanja || "";
+      const text = document.createElement("span");
+      text.textContent = star.line || "";
+      row.appendChild(mark);
+      row.appendChild(text);
+      host.appendChild(row);
+    });
+    if (empty) empty.hidden = list.length > 0;
+  }
+
+  function paintLuck(luck) {
+    const host = $("#chartLuck");
+    if (!host) return;
+    const cycles = (luck && Array.isArray(luck.cycles)) ? luck.cycles : [];
+    if (!cycles.length) { host.hidden = true; return; }
+    const row = $("#luckRow");
+    row.innerHTML = "";
+    cycles.forEach((cycle) => {
+      const cell = document.createElement("div");
+      cell.className = "luck-cell" + (cycle.now ? " now" : "");
+      const god = cycle.ten_god || {};
+      if (god.english) cell.title = `${cycle.hanja} — ${god.english} ${god.hanja || ""}`.trim();
+      const lead = cycle.ellipsis ? "… " : "";
+      cell.innerHTML = `<div class="luck-age">${lead}${cycle.ages}</div>` +
+        `<div class="luck-hz">${cycle.hanja}</div>` +
+        `<div class="luck-year">${cycle.from_year}</div>` +
+        (cycle.now ? '<span class="luck-now">now</span>' : "");
+      row.appendChild(cell);
+    });
+    const gate = luck.gate === "backward" ? "counted back" : "counted forward";
+    const sub = $("#luckSub");
+    if (sub) {
+      const start = luck.start && luck.start.text ? luck.start.text : "birth";
+      sub.textContent = `${gate} · starts at ${start} · ten years each`;
+    }
+    const note = $("#luckNote");
+    if (note) {
+      note.textContent = luck.note || "";
+      note.hidden = !luck.note;
+    }
+    host.hidden = false;
+  }
+
+  function setChartBriefOpen(open) {
+    const root = $("#chartBrief");
+    if (!root) return;
+    chartBriefOpen = !!open;
+    root.classList.toggle("collapsed", !chartBriefOpen);
+    const toggle = $("#chartBriefToggle");
+    if (toggle) toggle.setAttribute("aria-expanded", chartBriefOpen ? "true" : "false");
+    const label = $("#chartBriefState");
+    if (label) label.textContent = chartBriefOpen ? "Hide" : "Show";
+  }
+
+  /* The head says what the box holds even when it is folded, so a chart is never
+   * thin on this page: 藏干 12 · 合沖 3 · 神煞 2 · 大運 8. */
+  function chartBriefCounts(extras) {
+    const stems = Object.values((extras && extras.hidden_stems) || {})
+      .reduce((total, rows) => total + (Array.isArray(rows) ? rows.length : 0), 0);
+    const marks = ((extras && extras.interactions) || {}).items || [];
+    const stars = ((extras && extras.symbolic_stars) || {}).stars || [];
+    const voidMark = ((extras && extras.symbolic_stars) || {}).void;
+    const cycles = ((extras && extras.luck_pillars) || {}).cycles || [];
+    const parts = [];
+    if (stems) parts.push(`藏干 ${stems}`);
+    if (marks.length) parts.push(`合·沖 ${marks.length}`);
+    const starCount = stars.length + (voidMark && voidMark.line ? 1 : 0);
+    if (starCount) parts.push(`神煞 ${starCount}`);
+    if (cycles.length) parts.push(`大運 ${cycles.length}`);
+    return parts.join(" · ");
+  }
+
+  /* `extras` is the four blocks the server calculated for this chart — from the
+   * room's start reply, or from the page itself when a free room is opened
+   * again. Without them there is nothing to draw and the box stays hidden. */
+  function renderChartBrief(chart, extras, options) {
+    const root = $("#chartBrief");
+    if (!root || state.kind !== "demo") return;
+    if (!chart || !chart.pillars || !extras) return;
+    const hasAny = (extras.hidden_stems && Object.keys(extras.hidden_stems).length)
+      || (extras.symbolic_stars && extras.symbolic_stars.stars)
+      || (extras.luck_pillars && extras.luck_pillars.cycles);
+    if (!hasAny) return;
+    paintHiddenStems(extras.hidden_stems || {}, chart);
+    paintInteractions(extras.interactions || {});
+    paintStars(extras.symbolic_stars || {});
+    paintLuck(extras.luck_pillars || {});
+    const count = $("#chartBriefCount");
+    if (count) count.textContent = chartBriefCounts(extras);
+    root.hidden = false;
+    setChartBriefOpen(!(options && options.open === false));
+  }
+
+  /* The first question opens the minute, so the chart folds to its head and the
+   * answer gets the room. The chart is still one tap away. */
+  function foldChartBrief() {
+    if (!chartBriefOpen) return;
+    if (!$("#chartBrief") || $("#chartBrief").hidden) return;
+    setChartBriefOpen(false);
+  }
+
   function addTurn(role, text) {
     const clean = (text || "").trim();
     if (!clean) return;
@@ -801,6 +980,14 @@
     const box = $("#askChips");
     if (!box) return;
     box.hidden = !(state.demoChat && !state.demoLocked && !state.chatBusy && !askedAlready());
+  }
+
+  /* The chart box's head is its own control: one tap folds it or opens it, and
+   * what it holds is named on the head either way. */
+  function setupChartBrief() {
+    const toggle = $("#chartBriefToggle");
+    if (!toggle) return;
+    toggle.addEventListener("click", () => setChartBriefOpen(!chartBriefOpen));
   }
 
   function setupAskChips() {
@@ -2537,6 +2724,9 @@
       $("#intake").hidden = true;
       $("#room").hidden = false;
       renderChartStrip(state.startData.chart);
+      // The visitor's own chart opens in full, at the density of the landing
+      // sample, the moment it is calculated — before the first question.
+      renderChartBrief(state.startData.chart, state.startData, { open: true });
       renderHook(state.startData.hook);
       if (state.kind === "demo") {
         // A typed preview has no sixty seconds to fill: the hook card would take
@@ -3146,6 +3336,7 @@
 
   async function askChat(text) {
     if (state.chatBusy || state.demoLocked) return;
+    if (state.demoChat) foldChartBrief();
     state.chatBusy = true;
     startLiveTyping();
     beginLiveMaster();
@@ -3198,6 +3389,9 @@
     const input = $("#typeInput");
     const text = input.value.trim();
     if (!text) return;
+    // The answer is what the visitor reads next: the chart folds to its head so
+    // the reply has the room, and it stays one tap away above it.
+    if (state.demoChat) foldChartBrief();
     // The free minute belongs to the visitor: it opens on this question, and it
     // is spent the moment the clock says so — a question typed into a room that
     // has already run out is the card, not another turn.
@@ -3486,6 +3680,7 @@
   buildTimezones();
   setupChips();
   setupAskChips();
+  setupChartBrief();
   setupCalendar();
   setupPartner();
   setupReaderPick();
@@ -3613,14 +3808,17 @@
     setupModeSheet();
   }
 
-  if (state.mode === "demo_done" || state.mode === "demo_resume") {
-    // Back on a free preview whose first question was already asked: while the
-    // minute still has seconds in it the same thread opens again on the same
-    // clock, so a reload or a second tab costs the visitor nothing. Once it is
-    // spent, the answers are theirs and the paid card is the only thing left.
-    $("#intake").hidden = true;
-    $("#room").hidden = false;
-    if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
+    if (state.mode === "demo_done" || state.mode === "demo_resume") {
+      // Back on a free preview whose first question was already asked: while the
+      // minute still has seconds in it the same thread opens again on the same
+      // clock, so a reload or a second tab costs the visitor nothing. Once it is
+      // spent, the answers are theirs and the paid card is the only thing left.
+      $("#intake").hidden = true;
+      $("#room").hidden = false;
+      if (KS.chart && KS.chart.pillars) renderChartStrip(KS.chart);
+      // The same chart in full, folded to its head: the thread and the card have
+      // the room here, and the chart is one tap above them.
+      renderChartBrief(KS.chart, KS.chartExtras, { open: false });
     (KS.priorTurns || []).forEach((turn) => {
       if (!turn || !turn.text) return;
       state.turns.push(turn);

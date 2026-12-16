@@ -330,6 +330,41 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 }
 .sample-copy { min-width: 0; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
 
+/* The visitor's own chart, drawn at the density of the landing sample: hidden
+   stems, the chart's interactions, the stars and the ten-year cycles, with the
+   2027 calendar still sealed. The room is one fixed column, so the block has a
+   box of its own that scrolls — and it folds to its head the moment the
+   visitor asks their first question, leaving the minute to the conversation. */
+.room-shell .chart-brief {
+  flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
+  margin: 8px 0 2px;
+}
+.chart-brief[hidden] { display: none; }
+.cb-head {
+  flex: 0 0 auto; display: flex; align-items: baseline; gap: 4px 9px; flex-wrap: wrap;
+  width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf8, #faf3e6);
+  font: inherit; color: var(--text); text-align: left; cursor: pointer;
+}
+.cb-head:focus-visible { outline: 2px solid rgba(154, 107, 47, 0.45); outline-offset: 1px; }
+.cb-title { font-family: var(--serif); font-size: 13.5px; font-weight: 600; color: var(--text); }
+.cb-title .hanja-inline { font-size: 10px; letter-spacing: .06em; color: var(--gold); }
+.cb-count { font-size: 10.5px; color: var(--muted-2); letter-spacing: .01em; }
+.cb-toggle {
+  margin-left: auto; flex: 0 0 auto; font-size: 9.5px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--gold);
+}
+.cb-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; padding: 9px 1px 2px;
+  max-height: min(34vh, 330px);
+}
+.chart-brief.collapsed .cb-body { display: none; }
+@media (min-width: 760px) { .cb-body { max-height: min(44vh, 430px); } }
+/* When the room is folded (the paid card or the talisman on screen) the page
+   itself scrolls, so the box need not. */
+body.room-extended .cb-body { max-height: none; overflow: visible; }
+
 /* ---------- 10-year luck pillars (대운) ---------- */
 .luck-block { margin: 2px 0 18px; }
 .luck-head {
