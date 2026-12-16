@@ -2390,6 +2390,10 @@ async def start_page(request: Request, background: BackgroundTasks,
                 "concern_labels": saju.CONCERN_LABEL,
                 "turns": session.get("transcript") or [],
                 "chart": session.get("chart") or {},
+                # A free room opened again keeps the same chart in full: the
+                # hidden stems, the interactions, the stars and the 대운 are
+                # recalculated here so the page draws what the first visit drew.
+                "chart_extras": chart_detail(session.get("chart") or {}),
                 **talisman_context(session.get("chart") or {}, paid=False),
                 "prefill": {},
                 "prefill_partner": {},
@@ -2442,6 +2446,9 @@ async def start_page(request: Request, background: BackgroundTasks,
                                 if session["kind"] == "paid" else ""),
         "concern_labels": saju.CONCERN_LABEL,
         "turns": [],
+        # The room opens with no chart yet; the visitor's own birth details draw
+        # it, and the free chart's older layers come back with it.
+        "chart_extras": {},
         # A test reading opens with the link's birth details already in the form
         # — a date, solar or lunar, and the hour when one was given — and waits
         # for the owner's own tap.
@@ -2645,6 +2652,25 @@ async def api_lunar_to_solar(request: Request, date: str = "", leap: str = "fals
 # API: chart preview
 # ---------------------------------------------------------------------------
 
+def chart_detail(chart: dict[str, Any]) -> dict[str, Any]:
+    """The older layers of a chart, in the shape every screen that draws one takes.
+
+    The hidden stems inside each branch (藏干), the chart's own combinations and
+    clashes (合·沖·刑), the symbolic stars (神煞) and the ten-year cycles (大運)
+    are table arithmetic on the pillars — the same four blocks the landing page's
+    sample chart shows. All of it is served to the free chart, and none of it
+    carries a 2027 month or date: the calendar stays sealed in the paid reading.
+    """
+    if not chart or not chart.get("pillars"):
+        return {}
+    return {
+        "hidden_stems": saju.hidden_stem_table(chart),
+        "interactions": saju.natal_interactions(chart),
+        "symbolic_stars": saju.symbolic_stars(chart),
+        "luck_pillars": saju.luck_pillars(chart),
+    }
+
+
 async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONResponse:
     """Calculate a K-Saju chart from birth details — pure saju.py maths, no OpenAI call.
 
@@ -2684,10 +2710,7 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # the ordinary jeongmyeong arithmetic above; neither carries a month or
         # a date, so the seal on the 2027 calendar stays where it was.
         "ten_gods": saju.pillar_ten_gods(chart),
-        "hidden_stems": saju.hidden_stem_table(chart),
-        "interactions": saju.natal_interactions(chart),
-        "symbolic_stars": saju.symbolic_stars(chart),
-        "luck_pillars": saju.luck_pillars(chart),
+        **chart_detail(chart),
         "lock_hooks": saju.lock_hooks(chart),
     }
     compat = compatibility_for(chart, partner_chart)
@@ -2936,6 +2959,11 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "voice": secret["voice"],
         "max_seconds": max_seconds,
         "chart": chart,
+        # The visitor's own chart at the density of the landing sample: the hidden
+        # stems, the chart's interactions, its symbolic stars and the ten-year
+        # cycles. Everything a reader checks first is on the free chart; the 2027
+        # months and dates are not in it, so the calendar stays sealed.
+        **chart_detail(chart),
         "partner_chart": partner_chart,
         "compatibility": sent_compat,
         # the talisman only a paid reading earns; the free minute gets the promise
