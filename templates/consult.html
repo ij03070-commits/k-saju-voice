@@ -493,6 +493,71 @@
 
       <div class="chart-strip" id="chartStrip"></div>
 
+      {% if kind == 'demo' %}
+      <!-- The visitor's own chart, at the density of the landing page's sample:
+           the hidden stems inside each branch (藏干), the chart's own
+           combinations and clashes (合·沖·刑), the symbolic stars (神煞) and the
+           ten-year cycles (大運). Only the 2027 calendar stays sealed. It sits
+           in its own scrolling box (and folds to its head) so the sixty seconds
+           of chat keep the room. -->
+      <section class="chart-brief" id="chartBrief" hidden aria-labelledby="chartBriefTitle">
+        <button type="button" class="cb-head" id="chartBriefToggle" aria-expanded="true"
+                aria-controls="chartBriefBody">
+          <span class="cb-title" id="chartBriefTitle">Your chart in full
+            <span class="hanja-inline">藏干 · 合沖 · 神煞 · 大運</span></span>
+          <span class="cb-count" id="chartBriefCount"></span>
+          <span class="cb-toggle" id="chartBriefState">Hide</span>
+        </button>
+        <div class="cb-body" id="chartBriefBody">
+          <div class="astro-grid">
+            <section class="astro-card" id="astroHidden">
+              <h3 class="astro-title">Hidden Stems <span class="hanja-inline">藏干</span></h3>
+              <div class="hs-table" id="hiddenStems"></div>
+            </section>
+            <section class="astro-card" id="astroInteractions">
+              <h3 class="astro-title">Interactions <span class="hanja-inline">合 · 沖 · 刑</span></h3>
+              <ul class="astro-list" id="natalInteractions"></ul>
+              <p class="astro-empty" id="interactionsEmpty" hidden>No combination or clash among these pillars — each does its work alone.</p>
+            </section>
+            <section class="astro-card" id="astroStars">
+              <h3 class="astro-title">Symbolic Stars <span class="hanja-inline">神煞</span></h3>
+              <ul class="astro-list" id="symbolicStars"></ul>
+              <p class="astro-empty" id="starsEmpty" hidden>No Peach Blossom, Traveling Horse or Canopy lands on these four branches.</p>
+            </section>
+          </div>
+          <div class="luck-block" id="chartLuck" hidden>
+            <div class="luck-head">
+              <span class="luck-title">10-Year Luck Pillars <span class="hanja-inline">大運</span></span>
+              <span class="luck-sub" id="luckSub"></span>
+            </div>
+            <div class="luck-row" id="luckRow"></div>
+            <p class="luck-note" id="luckNote" hidden></p>
+          </div>
+          <!-- The one line that leads a chart to the calendar: the 2027 pillar is
+               drawn against this chart in the paid reading, and the dates stay
+               sealed. It is a promise, not a hidden value. -->
+          <div class="astro-2027" id="astro2027">
+            <span class="lock-seal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+              </svg>
+            </span>
+            <span class="astro-2027-copy"><b>2027 Fire Goat Interactions</b> — exact clash &amp;
+              opportunity dates unlocked in the full reading.</span>
+            <span class="lock-badge" aria-label="sealed">████ 2027</span>
+            {% if checkout_url %}
+            <a class="astro-2027-cta" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+            {% else %}
+            <a class="astro-2027-cta" href="/#pricing" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
       <!-- the conversation itself is the screen -->
       <div class="chat" id="transcript" role="log" aria-live="polite"
            aria-label="Conversation with {{ reader.name }}">
@@ -755,6 +820,8 @@
     pendingExtensions: {{ pending_extensions|tojson }},
     priorTurns: {{ turns|tojson }},
     chart: {{ (chart if chart is defined else none)|tojson }},
+    /* the chart's older layers: hidden stems, interactions, stars, 대운 */
+    chartExtras: {{ (chart_extras if chart_extras is defined else {})|tojson }},
     reader: {{ reader.id|tojson }},
     readerName: {{ reader.name|tojson }},
     readerTitle: {{ reader.title|tojson }},
