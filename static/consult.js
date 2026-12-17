@@ -1438,7 +1438,7 @@
     panel.hidden = false;
     document.body.classList.add("room-extended");
     // The offer is the only thing to read now; the transcript is kept for the report.
-    ["#transcript", "#typeBox", "#demoTease", "#chartStrip"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
+    ["#transcript", "#typeBox", "#demoTease", "#chartStrip", "#chartTeaser"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     ["#roomBar", "#stageSub"].forEach((sel) => { const el = $(sel); if (el) el.hidden = true; });
     const offer = DEMO_OFFER[demoConcern()] || DEMO_OFFER.general;
     const compat = state.startData && state.startData.compatibility;
@@ -2730,6 +2730,7 @@
       // The visitor's own chart opens in full, at the density of the landing
       // sample, the moment it is calculated — before the first question.
       renderChartBrief(state.startData.chart, state.startData, { open: true });
+      renderTeaser(state.startData.teaser, state.startData.partner_chart);
       renderHook(state.startData.hook);
       if (state.kind === "demo") {
         // A typed preview has no sixty seconds to fill: the hook card would take
@@ -2867,6 +2868,39 @@
       opens.hidden = true;
     }
     state.hook = hook;
+  }
+
+  /* The 2027 teaser at the top of the free chart: one calculated line about this
+   * chart, then the four-part plan under blur and the one $4.99 door. Only the
+   * free room draws it — a paid reading has already bought the plan, and a
+   * two-person room opens on its own card. The words come from the engine, never
+   * from the page, so the line can be checked against the pillars above it. */
+  function renderTeaser(teaser, partnerChart) {
+    const box = $("#chartTeaser");
+    if (!box) return;
+    if (state.kind !== "demo" || partnerChart || !teaser || !teaser.headline) {
+      box.hidden = true;
+      document.body.classList.remove("room-teaser");
+      return;
+    }
+    const head = $("#teaserHead");
+    if (head) head.textContent = teaser.headline;
+    const line = $("#teaserLine");
+    if (line) {
+      line.textContent = teaser.detail || "";
+      line.hidden = !teaser.detail;
+    }
+    const bodies = {};
+    (teaser.sections || []).forEach((section) => {
+      if (section && section.key) bodies[section.key] = (section.lines || []).join(" ");
+    });
+    box.querySelectorAll("[data-teaser]").forEach((node) => {
+      node.textContent = bodies[node.dataset.teaser] || "";
+    });
+    box.hidden = false;
+    // The room is taller than one screen with the plan on it: let the page
+    // scroll rather than squeeze the chat into nothing.
+    document.body.classList.add("room-teaser");
   }
 
   function openTypingMode() {
@@ -3822,6 +3856,7 @@
       // The same chart in full, folded to its head: the thread and the card have
       // the room here, and the chart is one tap above them.
       renderChartBrief(KS.chart, KS.chartExtras, { open: false });
+      renderTeaser(KS.teaser);
     (KS.priorTurns || []).forEach((turn) => {
       if (!turn || !turn.text) return;
       state.turns.push(turn);
