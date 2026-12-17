@@ -129,9 +129,13 @@
   .ct-head { font-size: 17px; }
   .ct-plan { padding: 10px 10px 9px; }
   .ct-plan-title { font-size: 13px; }
-  .ct-sections { gap: 8px; margin-top: 9px; }
+  .ct-sections { gap: 7px; margin-top: 8px; }
   .ct-sec-title { font-size: 12px; }
-  .ct-blur { font-size: 12px; line-height: 1.5; -webkit-line-clamp: 2; line-clamp: 2; }
+  /* One blurred line a part on a phone: the plan still reads as four waiting
+     answers, and the $4.99 door stays on the first screen with it. */
+  .ct-blur { font-size: 12px; line-height: 1.5; -webkit-line-clamp: 1; line-clamp: 1; }
+  .ct-blur-note { margin-top: 9px; }
+  .ct-cta { margin-top: 10px; }
   .ct-unlock { font-size: 13px; padding: 12px 12px; }
 }
 
