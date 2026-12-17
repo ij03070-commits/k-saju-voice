@@ -59,7 +59,7 @@ import places  # noqa: E402
 import prompts  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
-import saju  # noqa: E402
+import saju, teaser2027  # noqa: E402
 import seo_pages  # noqa: E402
 import talisman  # noqa: E402
 import store  # noqa: E402
@@ -2393,7 +2393,7 @@ async def start_page(request: Request, background: BackgroundTasks,
                 # A free room opened again keeps the same chart in full: the
                 # hidden stems, the interactions, the stars and the 대운 are
                 # recalculated here so the page draws what the first visit drew.
-                "chart_extras": chart_detail(session.get("chart") or {}),
+                "chart_extras": chart_detail(session.get("chart") or {}), "teaser": (teaser2027.teaser_hook(session["chart"]) if (session.get("chart") and not session.get("partner_chart")) else None),
                 **talisman_context(session.get("chart") or {}, paid=False),
                 "prefill": {},
                 "prefill_partner": {},
@@ -2711,7 +2711,7 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # a date, so the seal on the 2027 calendar stays where it was.
         "ten_gods": saju.pillar_ten_gods(chart),
         **chart_detail(chart),
-        "lock_hooks": saju.lock_hooks(chart),
+        "lock_hooks": saju.lock_hooks(chart), "teaser": (teaser2027.teaser_hook(chart) if not partner_chart else None),
     }
     compat = compatibility_for(chart, partner_chart)
     if compat:
@@ -2969,7 +2969,7 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         # the talisman only a paid reading earns; the free minute gets the promise
         **talisman_context(chart, paid=not is_demo),
         "reader": readers.public_card(chosen),
-        "hook": hook,
+        "hook": hook, "teaser": (teaser2027.teaser_hook(chart) if (is_demo and not partner_chart) else None),
         # The room's timed cues carry their own facts: a response with its own
         # instructions does not also get the session's chart block. They belong to
         # the spoken minute, so a typed preview gets none of them.
