@@ -185,7 +185,7 @@ def test_the_locked_plan_shows_its_titles_and_hides_its_sentences(client):
     for key in SECTION_KEYS:
         assert f'data-teaser="{key}"' in body, key
 
-    styles = client.get("/static/styles.css").text
+    styles = client.get("/static/teaser.css").text
     rule = re.search(r"\.ct-blur \{([^}]*)\}", styles)
     assert rule, "no blur rule"
     assert "filter: blur(5px)" in rule.group(1), rule.group(1)
@@ -221,7 +221,7 @@ def test_the_room_draws_the_teaser_from_the_reply_and_only_for_a_solo_free_chart
     # scrolls instead of squeezing the chat.
     assert 'classList.add("room-teaser")' in script
     assert 'classList.remove("room-teaser")' in script
-    styles = client.get("/static/styles.css").text
+    styles = client.get("/static/teaser.css").text
     assert "body.room-teaser" in styles and "overflow-y: auto" in styles
 
 
