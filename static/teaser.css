@@ -147,8 +147,8 @@
    room that actually drew a teaser gets this class; the paid rooms keep the
    fixed one-screen stage. */
 body.room-teaser { height: auto; min-height: 100dvh; overflow-y: auto; }
-body.room-teaser .room-main { min-height: 0; overflow: visible; }
-body.room-teaser .room-shell { min-height: 0; justify-content: flex-start; }
+body.room-teaser .room-main { min-height: auto; overflow: visible; }
+body.room-teaser .room-shell { min-height: auto; justify-content: flex-start; }
 body.room-teaser .chat { flex: 0 0 auto; min-height: 0; max-height: 38vh; }
 body.room-teaser .chat::before { margin-top: 0; }
 @media (max-width: 560px) {
