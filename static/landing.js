@@ -1594,6 +1594,34 @@
       $("#chartHook").hidden = false;
     }
 
+    /* The 2027 teaser: one calculated line about this chart, then the plan under
+     * blur. It belongs to the visitor's own chart and to no one else's, so the
+     * sample chart — and a pair, whose own card opens the result — never shows
+     * it. A chart drawn here fills it from the same reply that drew the chart. */
+    const teaser = data.teaser || null;
+    const teaserBox = $("#chartTeaser");
+    if (teaserBox) {
+      const solo = !(data.compatibility && data.partner_chart);
+      if (!sample && solo && teaser && teaser.headline) {
+        $("#teaserHead").textContent = teaser.headline;
+        const line = $("#teaserLine");
+        if (line) {
+          line.textContent = teaser.detail || "";
+          line.hidden = !teaser.detail;
+        }
+        const bodies = {};
+        (teaser.sections || []).forEach((section) => {
+          if (section && section.key) bodies[section.key] = (section.lines || []).join(" ");
+        });
+        teaserBox.querySelectorAll("[data-teaser]").forEach((node) => {
+          node.textContent = bodies[node.dataset.teaser] || "";
+        });
+        teaserBox.hidden = false;
+      } else {
+        teaserBox.hidden = true;
+      }
+    }
+
     const compat = data.compatibility;
     const partnerChart = data.partner_chart;
     /* A pair is one seal, not three: the pair card carries it, so the three-card
