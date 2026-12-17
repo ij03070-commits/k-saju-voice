@@ -36,6 +36,7 @@
 ]}
 </script>
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/teaser.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 <!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
 <link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
@@ -850,6 +851,11 @@
           <span class="sample-tag">Sample chart</span>
           <span class="sample-copy">A sample, drawn on load — your own is opened by the button above, in the free 60-second chat.</span>
         </div>
+        <!-- The visitor's own chart, if this box is ever filled with it rather
+             than with the sample: the 2027 line first, the plan under blur under
+             it. A sample chart hides it — the line is about a chart it does not
+             have. The free room draws the same block at the top of its chart. -->
+        {% include "_teaser_2027.html" %}
         <!-- The two of you: both charts on the screen, the chemistry in two lines,
              and everything the five minutes open kept behind one lock. Their four
              pillars are drawn from the date and time just entered, so the second

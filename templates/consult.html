@@ -6,6 +6,7 @@
 <title>{{ brand }} — Your reading</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/teaser.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
 <!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
 <link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
@@ -501,6 +502,14 @@
       <div class="chart-strip" id="chartStrip"></div>
 
       {% if kind == 'demo' %}
+      <!-- The first thing the free chart says: one calculated line about 2027 for
+           this chart, then the four-part plan under blur and the one $4.99 door.
+           It sits at the top of the chart, under the four pillars, because the
+           visitor who has just seen their own pillars is the one the year is for.
+           A chart drawn on a reload fills it from the server; a chart drawn in the
+           room fills it from the start reply. -->
+      {% include "_teaser_2027.html" %}
+
       <!-- The visitor's own chart, at the density of the landing page's sample:
            the hidden stems inside each branch (藏干), the chart's own
            combinations and clashes (合·沖·刑), the symbolic stars (神煞) and the
@@ -853,6 +862,8 @@
     /* a reading that was interrupted: the birth details it was drawn from */
     resumeBirth: {{ (resume_birth if resume_birth is defined else none)|tojson }},
     concernLabels: {{ concern_labels|tojson }},
+    /* the 2027 teaser line and the locked plan, when the page already has a chart */
+    teaser: {{ (teaser if teaser is defined else none)|tojson }},
     /* the 2027 talisman, already drawn from this chart on the server (paid only) */
     talisman: {{ (talisman if talisman is defined else none)|tojson }},
     /* the same charm with its month and line still sealed (the free chat's own) */
