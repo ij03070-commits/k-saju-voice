@@ -1,0 +1,58 @@
+<!-- The 2027 teaser: the year said in one sharp line about THIS chart, then the
+     plan that answers it kept under blur. The four section titles are on screen
+     as they are; the sentences under them are calculated from the same months
+     the paid reading explains and are drawn blurred (filter: blur(5px)) and
+     unselectable, so the plan is legible as a shape and not as the answer. The
+     badge stands where a date would be: the calendar is what the $4.99 opens.
+     The block is hidden until a chart of the visitor's own fills it. -->
+<div class="chart-teaser" id="chartTeaser" hidden>
+  <p class="ct-eyebrow">Your 2027, read from these four pillars — the first line is free</p>
+  <h2 class="ct-head" id="teaserHead"></h2>
+  <p class="ct-line" id="teaserLine"></p>
+
+  <div class="ct-plan" id="teaserPlan">
+    <div class="ct-plan-top">
+      <span class="lock-seal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+          <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+        </svg>
+      </span>
+      <span class="ct-plan-title">Locked 2027 Action Plan &amp; Monthly Timing</span>
+      <span class="lock-badge" aria-label="sealed">████ 2027</span>
+    </div>
+    <ol class="ct-sections">
+      <li class="ct-sec">
+        <h3 class="ct-sec-title">1. Exact Turning-Point Months in 2027</h3>
+        <p class="ct-blur" data-teaser="turning" aria-hidden="true"></p>
+      </li>
+      <li class="ct-sec">
+        <h3 class="ct-sec-title">2. Wealth &amp; Career Move</h3>
+        <p class="ct-blur" data-teaser="money" aria-hidden="true"></p>
+      </li>
+      <li class="ct-sec">
+        <h3 class="ct-sec-title">3. Love &amp; Relationship Timing</h3>
+        <p class="ct-blur" data-teaser="love" aria-hidden="true"></p>
+      </li>
+      <li class="ct-sec">
+        <h3 class="ct-sec-title">4. Personal 2027 Talisman Prescription</h3>
+        <p class="ct-blur" data-teaser="charm" aria-hidden="true"></p>
+      </li>
+    </ol>
+    <p class="ct-blur-note">Blurred on purpose — the months, the move and the line under your
+      charm open together.</p>
+  </div>
+
+  <div class="ct-cta">
+    {% if checkout_url %}
+    <a class="btn btn-gold ct-unlock" id="teaserUnlock" href="{{ checkout_url }}"
+       data-track="checkout" target="_blank" rel="noopener">Unlock Full 2027 Reading + 5-Min Live Voice Consultation + 2027 Talisman — {{ price }}</a>
+    {% else %}
+    <a class="btn btn-gold ct-unlock" id="teaserUnlock" href="/#pricing">Unlock Full 2027 Reading + 5-Min Live Voice Consultation + 2027 Talisman — {{ price }}</a>
+    {% endif %}
+    <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
+    <p class="ct-fine">One payment, no subscription · the written 2027 report and your own
+      부적 come with it · final sale</p>
+  </div>
+</div>
