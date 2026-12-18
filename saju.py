@@ -1769,7 +1769,7 @@ def current_month_context(chart: dict[str, Any], today: Optional[date] = None) -
 
 
 def prompt_context(chart: dict[str, Any], *, demo: bool = False,
-                   question: str = "") -> str:
+                   question: str = "", outlook: bool = True) -> str:
     """The chart written out for the AI master's instructions (English).
 
     Compact on purpose. The rules are short, so this block is most of what the
@@ -1824,9 +1824,15 @@ def prompt_context(chart: dict[str, Any], *, demo: bool = False,
     # The year this question is read on: the house year needs no extra block, but a
     # question that names its own year gets that year's pillar and months, so the
     # answer is not written from next year's letters (2026-12-18).
-    read_year = asked_year(question) if question else VERDICT_YEAR
+    read_year = asked_year(question, chart=chart) if question else VERDICT_YEAR
     asked_year_block = ("" if read_year == VERDICT_YEAR
                         else asked_year_context(chart, read_year) + "\n\n")
+    # "언제쯤 좋을까" names no year: instead of one fixed year's block, the years
+    # ahead are laid out (this year + four) with the decade and each year's marks,
+    # so the reader picks the year the chart actually leans to (2026-12-18).
+    timing = (timing_outlook_context(chart, question)
+              if question and outlook and asks_which_year(question) else "")
+    timing_block = (timing + "\n\n") if timing else ""
     meetings = []
     order = ("year", "month", "day", "hour")
     for index, first in enumerate(order):
@@ -1864,7 +1870,7 @@ Elements: {' · '.join(f'{name} {elements[name]} {percent[name]:.0f}%' for name 
 {hits}
 {current_month_context(chart)}
 {past_short_context(chart)}
-{asked_block}{turning_block}{asked_year_block}## Day image
+{asked_block}{turning_block}{asked_year_block}{timing_block}## Day image
 {(plain.get('day') or {}).get('line', '')}
 """.strip()
 
@@ -1898,6 +1904,8 @@ Yongsin (용신, calculated): {balance['line']}.
 {asked_year_block}{sewoon_context(chart)}
 
 {sewoon_month_context(chart, read_year)}
+
+{timing_block}
 ## Day image
 {(plain.get('day') or {}).get('line', '')}
 """.strip()
@@ -2075,17 +2083,17 @@ def pattern_notes(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         where = own_by_kind.get(kind, "month")
         first, second = sorted((pacing, opening), key=lambda m: m["starts"])
         repeat = (f"Inside their own chart the Day branch {day_branch} already meets the {where} "
-                  f"branch with the same {RELATION_WORDS[kind]}; 2027 brings that meeting back twice — "
+                  f"branch with the same {RELATION_WORDS[kind]}; {year} brings that meeting back twice — "
                   f"the {first['animal']} month from {first['starts']} and the "
                   f"{second['animal']} month from {second['starts']}.")
     elif pacing and opening:
         first, second = sorted((pacing, opening), key=lambda m: m["starts"])
-        repeat = (f"In 2027 two months meet their Day branch {day_branch}: the {first['animal']} month "
+        repeat = (f"In {year} two months meet their Day branch {day_branch}: the {first['animal']} month "
                   f"from {first['starts']} and the {second['animal']} month from {second['starts']}; "
                   "one asks more of them than the other, and the reading says which is which.")
     elif related:
         month = related[0]
-        repeat = (f"In 2027 the {month['animal']} month from {month['starts']} meets their Day branch "
+        repeat = (f"In {year} the {month['animal']} month from {month['starts']} meets their Day branch "
                   f"{day_branch} — the closest bond Korean readers read.")
 
     return {
@@ -2725,12 +2733,20 @@ def asked_year_context(chart: dict[str, Any], year: int) -> str:
         rel = info["branch_relations"].get(key) or []
         spots.append(f"{key} {pillar['branch']}: "
                      + (", ".join(_brief(item) for item in rel) if rel else "nothing"))
+    band = _decade_at(chart, year)
+    if band:
+        decade_line = (f"The decade in {year}: {band['hanja']} {band['ten_god']['korean']} "
+                       f"({band['ages']}; {band['starts']}→{band['ends']}).")
+    else:
+        decade_line = (f"The decade in {year}: no 대운 cycle has turned yet — read this year "
+                       "from the natal chart alone.")
     return (f"## THE {year} YEAR PILLAR — THE YEAR THIS QUESTION ASKS (歲運, calculated — treat as fact)\n\n"
             f"{year} is {info['hanja']} ({info['roman']}, the {info['animal']}) from Ipchun "
             f"{info['starts']}. Stem {info['stem']} = {god['english']} ({god['korean']}) against the "
             f"Day Master; branch {info['branch']} → " + " · ".join(spots) + ".\n"
             f"Its element: {state['element']} {state['count']} in the chart ({state['state']}). "
-            f"This answer is about {year} — its pillar, its months, its verdict — and the house-year "
+            f"{decade_line} "
+            f"This answer is about {year} — its pillar, its months, its decade, its verdict — and the house-year "
             "block below is context for a later question, never this one.")
 
 
@@ -3279,7 +3295,85 @@ _EN_AGE = (
     re.compile(r"\b(\d{1,2})\s*(?:years?|yrs?)\s*old\b"),
     re.compile(r"\bwhen\s+i\s+was\s+(\d{1,2})\b"),
 )
-_FOUR_DIGIT_YEAR = re.compile(r"(?<!\d)(19[4-9]\d|20[0-3]\d)(?!\d)")
+# Any year a person can name — 1900 to 2099. The old window stopped at 2039, so
+# "2045년" was not read as a year at all (2026-12-18).
+_FOUR_DIGIT_YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+# Four digits glued to a unit are a price or a count, never a year ("2000만원").
+_YEAR_UNIT_AFTER = ("원", "만", "달러", "불", "엔", "위안", "%", "명", "개", "회", "년생",
+                   "km", "m", "초", "분", "시간")
+
+# "3년 뒤", "삼 년 후", "5년 지나면" — counted forward from this year; "3년 전",
+# "이십 년 전" — back from it. The owner's note (2026-12-18): "올해와 내년만이
+# 아니자나" — a seeker who says "3년 뒤에 돈운은?" or "2020년에는 왜 힘들었을까"
+# asked about that year, not about the house year.
+_KO_REL_NUM = r"(?:\d{1,2}|[일이삼사오육칠팔구십]{1,3})"
+_KO_YEARS_AFTER = re.compile(
+    r"(?<![\d일이삼사오육칠팔구십])(" + _KO_REL_NUM + r")\s*년\s*(?:뒤|후|지나면)"
+    r"(?:에는|에|는|쯤|부터|로|의)?")
+_KO_YEARS_BEFORE = re.compile(
+    r"(?<![\d일이삼사오육칠팔구십])(" + _KO_REL_NUM + r")\s*년\s*전"
+    r"(?:에는|에|은|는|쯤|으로)?")
+_EN_NUM = (r"(?:\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+           r"twelve|fifteen|twenty|thirty)")
+_EN_YEARS_AFTER = (
+    re.compile(r"\b(?:in\s+)?(" + _EN_NUM + r")\s*(?:years?|yrs?)\s*"
+               r"(?:from\s+now|later|ahead|from\s+today|hence|onwards?)\b"),
+    re.compile(r"\bin\s+(" + _EN_NUM + r")\s*(?:years?|yrs?)\b"),
+)
+_EN_YEARS_BEFORE = re.compile(
+    r"\b(" + _EN_NUM + r")\s*(?:years?|yrs?)\s*(?:ago|back|earlier|before)\b")
+_EN_WORD_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+                "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30}
+
+
+def _ko_numeral(token: str) -> Optional[int]:
+    """'3', '삼', '십오', '이십오' → int; None when the token is not a number."""
+    if token.isdigit():
+        return int(token)
+    digits = {"일": 1, "이": 2, "삼": 3, "사": 4, "오": 5,
+              "육": 6, "칠": 7, "팔": 8, "구": 9}
+    if token == "십":
+        return 10
+    if "십" in token:
+        tens, ones = token.split("십", 1)
+        if (tens and tens not in digits) or (ones and ones not in digits):
+            return None
+        return (digits[tens] if tens else 1) * 10 + (digits[ones] if ones else 0)
+    return digits.get(token)
+
+
+def _en_numeral(token: str) -> Optional[int]:
+    if token.isdigit():
+        return int(token)
+    return _EN_WORD_NUM.get(token)
+
+
+def _relative_year_matches(text: str, today: date) -> list[tuple[int, int, int]]:
+    """(start, end, year) for every 'N years from now / ago' the question carries."""
+    found: list[tuple[int, int, int]] = []
+    for match in _KO_YEARS_AFTER.finditer(text):
+        n = _ko_numeral(match.group(1))
+        if n is not None and 1 <= n <= 60:
+            found.append((match.start(), match.end(), today.year + n))
+    for match in _KO_YEARS_BEFORE.finditer(text):
+        n = _ko_numeral(match.group(1))
+        if n is not None and 1 <= n <= 110:
+            found.append((match.start(), match.end(), today.year - n))
+    for regex in _EN_YEARS_AFTER:
+        for match in regex.finditer(text):
+            n = _en_numeral(match.group(1))
+            if n is not None and 1 <= n <= 60:
+                found.append((match.start(), match.end(), today.year + n))
+    for match in _EN_YEARS_BEFORE.finditer(text):
+        n = _en_numeral(match.group(1))
+        if n is not None and 1 <= n <= 110:
+            found.append((match.start(), match.end(), today.year - n))
+    return found
+
+
+def _relative_year_hits(text: str, today: date) -> list[tuple[int, int]]:
+    return [(start, year) for start, _, year in _relative_year_matches(text, today)]
 
 # The stage words a question uses, with the ages each one covers. Korean glues
 # its particles on, so those match inside the sentence; English matches whole.
@@ -3341,6 +3435,12 @@ def asked_periods(chart: dict[str, Any], question: str = "") -> dict[str, Any]:
         # "1990s" is a decade, not a year, and the stage words already read it.
         if text[match.end():match.end() + 1] == "s":
             continue
+        if text[match.end():].startswith(_YEAR_UNIT_AFTER):
+            continue
+        if first <= year <= last and year not in explicit:
+            explicit.append(year)
+    # "3년 전", "two years ago" name a past year as surely as a four-digit year.
+    for _, year in _relative_year_hits(text, date(this_year, 1, 1)):
         if first <= year <= last and year not in explicit:
             explicit.append(year)
     ages: list[int] = []
@@ -3734,6 +3834,8 @@ TIME_WORDS = (
     "when", "timing", "how soon", "how long", "soon", "future", "ahead", "by the end of",
     "from now", "내년", "올해", "금년", "다음 해", "앞으로", "미래", "언제", "시기",
     "몇 월", "이번 달", "다음 달", "올 한 해", "요즘", "흐름", "상반기", "하반기", "연내",
+    "몇 년", "몇년", "몇 해", "몇해", "몇 년도", "몇년도", "어느 해", "어느해",
+    "어느 시기", "어느시기",
 )
 _ANY_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 
@@ -3764,7 +3866,12 @@ def asks_about_time(question: str) -> bool:
     text = " ".join((question or "").lower().split())
     if not text:
         return False
+    if "몇 년생" in text or "몇년생" in text:      # "what year were you born" is not timing
+        return False
     if _ANY_YEAR.search(text):
+        return True
+    # "3년 뒤", "2년 전", "in three years" reach for a year just as a typed year does.
+    if _relative_year_hits(text, datetime.now(KST).date()):
         return True
     return _word_hit(TIME_WORDS, text)
 
@@ -3793,8 +3900,8 @@ def _open_mark(chart: dict[str, Any], topic: str, year: int = 2027) -> str:
     gender = ((chart.get("input") or {}).get("gender") or "").strip()
     day = pillars.get("day") or {}
     day_branch = day.get("branch", "")
-    band = _now_decade(chart)
-    decade = (f"the decade now {band['hanja']} {band['ten_god']['korean']} "
+    band = _decade_at(chart, year)
+    decade = (f"the decade {band['hanja']} {band['ten_god']['korean']} "
               f"({band['starts']}→{band['ends']})" if band else "")
     if topic == "love":
         star = "관성" if gender == "female" else ("재성" if gender == "male" else "")
@@ -4130,12 +4237,12 @@ def _achievement_marks(chart: dict[str, Any], year: int) -> list[str]:
     lines.append("The paper a jury reads (인성): " + _god_summary(counts, "인성"))
     lines.append("The work itself (식상): " + _god_summary(counts, "식상"))
     lines.append("The field of rivals (비겁): " + _god_summary(counts, "비겁"))
-    decade = _decade_now(chart)
+    decade = _decade_at(chart, year)
     if decade:
         group = GOD_GROUP.get(decade["ten_god"]["korean"], "")
-        lines.append(f"The decade now {decade['hanja']} {decade['ten_god']['korean']} "
+        lines.append(f"The decade in {year}: {decade['hanja']} {decade['ten_god']['korean']} "
                      f"({decade['ages']}) — supplies {group or 'nothing on this subject'} for its "
-                     "ten years, so a star thin in the natal chart is not thin now")
+                     "ten years, so a star thin in the natal chart is not thin in that decade")
     stars = []
     for label, table in (("文昌 문창", MUN_CHANG), ("學堂 학당", HAK_DANG)):
         where = ", ".join(_star_hits(chart, table))
@@ -4526,6 +4633,21 @@ def _decade_now(chart: dict[str, Any]) -> Optional[dict[str, Any]]:
     return next((cycle for cycle in cycles if cycle.get("now")), cycles[0])
 
 
+def _decade_at(chart: dict[str, Any], year: int) -> Optional[dict[str, Any]]:
+    """The ten-year cycle the chart lives in during calendar ``year``, or None.
+
+    The verdict used to stand on today's decade whatever year the question named,
+    so a question about 2033 was weighed with the decade of 2026 (2026-12-18).
+    ``daewoon_bands`` counts the real dates — 대운수 in years and months — and the
+    band that holds the year is the cycle then, the turning year taking the band
+    that starts in it (``_daewoon_band_in``). Before the first cycle turns there is
+    no decade to stand on, so None is returned instead of borrowing one.
+    """
+    if not chart:
+        return None
+    return _daewoon_band_in(daewoon_bands(chart, 14), year)
+
+
 def _pan_margin(groups: dict[str, int], support: tuple[str, ...],
                 against: tuple[str, ...]) -> tuple[int, str]:
     """The two pans of one subject, and the margin between them.
@@ -4598,7 +4720,8 @@ def _verdict_situations(chart: dict[str, Any], name: str, year: int,
     """
     groups = god_counts(chart)["by_group"]
     made = strength(chart)
-    decade = _decade_now(chart)
+    # The decade of the year the question asks about, never today's by habit.
+    decade = _decade_at(chart, year)
     this_year = _year_reading(chart, year)
     last_year = _year_reading(chart, year - 1)
     dm = chart["day_master"]["stem"]
@@ -4802,9 +4925,25 @@ _YEAR_PREV2 = ("재작년",)
 _YEAR_NEXT_MONTH = ("다음 달", "next month")
 
 
-def _verdict_year_window(today: date) -> tuple[int, int]:
-    """The years a direction may be read on: the one just closed, and the years open."""
-    return today.year - 1, today.year + 2
+ASKED_VERDICT_AHEAD = 30      # a question reaches at most thirty years ahead
+ASKED_VERDICT_YEARS = 120     # and back to birth, never before it
+
+
+def _verdict_year_window(today: date, birth_year: Optional[int] = None) -> tuple[int, int]:
+    """The years a question may be read on: from birth to thirty years ahead.
+
+    The old window was the year just closed and the two open (2025–2028), so a
+    legitimate "2020년에는 왜 힘들었을까" or "2030년 재물운은" was not seen as a
+    year at all and every one fell onto the house year (2026-12-18: "올해와 내년만이
+    아니자나"). A year before the person was born is not a year of their life, so
+    that is the floor; thirty years ahead (capped at the 120th year of life) is
+    the ceiling.
+    """
+    low = max(birth_year if birth_year is not None else 1900, 1900)
+    high = min(today.year + ASKED_VERDICT_AHEAD, 2099)
+    if birth_year is not None:
+        high = min(high, birth_year + ASKED_VERDICT_YEARS)
+    return low, high
 
 
 def _time_candidates(text: str, today: date) -> list[tuple[int, int]]:
@@ -4813,7 +4952,18 @@ def _time_candidates(text: str, today: date) -> list[tuple[int, int]]:
     for match in _FOUR_DIGIT_YEAR.finditer(text):
         if text[match.end():match.end() + 1] == "s":      # "1990s" is a decade
             continue
+        if text[match.end():].startswith(_YEAR_UNIT_AFTER):   # "2000만원" is not a year
+            continue
         found.append((match.start(), int(match.group(1))))
+    relatives = _relative_year_matches(text, today)
+    found.extend((start, year) for start, _, year in relatives)
+    spans = [(start, end) for start, end, _ in relatives]
+
+    def inside_relative(position: int) -> bool:
+        # "from now" carries the word "now"; it belongs to the counted phrase, not
+        # a second time word that would swallow the year ("3 years from now" → 2029).
+        return any(start <= position < end for start, end in spans)
+
     offsets = ((_YEAR_AFTER_NEXT, 2), (_YEAR_NEXT, 1), (_YEAR_PREV, -1), (_YEAR_PREV2, -2),
                (_YEAR_NOW, 0))
     for words, offset in offsets:
@@ -4821,12 +4971,14 @@ def _time_candidates(text: str, today: date) -> list[tuple[int, int]]:
             if any("가" <= char <= "힣" for char in word):
                 start = text.find(word)
                 while start >= 0:
-                    found.append((start, today.year + offset))
+                    if not inside_relative(start):
+                        found.append((start, today.year + offset))
                     start = text.find(word, start + 1)
             else:
                 pattern = r"(?<![a-z])" + re.escape(word) + r"(?![a-z])"
                 for match in re.finditer(pattern, text):
-                    found.append((match.start(), today.year + offset))
+                    if not inside_relative(match.start()):
+                        found.append((match.start(), today.year + offset))
     next_month = 1 if today.month == 1 else 0
     for word in _YEAR_NEXT_MONTH:
         start = text.find(word)
@@ -4836,23 +4988,61 @@ def _time_candidates(text: str, today: date) -> list[tuple[int, int]]:
 
 
 def asked_year(question: str = "", *, default: int = VERDICT_YEAR,
-               today: Optional[date] = None) -> int:
-    """The year this question is read on — the first one its words name, or the house year.
+               today: Optional[date] = None,
+               chart: Optional[dict[str, Any]] = None) -> int:
+    """The year this question is read on — the year its words name, or the house year.
 
-    The earliest time word wins, so "올해는 안 되고 내년은?" keeps the order the seeker
-    said it in, and a year they typed is read literally. A year that is neither the one
-    just closed nor one of the two open is not a direction: "1999년엔 왜 힘들었어" is
-    answered from the asked-years block, and the verdict falls back to the house year.
+    Any year of the person's life is read literally now: a past year ("2020년에는 왜
+    힘들었을까"), a far year ("2030년 재물운은") and a counted one ("3년 뒤에 돈운은?"
+    → 2029, "2년 전에는?" → 2024). With a chart the window starts at birth, so a
+    number before the person was born never becomes their year; without one the
+    floor is 1900. When several time words appear, the last one is the year the
+    question turns on ("1999년은 힘들었고 올해는 어때?" → this year). No time word
+    at all falls back to ``default``, the house year.
     """
     text = " ".join((question or "").lower().split())
     if not text:
         return default
     day = today or datetime.now(KST).date()
-    low, high = _verdict_year_window(day)
-    for _, year in _time_candidates(text, day):
-        if low <= year <= high:
-            return year
-    return default
+    birth = date.fromisoformat(chart["solar_date"]).year if chart else None
+    low, high = _verdict_year_window(day, birth)
+    named = [(pos, year) for pos, year in _time_candidates(text, day)
+             if low <= year <= high]
+    if not named:
+        return default
+    return named[-1][1]
+
+
+# Words that ask the reader to pick a year rather than naming one.
+WHEN_SEARCH_WORDS = (
+    "언제", "몇 년", "몇년", "몇 해", "몇해", "몇 년도", "몇년도", "어느 해", "어느해",
+    "무슨 해", "무슨해", "어떤 해", "어떤해", "어느 시기", "어느시기", "어느 때", "어느때",
+    "when", "which year", "what year", "how soon",
+)
+WHEN_PAST_WORDS = (
+    "힘들었", "힘들었던", "어땠", "그랬", "지났", "보냈", "태어났", "아팠",
+    "was ", "were ", "did ", "happened", "past",
+)
+
+
+def asks_which_year(question: str = "", today: Optional[date] = None) -> bool:
+    """Whether the question asks *which* year ("언제쯤 이직 운이 좋을까?") and names none.
+
+    A question that names its year — "2028년에 운이 어떨까", "3년 뒤에 돈운은?" — is
+    read on that year by ``asked_year``. A question that names none and asks when is
+    a search across the years ahead, answered from ``timing_outlook_context`` rather
+    than a single fixed year. Past probes ("언제 제일 힘들었어?") are not a search
+    ahead and keep their own turning-point block.
+    """
+    text = " ".join((question or "").lower().split())
+    if not text or not _word_hit(WHEN_SEARCH_WORDS, text):
+        return False
+    if "년생" in text:                                       # "몇 년생이야?" is a birth year
+        return False
+    if _word_hit(TURNING_WORDS, text) or _word_hit(WHEN_PAST_WORDS, text):
+        return False
+    day = today or datetime.now(KST).date()
+    return not _time_candidates(text, day)
 
 
 # The one line that fixes the year for the reader, so an answer cannot slide back to
@@ -4901,6 +5091,164 @@ def topic_verdict(chart: dict[str, Any], topic: str, year: Optional[int] = None)
             "rows": rows}
 
 
+# ---------------------------------------------------------------------------
+# 시기 탐색 · which year, when the question names no year
+# ---------------------------------------------------------------------------
+# The owner's note (2026-12-18): "올해와 내년만이 아니자나". A question that names
+# its year is read on that year by ``asked_year``; a question that names none and
+# asks when — "언제쯤 이직 운이 가장 좋을까?", "몇 년도에 결혼운이 좋아?" — used to
+# fall on the house year (2027) and answer the wrong question. The years ahead are
+# laid out here instead: this year and the four after it, each with the decade it
+# stands in, its stem god, the branches it meets and the subject's own direction.
+OUTLOOK_YEARS = 5      # this year and the four after it
+
+
+def _outlook_years(today: Optional[date] = None, count: int = OUTLOOK_YEARS) -> list[int]:
+    day = today or datetime.now(KST).date()
+    return list(range(day.year, day.year + max(1, count)))
+
+
+def _year_lean(chart: dict[str, Any], year: int, favour: set[str]) -> int:
+    """How one year stands against the chart's 용신·희신 and its Day branch."""
+    reading = _year_reading(chart, year)
+    score = sum(1 for element in {reading["stem_element"], reading["branch_element"]}
+                if element in favour)
+    for key in ("day", "month"):
+        lean = _relation_lean(reading["meets"].get(key) or [])
+        if lean == "opens":
+            score += 1
+        elif lean == "presses":
+            score -= 1
+    band = _decade_at(chart, year)
+    if band and (band.get("stem_element") in favour or band.get("branch_element") in favour):
+        score += 1
+    return score
+
+
+def timing_outlook(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
+                   today: Optional[date] = None, count: int = OUTLOOK_YEARS) -> dict[str, Any]:
+    """The years ahead calculated for a "which year?" question.
+
+    Each year carries its pillar, the god its stem is to the Day Master, the branches
+    of the chart it meets (Day and Month first, the closest to the self), the decade
+    it stands in (:func:`_decade_at` — the cycle can turn inside these five years),
+    the 용신·희신 it supplies and, for a subject this engine passes verdicts on, the
+    same deterministic score and direction a single-year question gets.
+    """
+    years = _outlook_years(today, count)
+    asked = [topic] if topic else question_topics(question, limit=2)
+    names = [VERDICT_TOPICS.get(item, "") for item in asked]
+    names = [name for name in dict.fromkeys(names) if name]
+    balance = yongsin(chart)
+    favour = {balance["primary"], balance["secondary"]}
+    if balance.get("climate"):
+        favour.add(balance["climate"])
+    entries: list[dict[str, Any]] = []
+    for year in years:
+        reading = _year_reading(chart, year)
+        band = _decade_at(chart, year)
+        meets = []
+        for key in ("day", "month"):
+            rel = reading["meets"].get(key) or []
+            if rel:
+                meets.append(f"{key} " + ", ".join(_brief(item) for item in rel))
+        supplies = sorted({element for element in (reading["stem_element"], reading["branch_element"])
+                           if element in favour})
+        verdicts = {}
+        for name in names:
+            verdict = topic_verdict(chart, name, year)
+            if verdict:
+                verdicts[name] = verdict
+        entries.append({
+            "year": year, "hanja": reading["hanja"], "stem": reading["stem"],
+            "god": reading["god"], "meets": meets, "decade": band,
+            "supplies": supplies, "favour": _year_lean(chart, year, favour),
+            "verdicts": verdicts,
+        })
+    subjects: list[dict[str, Any]] = []
+    for name in names:
+        scored = [(entry["verdicts"][name]["score"], entry) for entry in entries
+                  if name in entry["verdicts"]]
+        if not scored:
+            continue
+        top = max(score for score, _ in scored)
+        low = min(score for score, _ in scored)
+        subjects.append({
+            "name": name, "label": VERDICT_LABELS[name],
+            "best_score": top, "best": [entry for score, entry in scored if score == top],
+            "worst_score": low,
+            "worst": [entry for score, entry in scored if score == low],
+        })
+    top_favour = max(entry["favour"] for entry in entries)
+    return {"years": years, "entries": entries, "subjects": subjects,
+            "favour": sorted(favour), "favour_best": top_favour,
+            "favour_years": [entry["year"] for entry in entries if entry["favour"] == top_favour]}
+
+
+def timing_outlook_context(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
+                           today: Optional[date] = None) -> str:
+    """The years-ahead block for a question that asks which year, as prompt text."""
+    outlook = timing_outlook(chart, question, topic=topic, today=today)
+    entries = outlook["entries"]
+    if not entries:
+        return ""
+    show_verdicts = bool(outlook["subjects"])
+    bands = [entry["decade"] for entry in entries]
+    first_band = bands[0]
+    if first_band and all(band is not None and band["hanja"] == first_band["hanja"] for band in bands):
+        decade_head = (f"decade {first_band['hanja']} {first_band['ten_god']['korean']} "
+                       f"({first_band['from_year']}–{first_band['to_year']})")
+    elif not any(bands):
+        decade_head = "no 대운 cycle has turned yet"
+    else:
+        decade_head = "the decade turns inside these years"
+    balance = yongsin(chart)
+    favour_text = (f"{balance['primary']} first, {balance['secondary']} beside it"
+                   + (f", {balance['climate']} warms it" if balance.get("climate") else ""))
+    lines: list[str] = []
+    for entry in entries:
+        bits = [f"{entry['year']} {entry['hanja']}: {entry['stem']} {entry['god']}"]
+        bits.append("meets " + "; ".join(entry["meets"]) if entry["meets"] else "no day/month meeting")
+        if entry["supplies"]:
+            bits.append("supplies " + ", ".join(entry["supplies"]))
+        band = entry["decade"]
+        if band is None:
+            bits.append("no decade yet")
+        elif band["from_year"] == entry["year"]:
+            bits.append(f"decade turns to {band['hanja']} {band['ten_god']['korean']}")
+        for name, verdict in entry["verdicts"].items():
+            bits.append(f"{VERDICT_LABELS[name]} {verdict['verdict']} ({verdict['score']:+d})")
+        if not show_verdicts:
+            bits.append(f"lean {entry['favour']:+d}")
+        lines.append("  - " + " · ".join(bits))
+    summaries: list[str] = []
+    for subject in outlook["subjects"]:
+        best = " / ".join(f"{entry['year']} {entry['hanja']}" for entry in subject["best"])
+        best_verdict = subject["best"][0]["verdicts"][subject["name"]]["verdict"]
+        worst = subject["worst"][0]
+        summaries.append(f"Best for {subject['label']}: {best} = {best_verdict} ({subject['best_score']:+d}); "
+                         f"hardest {worst['year']} {worst['hanja']} ({subject['worst_score']:+d}).")
+    if not summaries:
+        fav_years = ", ".join(str(year) for year in outlook["favour_years"])
+        summaries.append(f"Strongest lean (용신·희신 supply, branch meetings): {fav_years} "
+                         f"({outlook['favour_best']:+d}).")
+    head = (f"## THE YEARS AHEAD — THE QUESTION ASKS WHEN (calculated — treat as fact)\n"
+            f"No year named: read {entries[0]['year']}–{entries[-1]['year']}. {decade_head}. "
+            f"용신·희신: {favour_text}\n" + "\n".join(lines))
+    rule = ("Answer with the best year first — its hanja, its score, one reason — then the runner-up; "
+            "name no year outside this list and never settle on 2027 by habit.")
+    return head + "\n" + "\n".join(summaries) + "\n" + rule
+
+
+def timing_best_year(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
+                     today: Optional[date] = None) -> Optional[int]:
+    """The single year the years-ahead outlook leans to most, for the month blocks."""
+    outlook = timing_outlook(chart, question, topic=topic, today=today)
+    if outlook["subjects"]:
+        return outlook["subjects"][0]["best"][0]["year"]
+    return outlook["favour_years"][0] if outlook["favour_years"] else None
+
+
 def verdict_anchor(chart: dict[str, Any], question: str = "", topic: Optional[str] = None,
                    year: Optional[int] = None) -> str:
     """The block that fixes an answer's direction before the reader writes it.
@@ -4909,21 +5257,51 @@ def verdict_anchor(chart: dict[str, Any], question: str = "", topic: Optional[st
     subject — ``EXAM = Uphill (score -3, core reasons …)`` — the year it was read on,
     and the rule for saying it. ``year`` is the year the question asks about
     (``asked_year``); with none given it is resolved from the question, so "올해" is
-    weighed on this year's pillar and "내년" on next year's. Empty for a question with
-    no such subject, and empty for a two-person reading, where the pair's note already
-    forbids a verdict on the bond: a compat answer reads two charts and takes no side,
-    so no anchor may overrule it.
+    weighed on this year's pillar and "내년" on next year's. A question that asks
+    *which* year without naming one (``asks_which_year``) gets the years ahead
+    instead — the best year of the five, by the same score — so a "언제쯤" question
+    is never answered with 2027 by habit. Empty for a question with no such subject,
+    and empty for a two-person reading, where the pair's note already forbids a
+    verdict on the bond: a compat answer reads two charts and takes no side, so no
+    anchor may overrule it.
     """
+    if asks_which_year(question):
+        outlook = timing_outlook(chart, question, topic=topic)
+        if not outlook["subjects"]:
+            return ""
+        anchors: list[str] = []
+        guides: list[str] = []
+        for subject in outlook["subjects"]:
+            name, label = subject["name"], subject["label"]
+            best = subject["best"][0]["verdicts"][name]
+            best_years = " / ".join(f"{entry['year']} {entry['hanja']}" for entry in subject["best"])
+            year_scores = ", ".join(
+                f"{entry['year']} {entry['verdicts'][name]['verdict']} "
+                f"({entry['verdicts'][name]['score']:+d})" for entry in outlook["entries"])
+            anchors.append(
+                f"DETERMINISTIC VERDICT ANCHOR: {label} — the question asks WHEN: best {best_years} = "
+                f"{best['verdict']} (score {best['score']:+d}, core reasons: {best['reasons']}); "
+                f"{outlook['years'][0]}–{outlook['years'][-1]}: {year_scores}")
+            guide = (f"- {label} = {VERDICT_SUBJECT[name]}. {VERDICT_GUIDE[best['verdict']]}")
+            if guide not in guides:
+                guides.append(guide)
+        return ("## DETERMINISTIC VERDICT ANCHOR (calculated once, before the answer is written)\n"
+                + "\n".join(anchors + guides
+                            + ["- The question asks which year, so no single year is fixed: answer with the "
+                               "best year first, then the runner-up or the hardest year, and never settle "
+                               "on 2027 by habit."])
+                + "\n- The wording never changes it: \"could I fail?\" and \"떨어질까?\" are this "
+                  "same direction, in their words.")
     if year is None:
-        year = asked_year(question)
+        year = asked_year(question, chart=chart)
     if topic:
         asked = [topic]
     else:
         asked = question_topics(question, limit=2)
     names = [VERDICT_TOPICS.get(item, "") for item in asked]
     names = [name for name in dict.fromkeys(names) if name]
-    anchors: list[str] = []
-    guides: list[str] = []
+    anchors = []
+    guides = []
     for name in names:
         verdict = topic_verdict(chart, name, year)
         if not verdict:
@@ -4957,7 +5335,9 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
 
     ``year`` is the year the question is read on: resolved from its words when none
     is given, so a question about this year is answered from this year's pillar and
-    its months, and a question that names no time from the house year (2027).
+    its months. A question that names no year and asks which year is answered from
+    the years ahead (``timing_outlook``): its month marks use the best year of the
+    five, and its anchor reads all five.
 
     A question about an exam, money, love, a career or a contest opens with the
     verdict anchor (``verdict_anchor``): the direction of that subject, counted from
@@ -4965,7 +5345,12 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
     answer instead of being weighed fresh at every wording of the question.
     """
     if year is None:
-        year = asked_year(question)
+        year = asked_year(question, chart=chart)
+    block_year = year
+    if partner_chart is None and asks_which_year(question):
+        best_year = timing_best_year(chart, question, topic=topic)
+        if best_year is not None:
+            block_year = best_year
     topics = [topic] if topic else question_topics(question)
     if not topics:
         topics = ["general"]
@@ -4974,7 +5359,7 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
         builder = _TOPIC_BUILDERS.get(name)
         if builder is None:
             continue
-        lines = builder(chart, year)
+        lines = builder(chart, block_year)
         if partner_chart is not None and name == "love":
             spouse = pair_spouse_stars(chart, partner_chart)
             if spouse["partner_as_spouse_star"]:
@@ -4984,13 +5369,13 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
         # No subject in the question: the three marks every reading stands on.
         counts = god_counts(chart)
         day = chart["pillars"].get("day") or {}
-        notes = pattern_notes(chart, year)
+        notes = pattern_notes(chart, block_year)
         lines = [f"Day master {chart['day_master']['hanja']} and spouse palace "
                  f"{day.get('branch', 'unknown')}: " + _god_summary(counts, "관성", 1)
                  + " / " + _god_summary(counts, "재성", 1),
                  f"Thin element {chart['weakest_element']}, heaviest {chart['dominant_element']}",
                  (f"The month that asks the most: {notes['pacing']['hanja']} month, "
-                  f"{year} {notes['pacing']['starts']}→{notes['pacing']['ends']}" if notes.get("pacing")
+                  f"{block_year} {notes['pacing']['starts']}→{notes['pacing']['ends']}" if notes.get("pacing")
                   else "No month of the year meets the Day branch as a clash"),
                  _hidden_gods_line(chart, ("day",))]
         blocks.append("### " + TOPIC_TITLES["general"] + "\n"
