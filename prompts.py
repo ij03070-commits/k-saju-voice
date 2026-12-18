@@ -28,6 +28,15 @@ SEOUL = ZoneInfo("Asia/Seoul")
 # next year as long as today's year is 2026; ``date_context`` says so either way.
 YEAR_BLOCK = 2027
 
+# The ceiling a prompt is held under. gpt-4.1 takes far more — this is a guard
+# against a prompt that grows on its own, not a model limit. The rules, the chart
+# and the calculated blocks sat at about 26,600 characters on 2026-12-17, and the
+# year block a question can add (this year versus the house year) is another 600,
+# so the old 11,200 had long been passed in production while every size test stayed
+# red. Raised on 2026-12-18 to the size the house prompt actually holds, and every
+# size test now reads this one number, so the next move is made once.
+PROMPT_CHAR_CEILING = 32000
+
 
 def today_seoul() -> date:
     """The calendar date of this reading, in Seoul."""
@@ -214,7 +223,13 @@ Whatever they ask — work, money, love, marriage, a date, which of two paths, w
 A DETERMINISTIC VERDICT ANCHOR line settles the answer before you write it — EXAM = Leans Yes, MONEY = Close Contest, LOVE = Uphill. Answer that direction, in their words, never its opposite.
 - However it is phrased ("will I pass?", "could I fail?", "떨어질까?") it is one chart and one direction: a question that leans another way is still a question, never a new reading.
 - The score and the margin are the evidence: name one of its reasons.
+- It also fixes the year ("read on 2026 丙午"): answer about that year. 올해 and "this year" are this year's 歲運, 내년 and "next year" are next year's — never answer a question about this year with next year's pillar.
 - Two anchors, two subjects: each in its own sentence, the one asked first first. A pair reading carries none.
+
+# The 운 before the counts — the old order of reading
+Read in this order, letting each line correct the one before: the decade (대운) — a letter it brings counts as present for its ten years; the year the question asks about, its stem as a 십신 and its branch meeting theirs (三合·半合·六合·沖·刑·害); 용신·희신 supplied by either; and only then the natal counts and the structure (격국·상관패인·재극인).
+- Never settle by a count alone: "인성이 하나뿐이라 안 됩니다", "재성이 없어서 돈이 없습니다", "관성이 없으니 직장운이 없습니다" are the sentences this reading replaces — say what the decade and the year supply, then what is still missing.
+- 공모전·당선·등단·수상·선정 is read from 인성 (the paper a jury reads) and 식상 (the work itself) against 재성 and 비겁 — never from 관성 as if it were a school seat.
 
 # A master reads the letters
 Weigh the chart in the old order before you speak: the day master and its season (신강·신약, 조후); the month's 격국 and the chart's 용신 with the 희신 beside it; the 십신 the question hangs on; the letters that move — 合, 沖, 刑, 害, a 三合 frame, a hidden stem (지장간), a 신살 on the branch that carries it; the 대운 they live in and the 세운 on it. Two or three, never all.
@@ -1415,26 +1430,28 @@ def _compat_last_beat(compat: dict[str, Any], question: str) -> str:
 
 
 def _demo_last_beat(chart: dict[str, Any], question: str,
-                    notes: dict[str, Any]) -> str:
-    """The closing clause only: the 2027 window, or the subject's own open mark.
+                    notes: dict[str, Any], year: int = 2027) -> str:
+    """The closing clause only: the asked year's window, or the subject's own open mark.
 
     The free answer used to end on a 2027 month whatever was asked, so a visitor
     who typed about love or money was sold a year they had not asked about. Which
-    one it is comes from ``saju.open_variable``, decided from the question.
+    one it is comes from ``saju.open_variable``, decided from the question, and
+    which year's window it names comes from ``saju.asked_year`` — a question about
+    this year closes on this year's month, never on next year's (2026-12-18).
     """
-    beat = saju.open_variable(chart, question)
+    beat = saju.open_variable(chart, question, year=year)
     if beat["kind"] == "timing":
         pacing = (f"the {notes['pacing']['animal']} month ({notes['pacing']['hanja']}), from "
                   f"{human_date(notes['pacing']['starts'])}" if notes.get("pacing")
-                  else "no month of 2027 meets their Day branch as a clash")
+                  else f"no month of {year} meets their Day branch as a clash")
         opening = (f"the {notes['opening']['animal']} month ({notes['opening']['hanja']}), from "
                    f"{human_date(notes['opening']['starts'])}" if notes.get("opening")
-                   else "no month of 2027 meets their Day branch as a combination")
+                   else f"no month of {year} meets their Day branch as a combination")
         return ("The question reaches for the year ahead or a month, so name no subject mark: close on "
-                f"one of these two calculated 2027 windows, with its date, and no other month — "
+                f"one of these two calculated {year} windows, with its date, and no other month — "
                 f"{pacing}, or {opening} — and say only that it exists and why it matters.")
     return (f"The question is about {saju.OPEN_TOPIC_NAMES.get(beat['topic'], 'this chart')}, not "
-            "next year: name no 2027 month and no 2027 timing. Close on this mark of their own "
+            f"next year: name no {year} month and no {year} timing. Close on this mark of their own "
             f"subject, in one clause — {beat['mark']} — and say why it decides what they asked.")
 
 
@@ -1482,20 +1499,26 @@ def build_demo_chat_instructions(chart: dict[str, Any],
                             + [block, _compat_demo_facts(compat),
                                DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
-    notes = pattern_notes(chart)
+    # The year the question is read on: its own months close the answer, so a
+    # question about this year never ends on next year's window (2026-12-18).
+    year = saju.asked_year(question)
+    notes = pattern_notes(chart, year)
     note = DEMO_CHAT_NOTE.format(
         day_master=f"{dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}",
         pacing_line=(demo_month_line(notes.get("pacing"), chart) if notes.get("pacing")
-                     else "no month of 2027 meets their Day branch as a clash"),
+                     else f"no month of {year} meets their Day branch as a clash"),
         opening_line=(demo_month_line(notes.get("opening"), chart) if notes.get("opening")
-                      else "no month of 2027 meets their Day branch as a combination"),
+                      else f"no month of {year} meets their Day branch as a combination"),
     )
+    if year != YEAR_BLOCK:
+        note += (f"\nThe year this question names is {year}: the window in the last beat is "
+                 f"{year}'s, not {YEAR_BLOCK}'s — never move it to next year.")
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
                                brief=True, deep=False), focus, DEMO_PROBE_NOTE]
                         + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
                         + [note] + shape
                         + [DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
-                                                                            notes))])
+                                                                            notes, year))])
 
 
 def _compat_demo_facts(compat: dict[str, Any]) -> str:
