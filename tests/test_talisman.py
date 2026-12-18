@@ -364,13 +364,13 @@ def element_chart(payload, element):
 
 
 def test_each_wish_gets_its_own_painting(birth_payload):
-    """Four wishes, four paintings — not one picture with a different seal."""
+    """One wish, one painting — not one picture with a different seal."""
     seen = []
     for wish in talisman.WISH_TYPE_ORDER:
         made = talisman.build_talisman(chart_of(birth_payload), wish_for=wish)
         assert made["wish_art"] == talisman.WISH_ART[wish]
         seen.append(made["wish_art"])
-    assert len(set(seen)) == 4
+    assert len(set(seen)) == len(talisman.WISH_TYPE_ORDER)
     for path in seen:
         assert (REPO / path.lstrip("/")).is_file(), path
 

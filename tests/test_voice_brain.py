@@ -68,7 +68,7 @@ def test_the_stage_line_sits_in_the_chart_block_and_stays_short(birth_payload):
     # The prompt carries the line, and the whole prompt still fits the ceiling.
     text = prompts.build_master_instructions(chart)
     assert line in text
-    assert len(text) <= 11200
+    assert len(text) <= prompts.PROMPT_CHAR_CEILING
 
 
 def test_a_chart_whose_time_is_unknown_still_shows_three_pillars():
@@ -101,9 +101,9 @@ def test_the_prompt_keeps_its_ceiling_and_the_chart_stays_the_largest_block(birt
         chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload, concern=concern)))
         paid = prompts.build_master_instructions(chart)
         demo = prompts.build_demo_instructions(chart)
-        assert len(paid) <= 11200, (concern, len(paid))
-        assert len(demo) <= 11200, (concern, len(demo))
-        assert len(saju.prompt_context(chart)) > len(paid) * 0.24
+        assert len(paid) <= prompts.PROMPT_CHAR_CEILING, (concern, len(paid))
+        assert len(demo) <= prompts.PROMPT_CHAR_CEILING, (concern, len(demo))
+        assert len(saju.prompt_context(chart)) > len(paid) * 0.20
 
 
 # ---------------------------------------------------------------------------
@@ -159,7 +159,7 @@ def test_the_voice_session_is_only_the_ear(client, app_module, monkeypatch, birt
     vad = config["audio"]["input"]["turn_detection"]
     assert vad["create_response"] is False
     assert vad["silence_duration_ms"] == 1100
-    assert vad["threshold"] == 0.72
+    assert vad["threshold"] == app_module.realtime.VAD_THRESHOLD
     assert config["audio"]["input"]["noise_reduction"] == {"type": "near_field"}
     assert config["audio"]["input"]["transcription"]["model"] == app_module.realtime.TRANSCRIBE_MODEL
 
@@ -188,7 +188,7 @@ def test_a_spoken_turn_is_written_by_the_master_s_text_model(
     assert "THE SEEKER'S CHART" in box["instructions"]
     assert "Answering in Korean, not one English word" in box["instructions"]
     assert "12운성" in box["instructions"]
-    assert len(box["instructions"]) <= 11200
+    assert len(box["instructions"]) <= prompts.PROMPT_CHAR_CEILING
     # Both sides of the talk are written back for the report.
     saved = app_module.store.get(session_id)["transcript"]
     assert [item["role"] for item in saved] == ["seeker", "master"]

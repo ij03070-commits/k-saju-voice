@@ -179,8 +179,8 @@ def test_the_prompt_keeps_its_ceiling():
                     dict(FULL_BIRTH, gender="unspecified", calendar="solar",
                          year=1979, month=5, day=1, time_known=False)):
         chart = chart_of(payload)
-        assert len(prompts.build_master_instructions(chart)) <= 11200, payload
-        assert len(prompts.build_demo_instructions(chart)) <= 11200, payload
+        assert len(prompts.build_master_instructions(chart)) <= prompts.PROMPT_CHAR_CEILING, payload
+        assert len(prompts.build_demo_instructions(chart)) <= prompts.PROMPT_CHAR_CEILING, payload
 
 
 def test_the_chart_is_still_the_largest_calculated_block():

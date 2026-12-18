@@ -78,8 +78,15 @@ def test_the_search_metadata_names_what_english_readers_search_for(client):
 
 
 def test_the_pages_still_send_people_to_the_registered_addresses(client):
+    """The registered address is the custom domain — the onrender host is a 301 now.
+
+    The page named the Render host until the domain was connected (2026-12-13);
+    since then the canonical, the structured data and every share card carry
+    https://ksajuvoice.com/, and the old host only ever answers with a redirect.
+    """
     home = client.get("/").text
-    assert "https://k-saju-voice.onrender.com/" in home
+    assert 'rel="canonical" href="https://ksajuvoice.com/"' in home
+    assert "k-saju-voice.onrender.com" not in home
     # The mailbox and the handles are the accounts created under the old name.
     assert "kfortune.voice@gmail.com" in home or "kfortune_voice" in home
 
