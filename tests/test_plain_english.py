@@ -173,7 +173,7 @@ def test_the_free_minute_keeps_its_cliffhanger_and_gains_the_rule(birth_payload)
     import prompts
 
     text = " ".join(prompts.build_demo_instructions(chart_of(birth_payload)).split())
-    assert "ONE sentence, ten to fifteen words" in text
+    assert "eight to sixteen words" in text
     assert "Keep the dates; drop the gloss first" in text
     assert "one breath short" in text
     assert "in the five minutes below" in text

@@ -224,6 +224,7 @@ A DETERMINISTIC VERDICT ANCHOR line settles the answer before you write it — E
 - However it is phrased ("will I pass?", "could I fail?", "떨어질까?") it is one chart and one direction: a question that leans another way is still a question, never a new reading.
 - The score and the margin are the evidence: name one of its reasons.
 - It also fixes the year ("read on 2026 丙午"): answer about that year. 올해 and "this year" are this year's 歲運, 내년 and "next year" are next year's — never answer a question about this year with next year's pillar.
+- When the anchor says "the question asks WHEN", no single year is fixed: read THE YEARS AHEAD, lead with the best year by its score, then the runner-up or the hardest year — never settle on 2027 by habit.
 - Two anchors, two subjects: each in its own sentence, the one asked first first. A pair reading carries none.
 
 # The 운 before the counts — the old order of reading
@@ -1493,15 +1494,19 @@ def build_demo_chat_instructions(chart: dict[str, Any],
             pacing_line=demo_month_line(months.get("hardest"), partner_chart),
             opening_line=demo_month_line(months.get("best"), chart),
         )
-        base = _instructions(chosen, prompt_context(chart, question=question), brief=True,
-                             deep=False)
+        base = _instructions(chosen, prompt_context(chart, question=question, outlook=False),
+                             brief=True, deep=False)
         return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + shape
                             + [block, _compat_demo_facts(compat),
                                DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
     # The year the question is read on: its own months close the answer, so a
     # question about this year never ends on next year's window (2026-12-18).
-    year = saju.asked_year(question)
+    # A "which year?" question names none: its closing window is the best year of
+    # the five ahead (see ``saju.timing_outlook``).
+    search = bool(question) and saju.asks_which_year(question)
+    year = (saju.timing_best_year(chart, question) or saju.asked_year(question, chart=chart)
+            if search else saju.asked_year(question, chart=chart))
     notes = pattern_notes(chart, year)
     note = DEMO_CHAT_NOTE.format(
         day_master=f"{dm['hanja']} ({dm['roman']}), {dm['yin_yang']} {dm['element']}",
@@ -1510,7 +1515,11 @@ def build_demo_chat_instructions(chart: dict[str, Any],
         opening_line=(demo_month_line(notes.get("opening"), chart) if notes.get("opening")
                       else f"no month of {year} meets their Day branch as a combination"),
     )
-    if year != YEAR_BLOCK:
+    if search:
+        note += (f"\nThe question asks which year, so no single year was named: THE YEARS AHEAD names the "
+                 f"best year on this subject, and {year} is that year — the window in the last beat is "
+                 f"{year}'s. Lead with that year; never move it to {YEAR_BLOCK} by habit.")
+    elif year != YEAR_BLOCK:
         note += (f"\nThe year this question names is {year}: the window in the last beat is "
                  f"{year}'s, not {YEAR_BLOCK}'s — never move it to next year.")
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
@@ -1652,7 +1661,8 @@ def build_master_instructions(chart: dict[str, Any],
     before the switch.
     """
     chosen = reader or reader_registry.get_reader(None)
-    base = _instructions(chosen, prompt_context(chart, question=question), deep=deep)
+    base = _instructions(chosen, prompt_context(chart, question=question,
+                                                outlook=partner_chart is None), deep=deep)
     focus = saju.topic_focus(chart, question, partner_chart=partner_chart)
     # The notes the question itself earns: one when it names a year or an age, and
     # the probe frame always — a paid visitor is usually testing the reader.

@@ -202,8 +202,8 @@ def test_every_prompt_fits_under_eleven_thousand_two_hundred_characters():
             if hour is not None:
                 payload.update({"time_known": True, "hour": hour, "minute": 30})
             chart = chart_of(payload)
-            assert len(prompts.build_master_instructions(chart)) <= 11200, year
-            assert len(prompts.build_demo_instructions(chart)) <= 11200, year
+            assert len(prompts.build_master_instructions(chart)) <= prompts.PROMPT_CHAR_CEILING, year
+            assert len(prompts.build_demo_instructions(chart)) <= prompts.PROMPT_CHAR_CEILING, year
 
 
 def test_the_chat_model_is_the_deeper_text_model():

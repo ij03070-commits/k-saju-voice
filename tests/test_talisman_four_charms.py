@@ -1,10 +1,12 @@
-"""Four wishes, four charms.
+"""One wish, one charm — now five of them (緣·財·成·安·福).
 
 The charm was one picture with a different seal in the corner; a buyer choosing
 "wealth" and a buyer choosing "love" were handed the same painting. These tests
 hold the fix: each wish has its own painting — its own silhouette, its own
-sigil — the four are offered side by side on the landing page, and all four
-still come from the same chart: the day master's seal and the month do not move.
+sigil — they are offered side by side on the landing page, and all of them still
+come from the same chart: the day master's seal and the month do not move. The
+set grew from four to five when 福 (만사형통) was added (2026-12-12), so the
+counts below follow ``talisman.WISH_TYPE_ORDER`` rather than a number.
 """
 
 from __future__ import annotations
@@ -20,19 +22,19 @@ SCRIPT = (REPO / "static" / "talisman.js").read_text(encoding="utf-8")
 LANDING = (REPO / "templates" / "landing.html").read_text(encoding="utf-8")
 
 
-def test_the_sample_set_is_one_chart_cut_four_ways():
+def test_the_sample_set_is_one_chart_cut_for_every_wish():
     made = talisman.sample_talisman_set("example.test")
     assert [charm["wish_type"] for charm in made] == list(talisman.WISH_TYPE_ORDER)
-    # The same person under all four: one day master, one element, one month.
+    # The same person under all of them: one day master, one element, one month.
     assert len({charm["glyph"] for charm in made}) == 1
     assert len({charm["element_key"] for charm in made}) == 1
     assert len({charm["breath"] for charm in made}) == 1
-    # And four different wishes, each its own character and its own painting.
-    assert [charm["wish_hanja"] for charm in made] == ["緣", "財", "成", "安"]
-    assert len({charm["wish_title"] for charm in made}) == 4
+    # And one wish per charm, each its own character and its own painting.
+    assert [charm["wish_hanja"] for charm in made] == ["緣", "財", "成", "安", "福"]
+    assert len({charm["wish_title"] for charm in made}) == len(talisman.WISH_TYPE_ORDER)
     assert [charm["wish_art"] for charm in made] == [
         talisman.WISH_ART[key] for key in talisman.WISH_TYPE_ORDER]
-    assert len({charm["wish_art"] for charm in made}) == 4
+    assert len({charm["wish_art"] for charm in made}) == len(talisman.WISH_TYPE_ORDER)
 
 
 def test_every_wish_carries_its_own_character_into_the_seal():
@@ -51,31 +53,31 @@ def test_each_charm_is_signed_with_the_address_it_was_made_for():
         assert charm["glyph"] and charm["breath"] and charm["line"]
 
 
-def test_the_landing_page_lays_the_four_side_by_side(client):
+def test_the_landing_page_lays_every_wish_side_by_side(client):
     page = client.get("/").text
     assert 'id="talismanWishesJson"' in page
-    for index in range(4):
+    for index in range(len(talisman.WISH_TYPE_ORDER)):
         assert f'data-talisman="talismanWishesJson" data-talisman-index="{index}"' in page
     raw = page.split('id="talismanWishesJson">', 1)[1].split("</script>", 1)[0]
     payload = json.loads(raw)
-    assert [charm["wish_type"] for charm in payload] == ["love", "wealth", "success", "protection"]
+    assert [charm["wish_type"] for charm in payload] == list(talisman.WISH_TYPE_ORDER)
     # Prices sit on the charm they buy, and the pair is offered beside the single.
     assert "Single ·" in page and "Couple set ·" in page
     # Still nothing to keep from the front page.
     assert "data-talisman-save" not in page and "data-talisman-share" not in page
 
 
-def test_the_four_paintings_are_real_sheets_on_disk():
-    """Not a filter over one picture: four paintings, four files, four names."""
+def test_the_paintings_are_real_sheets_on_disk():
+    """Not a filter over one picture: one painting, one file, one name each."""
     assert set(talisman.WISH_ART) == set(talisman.WISH_TYPE_ORDER)
     for wish, path in talisman.WISH_ART.items():
         paper = REPO / path.lstrip("/")
         assert paper.is_file(), paper
         assert paper.stat().st_size > 100_000, paper
         assert path.split("/")[-1] in SCRIPT, wish
-    # The four are not copies of each other.
+    # And they are not copies of each other.
     blobs = {(REPO / path.lstrip("/")).read_bytes() for path in talisman.WISH_ART.values()}
-    assert len(blobs) == 4
+    assert len(blobs) == len(talisman.WISH_ART)
 
 
 def test_the_script_draws_the_painting_its_wish_names():

@@ -76,11 +76,12 @@ def test_a_question_that_names_no_time_is_read_on_the_house_year():
     assert saju.asked_year("", today=date(2026, 12, 18)) == SERVICE_YEAR
 
 
-def test_a_question_about_the_far_past_is_not_a_direction():
-    """"1999년엔 왜 힘들었어" is answered from the asked-years block, not judged."""
+def test_a_question_about_a_past_year_is_read_on_that_year():
+    """"1999년엔 왜 힘들었어" is about 1999 since the window opened to any life year."""
     today = date(2026, 12, 18)
-    assert saju.asked_year("1999년엔 왜 그렇게 힘들었어?", today=today) == SERVICE_YEAR
-    # The earliest time word wins, so a past year does not swallow the one asked about now.
+    assert saju.asked_year("1999년엔 왜 그렇게 힘들었어?", today=today) == 1999
+    # The last time word is the one the question turns on, so a past year for
+    # story does not swallow the one asked about now.
     assert saju.asked_year("1999년은 힘들었고 올해는 어때?", today=today) == 2026
 
 

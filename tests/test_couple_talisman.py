@@ -263,9 +263,9 @@ def test_retrieve_finds_the_two_charms(client, app_module):
     assert "Open your two 2027 talismans" in page
 
 
-def test_health_reports_the_couple_set_and_the_four_wishes(client):
+def test_health_reports_the_couple_set_and_every_wish(client):
     block = client.get("/health").json()["talisman"]
-    assert block["purposes"] == ["love", "wealth", "success", "protection"]
+    assert block["purposes"] == list(talisman.WISH_TYPE_ORDER)
     couple = block["couple"]
     assert couple["price"] == "$7.99" and couple["talismans"] == 2
     assert couple["slug"] == "k-saju-couple-talisman"
@@ -280,7 +280,8 @@ def test_a_charm_is_cut_for_the_wish_that_was_chosen(birth_payload):
     chart = saju.build_chart(saju.BirthInput.from_dict(dict(birth_payload)))
     default = talisman.build_talisman(chart)
     assert default["wish_type"] == "love" and default["wish_hanja"] == "緣"
-    for key, hanja in (("love", "緣"), ("wealth", "財"), ("success", "成"), ("protection", "安")):
+    for key, hanja in (("love", "緣"), ("wealth", "財"), ("success", "成"), ("protection", "安"),
+                       ("blessing", "福")):
         made = talisman.build_talisman(chart, wish_for=key)
         assert made["wish_type"] == key and made["wish_hanja"] == hanja
         # The chart still decides everything else: same seal, same sheet, same line.

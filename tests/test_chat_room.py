@@ -15,6 +15,8 @@ from datetime import timedelta
 
 import pytest
 
+import prompts
+
 
 def paid_token(client, app_module, email: str = "chat@example.com") -> str:
     session = app_module.store.create_session(
@@ -70,7 +72,7 @@ def test_a_typed_turn_is_answered_by_the_text_model(
     assert "180 to 350 English words" in box["instructions"]
     assert "THIS IS THE LONG READING" in box["instructions"]
     assert "THE SEEKER'S CHART" in box["instructions"]
-    assert len(box["instructions"]) <= 11200
+    assert len(box["instructions"]) <= prompts.PROMPT_CHAR_CEILING
     # The turns are kept for the report the paid reading earns.
     saved = app_module.store.get(session_id)["transcript"]
     assert [item["role"] for item in saved] == ["master", "seeker", "master"]
