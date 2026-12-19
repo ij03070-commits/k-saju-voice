@@ -607,7 +607,8 @@
         {% endif %}
         <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
         <p class="dc-fine">One payment{% if launch_offer %}, launch special (was {{ list_price }}){% endif %} ·
-          no subscription · no card kept on file · instant digital AI session · final sale.</p>
+          no subscription · no card kept on file · one item per checkout · instant digital AI session ·
+          final sale.</p>
         <button type="button" class="linkish" id="demoDetail">See the charm cut from your chart →</button>
       </div>
       {% endif %}
@@ -676,7 +677,7 @@
             {% endif %}
             <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
             <p class="tp-lock-fine">Made once, for you alone · sealed until the five minutes are done ·
-              nothing on it identifies you · final sale</p>
+              nothing on it identifies you · one item per checkout · final sale</p>
           </div>
         </div>
 
@@ -741,7 +742,8 @@
           </div>
         </div>
         <div class="upsell-note"><span id="upsellNoteLead">The card form opens in a new tab, straight to Gumroad —
-          this reading stays open behind it. On this device your chart returns with you.</span>
+          this reading stays open behind it. On this device your chart returns with you. One item per
+          checkout — if another K-Saju item is sitting in the Gumroad cart, tap Remove before paying.</span>
           Every reader is a K-Saju AI reader, not a human.<br>
           <b>Instant digital AI session · Final sale (no refunds; the session link is re-issued on any
           technical error).</b> AI Cultural &amp; Self-Reflection Guide: entertainment and traditional
@@ -759,7 +761,8 @@
         <div class="launch-line"><span class="launch-badge">Launch Special</span><s class="price-was">{{ list_price }}</s><b>{{ extend_price }}</b></div>
         {% endif %}
         <p id="extendText">Same reader, same chart, same thread. The payment is taken by Gumroad in a
-          new tab, and this page picks the reading up by itself once it is confirmed.</p>
+          new tab, and this page picks the reading up by itself once it is confirmed. One item per
+          checkout — remove any other K-Saju item from the Gumroad cart first.</p>
         <div class="extend-actions">
           <a class="btn btn-gold" id="extendBuy" href="{{ extend_checkout_url or '#' }}" target="_blank" rel="noopener"{% if extend_checkout_url %} data-ready="1"{% endif %} data-track="extend-checkout" hidden>
             Continue for {{ extend_minutes }} more minutes — {{ extend_price }}</a>
