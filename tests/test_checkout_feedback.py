@@ -87,3 +87,24 @@ def test_pages_with_checkout_warm_gumroad_connections_in_the_head(client, app_mo
                        "https://assets.gumroad.com"):
             assert f'<link rel="dns-prefetch" href="{origin}">' in head, (path, origin)
             assert f'<link rel="preconnect" href="{origin}">' in head, (path, origin)
+
+
+def test_paid_cards_say_one_item_per_checkout(client, app_module, monkeypatch):
+    _patch_checkout(monkeypatch, app_module)
+    landing = client.get("/").text
+    assert landing.count("one item per checkout") >= 4
+    assert "One item per checkout" in landing
+    token = _demo_token(client)
+    room = " ".join(client.get(f"/start?token={token}").text.split())
+    assert "one item per checkout" in room
+    assert "One item per checkout" in room
+
+
+def test_thanks_without_a_sale_id_points_to_lost_link_recovery(client):
+    page = client.get("/thanks")
+    assert page.status_code == 200
+    assert "Your reading link is on its way" in page.text
+    assert 'href="/retrieve"' in page.text or "https://" in page.text.split('id="retrieveBtn"')[1][:200]
+    # A screen with no order id cannot poll a sale, so it never promises to update by itself.
+    assert "this page updates by itself" not in page.text
+    assert 'href="/thanks?sale_id="' not in page.text
