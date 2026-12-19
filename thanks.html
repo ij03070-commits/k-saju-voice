@@ -144,6 +144,20 @@
       <a class="btn btn-ghost" href="/">Back to the home page</a>
     </div>
 
+    {% elif not sale_id %}
+    <div class="eyebrow" style="text-align:center">Payment received</div>
+    <h1 class="thanks-title">Your reading link is on its way</h1>
+    <p class="thanks-lead">Thank you — your payment went through. Your private link is sent to the
+      email address you paid with, and the same page opens from <b>View content</b> on your Gumroad
+      receipt. To open your reading right now, get the link with the email you paid with.</p>
+    <div style="text-align:center;margin-top:8px">
+      <a class="btn btn-gold" id="retrieveBtn" href="{{ retrieve_url }}">Get my link with my purchase email →</a>
+    </div>
+    <div class="notice" style="margin-top:16px">
+      On the next page, enter the email address you paid with and your link comes back at once.
+      Keep your Gumroad receipt.
+    </div>
+
     {% else %}
     <div class="eyebrow" style="text-align:center">Payment received</div>
     <h1 class="thanks-title">Preparing your reading…</h1>
