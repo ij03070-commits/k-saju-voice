@@ -918,12 +918,13 @@
           msg.className = "form-msg";
           msg.textContent = "Enter your date of birth — your free 60-second chat opens right after.";
         }
-        if (dob && dob.scrollIntoView) {
-          // The date field itself is the target: the whole hook form is taller
-          // than a phone screen, and centring the form would leave the field
-          // clipped above the viewport. The field, the button and this line land
-          // together on one screen.
-          try { dob.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* older browser */ }
+        if (dob && window.scrollTo) {
+          // The date field is the landmark: it lands 84px under the top edge, so
+          // the field, the button and this line all sit on one phone screen and
+          // above the sticky price bar at the bottom (centring the tall form
+          // clipped the field; centring the field put the line under the bar).
+          const y = window.scrollY + dob.getBoundingClientRect().top - 84;
+          try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { /* older browser */ }
         }
         if (dob) { try { dob.focus({ preventScroll: true }); } catch (e) { /* a nicety */ } }
         return;
