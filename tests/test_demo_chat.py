@@ -153,6 +153,30 @@ def test_no_one_minute_copy_survives_on_any_page(client):
     assert "1-minute" not in limited
 
 
+def test_the_topic_tapped_on_the_first_screen_reaches_the_free_minute(client):
+    """The topic and gender answered up top are what the free minute opens on.
+
+    The hook hands them to the chart form's own chips before its submit builds
+    the link; the date typed up top is mirrored into the chart form so the
+    phone bar's Free 60s opens the same chart instead of an empty form.
+    """
+    js = client.get("/static/landing.js").text
+    hook = js[js.index("function setupHook"):]
+    assert 'chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern))' in hook
+    assert "mirrorDateToChart(iso)" in hook
+    assert "function mirrorDateToChart(iso)" in js
+    assert 'const barFree = $("#mbFree");' in js
+    assert "function openFreeFromPage(event)" in js
+    body = client.get("/").text
+    assert '<a class="btn btn-ghost btn-sm" href="#chart" id="mbFree">Free 60s</a>' in body
+    # The optional answers (birth time, gender, topic) are folded under the button.
+    fold = body.index('<details class="hook-more">')
+    assert body.index('id="hookCta"') < fold
+    inside = body[fold:body.index("</details>", fold)]
+    for marker in ('id="hookBirthTime"', 'data-gender="female"', 'data-concern="love"'):
+        assert marker in inside, marker
+
+
 def test_the_quiet_door_without_a_date_does_not_spend_the_free_preview(client):
     """A visitor with no date yet is sent to the one field, not to /demo.
 

@@ -3117,13 +3117,23 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
 
 
 def test_the_first_screen_offers_the_three_2027_topics(client):
+    """The three 2027 topics sit one tap away, folded under the gold button.
+
+    The first phone screen is the date and the button; the topic answer waits in
+    the optional answers right under it and travels into the free minute.
+    """
     body = client.get("/").text
-    topics = body[body.index('class="hook-topics"'):body.index('id="hookCta"')]
+    mark = 'aria-label="What should the reader open first?"'
+    topics = body[body.index(mark):]
+    topics = topics[:topics.index("</div>")]
     assert '>The year ahead</button>' in topics
     assert '>Work &amp; money</button>' in topics
     assert '>Love &amp; people</button>' in topics
     for concern in ("new_year", "career", "love"):
         assert f'data-concern="{concern}"' in topics
+    # The button closes the first screen; the optional answers are folded below it.
+    assert body.index('id="hookCta"') < body.index('class="hook-more"')
+    assert body.index('class="hook-more"') < body.index(mark)
 
 
 def test_the_first_screen_prices_the_minute_and_the_reading(client):
