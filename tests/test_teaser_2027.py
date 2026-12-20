@@ -162,16 +162,24 @@ def test_a_reopened_free_room_draws_the_teaser_from_its_stored_chart(client, app
 # The page: the line, the locked plan, the one price
 # ---------------------------------------------------------------------------
 
-def test_the_free_room_puts_the_teaser_over_the_chart_and_under_the_pillars(client):
+def test_the_free_room_puts_the_conversation_first_and_the_teaser_under_it(client):
+    """The first screen is the chat: pillars, greeting, three questions, box.
+
+    The 2027 teaser and the chart in full follow the conversation, not the
+    other way round: a visitor who opens the room meets the question chips
+    without scrolling, and the $4.99 plan is the next thing under the box.
+    """
     body = client.get("/demo?mode=chat").text
     flat = re.sub(r"\s+", " ", body)
     assert 'id="chartStrip"' in body
     assert 'id="chartTeaser"' in body
     assert 'id="teaserHead"' in body and 'id="teaserLine"' in body
     assert 'id="teaserPlan"' in body
-    assert flat.index('id="chartStrip"') < flat.index('id="chartTeaser"')
+    assert flat.index('id="chartStrip"') < flat.index('id="transcript"')
+    assert flat.index('id="transcript"') < flat.index('id="askChips"')
+    assert flat.index('id="askChips"') < flat.index('id="typeBox"')
+    assert flat.index('id="typeBox"') < flat.index('id="chartTeaser"')
     assert flat.index('id="chartTeaser"') < flat.index('id="chartBrief"')
-    assert flat.index('id="chartTeaser"') < flat.index('id="transcript"')
 
 
 def test_the_locked_plan_shows_its_titles_and_hides_its_sentences(client):

@@ -153,6 +153,25 @@ def test_no_one_minute_copy_survives_on_any_page(client):
     assert "1-minute" not in limited
 
 
+def test_the_quiet_door_without_a_date_does_not_spend_the_free_preview(client):
+    """A visitor with no date yet is sent to the one field, not to /demo.
+
+    Opening /demo without a date would spend one of the two free previews a
+    network gets each day on an intake form with nothing filled in.
+    """
+    script = client.get("/static/landing.js").text
+    carry = script[script.index("function setupDemoBirthCarry"):]
+    carry = carry[:carry.index("\n  function ", 10)]
+    assert "if (!date)" in carry
+    assert "event.preventDefault();" in carry
+    assert 'const hook = $("#hookForm");' in carry
+    assert "your free 60-second chat opens right after" in carry
+    # The calculator lower down is a date source too, not only the first field.
+    birth = script[script.index("function carriedBirth()"):]
+    birth = birth[:birth.index("\n  function ", 10)]
+    assert 'const calc = $("#birthDate");' in birth
+
+
 def test_the_link_carries_the_birth_city_and_the_room_shows_it(client):
     """The city typed on the first screen travels, and is visible in the room."""
     response = client.get("/demo?dob=1990-05-05&place=Seoul&birth_time=15:20",

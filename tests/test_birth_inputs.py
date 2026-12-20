@@ -130,12 +130,19 @@ def test_the_paid_intake_asks_calendar_and_hour_before_the_fold(client, app_modu
         assert marker in head, marker
 
 
-def test_the_demo_intake_asks_calendar_and_hour_before_the_fold(client):
+def test_the_demo_intake_asks_the_calendar_before_the_fold_and_keeps_the_hour_under_it(client):
+    """The free room's first screen is the date, solar or lunar, and one button.
+
+    The born hour is optional and lives inside the fold under that button: the
+    chart is drawn without it, and the visitor who knows their hour can still
+    add it before the first question."""
     page = client.get(f"/start?token={demo_token(client)}").text
     intake = slice_between(page, 'id="intake"', 'id="room"')
     head = intake[:intake.index('<details class="optional-fields">')]
-    for marker in ('data-calendar="lunar"', 'id="birthTime"', 'id="timeKnown"'):
-        assert marker in head, marker
+    assert 'data-calendar="lunar"' in head
+    fold = intake[intake.index('<details class="optional-fields">'):]
+    for marker in ('id="birthTime"', 'id="timeKnown"'):
+        assert marker in fold, marker
 
 
 # ---------------------------------------------------------------------------

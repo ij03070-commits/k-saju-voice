@@ -2250,15 +2250,16 @@ def test_free_demo_asks_for_a_date_and_an_optional_gender(client):
     assert page.index('data-gender="female"') < fold
     assert page.index('data-gender="male"') < fold
     assert 'class="opt"' in page and "optional" in page
-    # The calendar and the hour are in the open, and only the name, the focus
-    # and the time zone are folded away.
+    # The date, the calendar, the gender and the button are the whole first
+    # screen: the button closes it, and the hour, the reader rail, the city and
+    # the name, focus and time zone wait folded underneath.
     assert page.index('data-calendar="lunar"') < fold
-    assert page.index('id="birthTime"') < fold
-    for folded_id in ('id="name"', 'id="concern"', 'id="tz"'):
+    assert page.index('id="beginBtn"') < fold
+    for folded_id in ('id="birthTime"', 'id="timeKnown"', 'id="name"', 'id="concern"', 'id="tz"'):
         assert page.index(folded_id) > fold, folded_id
     assert "<details class=\"optional-fields\" open" not in page
     assert 'id="email"' not in page                      # never asked in the demo
-    assert "Optional: first name, focus, time zone" in page
+    assert "Optional: reader, birth time, birth city, focus, time zone" in page
 
     # What was there before is still there: the reader rail, the AI disclosure,
     # the 60-second promise and the full legal notice.
@@ -3761,16 +3762,17 @@ def test_no_hour_is_invented_when_the_time_is_left_empty(client):
     assert 'timeKnown ? timeValue.split(":").map(Number) : [null, 0]' in script
 
 
-def test_the_free_room_asks_for_the_date_calendar_and_hour_in_the_open(client):
+def test_the_free_room_asks_for_the_date_and_calendar_in_the_open(client):
     token = demo_token(client)
     body = client.get(f"/start?token={token}").text
     intake = slice_between(body, 'id="intake"', 'id="room"')
     head = intake[:intake.index('<details class="optional-fields">')]
     assert 'id="birthDate"' in head
-    assert 'data-calendar="lunar"' in head and 'id="birthTime"' in head
+    assert 'data-calendar="lunar"' in head
     assert 'data-gender="female"' in head and 'data-gender="male"' in head
     assert "Start my 60-second free chat" in head
-    for folded in ('id="name"', 'id="tz"', 'id="concern"'):
+    for folded in ('id="birthTime"', 'id="timeKnown"', 'id="name"', 'id="tz"', 'id="concern"',
+                   'class="reader-pick reader-rail"'):
         assert folded in intake and folded not in head, folded
 
 

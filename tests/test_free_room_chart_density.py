@@ -106,7 +106,7 @@ def test_the_free_room_draws_the_four_blocks_under_the_four_pillars(client):
     assert flat.index('id="luckRow"') < flat.index("2027 Fire Goat Interactions")
     assert "████ 2027" in flat
     # And nothing of a 2027 month or date is inside the chart block itself.
-    block = flat[flat.index('id="chartBrief"'):flat.index('id="transcript"')]
+    block = flat[flat.index('id="chartBrief"'):flat.index('</main>')]
     assert not MONTH_NAMES.search(block)
     assert not ISO_DATE.search(block)
 
