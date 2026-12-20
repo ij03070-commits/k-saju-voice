@@ -165,7 +165,8 @@ def test_the_quiet_door_without_a_date_does_not_spend_the_free_preview(client):
     assert "if (!date)" in carry
     assert "event.preventDefault();" in carry
     assert 'const dob = $("#hookDob");' in carry
-    assert "dob.scrollIntoView({ block: \"center\", behavior: \"smooth\" })" in carry
+    assert "dob.getBoundingClientRect().top - 84" in carry
+    assert 'window.scrollTo({ top: Math.max(0, y), behavior: "smooth" })' in carry
     assert "your free 60-second chat opens right after" in carry
     # The calculator lower down is a date source too, not only the first field.
     birth = script[script.index("function carriedBirth()"):]
