@@ -35,11 +35,60 @@
     <section class="intake intake-fast" id="intake"{% if mode in ('extend', 'demo_done', 'demo_resume') %} hidden{% endif %}>
       <div class="eyebrow">Free chat preview · {{ chat_seconds }} seconds · Text only · No mic</div>
       <h1 class="fast-h1">Your free {{ chat_seconds }}-second chat with {{ reader.name }}</h1>
-      <p class="sub fast-sub" id="intakeSub">Type, don’t speak — no microphone, nothing to say
-        out loud. Your chart is drawn from your date of birth, and {{ reader.name }} answers it from your
-        own four pillars. The clock starts with your first question, so read at your own pace.</p>
+      <p class="sub fast-sub" id="intakeSub">Type your question — no microphone. Your chart is drawn from
+        your date of birth, and the clock starts with your first question.</p>
 
       <form id="intakeForm" class="form-card form-card-fast" data-kind="demo">
+        <div class="field">
+          <label class="lbl" for="birthDate" id="dateLabel">Your date of birth</label>
+          <div class="date-input">
+            <input type="text" id="birthDate" inputmode="numeric" autocomplete="bday"
+                   placeholder="YYYY-MM-DD (e.g. 1988-05-14)" maxlength="10" required>
+            <span class="date-pick" title="Pick from a calendar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+              <input type="date" id="birthDateNative" min="1900-01-01" max="2050-12-31"
+                     aria-label="Pick your date of birth from a calendar" tabindex="-1">
+            </span>
+          </div>
+        </div>
+
+        <div class="row birth-extra fast-pair">
+          <div class="field">
+            <label class="lbl" id="calendarLbl">Calendar</label>
+            <div class="chip-row" role="group" aria-labelledby="calendarLbl">
+              <button type="button" class="chip" data-calendar="solar" aria-pressed="true">Solar · 양력</button>
+              <button type="button" class="chip" data-calendar="lunar" aria-pressed="false">Lunar · 음력</button>
+            </div>
+            <input type="hidden" id="calendar" value="solar">
+            <div class="hint" id="leapHint" hidden>
+              <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
+            </div>
+            <div class="hint lunar-preview" id="solarPreview" role="status" aria-live="polite" hidden></div>
+          </div>
+        <div class="field fast-gender">
+          <label class="lbl">Gender <span class="opt">(optional)</span></label>
+          <div class="chip-row" role="group" aria-label="Gender">
+            <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
+            <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
+          </div>
+        </div>
+
+        </div>
+
+        <div class="start-row">
+          <button type="submit" class="btn btn-gold btn-start" id="beginBtn">
+            <span id="beginLabel">Start my {{ chat_seconds }}-second free chat — text, no mic</span></button>
+        </div>
+        <div class="form-msg" id="intakeMsg"></div>
+
+        <!-- Everything a chart can live without sits behind this one fold, under the
+             button: the date and one tap are the whole first screen. -->
+        <details class="optional-fields">
+          <summary>Optional: reader, birth time, birth city, focus, time zone</summary>
+          <div class="optional-body">
         <div class="field fast-reader">
           <label class="lbl">Your K-Saju AI reader</label>
           <div class="reader-pick reader-rail" id="readerPick" role="group" aria-label="Choose your AI reader">
@@ -57,42 +106,11 @@
           <div class="hint fast-hint" id="readerHint">{{ reader.name }} — K-Saju · {{ reader.title }} · every reader here is an AI, not a human.</div>
         </div>
 
-        <div class="field">
-          <label class="lbl" for="birthDate" id="dateLabel">Your date of birth</label>
-          <div class="date-input">
-            <input type="text" id="birthDate" inputmode="numeric" autocomplete="bday"
-                   placeholder="YYYY-MM-DD (e.g. 1988-05-14)" maxlength="10" required>
-            <span class="date-pick" title="Pick from a calendar">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
-              </svg>
-              <input type="date" id="birthDateNative" min="1900-01-01" max="2050-12-31"
-                     aria-label="Pick your date of birth from a calendar" tabindex="-1">
-            </span>
-          </div>
-        </div>
-
-        <div class="row birth-extra">
-          <div class="field">
-            <label class="lbl" id="calendarLbl">Calendar</label>
-            <div class="chip-row" role="group" aria-labelledby="calendarLbl">
-              <button type="button" class="chip" data-calendar="solar" aria-pressed="true">Solar · 양력</button>
-              <button type="button" class="chip" data-calendar="lunar" aria-pressed="false">Lunar · 음력</button>
-            </div>
-            <input type="hidden" id="calendar" value="solar">
-            <div class="hint" id="leapHint" hidden>
-              <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
-            </div>
-            <div class="hint lunar-preview" id="solarPreview" role="status" aria-live="polite" hidden></div>
-          </div>
           <div class="field">
             <label class="lbl" for="birthTime">Birth time <span class="opt">(optional)</span></label>
             <input type="time" id="birthTime">
             <label class="checkline"><input type="checkbox" id="timeKnown"> I don't know my birth time</label>
           </div>
-        </div>
-
         <!-- The city the visitor typed on the first screen comes in with the link.
              Shown, not hidden: an unknown city is the engine's to refuse, and the
              field is where it is fixed. -->
@@ -105,15 +123,6 @@
           </datalist>
         </div>
         <input type="hidden" id="partnerPlace" value="">
-
-        <div class="field fast-gender">
-          <label class="lbl">Gender <span class="opt">(optional)</span></label>
-          <div class="chip-row" role="group" aria-label="Gender">
-            <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
-            <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
-          </div>
-        </div>
-
         <!-- One chart or two. A compatibility preview puts the second person's
              date under the first; left alone, the form is the one-person form. -->
         <div class="field compat-pick">
@@ -172,15 +181,7 @@
           </div>
         </div>
 
-        <div class="start-row">
-          <button type="submit" class="btn btn-gold btn-start" id="beginBtn">
-            <span id="beginLabel">Start my {{ chat_seconds }}-second free chat — text, no mic</span></button>
-        </div>
-        <div class="form-msg" id="intakeMsg"></div>
 
-        <details class="optional-fields">
-          <summary>Optional: first name, focus, time zone</summary>
-          <div class="optional-body">
             <div class="field">
               <label class="lbl" for="name">First name <span class="opt">(optional)</span></label>
               <input type="text" id="name" maxlength="60" placeholder="What should the reader call you?">
@@ -501,85 +502,11 @@
 
       <div class="chart-strip" id="chartStrip"></div>
 
-      {% if kind == 'demo' %}
-      <!-- The first thing the free chart says: one calculated line about 2027 for
-           this chart, then the four-part plan under blur and the one $4.99 door.
-           It sits at the top of the chart, under the four pillars, because the
-           visitor who has just seen their own pillars is the one the year is for.
-           A chart drawn on a reload fills it from the server; a chart drawn in the
-           room fills it from the start reply. -->
-      {% include "_teaser_2027.html" %}
-
-      <!-- The visitor's own chart, at the density of the landing page's sample:
-           the hidden stems inside each branch (藏干), the chart's own
-           combinations and clashes (合·沖·刑), the symbolic stars (神煞) and the
-           ten-year cycles (大運). Only the 2027 calendar stays sealed. It sits
-           in its own scrolling box (and folds to its head) so the sixty seconds
-           of chat keep the room. -->
-      <section class="chart-brief" id="chartBrief" hidden aria-labelledby="chartBriefTitle">
-        <button type="button" class="cb-head" id="chartBriefToggle" aria-expanded="true"
-                aria-controls="chartBriefBody">
-          <span class="cb-title" id="chartBriefTitle">Your chart in full</span>
-          <span class="cb-count" id="chartBriefCount"></span>
-          <span class="cb-toggle" id="chartBriefState">Hide</span>
-        </button>
-        <div class="cb-body" id="chartBriefBody">
-          <div class="astro-grid">
-            <section class="astro-card" id="astroHidden">
-              <h3 class="astro-title">Hidden Stems <span class="hanja-inline">藏干</span></h3>
-              <div class="hs-table" id="hiddenStems"></div>
-            </section>
-            <section class="astro-card" id="astroInteractions">
-              <h3 class="astro-title">Interactions <span class="hanja-inline">合 · 沖 · 刑</span></h3>
-              <ul class="astro-list" id="natalInteractions"></ul>
-              <p class="astro-empty" id="interactionsEmpty" hidden>No combination or clash among these pillars — each does its work alone.</p>
-            </section>
-            <section class="astro-card" id="astroStars">
-              <h3 class="astro-title">Symbolic Stars <span class="hanja-inline">神煞</span></h3>
-              <ul class="astro-list" id="symbolicStars"></ul>
-              <p class="astro-empty" id="starsEmpty" hidden>No Peach Blossom, Traveling Horse or Canopy lands on these four branches.</p>
-            </section>
-          </div>
-          <div class="luck-block" id="chartLuck" hidden>
-            <div class="luck-head">
-              <span class="luck-title">10-Year Luck Pillars <span class="hanja-inline">大運</span></span>
-              <span class="luck-sub" id="luckSub"></span>
-            </div>
-            <div class="luck-row" id="luckRow"></div>
-            <p class="luck-note" id="luckNote" hidden></p>
-          </div>
-        </div>
-        <!-- The one line that leads a chart to the calendar: the 2027 pillar is
-             drawn against this chart in the paid reading, and the dates stay
-             sealed. It is a promise, not a hidden value — and it sits under the
-             box, never inside its scroll, so the one line that opens the paid
-             reading is on screen while the four blocks are being read. -->
-        <div class="astro-2027" id="astro2027">
-          <span class="lock-seal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
-              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
-            </svg>
-          </span>
-          <span class="astro-2027-copy"><b>2027 Fire Goat Interactions</b> — exact clash &amp;
-            opportunity dates unlocked in the full reading.</span>
-          <span class="lock-badge" aria-label="sealed">████ 2027</span>
-          {% if checkout_url %}
-          <a class="astro-2027-cta" href="{{ checkout_url }}" data-track="checkout"
-             target="_blank" rel="noopener" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
-          {% else %}
-          <a class="astro-2027-cta" href="/#pricing" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
-          {% endif %}
-        </div>
-      </section>
-      {% endif %}
-
       <!-- the conversation itself is the screen -->
       <div class="chat" id="transcript" role="log" aria-live="polite"
            aria-label="Conversation with {{ reader.name }}">
-        <div class="chat-sys">{{ reader.name }} is a K-Saju AI reader, not a human. The reading is
-          built on your chart, and what you say here stays with this session.</div>
+        <div class="chat-sys">{{ reader.name }} is a K-Saju AI reader, not a human — your reading
+          is built on your chart and stays in this session.</div>
       </div>
       <div class="chat-cue" id="demoTease" hidden></div>
 
@@ -812,6 +739,81 @@
           <button class="send-btn" id="typeSend" aria-label="Send message"><span aria-hidden="true">➤</span></button>
         </div>
       </div>
+
+      {% if kind == 'demo' %}
+      <!-- The 2027 card sits under the conversation, never over it: one calculated
+           line about 2027 for this chart, then the four-part plan under blur and the
+           one $4.99 door. A visitor opens the room on the greeting and the three
+           questions; after the sixty seconds, this is the next thing under the box.
+           A chart drawn on a reload fills it from the server; a chart drawn in the
+           room fills it from the start reply. -->
+      {% include "_teaser_2027.html" %}
+
+      <!-- The visitor's own chart, at the density of the landing page's sample:
+           the hidden stems inside each branch (藏干), the chart's own
+           combinations and clashes (合·沖·刑), the symbolic stars (神煞) and the
+           ten-year cycles (大運). Only the 2027 calendar stays sealed. It follows
+           the conversation in its own box (and folds to its head on the first
+           question), so the greeting, the questions and the box keep the first
+           screen. -->
+      <section class="chart-brief" id="chartBrief" hidden aria-labelledby="chartBriefTitle">
+        <button type="button" class="cb-head" id="chartBriefToggle" aria-expanded="true"
+                aria-controls="chartBriefBody">
+          <span class="cb-title" id="chartBriefTitle">Your chart in full</span>
+          <span class="cb-count" id="chartBriefCount"></span>
+          <span class="cb-toggle" id="chartBriefState">Hide</span>
+        </button>
+        <div class="cb-body" id="chartBriefBody">
+          <div class="astro-grid">
+            <section class="astro-card" id="astroHidden">
+              <h3 class="astro-title">Hidden Stems <span class="hanja-inline">藏干</span></h3>
+              <div class="hs-table" id="hiddenStems"></div>
+            </section>
+            <section class="astro-card" id="astroInteractions">
+              <h3 class="astro-title">Interactions <span class="hanja-inline">合 · 沖 · 刑</span></h3>
+              <ul class="astro-list" id="natalInteractions"></ul>
+              <p class="astro-empty" id="interactionsEmpty" hidden>No combination or clash among these pillars — each does its work alone.</p>
+            </section>
+            <section class="astro-card" id="astroStars">
+              <h3 class="astro-title">Symbolic Stars <span class="hanja-inline">神煞</span></h3>
+              <ul class="astro-list" id="symbolicStars"></ul>
+              <p class="astro-empty" id="starsEmpty" hidden>No Peach Blossom, Traveling Horse or Canopy lands on these four branches.</p>
+            </section>
+          </div>
+          <div class="luck-block" id="chartLuck" hidden>
+            <div class="luck-head">
+              <span class="luck-title">10-Year Luck Pillars <span class="hanja-inline">大運</span></span>
+              <span class="luck-sub" id="luckSub"></span>
+            </div>
+            <div class="luck-row" id="luckRow"></div>
+            <p class="luck-note" id="luckNote" hidden></p>
+          </div>
+        </div>
+        <!-- The one line that leads a chart to the calendar: the 2027 pillar is
+             drawn against this chart in the paid reading, and the dates stay
+             sealed. It is a promise, not a hidden value — and it sits under the
+             box, never inside its scroll, so the one line that opens the paid
+             reading is on screen while the four blocks are being read. -->
+        <div class="astro-2027" id="astro2027">
+          <span class="lock-seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+            </svg>
+          </span>
+          <span class="astro-2027-copy"><b>2027 Fire Goat Interactions</b> — exact clash &amp;
+            opportunity dates unlocked in the full reading.</span>
+          <span class="lock-badge" aria-label="sealed">████ 2027</span>
+          {% if checkout_url %}
+          <a class="astro-2027-cta" href="{{ checkout_url }}" data-track="checkout"
+             target="_blank" rel="noopener" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+          {% else %}
+          <a class="astro-2027-cta" href="/#pricing" id="astro2027Cta">Unlock the dates — {{ price }} →</a>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
     </section>
   </main>
 
