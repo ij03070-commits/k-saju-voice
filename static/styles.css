@@ -712,6 +712,7 @@ body.room { overflow: hidden; height: 100vh; height: 100dvh; display: flex; flex
      of air under it: on a 360 × 640 screen that air was most of the greeting. */
   body.room-demo footer.site.room-legal { padding: 2px 0 max(8px, env(safe-area-inset-bottom)); }
 }
+body.room-demo .room-sub:empty { display: none; }
 .chat-sys {
   align-self: center; max-width: 34em; text-align: center;
   font-size: 11px; line-height: 1.5; color: var(--muted-2);
@@ -1422,6 +1423,11 @@ body.mode-first.room-extended .mode-sheet { margin: 10px auto 12px; }
 .form-card-fast { padding: 18px 18px 14px; border-radius: 18px; }
 .form-card-fast .field { margin-bottom: 12px; }
 .form-card-fast .field.fast-reader { margin-bottom: 8px; }
+/* The date and the one tap are the whole first screen: calendar and gender
+   share one short row beside each other, everything else sits behind the fold. */
+.form-card-fast .fast-pair { grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.form-card-fast .fast-pair .field { margin-bottom: 6px; }
+.form-card-fast .fast-pair .chip { padding: 7px 10px; font-size: 12px; }
 .reader-rail {
   display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; margin: 0;
   scrollbar-width: thin; -webkit-overflow-scrolling: touch;

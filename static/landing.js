@@ -538,6 +538,13 @@
       const iso = isoFromDateText(field.value);
       if (iso && dateParts(iso)) return iso;
     }
+    // The chart calculator lower down may already hold the date even when the
+    // first-screen field does not: its link opens the same chart.
+    const calc = $("#birthDate");
+    if (calc) {
+      const iso = isoFromDateText(calc.value);
+      if (iso && dateParts(iso)) return iso;
+    }
     const saved = rememberedBirth();
     return saved && dateParts(saved.date) ? saved.date : "";
   }
@@ -899,7 +906,25 @@
       const link = node.closest('a[href^="/demo"]');
       if (!link) return;
       const date = carriedBirth();
-      if (!date) return;
+      if (!date) {
+        // No date yet: the room cannot draw a chart, and opening /demo without
+        // one would spend this visitor's free preview on an empty intake form.
+        // Point at the date field instead, so the preview is kept for the tap
+        // that actually has a chart to open.
+        event.preventDefault();
+        const hook = $("#hookForm");
+        const dob = $("#hookDob");
+        const msg = $("#hookMsg");
+        if (msg) {
+          msg.className = "form-msg";
+          msg.textContent = "Enter your date of birth — your free 60-second chat opens right after.";
+        }
+        if (hook && hook.scrollIntoView) {
+          try { hook.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* older browser */ }
+        }
+        if (dob) { try { dob.focus({ preventScroll: true }); } catch (e) { /* a nicety */ } }
+        return;
+      }
       try {
         const url = new URL(link.href, window.location.origin);
         if (!url.searchParams.get("dob")) url.searchParams.set("dob", date);

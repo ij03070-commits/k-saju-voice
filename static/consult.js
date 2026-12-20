@@ -635,7 +635,7 @@
     note: "Your microphone is off. Switch to Voice above (or allow the microphone and reload) whenever you want to speak.",
     /* the free preview: typed only, sixty seconds from the first question, and
      * there is no voice to switch to */
-    demo: "Your free 60-second chat — type your first question and press Enter. The minute starts with it, so ask as much as you like once it does. Nothing is played aloud and no microphone is used."
+    demo: "Type your first question below — the 60 seconds start when you send it."
   };
 
   function typingStatus(kind) {
@@ -643,6 +643,10 @@
       if (chatMode()) return `${state.readerName} is writing the answer below — no sound is played.`;
       return `${state.readerName} is answering aloud — type below and it picks the question up next.`;
     }
+    // The free room already carries its sentence in the strip above the
+    // pillars: repeating it as a status line pushes the first question down a
+    // phone screen, and after the first question it would be stale.
+    if (state.kind === "demo" && chatMode()) return "";
     return state.typingHint || TYPING_HINTS.mic;
   }
 
