@@ -1763,8 +1763,11 @@ def build_chat_opening(chart: Optional[dict[str, Any]] = None,
             if line:
                 # The free room has the three questions on screen right under this
                 # line, so it points at them instead of asking the visitor to cast
-                # about for a question of their own.
-                return f"{opening} {line} Pick one below — or type your own question."
+                # about for a question of their own. The pillars are already on
+                # screen above the bubble, so the greeting drops its "I have your
+                # chart open": one short line less before the first tap.
+                return (f"Hi, I'm {name}, your AI K-Saju reader — your day reads like {day_short}. "
+                        f"{line} Pick one below — or type your own question.")
             return f"{opening} What would you like to look at first?"
     return "I have your chart open. What would you like to look at first?"
 
