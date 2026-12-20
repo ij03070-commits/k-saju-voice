@@ -912,15 +912,18 @@
         // Point at the date field instead, so the preview is kept for the tap
         // that actually has a chart to open.
         event.preventDefault();
-        const hook = $("#hookForm");
         const dob = $("#hookDob");
         const msg = $("#hookMsg");
         if (msg) {
           msg.className = "form-msg";
           msg.textContent = "Enter your date of birth — your free 60-second chat opens right after.";
         }
-        if (hook && hook.scrollIntoView) {
-          try { hook.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* older browser */ }
+        if (dob && dob.scrollIntoView) {
+          // The date field itself is the target: the whole hook form is taller
+          // than a phone screen, and centring the form would leave the field
+          // clipped above the viewport. The field, the button and this line land
+          // together on one screen.
+          try { dob.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* older browser */ }
         }
         if (dob) { try { dob.focus({ preventScroll: true }); } catch (e) { /* a nicety */ } }
         return;

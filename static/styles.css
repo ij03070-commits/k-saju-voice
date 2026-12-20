@@ -2232,6 +2232,7 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hero-active .hook-legal { color: #9c9182; }
 .hero-active .form-msg.bad { color: #ff9b83; }
 .hero-active .form-msg.good { color: #9ad6a8; }
+.hero-active .hook-form .form-msg { color: #f0d9ab; }
 
 /* the five elements, as a modern row of marks rather than a folk diagram */
 .hook-elements {
