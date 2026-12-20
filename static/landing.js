@@ -662,6 +662,18 @@
     try { localStorage.setItem(BIRTH_KEY, JSON.stringify(payload)); } catch (e) { /* private mode */ }
   }
 
+  /* The date typed on the first screen is also the date of the chart form
+   * below: any other door to the free minute (the phone bar's Free 60s, the
+   * quiet free link, a reader card) opens that chart instead of an empty
+   * form that asks for the same date a second time. */
+  function mirrorDateToChart(iso) {
+    if (!iso || !dateParts(iso)) return;
+    const calc = $("#birthDate");
+    if (calc) calc.value = iso;
+    const calcNative = $("#birthDateNative");
+    if (calcNative) calcNative.value = iso;
+  }
+
   function setupHook() {
     const form = $("#hookForm");
     if (!form) return;
@@ -708,6 +720,7 @@
       if (pairField) pairField.value = remembered.partner;
       const pairNative = $("#hookPartnerDobNative");
       if (pairNative) pairNative.value = remembered.partner;
+      syncHookPairChrome(true);
     }
 
     // A link from the compatibility page asks for the pair outright (`?mode=couple`):
@@ -722,6 +735,7 @@
       syncChartPair(true);
       const pairFields = $("#hookPartner");
       if (pairFields) pairFields.hidden = false;
+      syncHookPairChrome(true);
     }
 
     if (field) {
@@ -730,12 +744,14 @@
         if (cleaned !== field.value) field.value = cleaned;
         const iso = isoFromDateText(field.value);
         if (native && iso && dateParts(iso)) native.value = iso;
+        mirrorDateToChart(iso);
       });
       field.addEventListener("blur", () => {
         const iso = isoFromDateText(field.value);
         if (iso && dateParts(iso)) {
           field.value = iso;
           if (native) native.value = iso;
+          mirrorDateToChart(iso);
         }
       });
     }
@@ -771,6 +787,7 @@
         const pair = chip.dataset.hookfor === "pair";
         const fields = $("#hookPartner");
         if (fields) fields.hidden = !pair;
+        syncHookPairChrome(pair);
         syncChartPair(pair);
         syncHookCta(pair);
         const date = carriedBirth();
@@ -850,6 +867,14 @@
       if (msg) { msg.className = "form-msg"; msg.textContent = "Calculating your free Saju chart…"; }
       const chartForm = $("#chartForm");
       if (chartForm) {
+        // The question tapped on the first screen is the question the free
+        // minute opens on: hand the topic and the gender answer to the chips
+        // the link is built from, so the room does not fall back to its default.
+        document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
+          chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern)));
+        const pickedGender = hookGender();
+        document.querySelectorAll(".chip[data-gender]").forEach((chip) =>
+          chip.setAttribute("aria-pressed", String(chip.dataset.gender === pickedGender)));
         const bd = $("#birthDate");
         const bdn = $("#birthDateNative");
         if (bd) bd.value = iso;
@@ -990,6 +1015,36 @@
     };
   }
 
+  /* The couple line under the chips explains the second chart before it is
+   * chosen; once the pair is chosen it has done its job and folds away, so the
+   * partner's date and the gold button stay on the first phone screen. Their
+   * birth time waits in the optional answers with the rest. */
+  function syncHookPairChrome(pair) {
+    const line = document.querySelector(".hook-pair-line");
+    if (line) line.hidden = !!pair;
+    const timeWrap = $("#hookPartnerTimeWrap");
+    if (timeWrap) timeWrap.hidden = !pair;
+  }
+
+  /* Couple mode reads as one gesture: your date, their date, the gold button.
+   * The button (and its message) sit right under the partner's date only while
+   * the pair is chosen; back on solo they return to the end of the form. */
+  function placePairButton(pair) {
+    const form = $("#chartForm");
+    const button = $("#chartBtn");
+    const msg = $("#chartMsg");
+    const fields = $("#partnerFields");
+    if (!form || !button || !msg || !fields) return;
+    if (pair) {
+      if (fields.nextSibling !== button) {
+        form.insertBefore(button, fields.nextSibling);
+        form.insertBefore(msg, button.nextSibling);
+      }
+    } else if (button.nextSibling !== msg) {
+      form.insertBefore(button, msg);
+    }
+  }
+
   /* The first screen's answer, carried into the chart form lower down: a visitor
    * who chose Couple Compatibility up top should not find For Me (Solo) selected again.
    * Only the chips and the second person's date move; the rest of the form is
@@ -999,6 +1054,7 @@
       chip.setAttribute("aria-pressed", String(chip.dataset.compat === (pair ? "pair" : "solo"))));
     const fields = $("#partnerFields");
     if (fields) fields.hidden = !pair;
+    placePairButton(!!pair);
     if (!pair) return;
     const carried = hookPartnerIso() || (rememberedBirth() || {}).partner || "";
     const chartDate = $("#partnerDate");
@@ -1030,6 +1086,7 @@
         document.querySelectorAll(".chip[data-compat]").forEach((other) =>
           other.setAttribute("aria-pressed", String(other === chip)));
         fields.hidden = chip.dataset.compat !== "pair";
+        placePairButton(!fields.hidden);
         if (!fields.hidden) {
           const first = $("#partnerDate");
           if (first) { try { first.focus(); } catch (e) { /* focus is a nicety */ } }
@@ -1183,6 +1240,7 @@
           chip.setAttribute("aria-pressed", String(chip.dataset.compat === "pair")));
         const fields = $("#partnerFields");
         if (fields) fields.hidden = false;
+        placePairButton(true);
       }
     }
     $("#calendar").dispatchEvent(new Event("change"));
@@ -1883,25 +1941,33 @@
     }
   }
 
-  /* The hero's door says what it does: 60 seconds of free typed chat. With a birth
-   * date already on the form — remembered from the last visit, or typed above —
-   * it opens the free chat at once; without one it lands on the form, the same
-   * place every other free door goes. */
+  /* The quiet doors to the free minute — the hero's ghost button and the phone
+   * bar's Free 60s. With a date already typed (on the first screen, or in the
+   * calculator below) each one opens the free chat the same way the gold button
+   * does; with no date yet the plain #chart anchor stays the door to the form. */
+  function openFreeFromPage(event) {
+    const hookIso = isoFromDateText(($("#hookDob") || {}).value || "");
+    if (hookIso && dateParts(hookIso)) {
+      const hookForm = $("#hookForm");
+      if (!hookForm) return;
+      event.preventDefault();
+      hookForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      return;
+    }
+    const chartIso = isoFromDateText(($("#birthDate") || {}).value || "");
+    if (chartIso && dateParts(chartIso)) {
+      const chartForm = $("#chartForm");
+      if (!chartForm) return;
+      event.preventDefault();
+      chartForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    }
+  }
+
   function setupHeroFreeChat() {
     const door = $("#heroFreeChat");
-    if (!door) return;
-    door.addEventListener("click", function (event) {
-      const birth = formState();
-      if (!birth) return;                        // the plain #chart anchor is the form
-      if (birth.year < 1900 || birth.year > 2050) return;
-      const partner = partnerFormState();
-      if (compatMode() === "pair" && !partner) return;
-      event.preventDefault();
-      remember(birth);
-      chartAsked = true;
-      countFreeChat();
-      window.location.href = freeChatHref(birth, partner);
-    });
+    if (door) door.addEventListener("click", openFreeFromPage);
+    const barFree = $("#mbFree");
+    if (barFree) barFree.addEventListener("click", openFreeFromPage);
   }
 
   buildTimezones();

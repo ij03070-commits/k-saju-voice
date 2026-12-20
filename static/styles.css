@@ -2054,6 +2054,21 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hook-cta-sub { font-size: 11.5px; font-weight: 500; opacity: .9; letter-spacing: .01em; }
 .hook-price { font-size: 12px; color: var(--muted-2); }
 .hook-price .launch-badge { font-size: 10px; padding: 2px 7px; }
+/* The first screen is the date and the gold button; the optional answers
+   (birth time, gender, what to open first) sit folded right under it. */
+.hook-more {
+  margin: 2px 0 4px; border: 1px solid rgba(154, 107, 47, 0.22); border-radius: 12px;
+  background: rgba(154, 107, 47, 0.04); padding: 0 12px;
+}
+.hook-more summary {
+  cursor: pointer; padding: 10px 2px; font-size: 12.5px; color: var(--muted);
+  letter-spacing: .02em; list-style: none;
+}
+.hook-more summary::-webkit-details-marker { display: none; }
+.hook-more summary::before { content: "▾ "; color: var(--gold); }
+.hook-more:not([open]) summary::before { content: "▸ "; }
+.hook-more[open] summary { border-bottom: 1px dashed var(--line); margin-bottom: 10px; }
+.hook-more-body { display: grid; gap: 10px; padding-bottom: 8px; }
 .hook-trust {
   display: flex; gap: 4px 14px; flex-wrap: wrap; margin-top: 4px;
   font-size: 11.5px; color: var(--muted-2);
@@ -2221,6 +2236,9 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hero-active .hook-cta:hover { box-shadow: 0 20px 40px -16px rgba(255, 138, 92, 0.8); }
 .hero-active .hook-cta-sub { color: rgba(35, 23, 5, 0.78); opacity: 1; }
 
+.hero-active .hook-more { border-color: rgba(230, 201, 155, 0.22); background: rgba(255, 250, 240, 0.03); }
+.hero-active .hook-more summary { color: #a89d8b; }
+.hero-active .hook-more[open] summary { border-bottom-color: rgba(230, 201, 155, 0.22); }
 .hero-active .hook-price { color: #b9ae9c; }
 .hero-active .hook-price .price-was { color: #9a9080; }
 .hero-active .hook-price .launch-badge {
@@ -3097,6 +3115,12 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .partner-fields .pf-h { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #b8912f; }
 .partner-fields .pf-sub { font-size: 12px; color: var(--muted); }
 .partner-fields .field { margin-bottom: 12px; }
+.partner-more { margin: 2px 0 12px; border-top: 1px dashed rgba(154, 107, 47, 0.25); padding-top: 2px; }
+.partner-more summary { cursor: pointer; padding: 8px 0; font-size: 12px; color: var(--muted); list-style: none; }
+.partner-more summary::-webkit-details-marker { display: none; }
+.partner-more summary::before { content: "▾ "; color: var(--gold); }
+.partner-more:not([open]) summary::before { content: "▸ "; }
+.partner-more-body { padding-top: 8px; }
 .compat-hook .hook-head { margin-bottom: 6px; }
 
 /* ---------------------------------------------------------------------------
