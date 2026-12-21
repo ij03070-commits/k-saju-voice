@@ -151,6 +151,25 @@
     state.pinned = true;
   }
 
+  /* In the free room the page itself is the scroller (the thread grows with
+   * the answer instead of scrolling inside a fixed box). A tapped question
+   * therefore sits low on the screen and the answer would be written below the
+   * fold: bring the question the visitor just sent to the top of the screen so
+   * the reply it earns writes into the space under it. */
+  function bringQuestionIntoView() {
+    if (state.kind !== "demo") return;
+    const chat = $("#transcript");
+    if (!chat) return;
+    const turns = chat.querySelectorAll(".turn.seeker");
+    const last = turns[turns.length - 1];
+    if (!last) return;
+    const top = last.getBoundingClientRect().top + window.scrollY - 76;
+    if (top > window.scrollY + 2) {
+      try { window.scrollTo({ top: top, behavior: "smooth" }); }
+      catch (e) { window.scrollTo(0, top); }
+    }
+  }
+
   function savedReader() {
     try { return localStorage.getItem(READER_KEY) || ""; } catch (e) { return ""; }
   }
@@ -3487,6 +3506,7 @@
       input.value = "";
       state.seekerSpoke = true;
       addTurn("seeker", text);
+      bringQuestionIntoView();
       paintAskChips();
       countChatMessage();
       askChat(text);
