@@ -235,8 +235,8 @@ def test_the_landing_page_draws_one_sample_and_says_whose_it_is(client):
     assert "render(data, { sample: true })" in script
     # The sample is a chart, never a demo minute: the only free door below is the
     # typed question, and nothing is sold as a minute.
-    assert body.count('href="/demo') == 1
-    assert 'href="/demo?mode=chat"' in body
+    assert body.count('data-demo-door') == 1
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
     assert "1 minute" not in body
 
 

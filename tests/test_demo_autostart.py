@@ -107,3 +107,58 @@ def test_the_opening_card_holds_the_form_only_while_autostart_is_set(client):
     assert "html.ks-autostart #intake { display: none; }" in css
     assert "html.ks-autostart #roomBoot { display: block; }" in css
     assert ".room-boot { display: none; }" in css
+
+
+def test_the_landing_free_door_holds_no_demo_address_in_the_html(client):
+    """The quiet free door is a link the page turns into a dated /demo address.
+
+    A plain href="/demo?mode=chat" in the HTML was followed by crawlers and
+    stale readers, and every one of those visits minted a date-less demo
+    session that could never autostart — so the page keeps no /demo link in its
+    markup and landing.js builds the address from the date the visitor typed.
+    """
+    body = client.get("/").text
+    assert 'href="/demo' not in body
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
+    script = client.get("/static/landing.js").text
+    assert 'node.closest("a[data-demo-door]")' in script
+    assert 'new URL("/demo?mode=chat", window.location.origin)' in script
+    assert 'url.searchParams.set("dob", date)' in script
+
+
+def test_a_demo_door_opened_without_a_date_is_counted_apart(client, app_module):
+    import sqlite3
+
+    human = {"user-agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                            "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")}
+
+    def events():
+        with sqlite3.connect(app_module.store.DB_PATH) as conn:
+            return {(row[0], row[1]): row[2]
+                    for row in conn.execute("SELECT name, path, count FROM events").fetchall()}
+
+    client.get("/demo", headers=human, follow_redirects=False)
+    found = events()
+    assert found.get(("demo_start", "/demo-room")) == 1
+    assert found.get(("demo_no_date", "/demo-room")) == 1
+
+    client.get("/demo", params={"dob": "1990-05-14"}, headers=human, follow_redirects=False)
+    found = events()
+    assert found.get(("demo_start", "/demo-room")) == 2
+    assert found.get(("demo_no_date", "/demo-room")) == 1   # the dated door is not one
+
+
+def test_the_free_room_strip_offers_the_full_reading_while_the_minute_runs(
+        client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    _, page = _room_page(client, dob="1988-05-14")
+    strip = page[page.index('id="demoStrip"'):]
+    strip = strip[:strip.index("</div>")]
+    assert 'id="demoBuyNow"' in strip
+    assert 'href="https://kfortune.gumroad.com/l/ksaju?wanted=true"' in strip
+    assert 'data-track="checkout"' in strip
+    assert "Full reading · $" in strip
+    assert 'target="_blank"' in strip
+    css = client.get("/static/styles.css").text
+    assert ".demo-strip .ds-buy {" in css

@@ -181,7 +181,7 @@ def test_the_free_chart_offers_one_typed_question_not_a_free_minute(client):
         assert banned not in body, banned
     # The quieter second door: a typed question, no microphone, under the gold set.
     assert "Start My 60-Second Free Chat (Text · No Mic)" in body
-    assert 'href="/demo?mode=chat"' in body
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
     assert 'data-track="demo-chat"' in body
 
 

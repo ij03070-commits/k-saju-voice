@@ -69,8 +69,8 @@ def test_the_landing_chart_offers_the_typed_question_under_the_gold_button(clien
     gold = body.index("Sit with me for five minutes")
     chat = body.index("Start My 60-Second Free Chat (Text · No Mic)")
     assert gold < chat                                     # the paid set keeps the eye
-    assert body.count('href="/demo') == 1                   # exactly one free door
-    assert 'href="/demo?mode=chat"' in body
+    assert body.count('data-demo-door') == 1                # exactly one free door
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
     assert 'data-track="demo-chat"' in body
     # It says what it is: typed, one question, no microphone.
     flat = " ".join(body.split())

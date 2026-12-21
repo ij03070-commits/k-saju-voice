@@ -105,7 +105,8 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="email"' not in body                     # no email wall before the chart
     assert "free, no signup" in body                    # the free promise is still made first
     # The quieter door: one typed question, no microphone — never a free minute.
-    assert 'href="/demo?mode=chat"' in body
+    # Its address is built from the date on the page, so the HTML holds no /demo link.
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
     assert "1-minute" not in body and "free minute" not in body
     assert "Sit with me for five minutes — $4.99" in body
     for topic in ("Overall", "Love", "Career", "Wealth", "Health"):
@@ -327,7 +328,8 @@ def test_chart_actions_appear_below_the_result(client, app_module, monkeypatch):
     assert 'class="chart-cta"' in body
     assert 'id="chartHook"' in body
     # The only free door under the gold button is the typed question — no minute.
-    assert 'href="/demo?mode=chat"' in body
+    # The door is built by the page from the date typed, never a bare /demo link.
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
     assert "1-min" not in body and "free minute" not in body
     assert "Sit with me for five minutes" in body
     assert "https://kfortune.gumroad.com/l/ksaju" in body
@@ -1054,8 +1056,8 @@ def test_landing_offers_the_free_chart_and_one_typed_question_not_a_minute(clien
     # the set. Nothing sells the old counted question any more.
     assert "1-minute demo" not in page.text and "1-min" not in page.text
     assert "free minute" not in page.text
-    assert page.text.count('href="/demo') == 1
-    assert 'href="/demo?mode=chat"' in page.text
+    assert page.text.count('data-demo-door') == 1
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in page.text
     assert "See your chart — then chat with it for 60 seconds, free" in page.text
     assert "5-minute reading" in page.text         # the paid session still reads five minutes
 
@@ -1990,8 +1992,8 @@ def test_every_reader_card_opens_the_free_chart_with_its_name(client):
         assert f'aria-label="Chat free for 60 seconds with {reader["name"]}"' in body, reader["id"]
     # Each card's own door is the free chart; the one typed-question door sits
     # under the chart result, never on a card.
-    assert body.count('href="/demo') == 1
-    assert 'href="/demo?mode=chat"' in body
+    assert body.count('data-demo-door') == 1
+    assert 'id="chartChatCta" href="#chart" data-demo-door' in body
     # Both the reel and the full grid carry the free-chart door on every reader.
     assert body.count('class="roll-enter roll-chart"') == 10
     assert body.count('class="entry-btn entry-chart"') == 10
