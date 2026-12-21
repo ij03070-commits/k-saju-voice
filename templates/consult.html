@@ -502,6 +502,12 @@
       <div class="demo-strip" id="demoStrip" role="status" aria-live="polite">
         <span class="ds-tag">Free chat preview · {{ chat_seconds }}s · No mic</span>
         <span class="ds-meter" id="demoMeter">{{ chat_seconds }}-second free chat · the clock starts with your first question</span>
+        {% if checkout_url %}
+        <!-- A visitor already convinced before the minute ends can open the full
+             reading here — the same one-price checkout the card shows at the end. -->
+        <a class="ds-buy" id="demoBuyNow" href="{{ checkout_url }}" data-track="checkout"
+           target="_blank" rel="noopener">Full reading · {{ price }} →</a>
+        {% endif %}
       </div>
       {% else %}
       {% with compact = true %}{% include "_voice_guide.html" %}{% endwith %}

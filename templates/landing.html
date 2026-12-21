@@ -1082,7 +1082,11 @@
             <!-- The other door, quieter: 60 seconds of typed chat, no microphone,
                  no signup. It proves the chart before anyone pays, and every answer
                  is written from this chart — the paid set stays the gold button. -->
-            <a class="chart-chat-cta" id="chartChatCta" href="/demo?mode=chat"
+            <!-- The door carries no /demo URL of its own: a crawler that follows
+                 the HTML must not mint a date-less free session. landing.js builds
+                 the /demo?mode=chat&dob=… link from the date the visitor typed;
+                 without a date (or without JS) the link stays on this page's chart. -->
+            <a class="chart-chat-cta" id="chartChatCta" href="#chart" data-demo-door
                data-track="demo-chat">Start My 60-Second Free Chat (Text · No Mic) →</a>
             <p class="chart-chat-note">Type it, don’t say it. 60 seconds of free chat, answered from these
               four pillars — the clock starts with your first question, and you can ask as much as you
