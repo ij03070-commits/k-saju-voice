@@ -2176,10 +2176,20 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
                    "this connection today"),
             detail="Too many demo sessions from this network. Please try again later.")
 
+    # The date of birth typed on the first screen: carried through the redirect
+    # so the room can draw the chart and open by itself, no second form.
+    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
     store.record_demo_hit(ip)
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
                         analytics.DEMO_START, "/demo-room")
+    if not carried.get("dob"):
+        # A free door opened with no usable date cannot autostart its chart — a
+        # crawler that followed an old /demo link, or a stale bookmark. Counted
+        # apart (anonymous, day and count only) so the funnel can tell those hits
+        # from the dated visits that do open the room.
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.DEMO_NO_DATE, "/demo-room")
     log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
              session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
@@ -2188,9 +2198,6 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     # The free room is typed, always: no microphone, no Realtime voice, whichever
     # door the visitor came through or which mode an old link carried.
     suffix += "&mode=chat"
-    # The date of birth typed on the first screen: carried through the redirect
-    # so the room can draw the chart and open by itself, no second form.
-    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
     if carried.get("dob"):
         suffix += f"&{urlencode(carried)}"
     carried_partner = prefill_partner(partner_dob, partner_calendar, partner_leap,

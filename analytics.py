@@ -30,6 +30,7 @@ log = logging.getLogger("ksaju.analytics")
 VIEW = "view"                          # a page was served (path: the route)
 CHART_PREVIEW = "chart_preview"        # the free chart was calculated
 DEMO_START = "demo_start"              # a free 1-minute demo link was issued
+DEMO_NO_DATE = "demo_no_date"          # a free door opened with no usable birth date (crawler / stale link)
 DEMO_PLAY = "demo_play"                # the free room actually opened
 PAID_START = "paid_start"              # a paid room actually opened
 CHECKOUT_CLICK = "checkout_click"      # the Gumroad buy button was pressed
