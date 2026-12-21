@@ -4609,6 +4609,14 @@ body:has(.mode-btn[data-mode="chat"][aria-pressed="true"]) .voice-guide-strip {
 .demo-strip .ds-tag { letter-spacing: .04em; text-transform: uppercase; font-size: 10px; color: var(--gold); min-width: 0; }
 .demo-strip .ds-meter { font-weight: 600; color: var(--text); white-space: nowrap; min-width: 0; }
 .demo-strip .ds-meter.used { color: var(--muted-2); font-weight: 500; }
+/* The full reading, one tap — for a visitor already convinced before the minute ends. */
+.demo-strip .ds-buy {
+  flex: 0 0 auto; white-space: nowrap; text-decoration: none;
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  color: #1b1206; background: linear-gradient(180deg, #c39a58 0%, #a87a34 100%);
+  border: 1px solid #8a5f24;
+}
+.demo-strip .ds-buy:hover { background: linear-gradient(180deg, #cda463 0%, #b0813b 100%); }
 /* A phone has no room for the badge and the clock side by side: the badge gets
    its own line and the sentence under it wraps, instead of the badge being
    squeezed into a column and the sentence running off the right edge. */

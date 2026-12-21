@@ -921,14 +921,18 @@
   }
 
   /* The birth and topic typed on the first screen still travel into a free-minute
-   * room reachable from anywhere on the page (the internal test door), so a link
-   * that ever appears below opens the same chart with no second form. The landing
-   * page itself offers only the free chart and the paid set. */
+   * room reachable from anywhere on the page, so a link that ever appears below
+   * opens the same chart with no second form. The landing page itself offers only
+   * the free chart and the paid set. */
   function setupDemoBirthCarry() {
     document.addEventListener("click", (event) => {
       const node = event.target;
       if (!node || !node.closest) return;
-      const link = node.closest('a[href^="/demo"]');
+      // The free-chat door (the chart's quieter link) carries no /demo address of
+      // its own: a crawler that reads the HTML must not be able to mint a
+      // date-less free session from it. The address is built here from the date
+      // the visitor typed; without a date the link only scrolls to the chart.
+      const link = node.closest("a[data-demo-door]");
       if (!link) return;
       const date = carriedBirth();
       if (!date) {
@@ -955,24 +959,19 @@
         return;
       }
       try {
-        const url = new URL(link.href, window.location.origin);
-        if (!url.searchParams.get("dob")) url.searchParams.set("dob", date);
+        const url = new URL("/demo?mode=chat", window.location.origin);
+        url.searchParams.set("dob", date);
         // A pair chosen on the first screen stays a pair on every card below.
         const partner = carriedPartner();
-        if (partner && !url.searchParams.get("partner_dob")) {
-          url.searchParams.set("partner_dob", partner);
-        }
+        if (partner) url.searchParams.set("partner_dob", partner);
         const extras = carriedExtras(date);
-        Object.keys(extras).forEach((key) => {
-          if (!url.searchParams.get(key)) url.searchParams.set(key, extras[key]);
-        });
-        if (!url.searchParams.get("concern")) url.searchParams.set("concern", hookConcern());
+        Object.keys(extras).forEach((key) => url.searchParams.set(key, extras[key]));
+        url.searchParams.set("concern", hookConcern());
         const gender = carriedGender();
-        if (gender && gender !== "unspecified" && !url.searchParams.get("gender")) {
-          url.searchParams.set("gender", gender);
-        }
-        link.setAttribute("href", url.pathname + "?" + url.searchParams.toString());
-      } catch (e) { /* a broken link still points at the room */ }
+        if (gender && gender !== "unspecified") url.searchParams.set("gender", gender);
+        event.preventDefault();
+        window.location.href = url.pathname + "?" + url.searchParams.toString();
+      } catch (e) { /* a broken link still points at the chart form */ }
     }, true);
   }
 
