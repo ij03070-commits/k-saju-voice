@@ -714,19 +714,34 @@ def demo_chat_started(session: dict[str, Any]) -> Optional[datetime]:
 
 
 def demo_seconds_left(session: dict[str, Any]) -> int:
-    """How much of the free minute of chat is left, from the server's clock.
+    """How much of the free minute of chat is left, from the server's own clock.
 
     Before the first question the whole minute is there — the room does not
     count down while the visitor is still reading the intake. After it, the
-    minute runs from that question and never reads above its own length; the
-    extra ``CHAT_DEMO_GRACE`` is not shown to anyone, it only lets a question
-    written at second 59 finish (see ``demo_chat_over``).
+    minute runs from that question, less the seconds given back while the reader
+    was writing its answers (``demo_bonus_sec``, added by /api/consult/chat),
+    and never reads above its own length; the extra ``CHAT_DEMO_GRACE`` is not
+    shown to anyone, it only lets a question written at second 59 finish.
     """
     started = demo_chat_started(session)
     if started is None:
         return DEMO_SECONDS
     elapsed = (datetime.now(timezone.utc) - started).total_seconds()
+    elapsed -= _demo_bonus(session)
     return max(0, min(DEMO_SECONDS, int(round(DEMO_SECONDS - elapsed))))
+
+
+# A single answer can hold the clock for at most this long: a stuck request
+# cannot turn the free minute into an open tap.
+DEMO_PAUSE_CAP = 30.0
+
+
+def _demo_bonus(session: dict[str, Any]) -> float:
+    """The seconds of the free minute already given back while the reader wrote."""
+    try:
+        return max(0.0, min(float(session.get("demo_bonus_sec") or 0), float(DEMO_SECONDS)))
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def demo_chat_over(session: dict[str, Any]) -> bool:
@@ -734,12 +749,13 @@ def demo_chat_over(session: dict[str, Any]) -> bool:
 
     The minute itself is what ends the room, and a request that began inside it
     (typed at second 59, answered a moment later) still lands: the room closes
-    once the minute and its short grace are both gone.
+    once the minute and its short grace are both gone. The wait while the reader
+    was writing (``demo_bonus_sec``) is not held against the visitor.
     """
     started = demo_chat_started(session)
     if started is None:
         return False
-    elapsed = (datetime.now(timezone.utc) - started).total_seconds()
+    elapsed = (datetime.now(timezone.utc) - started).total_seconds() - _demo_bonus(session)
     return elapsed >= DEMO_SECONDS + CHAT_DEMO_GRACE
 
 
@@ -3003,6 +3019,14 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
         "chat_opening": (prompts.build_chat_opening(chart, chosen, partner_chart=partner_chart,
                                                     hook=is_demo)
                          if mode == "chat" else ""),
+        # The free room's three one-tap questions, drawn from this chart's own
+        # 2027 fork (the month that asks the most) and the topic picked on the
+        # first screen — the pair's own three when two charts were drawn.
+        "ask_chips": (prompts.demo_ask_chips(chart, hook=hook,
+                                              concern=str((chart.get("input") or {})
+                                                          .get("concern") or ""),
+                                              partner_chart=partner_chart)
+                      if is_demo and mode == "chat" else []),
     })
 
 
@@ -3282,6 +3306,9 @@ async def api_consult_chat(request: Request):
                                    partner_chart=partner_chart,
                                    extra="deep" if deep else "")
     answer = _answer_from_cache(cache_key, session)
+    # The wait while the reader writes is given back to the free minute (demo
+    # only): those seconds go on the model, not on the visitor's sixty.
+    writing_from = time.monotonic()
     if answer is None:
         try:
             # The paid room names no ceiling (realtime.CHAT_MAX_TOKENS, the long
@@ -3302,6 +3329,10 @@ async def api_consult_chat(request: Request):
             raise HTTPException(503, "The reader could not answer just now. Your minutes are kept — "
                                      "try again in a moment.")
         chatcache.put(cache_key, answer["text"], answer.get("model") or "")
+    if is_demo:
+        wrote_for = min(DEMO_PAUSE_CAP, max(0.0, time.monotonic() - writing_from))
+        if wrote_for > 0:
+            store.add_demo_bonus(session["id"], wrote_for)
     turns.append({"role": "master", "text": answer["text"], "at": ""})
     store.save_turns(session["id"], turns)
     saved = store.get(session["id"]) or session

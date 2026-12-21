@@ -284,6 +284,10 @@ def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
         "room_views": _sum(rows, VIEW, "/start"),
         "chart_previews": _sum(rows, CHART_PREVIEW),
         "demo_starts": _sum(rows, DEMO_START),
+        # A /demo hit that arrived without a usable birth date: a crawler that
+        # followed a stale link, or a bookmark from before the dated door. Kept
+        # beside demo_starts so the funnel can tell those hits from people.
+        "demo_no_date": _sum(rows, DEMO_NO_DATE),
         "demo_plays": _sum(rows, DEMO_PLAY),
         "paid_starts": _sum(rows, PAID_START),
         **start_counters(rows),

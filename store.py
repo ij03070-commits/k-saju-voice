@@ -175,6 +175,10 @@ MIGRATIONS = {
     # once it is written nothing can restart it — a reload, a second tab or a
     # resent request all read this one stamp.
     "demo_started_at": "ALTER TABLE sessions ADD COLUMN demo_started_at TEXT",
+    # Seconds of the free minute given back while the reader was writing its
+    # answer: the visitor's 60 seconds are spent reading and typing, never
+    # waiting on the model, so the wait is added back to the clock they see.
+    "demo_bonus_sec": "ALTER TABLE sessions ADD COLUMN demo_bonus_sec REAL NOT NULL DEFAULT 0",
 }
 
 # The talisman table grew a purpose and a second person after it first shipped:
@@ -495,6 +499,26 @@ def start_demo_chat(session_id: str, at: Optional[datetime] = None) -> str:
                      (stamp, session_id))
         row = conn.execute("SELECT demo_started_at FROM sessions WHERE id=?", (session_id,)).fetchone()
     return str(row["demo_started_at"]) if row and row["demo_started_at"] else stamp
+
+
+def add_demo_bonus(session_id: str, seconds: float) -> float:
+    """Give back to the free minute the seconds the reader spent writing.
+
+    Added, never set: every answer written inside the free room returns its own
+    wait to the visitor's clock, and the sum is capped by the caller. Returns
+    the new total for the session.
+    """
+    try:
+        bonus = max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        bonus = 0.0
+    if not bonus:
+        return 0.0
+    with _connect() as conn:
+        conn.execute("UPDATE sessions SET demo_bonus_sec = COALESCE(demo_bonus_sec, 0) + ? WHERE id=?",
+                     (bonus, session_id))
+        row = conn.execute("SELECT demo_bonus_sec FROM sessions WHERE id=?", (session_id,)).fetchone()
+    return float(row["demo_bonus_sec"] or 0) if row else 0.0
 
 
 def begin_segment(session_id: str) -> None:
