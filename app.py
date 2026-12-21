@@ -2422,11 +2422,19 @@ async def start_page(request: Request, background: BackgroundTasks,
     if not is_test:
         background.add_task(analytics.note, request.headers.get("user-agent", ""),
                             analytics.VIEW, "/start")
+    prefill = (prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
+               if (session["kind"] == "demo" or is_test) else {})
+    # A free minute whose date came in the link opens by itself (see
+    # consult.js prefillRoom). Until the room is drawn, the page shows an
+    # opening card instead of an empty date form, so the question the visitor
+    # answered on the first screen is never asked a second time.
+    autostart = bool(prefill.get("dob")) and session["kind"] == "demo" and not is_test
     return remember_reading(templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
         "kind": session["kind"],
         "mode": "start",
+        "autostart": autostart,
         "session_minutes": minutes_label(minutes),
         "max_seconds": minutes,
         # The free preview is a typed room: its start button is "Start chatting"
@@ -2452,8 +2460,7 @@ async def start_page(request: Request, background: BackgroundTasks,
         # A test reading opens with the link's birth details already in the form
         # — a date, solar or lunar, and the hour when one was given — and waits
         # for the owner's own tap.
-        "prefill": (prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
-                    if (session["kind"] == "demo" or is_test) else {}),
+        "prefill": prefill,
         # A compatibility link carries the second person too, so the room opens
         # with both dates in the form and the visitor types neither again.
         "prefill_partner": (prefill_partner(partner_dob, partner_calendar, partner_leap,
