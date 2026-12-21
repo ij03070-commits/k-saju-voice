@@ -58,11 +58,13 @@ def test_the_free_greeting_carries_one_calculated_line_of_this_chart():
     assert opening.endswith("Pick one below — or type your own question.")
 
     # The hook is the chart's own arithmetic, said to the visitor's face before
-    # a question is typed: the 調候 temperature in second person, then the 2027
-    # fork — the month that asks the most of them and the month that opens a
-    # door, each with the day it starts.
-    assert saju.climate(chart)["you"] in opening
-    assert "You were born" in opening
+    # a question is typed: the chart's element figure fused into the day line, the
+    # past turning-point cue, then the 2027 fork — the month that asks the most of
+    # them and the month that opens a door, each with the day it starts.
+    assert prompts.element_figure(chart) in opening
+    assert "of your chart is" in opening
+    gate = prompts.past_gate_line(chart)
+    assert gate and gate in opening and "sharpest turn so far" in opening
     hook = prompts.demo_hook(chart)
     assert "2027" in opening
     for month in (hook["caution"], hook["opening"]):
@@ -93,6 +95,7 @@ def test_the_paid_room_keeps_the_opening_it_had():
                     f"day reads like {chart['plain']['day']['short']}. "
                     "What would you like to look at first?")
     assert "You were born" not in paid
+    assert "sharpest turn" not in paid
 
 
 def test_the_free_start_carries_the_hook_and_the_paid_start_does_not(client, app_module,
@@ -104,7 +107,8 @@ def test_the_free_start_carries_the_hook_and_the_paid_start_does_not(client, app
                              "birth": birth_payload})
     assert demo.status_code == 200
     opening = demo.json()["chat_opening"]
-    assert "You were born" in opening and "2027" in opening
+    assert "of your chart is" in opening and "2027" in opening
+    assert "sharpest turn so far" in opening
     assert "asks the most of you" in opening and "opens a door" in opening
     assert opening.endswith("Pick one below — or type your own question.")
 
@@ -114,6 +118,7 @@ def test_the_free_start_carries_the_hook_and_the_paid_start_does_not(client, app
                              "birth": birth_payload})
     assert paid.status_code == 200
     assert "You were born" not in paid.json()["chat_opening"]
+    assert "sharpest turn" not in paid.json()["chat_opening"]
     assert paid.json()["ask_chips"] == []
 
 

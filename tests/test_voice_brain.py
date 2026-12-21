@@ -158,7 +158,7 @@ def test_the_voice_session_is_only_the_ear(client, app_module, monkeypatch, birt
     config = app_module.realtime.session_config("hi", "marin", create_response=False)
     vad = config["audio"]["input"]["turn_detection"]
     assert vad["create_response"] is False
-    assert vad["silence_duration_ms"] == 1100
+    assert vad["silence_duration_ms"] == 950
     assert vad["threshold"] == app_module.realtime.VAD_THRESHOLD
     assert config["audio"]["input"]["noise_reduction"] == {"type": "near_field"}
     assert config["audio"]["input"]["transcription"]["model"] == app_module.realtime.TRANSCRIBE_MODEL

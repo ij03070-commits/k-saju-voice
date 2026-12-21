@@ -3642,7 +3642,7 @@ def test_the_reader_speaks_briskly_and_waits_for_a_breath(app_module):
     config = app_module.realtime.session_config("hi", "marin")
     assert config["audio"]["output"]["speed"] == 0.92
     assert config["audio"]["output"]["voice"] == "marin"
-    assert config["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 1100
+    assert config["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 950
     assert config["audio"]["input"]["turn_detection"]["prefix_padding_ms"] == 300
     quiet = app_module.realtime.session_config("hi", "marin", ["text"])
     assert quiet["audio"]["output"]["speed"] == 0.92
@@ -3651,7 +3651,7 @@ def test_the_reader_speaks_briskly_and_waits_for_a_breath(app_module):
 def test_the_legacy_endpoint_sounds_the_same(app_module):
     body = app_module.realtime.legacy_session_body("hi", "cedar")
     assert body["speed"] == 0.92
-    assert body["turn_detection"]["silence_duration_ms"] == 1100
+    assert body["turn_detection"]["silence_duration_ms"] == 950
     assert body["voice"] == "cedar" and body["modalities"] == ["audio"]
 
 
@@ -3662,7 +3662,7 @@ def test_the_ear_waits_for_a_voice_and_filters_the_room(app_module):
     speech model, and the noise filter knows the mouth is a hand from the phone."""
     inp = app_module.realtime.session_config("hi", "marin")["audio"]["input"]
     assert inp["turn_detection"]["threshold"] == 0.55
-    assert inp["turn_detection"]["silence_duration_ms"] == 1100
+    assert inp["turn_detection"]["silence_duration_ms"] == 950
     assert inp["turn_detection"]["prefix_padding_ms"] == 300
     assert inp["noise_reduction"] == {"type": "near_field"}
     assert inp["transcription"]["model"] == "gpt-4o-transcribe"
@@ -3673,7 +3673,7 @@ def test_the_health_room_publishes_the_ear_s_tuning(client, app_module):
     data = client.get("/health").json()
     vad = data["voice_brain"]["vad"]
     assert vad["threshold"] == 0.55
-    assert vad["silence_duration_ms"] == 1100
+    assert vad["silence_duration_ms"] == 950
     assert vad["prefix_padding_ms"] == 300
     assert vad["noise_reduction"] == "near_field"
     assert vad["transcription_model"] == "gpt-4o-transcribe"
@@ -3694,7 +3694,7 @@ def test_what_openai_says_it_stored_is_reported(app_module):
     """The GA endpoint echoes the session it accepted: that echo is the proof from
     outside that the tuning landed instead of being quietly dropped."""
     echo = app_module.realtime._session_echo({"session": {"audio": {"input": {
-        "turn_detection": {"threshold": 0.55, "silence_duration_ms": 1100,
+        "turn_detection": {"threshold": 0.55, "silence_duration_ms": 950,
                            "prefix_padding_ms": 300},
         "noise_reduction": {"type": "near_field"},
         "transcription": {"model": "gpt-4o-transcribe"},
