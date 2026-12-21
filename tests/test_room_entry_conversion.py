@@ -217,6 +217,15 @@ def test_the_room_script_resyncs_its_clock_to_the_servers_count_after_an_answer(
     assert "paintDemoMeter();" in js
 
 
+def test_the_free_room_brings_the_question_it_just_sent_into_view(client):
+    """The free thread grows the page: a tapped question would leave its answer below the fold."""
+    js = client.get("/static/consult.js").text
+    assert "function bringQuestionIntoView()" in js
+    assert 'chat.querySelectorAll(".turn.seeker")' in js
+    assert 'if (state.kind !== "demo") return;' in js
+    assert "addTurn(\"seeker\", text);\n      bringQuestionIntoView();" in js
+
+
 def test_the_paid_card_says_how_the_reading_arrives_after_checkout(client, app_module):
     body = client.get(f"/start?token={demo_token(app_module)}").text
     card = body[body.index('id="demoChatCard"'):]
