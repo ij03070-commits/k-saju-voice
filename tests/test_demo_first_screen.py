@@ -57,22 +57,24 @@ def test_the_free_greeting_carries_one_calculated_line_of_this_chart():
     assert chart["plain"]["day"]["short"] in opening
     assert opening.endswith("Pick one below — or type your own question.")
 
-    # The hook is the chart's own arithmetic: its strongest element, the element
-    # it has none of, and 2027 against its Day branch.
-    counts = chart["elements"]
-    strongest = max(saju.ELEMENTS, key=lambda element: counts.get(element, 0))
-    assert f"of your chart is {strongest}" in opening
-    missing = [element for element in saju.ELEMENTS if counts.get(element, 0) == 0]
-    for element in missing[:1]:
-        assert f"none of it {element}" in opening
+    # The hook is the chart's own arithmetic, said to the visitor's face before
+    # a question is typed: the 調候 temperature in second person, then the 2027
+    # fork — the month that asks the most of them and the month that opens a
+    # door, each with the day it starts.
+    assert saju.climate(chart)["you"] in opening
+    assert "You were born" in opening
+    hook = prompts.demo_hook(chart)
     assert "2027" in opening
-    assert chart["pillars"]["day"]["animal"] in opening
-    assert "day branch" in opening
+    for month in (hook["caution"], hook["opening"]):
+        assert f"the {month['animal']} month (from {prompts.human_date(month['starts'])})" in opening
+    assert "asks the most of you" in opening and "opens a door" in opening
 
-    # A buyer's first line stays plain English: no hanja, and no month or date
-    # is opened here — the calendar is what the five minutes are for.
+    # A free visitor's first line stays plain English: no hanja at all.
     for hanja in ("庚", "丁", "午", "未", "六合"):
         assert hanja not in opening
+
+    # The same date always draws the same words.
+    assert opening == prompts.build_chat_opening(chart_of(SAMPLE), hook=True)
 
 
 def test_the_hook_is_read_off_the_chart_and_not_written_once_for_everyone():
@@ -90,7 +92,7 @@ def test_the_paid_room_keeps_the_opening_it_had():
     assert paid == (f"Hi, I'm Haneul, your AI K-Saju reader — I have your chart open, and your "
                     f"day reads like {chart['plain']['day']['short']}. "
                     "What would you like to look at first?")
-    assert "of your chart is" not in paid
+    assert "You were born" not in paid
 
 
 def test_the_free_start_carries_the_hook_and_the_paid_start_does_not(client, app_module,
@@ -102,7 +104,8 @@ def test_the_free_start_carries_the_hook_and_the_paid_start_does_not(client, app
                              "birth": birth_payload})
     assert demo.status_code == 200
     opening = demo.json()["chat_opening"]
-    assert "of your chart is" in opening and "2027" in opening
+    assert "You were born" in opening and "2027" in opening
+    assert "asks the most of you" in opening and "opens a door" in opening
     assert opening.endswith("Pick one below — or type your own question.")
 
     paid = client.post("/api/consult/start",
@@ -110,7 +113,8 @@ def test_the_free_start_carries_the_hook_and_the_paid_start_does_not(client, app
                              "email": "hook@example.com", "entry_mode": "chat",
                              "birth": birth_payload})
     assert paid.status_code == 200
-    assert "of your chart is" not in paid.json()["chat_opening"]
+    assert "You were born" not in paid.json()["chat_opening"]
+    assert paid.json()["ask_chips"] == []
 
 
 # ---------------------------------------------------------------------------
