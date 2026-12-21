@@ -1734,21 +1734,115 @@ def chat_hook_line(chart: Optional[dict[str, Any]], year: int = 2027) -> str:
     return f"{head} — and {year}'s {year_name} adds more {pillar['stem_element']} to it."
 
 
+def demo_fork_line(chart: Optional[dict[str, Any]], year: int = 2027) -> str:
+    """The 2027 fork the free room's first screen shows before the first question.
+
+    Built from the same month windows ``demo_hook`` names: the month that asks
+    the most of this chart and the month that opens a door, with the day each
+    one starts. No hanja and no promise about what happens inside them — just
+    the two doors of the year the paid reading will open.
+    """
+    if not chart:
+        return ""
+    try:
+        hook = demo_hook(chart, year)
+    except Exception:  # a chart this service cannot read has no fork to name
+        return ""
+    caution, opening = hook.get("caution"), hook.get("opening")
+    if caution and opening:
+        return (f"In {year}, the {caution['animal']} month (from {human_date(caution['starts'])}) is "
+                f"the one that asks the most of you, and the {opening['animal']} month (from "
+                f"{human_date(opening['starts'])}) opens a door.")
+    return (f"In {year}, the month that asks the most of you and the month that opens a door are "
+            "both in your four pillars.")
+
+
+# The owner's three one-tap questions (2026-12-16), kept as the fallback when
+# the room has no chart yet. A room with a chart draws its own from the visit
+# (see ``demo_ask_chips``): the first names the month that just called the
+# visitor out, so the tap is about their own year, not a generic one.
+DEMO_ASK_CHIPS = (
+    "When is my 2027 turning-point month?",
+    "What does my chart say about love & marriage?",
+    "Career or money move in 2027?",
+)
+
+
+def demo_ask_chips(chart: Optional[dict[str, Any]] = None,
+                   hook: Optional[dict[str, Any]] = None,
+                   concern: str = "",
+                   partner_chart: Optional[dict[str, Any]] = None) -> list[str]:
+    """Three questions a free visitor can tap instead of inventing one.
+
+    The first is the visitor's own: the month this chart's 2027 fork just named
+    (``demo_fork_line``), so the question after the hook is about their own year.
+    The other two are the two things people ask about — love and work — with the
+    one they chose on the first screen brought first. A two-person room gets
+    the pair's own three, read off the compatibility hook (the pair's insight,
+    the month that opens for both, the month that asks both to pace).
+    """
+    if chart and partner_chart:
+        pair = hook or {}
+        best = pair.get("best_month") or {}
+        hardest = pair.get("hardest_month") or {}
+        chips = ["What do the two of us give each other?"]
+        if best.get("animal") and best.get("starts"):
+            chips.append(f"When does 2027 open for both of us — from the {best['animal']} month ("
+                         f"{human_date(best['starts'])})?")
+        else:
+            chips.append("When does 2027 open for both of us?")
+        if hardest.get("animal") and hardest.get("starts"):
+            chips.append(f"Which 2027 month asks us both to pace — the {hardest['animal']} month "
+                         f"(from {human_date(hardest['starts'])})?")
+        else:
+            chips.append("Where do our charts clash in 2027?")
+        return chips
+    if chart:
+        caution = (hook or {}).get("caution") or {}
+        if caution.get("animal") and caution.get("starts"):
+            month_chip = (f"Why does the {caution['animal']} month (from "
+                          f"{human_date(caution['starts'])}) ask the most of me?")
+        else:
+            month_chip = DEMO_ASK_CHIPS[0]
+        love_chip, work_chip = DEMO_ASK_CHIPS[1], DEMO_ASK_CHIPS[2]
+        picked = (concern or "").strip().lower()
+        if picked == "love":
+            return [love_chip, month_chip, work_chip]
+        if picked in ("career", "wealth"):
+            return [work_chip, month_chip, love_chip]
+        return [month_chip, love_chip, work_chip]
+    return list(DEMO_ASK_CHIPS)
+
+
 def build_chat_opening(chart: Optional[dict[str, Any]] = None,
                        reader: Optional[dict[str, Any]] = None,
                        partner_chart: Optional[dict[str, Any]] = None,
                        hook: bool = False) -> str:
     """The first line of a typed reading: the chart is open, the floor is theirs.
 
-    ``hook`` is the free room's: one calculated line about their own elements and
-    their own 2027 goes in before the question, so the visitor reads themselves in
-    it and taps a question instead of deciding whether this thing really read them.
+    ``hook`` is the free room's: before a question is typed, the greeting says
+    the one thing about them that a stranger recognises (their 調候 temperature,
+    in second person) and the 2027 fork their chart turns on (the month that
+    asks the most, the month that opens a door). A two-person room opens on the
+    pair's one calculated insight instead. All of it is read off the chart, so
+    the same date always draws the same line. The paid room keeps its plain
+    "what would you like to look at first?" greeting.
     """
     chosen = reader or reader_registry.get_reader(None)
     name = chosen["name"]
     if chart and partner_chart:
         mine = ((chart.get("plain") or {}).get("day") or {}).get("short") or "your day master"
         theirs = ((partner_chart.get("plain") or {}).get("day") or {}).get("short") or "their day master"
+        if hook:
+            try:
+                insight = (saju.compatibility_hook(
+                    saju.build_compatibility(chart, partner_chart)).get("one_line") or "").strip()
+            except Exception:  # a pair that cannot be compared keeps the plain hello
+                insight = ""
+            if insight:
+                return (f"Hi, I'm {name}, your AI K-Saju reader — I have both charts open: yours "
+                        f"reads like {mine}, theirs like {theirs}. {insight} Pick one below — or "
+                        "type your own question.")
         return (f"Hi, I'm {name}, your AI K-Saju reader — I have both charts open: yours reads like "
                 f"{mine}, theirs like {theirs}. Would you like me to start with what the two of you "
                 "are to each other?")
@@ -1757,17 +1851,18 @@ def build_chat_opening(chart: Optional[dict[str, Any]] = None,
         # chart's own one-word feel ("cold steel") is the only door in.
         day_short = ((chart.get("plain") or {}).get("day") or {}).get("short") or ""
         if day_short:
+            if hook:
+                # The free room's first screen: recognition first (who you are,
+                # said to your face), then the 2027 fork, then the three
+                # questions already on screen under the bubble.
+                warmth = (saju.climate(chart).get("you") or "").strip()
+                fork = demo_fork_line(chart).strip()
+                line = " ".join(part for part in (warmth, fork) if part)
+                if line:
+                    return (f"Hi, I'm {name}, your AI K-Saju reader — your day reads like "
+                            f"{day_short}. {line} Pick one below — or type your own question.")
             opening = (f"Hi, I'm {name}, your AI K-Saju reader — I have your chart open, and your "
                        f"day reads like {day_short}.")
-            line = chat_hook_line(chart) if hook else ""
-            if line:
-                # The free room has the three questions on screen right under this
-                # line, so it points at them instead of asking the visitor to cast
-                # about for a question of their own. The pillars are already on
-                # screen above the bubble, so the greeting drops its "I have your
-                # chart open": one short line less before the first tap.
-                return (f"Hi, I'm {name}, your AI K-Saju reader — your day reads like {day_short}. "
-                        f"{line} Pick one below — or type your own question.")
             return f"{opening} What would you like to look at first?"
     return "I have your chart open. What would you like to look at first?"
 

@@ -2489,25 +2489,41 @@ def climate(chart: dict[str, Any]) -> dict[str, Any]:
         line = ("born in the cold half of the year with almost no Fire in the chart — someone who "
                 "runs on willpower where other people run on momentum, warms up slowly, and is "
                 "still standing after the weather has beaten everyone else")
+        you = ("You were born in the cold half of the year with almost no Fire in your chart — you "
+               "run on willpower where other people run on momentum, warm up slowly, and are still "
+               "standing after the weather has beaten everyone else.")
     elif month_branch in SUMMER_BRANCHES and water <= 1:
         bias = "dry"
         line = ("born into the hot half of the year with almost no Water in the chart — someone who "
                 "dries out under pressure: fast, capable, and the last to notice that they need to "
                 "stop and drink")
+        you = ("You were born into the hot half of the year with almost no Water in your chart — you "
+               "dry out under pressure: fast, capable, and the last to notice that you need to stop "
+               "and drink.")
     elif month_branch in SUMMER_BRANCHES and fire >= 3:
         bias = "hot"
         line = ("born into summer with Fire filling the chart — someone whose first answer is always "
                 "'more': more speed, more heat, more of whatever is already working")
+        you = ("You were born into summer with Fire filling your chart — your first answer is always "
+               "'more': more speed, more heat, more of whatever is already working.")
     elif month_branch in WINTER_BRANCHES and water >= 3:
         bias = "cold"
         line = ("born into winter with Water filling the chart — someone who takes in everything "
                 "around them and gives it back slowly, and who can sit in a long silence better "
                 "than most")
+        you = ("You were born into winter with Water filling your chart — you take in everything "
+               "around you and give it back slowly, and you can sit in a long silence better than "
+               "most.")
     else:
         bias = "temperate"
         line = ("born into a mild season with heat and water roughly in balance — someone who reads "
                 "the temperature of a room quickly and rarely needs to be carried")
-    return {"bias": bias, "line": line, "season": season,
+        you = ("You were born into a mild season with heat and water roughly in balance — you read "
+               "the temperature of a room quickly and rarely need to be carried.")
+    # The same reading in second person: the free room's first screen says it to
+    # the visitor's face, before a question is typed (the third-person ``line``
+    # is what the chart blocks hand the model as a quick hit).
+    return {"bias": bias, "line": line, "you": you, "season": season,
             "month_branch": month_branch, "fire": fire, "water": water}
 
 
