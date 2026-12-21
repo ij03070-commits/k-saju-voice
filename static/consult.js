@@ -986,6 +986,22 @@
     box.hidden = !(state.demoChat && !state.demoLocked && !state.chatBusy && !askedAlready());
   }
 
+  /* The three questions are this chart's own as soon as the chart exists: the
+   * free room's start reply carries them, the first naming the 2027 month that
+   * just called the visitor out, the other two the topics they came for. The
+   * server-rendered three stay as the fallback for a reply without them. */
+  function paintDemoAskChips(chips) {
+    const box = $("#askChips");
+    if (!box || !Array.isArray(chips) || !chips.length) return;
+    const buttons = box.querySelectorAll(".ask-chip");
+    chips.slice(0, buttons.length).forEach((text, index) => {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      buttons[index].setAttribute("data-ask", clean);
+      buttons[index].textContent = clean;
+    });
+  }
+
   /* The chart box's head is its own control: one tap folds it or opens it, and
    * what it holds is named on the head either way. */
   function setupChartBrief() {
@@ -2708,6 +2724,7 @@
         if (!response.ok) throw new Error(data.detail || "Could not start the reading.");
         state.startData = data;
         state.opening = data.opening || "";
+        paintDemoAskChips(data.ask_chips);
         /* the talisman only a paid reading earns arrives with the start reply;
          * the free minute gets the same charm with its month still sealed */
         if (data.talisman) state.talisman = data.talisman;
@@ -3415,6 +3432,19 @@
         if (typeof data.seconds_left === "number") state.secondsLeft = data.seconds_left;
         if (data.checkout_url) state.demoCheckout = data.checkout_url;
         if (data.locked) state.afterTurn = lockDemoChat;
+        // The wait while the reader was writing was given back to the minute by
+        // the server: the room's clock moves to the count the answer came with.
+        if (demoClockRunning() && typeof data.seconds_left === "number") {
+          state.demoClockLeft = Math.max(0, Math.floor(data.seconds_left));
+          state.demoClockAt = Date.now();
+          const clock = $("#timer");
+          if (clock) {
+            clock.textContent = `${state.demoClockLeft}s left`;
+            clock.classList.toggle("warn", state.demoClockLeft <= 20 && state.demoClockLeft > 10);
+            clock.classList.toggle("urgent", state.demoClockLeft <= 10);
+          }
+          paintDemoMeter();
+        }
       }
       pushLiveMaster(data.reply || "");
       endLiveMaster(data.reply || "");

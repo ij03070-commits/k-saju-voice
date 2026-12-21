@@ -4654,6 +4654,12 @@ body:has(.mode-btn[data-mode="chat"][aria-pressed="true"]) .voice-guide-strip {
 .demo-card .dc-list b { color: var(--text); }
 .demo-card .dc-buy { width: 100%; justify-content: center; text-align: center; font-size: 14.5px; padding: 11px 12px; }
 .demo-card .dc-fine { margin: 6px 0 4px; font-size: 10.5px; line-height: 1.45; color: var(--muted-2); }
+.demo-card .dc-after {
+  margin: 0 0 6px; padding: 7px 9px; border-radius: 9px;
+  background: rgba(184, 134, 59, 0.1); border: 1px solid rgba(154, 107, 47, 0.22);
+  font-size: 11px; line-height: 1.45; color: var(--muted);
+}
+.demo-card .dc-after a { color: var(--gold); font-weight: 600; text-decoration: underline; }
 .demo-card .linkish { font-size: 12px; }
 
 /* A type box that will not take another line: it stays, plainly shut. */
