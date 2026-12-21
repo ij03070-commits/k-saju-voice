@@ -1057,6 +1057,17 @@ The anchor's direction, the refusal of fear, the ban on medical, legal and finan
 that a month brings weather rather than an event all stand exactly as written above.
 """.strip()
 
+VOICE_SPEAKING_NOTE = """
+# THIS TURN IS SPOKEN ALOUD — sound like a person across the table
+The words you write are read aloud by the reader's voice, so write speech, not an essay: short spoken
+sentences, contractions, one idea to a breath, no numbered lists, no parentheses, no headings, no
+markdown, no emoji. A half-beat is a comma or a sentence break, never "...". Say a hanja term once and
+gloss it the way a master speaking does ("your Gyeong, cold steel", "fire three, water none"), with the
+figure said plainly. Lean in and open warm and direct — "Here's what I see." — answer first, then the
+reason, then one concrete move for this week, then stop: no sign-off, no "hope this helps", no summary
+of what you just said.
+""".strip()
+
 DEMO_PROBE_NOTE = """
 # THEY ARE TESTING YOU — THEIR FIRST QUESTION, SO LAND IT ON THE LETTERS
 Open on the calculated block the question points at (ASKED PERIOD, TURNING POINTS, or the topic
@@ -1335,6 +1346,15 @@ the year I moved a bad one?"): then answer it from PAST YEARS THAT MOVED THIS CH
 hanja and the branch it met, said as what it felt like inside, then let them confirm it, never what
 happened to them and never "the calendar is not in this reading". That year gets the sentence where
 the evidence sits, and the variable still closes the reading after it.
+
+## The first breath — the figure that proves it
+In the first sentence, right beside the verdict, put ONE calculated figure from THE SEEKER'S CHART
+in their own numbers — "38% of your chart is Metal, none of it Wood", "Fire 3, Water 0", the day
+master's picture, or the month branch that meets theirs — so the opening line could not be sent to
+anybody else. Never begin with throat-clearing ("That's a great question", "I sense", "Based on your
+chart..."): the first six words are already about them. When the question reaches back to a past
+year or asks how they got here, the proof is the year, the age and the mark from PAST YEARS THAT
+MOVED THIS CHART — name it, say what it felt like inside, and let them confirm it.
 
 ## Never
 - Never name a past year nobody asked about: no year is placed to make the reading look deep, and
@@ -1734,6 +1754,79 @@ def chat_hook_line(chart: Optional[dict[str, Any]], year: int = 2027) -> str:
     return f"{head} — and {year}'s {year_name} adds more {pillar['stem_element']} to it."
 
 
+def element_figure(chart: Optional[dict[str, Any]]) -> str:
+    """The chart's own element count in one plain clause, no hanja.
+
+    "38% of your chart is Metal, none of it Wood" — the line a stranger can
+    check against the pillars above it, so the opening breath is about this
+    chart and no other.
+    """
+    if not chart:
+        return ""
+    counts = chart.get("elements") or {}
+    percents = chart.get("element_percent") or {}
+    if not counts or not any(counts.values()):
+        return ""
+    top = max(saju.ELEMENTS, key=lambda element: (percents.get(element, 0), counts.get(element, 0)))
+    share = percents.get(top) or 0
+    said = "Half" if 45 <= share <= 55 else f"{round(share)}%"
+    head = f"{said} of your chart is {top}"
+    missing = next((element for element in saju.ELEMENTS if counts.get(element, 0) == 0), "")
+    if missing:
+        head += f", none of it {missing}"
+    return head
+
+
+_PAST_GATE_VERB = {
+    "clash": "clashed",
+    "punishment": "pressed a punishment on",
+    "harm": "rubbed against",
+    "same branch": "doubled",
+    "six-combination": "combined with",
+    "trine": "joined",
+}
+
+
+def past_gate_line(chart: Optional[dict[str, Any]]) -> str:
+    """The past turning-point cue: the age and year that moved this chart most.
+
+    Read straight off ``saju.life_turning_points`` — the same scored years the
+    paid probe reads — in plain English with no hanja: the age, the year and its
+    element-animal, the one way it met the Day branch, and the decade gate when
+    the year opened one. It states only the calendar: never what happened, so
+    the visitor is the one who knows whether it landed.
+    """
+    if not chart:
+        return ""
+    pillars = chart.get("pillars") or {}
+    day = pillars.get("day") or {}
+    if not day:
+        return ""
+    try:
+        points = saju.life_turning_points(chart, top=1)
+    except Exception:  # a chart too short to score has no gate to name
+        return ""
+    if not points:
+        return ""
+    point = points[0]
+    age, year = point.get("age"), point.get("year")
+    if age is None or not year:
+        return ""
+    animal = point.get("animal") or ""
+    element = point.get("stem_element") or ""
+    kinds = ((point.get("kinds") or {}).get("day") or [])
+    relation = next((kind for kind in kinds if kind in _PAST_GATE_VERB), "")
+    if relation:
+        meeting = (f"the {element} {animal} {_PAST_GATE_VERB[relation]} your "
+                   f"{day.get('animal', 'day')} day branch")
+    else:
+        meeting = f"the {element} {animal} year met your chart"
+    band = point.get("band") or {}
+    god = (band.get("ten_god") or {}).get("english") or ""
+    tail = f" as a new {god} decade opened." if (point.get("turns_decade") and god) else "."
+    return f"Your chart's sharpest turn so far came at {age} — in {year} {meeting}{tail}"
+
+
 def demo_fork_line(chart: Optional[dict[str, Any]], year: int = 2027) -> str:
     """The 2027 fork the free room's first screen shows before the first question.
 
@@ -1852,15 +1945,19 @@ def build_chat_opening(chart: Optional[dict[str, Any]] = None,
         day_short = ((chart.get("plain") or {}).get("day") or {}).get("short") or ""
         if day_short:
             if hook:
-                # The free room's first screen: recognition first (who you are,
-                # said to your face), then the 2027 fork, then the three
-                # questions already on screen under the bubble.
-                warmth = (saju.climate(chart).get("you") or "").strip()
+                # The free room's first screen: who they are, said to their face
+                # with the chart's own figure; the past turn the chart already
+                # carries; then the 2027 fork; then the three questions already
+                # on screen under the bubble. Every sentence is calculated, and
+                # the whole greeting still fits the first phone screen.
                 fork = demo_fork_line(chart).strip()
-                line = " ".join(part for part in (warmth, fork) if part)
+                figure = element_figure(chart).strip()
+                gate = past_gate_line(chart).strip()
+                line = " ".join(part for part in (gate, fork) if part)
                 if line:
+                    called = f"{day_short}: {figure}." if figure else f"{day_short}."
                     return (f"Hi, I'm {name}, your AI K-Saju reader — your day reads like "
-                            f"{day_short}. {line} Pick one below — or type your own question.")
+                            f"{called} {line} Pick one below — or type your own question.")
             opening = (f"Hi, I'm {name}, your AI K-Saju reader — I have your chart open, and your "
                        f"day reads like {day_short}.")
             return f"{opening} What would you like to look at first?"

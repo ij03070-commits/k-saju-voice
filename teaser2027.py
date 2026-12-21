@@ -121,11 +121,13 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
 
     # 1. The months, named by their animals, their dates sealed.
     turning: list[str] = []
+    pace_line = ""
     if pacing:
         kinds = _relation_kinds(pacing.get("day_relations") or [])
         gloss = FRICTION_SAY[kinds[0]][1] if kinds and kinds[0] in FRICTION_SAY else "a stretch to pace"
-        turning.append(f"Pace the {pacing['animal']} month ({pacing['hanja']}, {SEAL_BADGE}): "
-                       f"{gloss}.")
+        pace_line = (f"Pace the {pacing['animal']} month ({pacing['hanja']}, {SEAL_BADGE}): "
+                     f"{gloss}.")
+        turning.append(pace_line)
     if opening:
         turning.append(f"Move in the {opening['animal']} month ({opening['hanja']}, {SEAL_BADGE}): "
                        "the door this chart holds open for a document, a move or a first meeting.")
@@ -172,6 +174,32 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
               f"Under its seal: one line asking for {thin} where your chart borrows it.")]
 
     bodies = {"turning": turning, "money": money, "love": love, "charm": charm}
+
+    # The paywall's three lines: the window the year opens, the wealth and career
+    # reading, and love with the month to pace. They are the same engine sentences
+    # as the plan above, cut to the three a phone card can hold under blur — no
+    # date is in any of them. Each carries a crisp hint (the month or the figure)
+    # so the label stays readable while the sentence under it stays locked.
+    window_hint = (f"the {window['animal']} month · {season.lower()}" if window and season
+                   else (f"the {window['animal']} month" if window else "the year's window"))
+    money_hint = f"{s['stem_element']} year · {god['english']} on your {dm['roman']}"
+    love_line = love[0] if love else ""
+    if pace_line:
+        caution = f"{love_line} {pace_line}".strip()
+        caution_hint = f"the {pacing['animal']} month · pace"
+    elif day_branch:
+        caution = (f"{love_line} No {year} month clashes with your Day branch {day_branch} — "
+                   "the year is read by element first, month second.").strip()
+        caution_hint = "no clash month · read by element"
+    else:
+        caution = (f"{love_line} No {year} month clashes against your chart — the year is read "
+                   "by element first, month second.").strip()
+        caution_hint = "no clash month · read by element"
+    paywall = [
+        {"key": "turning", "tag": "Key 2027 month", "hint": window_hint, "line": detail},
+        {"key": "money", "tag": "Wealth & career", "hint": money_hint, "line": " ".join(money)},
+        {"key": "caution", "tag": "Love & caution", "hint": caution_hint, "line": caution},
+    ]
     return {
         "headline": headline,
         "detail": detail,
@@ -182,4 +210,5 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         "windows": {"pacing": _sealed_month(pacing), "opening": _sealed_month(opening)},
         "sections": [{"key": key, "title": title, "lines": bodies[key]}
                      for key, title in TEASER_SECTIONS],
+        "paywall": paywall,
     }

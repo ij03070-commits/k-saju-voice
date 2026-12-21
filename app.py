@@ -3674,10 +3674,14 @@ def _voice_brain_instructions(session: dict[str, Any], turns: list[dict[str, Any
                                               deep=deep)
     if (session.get("extensions") or 0) > 0:
         minutes = max(1, round(reading_budget(session) / 60))
-        return prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes,
+        base = prompts.build_continuation_instructions(chart, chosen, turns, minutes=minutes,
                                                        partner_chart=partner_chart, deep=deep)
-    return prompts.build_master_instructions(chart, chosen, partner_chart=partner_chart,
+        return base + "\n\n" + prompts.VOICE_SPEAKING_NOTE
+    base = prompts.build_master_instructions(chart, chosen, partner_chart=partner_chart,
                                              question=question, deep=deep)
+    # The spoken room gets one extra note: the words are read aloud, so write
+    # speech rather than an essay (short spoken sentences, no lists, a half-beat).
+    return base + "\n\n" + prompts.VOICE_SPEAKING_NOTE
 
 
 @app.post("/api/consult/speak")

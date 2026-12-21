@@ -76,9 +76,12 @@ TTS_SPEED = float(os.getenv("OPENAI_TTS_SPEED", "0.92"))
 # its temperature.
 TTS_INSTRUCTIONS = os.getenv(
     "OPENAI_TTS_INSTRUCTIONS",
-    "You are a warm, still Korean saju master reading someone's chart aloud: unhurried, gentle, "
-    "plain spoken Korean or English, a half-beat before the sentence that matters. Never a "
-    "newsreader, never bright or salesy, never a whisper.",
+    "You are a real Korean saju master sitting across the table from this person — warm, still, "
+    "and sure of what you see. Speak the way a person talks, not the way an essay reads: "
+    "conversational phrases, small natural breaths between thoughts, a soft pause before the one "
+    "line that matters. Let your voice warm and brighten on the sentence that gives relief, and "
+    "settle lower on a warning. Never rush, never lilt like a newsreader or an advertisement, never "
+    "a whisper, never robotic. Korean or English — whichever the person speaks.",
 )
 # A spoken answer is two or three sentences; the ceiling only stops a runaway.
 TTS_MAX_CHARS = int(os.getenv("OPENAI_TTS_MAX_CHARS", "1600"))
@@ -99,8 +102,10 @@ REALTIME_URL = os.getenv("OPENAI_REALTIME_URL", "wss://api.openai.com/v1/realtim
 # (audio.output.speed).
 OUTPUT_SPEED = float(os.getenv("OPENAI_REALTIME_SPEED", "0.92"))
 # How long the seeker may think before the reader answers: a breath, not a gap.
-# 700 ms cut people off mid-thought; 1100 ms lets them finish and is still quick.
-SILENCE_MS = int(os.getenv("OPENAI_REALTIME_SILENCE_MS", "1100"))
+# 700 ms cut people off mid-thought; the dashboard's older 1,400 ms window made
+# the room feel slow after every sentence. The house window is capped at 950 ms:
+# a thinker still finishes, and the turn closes 450 ms sooner than it did.
+SILENCE_MS = min(int(os.getenv("OPENAI_REALTIME_SILENCE_MS", "950") or "950"), 950)
 # How much sound has to be there before the server calls it speech. The API's own
 # default is 0.5, and it heard a breath, a chair, a passing car or the room's own
 # speaker as the start of a turn: it paused the reader mid-answer and spent a
@@ -126,10 +131,10 @@ class RealtimeError(RuntimeError):
 
 # A sentence shorter than this is carried into the next one before it is spoken:
 # the speech model reads a whole sentence as one clip and a bare "Yes." lands in
-# the room as a strange little bark. 24 characters is "그래요, 그렇습니다." — short
-# enough that a real sentence stays its own part, long enough that a fragment
-# never does.
-SPEECH_PART_MIN_CHARS = int(os.getenv("OPENAI_TTS_PART_MIN_CHARS", "24"))
+# the room as a strange little bark. 14 characters still keeps "Yes." offered
+# to the next sentence, while letting a normal 40-character first sentence start
+# playing sooner — the first audio begins while the answer is still being written.
+SPEECH_PART_MIN_CHARS = int(os.getenv("OPENAI_TTS_PART_MIN_CHARS", "14"))
 # What ends a sentence in the two languages the masters speak.
 _TERMINALS = ".!?。！？…"
 # Marks that belong to the sentence they close: "He said \"go.\""
