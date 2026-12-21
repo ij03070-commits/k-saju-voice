@@ -4734,3 +4734,35 @@ a.is-opening { opacity: 0.72; cursor: progress; }
   box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
+
+/* ---------------------------------------------------------------------------
+   The free room that opens by itself (demo link with a birth date in it).
+
+   The page is served before the room is drawn; until consult.js opens it, the
+   opening card stands where the date form would be. A visitor who just gave
+   the date on the first screen never meets the same empty date field again
+   (text only: the form is hidden while html.ks-autostart is set, and comes
+   back — date already in it — if the room has not opened after seven seconds).
+   --------------------------------------------------------------------------- */
+.room-boot { display: none; }
+html.ks-autostart #roomBoot { display: block; }
+html.ks-autostart #intake { display: none; }
+.room-boot {
+  max-width: 520px; margin: 0 auto; padding: 34px 10px 40px;
+  text-align: center;
+}
+.room-boot-face {
+  display: block; width: 72px; height: 72px; margin: 0 auto 14px;
+  border-radius: 50%; object-fit: cover;
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.room-boot-eyebrow {
+  margin: 0 0 8px; font-size: 11px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--gold);
+}
+.room-boot-title {
+  margin: 0 0 10px; font-family: var(--serif); font-weight: 500;
+  font-size: 24px; line-height: 1.28; color: var(--text);
+}
+.room-boot-sub { margin: 0; font-size: 14px; color: var(--muted); }
+.room-boot-sub b { color: var(--text); font-weight: 600; }

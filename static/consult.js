@@ -2730,6 +2730,10 @@
 
       $("#intake").hidden = true;
       $("#room").hidden = false;
+      // The opening card (consult.html `roomBoot`) has done its job: the room
+      // is on screen, so the card and the autostart hold are both retired.
+      document.documentElement.classList.remove("ks-autostart");
+      window.__ksRoomShown = true;
       renderChartStrip(state.startData.chart);
       // The visitor's own chart opens in full, at the density of the landing
       // sample, the moment it is calculated — before the first question.
@@ -2816,6 +2820,7 @@
       }
       $("#intake").hidden = false;
       $("#room").hidden = true;
+      document.documentElement.classList.remove("ks-autostart");
       msg.className = "form-msg bad";
       msg.textContent = error.message;
       $("#beginBtn").disabled = false;
@@ -3709,7 +3714,12 @@
         c.setAttribute("aria-pressed", String(c.dataset.gender === prefill.gender)));
     }
     const payload = readForm();
-    if (!payload || fastStartProblem(payload)) return;
+    if (!payload || fastStartProblem(payload)) {
+      // Nothing can open by itself: bring the form (date already filled in)
+      // back on screen instead of leaving the opening card up.
+      document.documentElement.classList.remove("ks-autostart");
+      return;
+    }
     // An owner test reading fills the form and waits for its button: a clock
     // must not start while the owner is still looking at the page.
     if (state.testMode) return;
