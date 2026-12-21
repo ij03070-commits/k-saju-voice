@@ -546,15 +546,43 @@
       <div class="demo-card" id="demoChatCard" hidden aria-live="polite">
         <div class="dc-eyebrow">Your {{ chat_seconds }} seconds of free chat are done</div>
         <h2 class="dc-title">Unlock Full Saju Reading · {{ price }}</h2>
-        <p class="dc-sub">Your natal chart and the ten years you are living, the timing and the
-          move inside each month, the written report and the 부적 cut from this chart — one set.</p>
-        <ul class="dc-list">
-          <li><b>5-minute live chat or voice</b> — same reader, same chart, your question answered in
-            full, and you can keep asking</li>
-          <li><b>Full 2027 report</b> — all ten sections in writing, on screen and by email</li>
-          <li><b>Custom 2027 부적</b> — your Day Master in the seal, the month you breathe again, cut
-            9:16 for your lock screen</li>
-        </ul>
+        {% if launch_offer %}
+        <div class="dc-anchor">Launch price · one-time {{ price }} <s>{{ list_price }}</s> · not a subscription</div>
+        {% endif %}
+        <!-- The three locked lines of THIS chart's 2027: key month, wealth & career,
+             love & caution. Filled by consult.js from the teaser the room already
+             holds (the same engine sentences as the plan above, no calendar date).
+             The hint beside each label stays crisp; the sentence under it is the lock. -->
+        <div class="dc-teaser" id="dcTeaser" hidden>
+          <div class="dct-head">
+            <span class="dct-eyebrow">Your 2027 · read from your chart</span>
+            <span class="lock-badge" aria-label="sealed">████ 2027</span>
+          </div>
+          <ul class="dct-lines">
+            <li class="dct-line">
+              <div class="dct-tagrow">
+                <span class="dct-tag">Key 2027 month</span>
+                <span class="dct-hint" data-dct-hint="turning"></span>
+              </div>
+              <span class="dct-blur" data-dct="turning" aria-hidden="true"></span>
+            </li>
+            <li class="dct-line">
+              <div class="dct-tagrow">
+                <span class="dct-tag">Wealth &amp; career</span>
+                <span class="dct-hint" data-dct-hint="money"></span>
+              </div>
+              <span class="dct-blur" data-dct="money" aria-hidden="true"></span>
+            </li>
+            <li class="dct-line">
+              <div class="dct-tagrow">
+                <span class="dct-tag">Love &amp; caution</span>
+                <span class="dct-hint" data-dct-hint="caution"></span>
+              </div>
+              <span class="dct-blur" data-dct="caution" aria-hidden="true"></span>
+            </li>
+          </ul>
+          <div class="dct-lock" aria-hidden="true"><span>🔒</span> Locked — these 3 lines open with the full reading</div>
+        </div>
         {% if checkout_url %}
         <a class="btn btn-gold dc-buy" id="demoChatBuy" href="{{ checkout_url }}" data-track="checkout"
            target="_blank" rel="noopener">Unlock Full Saju Reading — {{ price }}</a>
@@ -562,12 +590,36 @@
         <a class="btn btn-gold dc-buy" id="demoChatBuy" href="/#pricing">Unlock Full Saju Reading — {{ price }}</a>
         {% endif %}
         <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
+        <p class="dc-instant"><span aria-hidden="true">⚡</span> Instant access · Keep forever · No subscription</p>
+
+        <!-- The sharp contrast: what the free 60 seconds gave, and what one payment adds. -->
+        <div class="dc-value" aria-label="What one payment adds to the free 60 seconds">
+          <div class="dcv-row dcv-free">
+            <span class="dcv-tag">Free 60 seconds</span>
+            <span class="dcv-line">One typed answer — the first line of your chart.</span>
+          </div>
+          <div class="dcv-mid" aria-hidden="true">↓ unlock with {{ price }} — one payment</div>
+          <div class="dcv-row dcv-paid">
+            <ul class="dc-list">
+              <li><b>5-minute live chat or voice</b> — same reader, same chart, your question answered in
+                full, and you can keep asking</li>
+              <li><b>Full 2027 report</b> — all ten sections in writing, month by month, on screen and by email</li>
+              <li><b>Custom 2027 부적</b> — your Day Master in the seal, the month you breathe again, cut
+                9:16 for your lock screen</li>
+              <li><b>Exact love, career &amp; wealth timing</b> — the turning-point months and the dates
+                that unlock them</li>
+            </ul>
+          </div>
+        </div>
         <p class="dc-fine">One payment{% if launch_offer %}, launch special (was {{ list_price }}){% endif %} ·
           no subscription · no card kept on file · one item per checkout · instant digital AI session ·
           local sales tax (e.g. VAT) is added at Gumroad checkout where it applies · final sale.</p>
         <p class="dc-after" id="demoAfterPay">After you pay: your reading link opens on Gumroad's
           confirmation page and is emailed to you — lost the tab? Enter the same email at
-          <a href="/retrieve">ksajuvoice.com/retrieve</a>.</p>
+          <a href="/retrieve">ksajuvoice.com/retrieve</a>. If our system fails and your reading
+          will not open, reply to your receipt or email
+          <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> — we re-issue your link or
+          re-send your report (Terms §6).</p>
         <button type="button" class="linkish" id="demoDetail">See the charm cut from your chart →</button>
       </div>
       {% endif %}

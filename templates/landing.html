@@ -1078,7 +1078,7 @@
             <a class="btn btn-gold" href="#pricing">Sit with me for five minutes — {{ price }}</a>
             {% endif %}
             <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
-            <p class="pay-reassure">Pay securely on Gumroad · back here in ~30 sec · one item per checkout · local tax may apply</p>
+            <p class="pay-reassure">Pay securely on Gumroad (opens a new tab) · back here in ~30 sec · instant link on screen &amp; by email · one item per checkout · local tax may apply · if our system fails, we re-issue your link or re-send your report — reply to your receipt</p>
             <!-- The other door, quieter: 60 seconds of typed chat, no microphone,
                  no signup. It proves the chart before anyone pays, and every answer
                  is written from this chart — the paid set stays the gold button. -->
@@ -1384,7 +1384,7 @@
         {% if checkout_url %}
         <a class="btn btn-gold" href="{{ checkout_url }}" style="width:100%" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading</a>
         <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
-        <p class="pay-reassure pay-reassure-card">Pay securely on Gumroad · back here in ~30 sec · one item per checkout · local tax may apply</p>
+        <p class="pay-reassure pay-reassure-card">Pay securely on Gumroad (opens a new tab) · back here in ~30 sec · instant link on screen &amp; by email · one item per checkout · local tax may apply · if our system fails, we re-issue your link or re-send your report — reply to your receipt or email {{ contact_email }}</p>
         {% else %}
         <button class="btn btn-gold" disabled style="width:100%" title="Checkout link not configured">Checkout not connected yet</button>
         <div class="notice">The owner still needs to paste the checkout link into
