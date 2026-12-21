@@ -4661,6 +4661,82 @@ body:has(.mode-btn[data-mode="chat"][aria-pressed="true"]) .voice-guide-strip {
 }
 .demo-card .dc-after a { color: var(--gold); font-weight: 600; text-decoration: underline; }
 .demo-card .linkish { font-size: 12px; }
+/* The paywall's 3-line 2027 preview: three crisp labels and three lines from the
+   visitor's own chart under blur (filter + no selection = the lock). Filled by
+   consult.js from the engine's teaser; the gold button right under it opens them. */
+.demo-card .dc-teaser {
+  margin: 8px 0 10px; padding: 10px 10px 9px;
+  border: 1px solid rgba(154, 107, 47, 0.4); border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 252, 244, 0.96), rgba(247, 238, 221, 0.96));
+}
+.demo-card .dc-teaser[hidden] { display: none !important; }
+.dct-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.dct-eyebrow {
+  font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold);
+  font-weight: 700; line-height: 1.35;
+}
+.dct-head .lock-badge { margin-left: auto; }
+.dct-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dct-line { min-width: 0; }
+.dct-tag {
+  display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--text); line-height: 1.3;
+}
+.dct-blur {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; margin-top: 1px; font-size: 12px; line-height: 1.5; color: var(--muted-2);
+  filter: blur(5px);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  pointer-events: none; overflow-wrap: anywhere;
+}
+.dct-lock {
+  margin-top: 8px; padding: 5px 8px; border-radius: 999px; text-align: center;
+  font-size: 11px; font-weight: 700; line-height: 1.35; color: #5c3f17;
+  background: rgba(184, 134, 59, 0.16); border: 1px dashed rgba(154, 107, 47, 0.45);
+}
+.dct-tagrow { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.dct-hint {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .01em; line-height: 1.3;
+  color: #8a5a22; background: rgba(184, 134, 59, 0.14); border-radius: 999px;
+  padding: 1px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.dct-hint[hidden] { display: none !important; }
+/* The honest launch anchor: our own list price, never a made-up old price. */
+.demo-card .dc-anchor {
+  margin: 0 0 8px; font-size: 11px; font-weight: 600; line-height: 1.35; color: #7a4a17;
+}
+.demo-card .dc-anchor s { opacity: .62; font-weight: 500; margin-left: 1px; }
+/* Under the button: the three facts that answer "what happens after I pay?". */
+.demo-card .dc-instant {
+  margin: 5px 0 10px; text-align: center; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .01em; line-height: 1.4; color: #2f6b3a;
+}
+/* The contrast box: what the free minute gave against what one payment adds. */
+.demo-card .dc-value {
+  margin: 0 0 9px; border: 1px solid rgba(154, 107, 47, 0.28); border-radius: 11px; overflow: hidden;
+}
+.dcv-row { padding: 8px 10px; }
+.dcv-free { background: rgba(120, 110, 95, 0.07); }
+.dcv-paid { background: rgba(184, 134, 59, 0.1); }
+.dcv-tag {
+  display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+}
+.dcv-paid .dcv-tag { color: var(--gold); }
+.dcv-line { display: block; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.dcv-mid {
+  text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
+  color: #7a4a17; background: linear-gradient(90deg, rgba(184, 134, 59, 0.06), rgba(184, 134, 59, 0.2), rgba(184, 134, 59, 0.06));
+  padding: 4px 8px; border-top: 1px solid rgba(154, 107, 47, 0.18); border-bottom: 1px solid rgba(154, 107, 47, 0.18);
+}
+.dcv-paid .dc-list { margin: 4px 0 0; gap: 5px; }
+.dcv-paid .dc-list li { font-size: 12px; line-height: 1.45; }
+@media (max-width: 560px) {
+  .demo-card { padding: 12px 12px 10px; }
+  .demo-card .dc-title { font-size: 20px; }
+  .dct-hint { font-size: 10px; padding: 1px 6px; }
+  .dct-blur { -webkit-line-clamp: 2; line-clamp: 2; }
+}
 
 /* A type box that will not take another line: it stays, plainly shut. */
 .typebox-locked { opacity: 0.72; }

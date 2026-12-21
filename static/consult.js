@@ -2915,12 +2915,42 @@
     state.hook = hook;
   }
 
+  /* The paywall card's three blurred lines: the same engine sentences as the
+   * room's 2027 plan, cut to the key month, the money reading and the month to
+   * pace. The card opens when the minute ends; the lines are filled when the
+   * chart arrives — from the start reply or from the saved chart on a reload. */
+  function renderPaywallTeaser(teaser, partnerChart) {
+    const box = $("#dcTeaser");
+    if (!box) return;
+    const lines = (teaser && !partnerChart && Array.isArray(teaser.paywall)) ? teaser.paywall : [];
+    const bodies = {};
+    const hints = {};
+    lines.forEach((item) => {
+      if (!item || !item.key) return;
+      bodies[item.key] = item.line || "";
+      hints[item.key] = item.hint || "";
+    });
+    let any = false;
+    box.querySelectorAll("[data-dct]").forEach((node) => {
+      const text = bodies[node.dataset.dct] || "";
+      node.textContent = text;
+      if (text) any = true;
+    });
+    box.querySelectorAll("[data-dct-hint]").forEach((node) => {
+      const text = hints[node.dataset.dctHint] || "";
+      node.textContent = text;
+      node.hidden = !text;
+    });
+    box.hidden = !(state.kind === "demo" && !partnerChart && teaser && any);
+  }
+
   /* The 2027 teaser at the top of the free chart: one calculated line about this
    * chart, then the four-part plan under blur and the one $4.99 door. Only the
    * free room draws it — a paid reading has already bought the plan, and a
    * two-person room opens on its own card. The words come from the engine, never
    * from the page, so the line can be checked against the pillars above it. */
   function renderTeaser(teaser, partnerChart) {
+    renderPaywallTeaser(teaser, partnerChart);
     const box = $("#chartTeaser");
     if (!box) return;
     if (state.kind !== "demo" || partnerChart || !teaser || !teaser.headline) {
@@ -3402,6 +3432,8 @@
     if (box) box.classList.add("typebox-locked");
     paintAskChips();
     setStatus("ended", "That is your free 60 seconds — your full Saju reading is one tap below.");
+    renderPaywallTeaser((state.startData || {}).teaser || KS.teaser,
+                        (state.startData || {}).partner_chart);
     const card = $("#demoChatCard");
     if (card) {
       // Inside the conversation, under the last answer: the room is a fixed-height
@@ -3410,9 +3442,10 @@
       const log = $("#transcript");
       if (log && card.parentElement !== log) log.appendChild(card);
       card.hidden = false;
-      // The card is a phone screen high: it opens with its button in view, right
-      // under the answer the visitor has just read.
-      try { card.scrollIntoView({ block: "end", behavior: "smooth" }); } catch (e) { /* a nicety */ }
+      // The card opens on its own top — the title, the three blurred 2027 lines
+      // and the gold button — rather than at its foot, so the locked preview is
+      // the first thing the visitor sees when the minute stops.
+      try { card.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* a nicety */ }
     }
   }
 

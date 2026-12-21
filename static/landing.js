@@ -559,6 +559,51 @@
     return active ? active.dataset.gender : "unspecified";
   }
 
+  /* The birth details the first screen already holds, in the shape the room link
+   * is built from. The gold button opens the dated free room straight from here —
+   * it no longer borrows the chart form below (that form only mirrors the answers
+   * for its own calculator). A blank birth time stays unknown, never noon. */
+  function hookBirthState(iso, extrasIn) {
+    const parts = dateParts(iso);
+    if (!parts) return null;
+    const timeEl = $("#hookBirthTime");
+    const timeValue = timeEl ? timeEl.value : "";
+    const timed = /^(\d{1,2}):(\d{2})/.exec(timeValue || "");
+    const hour = timed ? Number(timed[1]) : null;
+    const minute = timed ? Number(timed[2]) : 0;
+    const extras = extrasIn || carriedExtras(iso);
+    const calendar = extras.calendar === "lunar" ? "lunar" : "solar";
+    const tz = $("#tz");
+    return {
+      calendar, year: parts.year, month: parts.month, day: parts.day,
+      leap: calendar === "lunar" && extras.leap === "1",
+      time_known: hour !== null, hour, minute,
+      gender: hookGender(),
+      tz_offset: tz ? Number(tz.value || 9) : -new Date().getTimezoneOffset() / 60,
+      concern: hookConcern(),
+      birth_place: ""
+    };
+  }
+
+  /* The second chart the first screen asked for, in the same shape the room's
+   * partner_* parameters take: only what was typed (or remembered) is sent. */
+  function hookPartnerState(dob) {
+    if (!dob || !dateParts(dob)) return null;
+    const cal = $("#partnerCalendar");
+    const leap = $("#partnerLeap");
+    const pGender = document.querySelector("[data-pgender][aria-pressed='true']");
+    const calendar = (cal && cal.value) || "solar";
+    return {
+      dob,
+      calendar,
+      leap: !!(leap && leap.checked && calendar === "lunar"),
+      birth_time: hookPartnerTime(),
+      gender: pGender ? pGender.dataset.pgender : "unspecified",
+      name: (($("#partnerName") || {}).value || "").trim(),
+      birth_place: (($("#partnerPlace") || {}).value || "").trim()
+    };
+  }
+
   /* One chart or two on the first screen: the same question the chart form asks
    * lower down, answered in one tap so the free minute can open as a pair. */
   function hookForPair() {
@@ -864,59 +909,59 @@
         }
       }
       saveBirth(iso, concern, hookGender(), partner);
-      if (msg) { msg.className = "form-msg"; msg.textContent = "Calculating your free Saju chart…"; }
+      const birth = hookBirthState(iso, extras);
+      if (!birth) return;
+      // Mirror the answers into the chart calculator below (so its sample and the
+      // silent doors stay on the same chart), then go straight to the dated room.
+      // The gold button never waits on that form's own submit again.
+      document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern)));
+      const pickedGender = hookGender();
+      document.querySelectorAll(".chip[data-gender]").forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.gender === pickedGender)));
+      const bd = $("#birthDate");
+      const bdn = $("#birthDateNative");
+      if (bd) bd.value = iso;
+      if (bdn) bdn.value = iso;
+      const bt = $("#birthTime");
+      const hookBt = $("#hookBirthTime");
+      const ut = $("#timeKnown");
+      if (hookBt && hookBt.value) {
+        if (bt) { bt.value = hookBt.value; bt.disabled = false; }
+        if (ut) ut.checked = false;
+      } else if (ut) {
+        ut.checked = true;
+        if (bt) { bt.value = ""; bt.disabled = true; }
+      }
+      const cal = $("#calendar");
+      if (cal) cal.value = extras.calendar || "solar";
+      const leap = $("#leap");
+      if (leap) leap.checked = extras.leap === "1";
+      if (partner) {
+        const pd = $("#partnerDate");
+        const pdn = $("#partnerDateNative");
+        if (pd) pd.value = partner;
+        if (pdn) pdn.value = partner;
+        const pt = $("#partnerTime");
+        if (pt) pt.value = hookPartnerTime();
+      }
       const chartForm = $("#chartForm");
       if (chartForm) {
-        // The question tapped on the first screen is the question the free
-        // minute opens on: hand the topic and the gender answer to the chips
-        // the link is built from, so the room does not fall back to its default.
-        document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
-          chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern)));
-        const pickedGender = hookGender();
-        document.querySelectorAll(".chip[data-gender]").forEach((chip) =>
-          chip.setAttribute("aria-pressed", String(chip.dataset.gender === pickedGender)));
-        const bd = $("#birthDate");
-        const bdn = $("#birthDateNative");
-        if (bd) bd.value = iso;
-        if (bdn) bdn.value = iso;
-        const bt = $("#birthTime");
-        const hookBt = $("#hookBirthTime");
-        const ut = $("#timeKnown");
-        if (hookBt && hookBt.value) {
-          if (bt) { bt.value = hookBt.value; bt.disabled = false; }
-          if (ut) ut.checked = false;
-        } else if (ut) {
-          ut.checked = true;
-          if (bt) { bt.value = ""; bt.disabled = true; }
-        }
-        const cal = $("#calendar");
-        if (cal) cal.value = extras.calendar || "solar";
-        const leap = $("#leap");
-        if (leap) leap.checked = extras.leap === "1";
-        if (partner) {
-          const pd = $("#partnerDate");
-          const pdn = $("#partnerDateNative");
-          if (pd) pd.value = partner;
-          if (pdn) pdn.value = partner;
-          // Their hour, entered up here, is the hour the second chart was asked
-          // for: handed to the field the request is built from, never invented.
-          const pt = $("#partnerTime");
-          if (pt) pt.value = hookPartnerTime();
-          const pairTab = document.querySelector('.chip[data-compat="pair"]');
-          if (pairTab) pairTab.click();
-        } else {
-          const soloTab = document.querySelector('.chip[data-compat="solo"]');
-          if (soloTab) soloTab.click();
-        }
-        chartForm.dispatchEvent(new Event("submit", { cancelable: true }));
-        setTimeout(() => {
-          if (msg) msg.textContent = "";
-        }, 1200);
-        return;
+        const pairTab = document.querySelector(partner
+          ? '.chip[data-compat="pair"]' : '.chip[data-compat="solo"]');
+        if (pairTab) pairTab.click();
       }
-      // The chart form is always on this page; if it were ever missing, the free
-      // chart is still the one door — never the one-minute demo.
-      window.location.href = "/#chart";
+      if (msg) {
+        msg.className = "form-msg";
+        msg.textContent = partner ? "Opening your free 60-second chat — both charts…"
+                                  : "Opening your free 60-second chat…";
+      }
+      const cta = $("#hookCta");
+      if (cta) cta.disabled = true;
+      remember(birth);
+      chartAsked = true;
+      countFreeChat();
+      window.location.href = freeChatHref(birth, hookPartnerState(partner));
     });
   }
 
