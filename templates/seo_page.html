@@ -54,10 +54,19 @@
     <div class="eyebrow">{{ page.kicker }}</div>
     <h1>{{ page.h1 }}</h1>
     <p class="seo-lead">{{ page.lead }}</p>
+    {% if page.hookline %}<p class="seo-hookline">{{ page.hookline }}</p>{% endif %}
+    {% if page.tool %}
+    {% include "_guide_tool.html" %}
+    <div class="seo-cta-row seo-cta-quiet">
+      <a class="btn btn-ghost" href="{{ page.cta.href }}">Prefer the full page? {{ page.cta.label }} →</a>
+      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute live reading</a>
+    </div>
+    {% else %}
     <div class="seo-cta-row">
       <a class="btn btn-gold" href="{{ page.cta.href }}">{{ page.cta.label }}</a>
       <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute live reading</a>
     </div>
+    {% endif %}
     <p class="seo-fine">{{ page.fine }} · Reviewed 13 December 2026</p>
 
     <section class="seo-body">
@@ -104,5 +113,10 @@
     {% include "_legal.html" %}
   </footer>
 </div>
+{% if page.tool %}
+<script src="/static/track.js?v={{ asset_v }}" defer></script>
+<script src="/static/checkout-feedback.js?v={{ asset_v }}" defer></script>
+<script src="/static/guide_chart.js?v={{ asset_v }}" defer></script>
+{% endif %}
 </body>
 </html>

@@ -1,0 +1,165 @@
+{# The free chart, drawn in place on the two guide pages a search or a Quora
+   answer lands on (/bazi-calculator and /bazi-compatibility). One birth date
+   (two on the couple page), then the same /api/chart-preview reply the home
+   page draws: the #chartReading Hanji card, four pillars, day master and
+   five elements — with Copy / Save Card / Share, the one-tap 60-second chat
+   and the checkout door already on the page. Expects `page`, `price`,
+   `minutes`, `checkout_url` and the couple-talisman link. #}
+<section class="guide-tool" id="guideTool" data-tool="{{ page.tool }}" aria-label="Free BaZi chart">
+  <form class="calc-form guide-calc-form" id="chartForm" novalidate>
+    <div class="field">
+      <label class="lbl" for="birthDate" id="dateLabel">Your date of birth</label>
+      <div class="date-input">
+        <input type="text" id="birthDate" name="birthDate" inputmode="numeric" autocomplete="bday"
+               placeholder="YYYY-MM-DD (e.g. 1988-05-14)" maxlength="10" required>
+        <span class="date-pick" title="Pick from a calendar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+          </svg>
+          <input type="date" id="birthDateNative" min="1900-01-01" max="2050-12-31"
+                 aria-label="Pick your date of birth from a calendar" tabindex="-1">
+        </span>
+      </div>
+    </div>
+
+    {% if page.tool == "compatibility" %}
+    <div class="field" id="partnerField">
+      <label class="lbl" for="partnerDate">Partner's date of birth</label>
+      <div class="date-input">
+        <input type="text" id="partnerDate" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10">
+        <span class="date-pick" title="Pick from a calendar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+          </svg>
+          <input type="date" id="partnerDateNative" min="1900-01-01" max="2050-12-31"
+                 aria-label="Pick your partner's date of birth from a calendar" tabindex="-1">
+        </span>
+      </div>
+    </div>
+    {% endif %}
+
+    <details class="optional-fields guide-more">
+      <summary>Optional — birth time, calendar, gender, birth city, focus</summary>
+      <div class="optional-body">
+        <div class="row birth-extra">
+          <div class="field">
+            <label class="lbl" id="calendarLbl">Calendar</label>
+            <div class="chip-row" role="group" aria-labelledby="calendarLbl">
+              <button type="button" class="chip" data-gcal="solar" aria-pressed="true">Solar · 양력</button>
+              <button type="button" class="chip" data-gcal="lunar" aria-pressed="false">Lunar · 음력</button>
+            </div>
+            <input type="hidden" id="calendar" value="solar">
+            <div class="hint" id="leapHint" hidden>
+              <label class="checkline"><input type="checkbox" id="leap"> Leap month (윤달)</label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="birthTime">Birth time <span class="opt">(optional)</span></label>
+            <input type="time" id="birthTime">
+          </div>
+        </div>
+        {% if page.tool == "compatibility" %}
+        <div class="field">
+          <label class="lbl" for="partnerTime">Partner's birth time <span class="opt">(optional)</span></label>
+          <input type="time" id="partnerTime">
+        </div>
+        {% endif %}
+        <div class="field city-field">
+          <label class="lbl" for="birthPlace">Birth city <span class="opt">(optional · true solar time)</span></label>
+          <input type="text" id="birthPlace" maxlength="60" autocomplete="off" spellcheck="false"
+                 placeholder="e.g. Singapore, London, Seoul">
+          <div class="hint">Adds the True Solar Time correction — the sun's time where you were born,
+            not your time zone's clock.</div>
+        </div>
+        <div class="field">
+          <label class="lbl">Gender <span class="opt">(optional)</span></label>
+          <div class="chip-row" role="group" aria-label="Gender">
+            <button type="button" class="chip" data-gender="female" aria-pressed="false">Female</button>
+            <button type="button" class="chip" data-gender="male" aria-pressed="false">Male</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl">Focus / Topic <span class="opt">(one tap)</span></label>
+          <div class="chip-row" role="group" aria-label="Reading focus">
+            <button type="button" class="chip" data-concern="new_year" aria-pressed="true">2027 New Year</button>
+            <button type="button" class="chip" data-concern="general" aria-pressed="false">Overall</button>
+            <button type="button" class="chip" data-concern="love" aria-pressed="false">Love</button>
+            <button type="button" class="chip" data-concern="career" aria-pressed="false">Career</button>
+            <button type="button" class="chip" data-concern="wealth" aria-pressed="false">Wealth</button>
+            <button type="button" class="chip" data-concern="health" aria-pressed="false">Health</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <button class="btn btn-gold calc-btn" type="submit" id="chartBtn">{% if page.tool == "compatibility" %}See our free couple chart →{% else %}See My Free 2027 Chart →{% endif %}</button>
+    <span class="form-msg" id="chartMsg" role="status" aria-live="polite"></span>
+    <p class="guide-tool-fine">Free, no signup, no card · {{ price }} only if you want the {{ minutes }}-minute live reading · 7-day money-back guarantee</p>
+  </form>
+
+  <div class="chart-result guide-result" id="chartResult">
+    {% if page.tool == "compatibility" %}
+    <div class="chart-hook chart-compat" id="chartCompat" hidden>
+      <div class="hook-eyebrow">The two of you, read together</div>
+      <p class="hook-head" id="compatDay"></p>
+      <p class="hook-detail" id="compatOne"></p>
+      <div class="compat-pillars-head">
+        <span class="compat-pillars-title">Their four pillars</span>
+        <span class="compat-pillars-sub" id="compatPillarsSub"></span>
+      </div>
+      <div class="chart-grid compat-grid" id="compatPillars"></div>
+      <p class="dm-line compat-dm" id="compatDayMaster"></p>
+      <div class="compat-lockbox" id="compatLockbox">
+        <div class="compat-lockbox-top">
+          <span class="lock-seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+            </svg>
+          </span>
+          <span class="compat-lockbox-title">Locked in the {{ minutes }}-min reading</span>
+          <span class="lock-badge" id="compatLockBadge" hidden>████ 2027</span>
+        </div>
+        <p class="compat-seal" id="compatSealBody" hidden></p>
+        <p class="compat-seal-note" id="compatSealNote" hidden></p>
+        <ul class="compat-lockbox-list">
+          <li><b>Your own 2027 months</b>
+            <span>— which one presses on your chart, which one lets you breathe</span></li>
+          <li><b>The exact months that press on both of you</b>
+            <span>— and the month that opens a door for both</span></li>
+          <li><b>Deep Five-Element clash &amp; support</b> between your two Day Masters — what each
+            gives the other, and what each quietly drains</li>
+          <li><b>What each of you carries</b> for the other in 2027 — the part one feels
+            and the other cannot name</li>
+        </ul>
+        {% if checkout_url %}
+        <a class="compat-lockbox-cta" href="{{ checkout_url }}" data-track="checkout"
+           target="_blank" rel="noopener" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
+        {% else %}
+        <a class="compat-lockbox-cta" href="/#pricing" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
+        {% endif %}
+        <p class="compat-lockbox-fine">The {{ minutes }} minutes · the written 2027 report · the couple's
+          <span class="hanja-inline">부적</span> — {{ price }} once, no subscription · 7-day money-back guarantee.</p>
+      </div>
+      {% if couple_talisman_url %}
+      <div class="compat-talisman-row">
+        <a class="btn btn-ghost" href="{{ couple_talisman_url }}" data-track="talisman-checkout"
+           target="_blank" rel="noopener" id="compatTalisman">Couple talisman set (2 charms) — {{ couple_talisman_price }} →</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% include "_chart_reading.html" %}
+
+    <div class="result-kicker" id="chartKicker">Your K-Saju · four pillars</div>
+    <div class="chart-grid" id="chartPillars"></div>
+    <p class="dm-line" id="chartDayMaster"></p>
+    <div class="jeol-line" id="chartJeol"></div>
+    <p class="focus-line" id="chartFocus"></p>
+    <div id="chartElements"></div>
+  </div>
+</section>
