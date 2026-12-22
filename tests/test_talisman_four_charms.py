@@ -95,6 +95,18 @@ def test_the_script_draws_the_painting_its_wish_names():
         assert f"{element}:" in SCRIPT.split("var ELEMENT_TINT = {", 1)[1].split("};", 1)[0]
 
 
+def test_the_sheet_is_mounted_with_a_framed_cartouche():
+    """The upgraded sheet: vignette, foil frame and a framed reading cartouche."""
+    assert "function frameSheet(ctx, data)" in SCRIPT
+    assert "cartoucheTop" in SCRIPT and "cartoucheBottom" in SCRIPT
+    draw_block = SCRIPT.split("function draw(ctx, talisman)", 1)[1].split("\n  }", 1)[0]
+    assert draw_block.index("paintWish(") < draw_block.index("frameSheet(")
+    assert draw_block.index("frameSheet(") < draw_block.index("seal(")
+    # The reading sits in the cartouche, and the month is set much larger than
+    # the small print so a phone screen can read it.
+    assert "serif(62, false, 600)" in SCRIPT
+
+
 def test_the_landing_copy_still_promises_four_charms():
     assert "Four wishes, four charms" in LANDING
     assert "talisman_wishes" in LANDING

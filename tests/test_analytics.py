@@ -56,7 +56,7 @@ def test_a_crawler_is_not_counted(client, app_module):
 
 def test_the_consultation_room_is_counted_separately_from_the_landing_page(client, app_module):
     client.get("/", headers=HUMAN)
-    client.get("/demo-room", headers=HUMAN, follow_redirects=True)
+    client.get("/demo-room?mode=chat&dob=1990-05-14", headers=HUMAN, follow_redirects=True)
     found = counters(app_module)
     assert found[("view", "/")] == 1
     assert found[("view", "/start")] == 1
@@ -69,9 +69,9 @@ def test_the_demo_link_is_counted_as_a_demo_start(client, app_module):
     Nothing is issued for a crawler that stops at the redirect, and the room it
     points at is counted separately from the landing page.
     """
-    first = client.get("/demo", headers=HUMAN, follow_redirects=False)
+    first = client.get("/demo?mode=chat&dob=1990-05-14", headers=HUMAN, follow_redirects=False)
     assert first.status_code == 303
-    client.get("/demo", headers=HUMAN, follow_redirects=True)
+    client.get("/demo?mode=chat&dob=1990-05-14", headers=HUMAN, follow_redirects=True)
     found = counters(app_module)
     assert found[("demo_start", "/demo-room")] == 2
     assert found[("view", "/start")] == 1
@@ -96,7 +96,7 @@ def test_a_free_demo_that_actually_plays_is_counted_as_a_demo_not_a_purchase(cli
                                                                             monkeypatch,
                                                                             birth_payload):
     mock_voice(monkeypatch, app_module)
-    token = client.get("/demo-room", headers=HUMAN, follow_redirects=False).headers["location"]
+    token = client.get("/demo-room?mode=chat&dob=1990-05-14", headers=HUMAN, follow_redirects=False).headers["location"]
     token = token.split("token=")[1].split("&")[0]
     response = client.post("/api/consult/start", json={"token": token, "birth": birth_payload},
                            headers=HUMAN)

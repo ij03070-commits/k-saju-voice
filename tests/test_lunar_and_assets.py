@@ -10,7 +10,7 @@ from __future__ import annotations
 
 
 def demo_token(client) -> str:
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1].split("&")[0]
 

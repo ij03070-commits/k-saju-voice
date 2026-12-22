@@ -39,7 +39,7 @@ def teaser_text(teaser: dict) -> str:
 
 
 def demo_token(client) -> str:
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1].split("&")[0]
 
@@ -169,7 +169,7 @@ def test_the_free_room_puts_the_conversation_first_and_the_teaser_under_it(clien
     other way round: a visitor who opens the room meets the question chips
     without scrolling, and the $4.99 plan is the next thing under the box.
     """
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     flat = re.sub(r"\s+", " ", body)
     assert 'id="chartStrip"' in body
     assert 'id="chartTeaser"' in body
@@ -183,7 +183,7 @@ def test_the_free_room_puts_the_conversation_first_and_the_teaser_under_it(clien
 
 
 def test_the_locked_plan_shows_its_titles_and_hides_its_sentences(client):
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     flat = re.sub(r"\s+", " ", body)
     assert "Locked 2027 Action Plan &amp; Monthly Timing" in flat
     for title in SECTION_TITLES:
@@ -205,7 +205,7 @@ def test_the_one_door_under_the_plan_says_what_it_opens(client, app_module, monk
     monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
                         "https://pay.ksajuvoice.com/l/ksaju2027")
     monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     flat = re.sub(r"\s+", " ", body)
     assert 'id="teaserUnlock"' in body
     assert "Unlock Full 2027 Reading + 5-Min Live Voice Consultation + 2027 Talisman" in flat

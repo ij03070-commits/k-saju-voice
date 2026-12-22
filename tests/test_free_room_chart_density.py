@@ -29,7 +29,7 @@ MONTH_NAMES = re.compile(r"\b(January|February|March|April|May|June|July|August|
 
 
 def demo_token(client) -> str:
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1].split("&")[0]
 
@@ -88,7 +88,7 @@ def test_an_unknown_hour_leaves_the_hour_out_of_the_free_rooms_blocks(client, ap
 # ---------------------------------------------------------------------------
 
 def test_the_free_room_draws_the_four_blocks_under_the_four_pillars(client):
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     flat = re.sub(r"\s+", " ", body)
     assert 'id="chartStrip"' in body
     assert 'id="chartBrief"' in body
@@ -120,12 +120,12 @@ def test_the_room_renders_the_blocks_from_the_chart_it_was_given(client):
     # opened again — never from a sample.
     assert "renderChartBrief(state.startData.chart, state.startData" in script
     assert "renderChartBrief(KS.chart, KS.chartExtras" in script
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     assert "chartExtras:" in body
 
 
 def test_the_chart_folds_to_its_head_when_the_first_question_goes(client):
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     assert 'id="chartBriefToggle"' in body
     assert 'aria-expanded="true"' in body
     script = client.get("/static/consult.js").text
@@ -177,7 +177,7 @@ def test_the_sixty_seconds_are_untouched(client, app_module, monkeypatch):
     assert data["demo_chat"] is True
     # The typing meter, not a question count: the room still opens on its own
     # 60 seconds and the same chat note answers it.
-    body = client.get("/demo?mode=chat").text
+    body = client.get("/demo?mode=chat&dob=1990-05-14").text
     assert "60 seconds" in re.sub(r"\s+", " ", body)
     # The free room keeps its short shape: 70 to 100 words, so the sixty seconds
     # hold two or three questions.

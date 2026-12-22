@@ -237,7 +237,7 @@ def test_the_paid_card_says_how_the_reading_arrives_after_checkout(client, app_m
     assert "local sales tax" in flat and "VAT" in flat
     # The one press is still the card's own buy button.
     assert 'id="demoChatBuy"' in card
-    assert "final sale" in flat and "no subscription" in flat
+    assert "7-day money-back guarantee" in flat and "no subscription" in flat
     # The label style exists for that line.
     css = client.get("/static/styles.css").text
     assert ".demo-card .dc-after" in css

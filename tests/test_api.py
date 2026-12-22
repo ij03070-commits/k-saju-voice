@@ -40,7 +40,7 @@ def mock_report(monkeypatch, app_module, payload=None):
 
 def demo_token(client) -> str:
     """The token a free preview link hands to its room (the link carries mode=chat)."""
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1].split("&")[0]
 
@@ -98,7 +98,7 @@ def test_landing_has_the_first_screen_free_chart_calculator(client):
     assert 'id="chartForm"' in body                      # the calculator lives on the first screen
     assert 'id="chart"' in body and 'class="hero' in body
     assert "Free K-Saju chart" in body
-    assert "See My Chart &amp; Start My Free 60-Second Chat" in body
+    assert "See My Free 2027 Chart →" in body
     assert 'id="chartResult"' in body
     assert 'id="timeKnown"' in body                      # birth time may be unknown
     assert 'data-calendar="lunar"' in body                # Korean lunar input, in the open
@@ -204,7 +204,7 @@ def test_landing_puts_the_ai_and_final_sale_notice_beside_the_offer(client, app_
     body = client.get("/").text
     assert body.count("AI Cultural &amp; Self-Reflection Guide") >= 3
     assert "not licensed medical, legal, financial" in body
-    assert "Instant digital AI session · Final sale (no refunds" in body
+    assert "Instant digital AI session · 7-day money-back guarantee" in " ".join(body.split())
     assert "No outcome is guaranteed" in body
     lowered = body.lower()
     for claim in ("guaranteed accuracy", "predicts your exact", "guaranteed future"):
@@ -219,7 +219,7 @@ def test_demo_upsell_carries_the_same_notices(client, app_module, monkeypatch):
     page = client.get(f"/start?token={token}").text
     assert "AI Cultural &amp; Self-Reflection Guide" in page
     assert "not licensed medical, legal, financial or mental health advice" in page
-    assert "Instant digital AI session · Final sale (no refunds" in page
+    assert "Instant digital AI session · 7-day money-back guarantee" in " ".join(page.split())
 
 
 def test_report_prompt_and_fallback_read_the_new_year(birth_payload):
@@ -356,7 +356,7 @@ def test_landing_has_a_phone_buy_bar(client, app_module, monkeypatch):
     body = client.get("/").text
     assert 'class="mobile-buybar"' in body
     assert "Book my reading" in body
-    assert "AI guide · once · final sale" in body
+    assert "AI guide · once · 7-day money-back" in body
     bar = body[body.index('class="mobile-buybar"'):]
     assert "https://kfortune.gumroad.com/l/ksaju?wanted=true" in bar[:1200]
 
@@ -512,8 +512,10 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     assert "Stay for the full five minutes — $4.99" in body
     assert 'class="upsell-sample"' in body
     assert "未 month · 丁未" in body and "子 month · 壬子" in body
-    assert "(Launch Special, was $7.99)" in body
     flat = " ".join(body.split())
+    # No invented strikethrough: the one real price, one-time, with the guarantee.
+    assert "Launch Special" not in body and "price-was" not in body
+    assert "7-day money-back guarantee" in flat
     assert "the move, the two date windows" in flat
     assert "the exact move for the month that asks the most" in flat.lower()
     assert "the two 2027 date windows your chart opens" in flat.lower()
@@ -716,7 +718,14 @@ def test_the_demo_link_opens_the_free_chat_preview(client, app_module):
     the free minute used to cost.
     """
     before = app_module.store.count_today("demo")
-    response = client.get("/demo", follow_redirects=False)
+    # A door opened without a date mints nothing and spends no free preview: it is
+    # sent to the first screen's date field.
+    bare = client.get("/demo", follow_redirects=False)
+    assert bare.status_code == 302
+    assert bare.headers["location"] == "/?from=demo#chart"
+    assert app_module.store.count_today("demo") == before
+    # A dated door issues a demo session and hands it to the room in chat mode.
+    response = client.get("/demo?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
     assert location.startswith("/start?token=")
@@ -746,7 +755,7 @@ def test_following_the_demo_link_lands_in_the_typed_room(client):
 def test_demo_daily_cap(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 429
     text = response.text.lower()
     assert "free demo quota is full" in text
@@ -758,7 +767,7 @@ def test_demo_daily_cap_opens_no_session(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
     before = app_module.store.count_today("demo")
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 429
     assert app_module.store.count_today("demo") == before     # no token minted
     assert app_module.store.demo_hits_today("1.2.3.4")[0] == 1  # the attempt is not counted
@@ -766,14 +775,14 @@ def test_demo_daily_cap_opens_no_session(client, app_module, monkeypatch):
 
 def test_demo_per_network_cap(client, app_module, monkeypatch):
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
-    first = client.get("/demo-room", follow_redirects=False)
+    first = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert first.status_code == 303
-    second = client.get("/demo-room", follow_redirects=False)
+    second = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert second.status_code == 429
     assert "connection has already had today" in second.text
     assert "$4.99" in second.text
     # A different network still gets its demo.
-    other = client.get("/demo-room", follow_redirects=False,
+    other = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False,
                        headers={"X-Forwarded-For": "203.0.113.9"})
     assert other.status_code == 303
     assert app_module.store.demo_hits_today("203.0.113.9")[1] == 1
@@ -783,7 +792,7 @@ def test_demo_limits_can_be_disabled(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("1.2.3.4")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
-    assert client.get("/demo-room", follow_redirects=False).status_code == 303
+    assert client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False).status_code == 303
 
 
 def test_demo_hourly_limit_shows_a_page_not_raw_json(client, app_module, monkeypatch):
@@ -793,8 +802,8 @@ def test_demo_hourly_limit_shows_a_page_not_raw_json(client, app_module, monkeyp
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
     for _ in range(5):
-        assert client.get("/demo-room", follow_redirects=False).status_code == 303
-    blocked = client.get("/demo-room", follow_redirects=False)
+        assert client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False).status_code == 303
+    blocked = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert blocked.status_code == 429
     assert blocked.headers["content-type"].startswith("text/html")
     assert '"detail"' not in blocked.text
@@ -812,8 +821,8 @@ def test_demo_hourly_limit_keeps_json_for_api_callers(client, app_module, monkey
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 0)
     api = {"Accept": "application/json"}
     for _ in range(5):
-        assert client.get("/demo-room", follow_redirects=False, headers=api).status_code == 303
-    blocked = client.get("/demo-room", follow_redirects=False, headers=api)
+        assert client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False, headers=api).status_code == 303
+    blocked = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False, headers=api)
     assert blocked.status_code == 429
     assert blocked.headers["content-type"].startswith("application/json")
     assert blocked.json() == {"detail": "Too many demo sessions from this network. "
@@ -823,7 +832,7 @@ def test_demo_hourly_limit_keeps_json_for_api_callers(client, app_module, monkey
 def test_demo_limit_page_can_be_asked_for_json_in_the_query(client, app_module, monkeypatch):
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
-    blocked = client.get("/demo-room?format=json", follow_redirects=False)
+    blocked = client.get("/demo-room?format=json&mode=chat&dob=1990-05-14", follow_redirects=False)
     assert blocked.status_code == 429
     assert blocked.json() == {"detail": "Today's free demo quota is full. Please try again tomorrow."}
 
@@ -832,7 +841,7 @@ def test_demo_limit_page_carries_the_price_and_the_way_home(client, app_module, 
     """Every cap lands on the same dark page with one gold action and a way back."""
     app_module.store.record_demo_hit("9.9.9.9")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
-    daily = client.get("/demo-room", follow_redirects=False)
+    daily = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert daily.status_code == 429
     assert '"detail"' not in daily.text
     assert 'class="limit-body"' in daily.text          # the dark stage, not the paper card
@@ -843,8 +852,8 @@ def test_demo_limit_page_carries_the_price_and_the_way_home(client, app_module, 
 
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 0)
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
-    client.get("/demo-room", follow_redirects=False)          # uses this network's one demo
-    network = client.get("/demo-room", follow_redirects=False)
+    client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)          # uses this network's one demo
+    network = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert network.status_code == 429
     assert "1 of 1 used from this connection today" in network.text
     assert "Start my 5-minute reading — $4.99" in network.text
@@ -855,8 +864,8 @@ def test_demo_limit_page_falls_back_to_pricing_without_a_checkout_link(client, a
     monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL", "")
     monkeypatch.setattr(app_module, "CHECKOUT_URL", "")
     monkeypatch.setattr(app_module, "DEMO_IP_DAILY_CAP", 1)
-    client.get("/demo-room", follow_redirects=False)
-    blocked = client.get("/demo-room", follow_redirects=False)
+    client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
+    blocked = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert blocked.status_code == 429
     assert 'href="/#pricing"' in blocked.text
 
@@ -1705,24 +1714,26 @@ def test_terms_page_is_public_and_disclaims_professional_advice(client):
         assert phrase in body, phrase
 
 
-def test_terms_page_makes_all_sales_final_and_non_refundable(client):
-    """The operator's policy is that a purchase is never refunded."""
+def test_terms_page_states_the_seven_day_money_back_guarantee(client):
+    """The operator's policy (2026-12-22): every purchase has a 7-day money-back guarantee."""
     body = client.get("/terms").text
     lowered = body.lower()
-    assert "All sales are final and non-refundable" in body
+    assert "7-day money-back guarantee" in lowered
+    assert "7 days of purchase" in lowered
+    assert "full amount you paid" in lowered
     assert "replacement session link" in lowered
-    assert "full refund" not in lowered
-    assert "refund the purchase" not in lowered
-    assert "non-refundable" in lowered
+    assert "all sales are final" not in lowered
+    assert "non-refundable" not in lowered
 
 
-def test_landing_page_does_not_promise_a_refund(client):
-    """The public FAQ must not contradict the all-sales-final terms."""
+def test_landing_page_promises_the_same_seven_day_guarantee(client):
+    """The public FAQ and footers must match the terms and the Gumroad checkout."""
     body = client.get("/").text
     lowered = body.lower()
     assert "Can I get a refund?" in body
-    assert "All sales are final" in body
-    assert "reissued or refunded" not in lowered
+    assert "7-day money-back guarantee" in lowered
+    assert "All sales are final" not in body
+    assert "final sale" not in lowered
 
 
 def test_legal_pages_link_to_each_other(client):
@@ -1812,7 +1823,7 @@ def test_landing_portraits_are_served(client):
 
 
 def test_demo_link_carries_the_chosen_reader(client):
-    response = client.get("/demo-room?reader=yuna", follow_redirects=False)
+    response = client.get("/demo-room?reader=yuna&mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
     assert "token=" in location and "reader=yuna" in location
@@ -1824,7 +1835,7 @@ def test_demo_link_carries_the_chosen_reader(client):
 
 
 def test_unknown_reader_on_demo_is_ignored(client):
-    response = client.get("/demo-room?reader=not-a-reader", follow_redirects=False)
+    response = client.get("/demo-room?reader=not-a-reader&mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     assert "reader=" not in response.headers["location"]
 
@@ -2003,7 +2014,7 @@ def test_every_reader_card_opens_the_free_chart_with_its_name(client):
 
 
 def test_a_card_door_reaches_that_readers_room_in_the_chosen_mode(client):
-    response = client.get("/demo-room?reader=jiwoo&mode=chat", follow_redirects=False)
+    response = client.get("/demo-room?reader=jiwoo&mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     location = response.headers["location"]
     assert "reader=jiwoo" in location and "mode=chat" in location
@@ -2074,7 +2085,7 @@ def test_reader_lineup_comes_first_before_the_free_chart(client):
     assert body.index('id="readers"') < body.index('id="chartForm"')
     assert body.index('id="readers"') < body.index('class="kstrip"')
     # The free chart is still on the page, unchanged, just below the lineup.
-    assert "See My Chart &amp; Start My Free 60-Second Chat" in body
+    assert "See My Free 2027 Chart →" in body
     assert 'id="chartResult"' in body
 
 
@@ -2167,7 +2178,7 @@ def test_demo_cap_cta_also_goes_straight_to_checkout(client, app_module, monkeyp
                         "https://ijaydreamer66.gumroad.com/l/k-saju-voice")
     monkeypatch.setattr(app_module, "DEMO_DAILY_CAP", 1)
     app_module.store.record_demo_hit("9.9.9.9")
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 429
     assert "ijaydreamer66.gumroad.com/l/k-saju-voice?wanted=true" in response.text
 
@@ -2860,17 +2871,27 @@ def test_intake_offers_chat_or_voice_and_starts_in_the_chosen_mode(client, app_m
 
 def test_the_price_is_one_configured_label_on_every_screen(client, app_module):
     assert app_module.PRICE_LABEL == "$4.99"
+    # The single reading has only ever been sold at $4.99, so there is no honest
+    # higher price to strike through: no fabricated anchor, no "Launch Special".
+    assert app_module.LIST_PRICE_LABEL == ""
+    assert app_module.price_context()["launch_offer"] is False
     body = client.get("/").text
     assert body.count("$4.99") >= 10
-    assert "Launch Special" in body
+    assert "Launch Special" not in body
+    assert "price-was" not in body
+    assert "<s>$7.99</s>" not in body
     token = demo_token(client)
     room = client.get(f"/start?token={token}").text
     assert 'price: "$4.99"' in room and 'extendPrice: "$4.99"' in room
-    # The regular price only ever appears struck through, next to the launch badge.
-    assert '<s class="price-was">$7.99</s>' in room
+    assert "Launch Special" not in room and "price-was" not in room
+    flat = " ".join(room.split())
+    assert "One-time $4.99" in flat and "No subscription" in flat and "Instant access" in flat
 
 
-def test_launch_special_shows_the_real_regular_price(client):
+def test_a_real_regular_price_only_shows_when_the_operator_sets_one(client, app_module,
+                                                                     monkeypatch):
+    """The launch badge stays available for a true discount — never on by default."""
+    monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", "$7.99")
     body = client.get("/").text
     assert '<s class="price-was">$7.99</s>' in body
     assert "Launch Special" in body
@@ -2901,24 +2922,25 @@ def test_landing_declares_the_social_share_card(client):
     assert '<meta property="og:image:height" content="630">' in body
 
 
-def test_share_description_carries_the_launch_offer(client):
+def test_share_description_leads_with_the_free_chart_and_the_one_price(client):
     body = client.get("/").text
     for key in ("og:description", "twitter:description"):
         lines = [line for line in body.splitlines()
                  if f'property="{key}"' in line or f'name="{key}"' in line]
         assert len(lines) == 1, key
         line = lines[0]
-        assert "$4.99 Launch Special (was $7.99)" in line, key
-        assert "60 seconds of free typed chat first" in line and "Chat or Voice" in line, key
+        assert "$4.99 one-time" in line, key
+        assert "Free Korean Saju (BaZi / Four Pillars) chart in 10 seconds" in line, key
         assert "no signup" in line, key
+        # No invented strikethrough in the share card either.
+        assert "Launch Special" not in line and "(was" not in line, key
 
 
-def test_share_description_drops_the_old_price_without_a_launch_offer(client, app_module, monkeypatch):
-    monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", app_module.PRICE_LABEL)
+def test_share_description_shows_a_real_regular_price_when_one_is_set(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "LIST_PRICE_LABEL", "$7.99")
     body = client.get("/").text
     line = next(line for line in body.splitlines() if 'property="og:description"' in line)
-    assert "$4.99 · 60 seconds of free typed chat first" in line
-    assert "Launch Special" not in line and "(was" not in line
+    assert "$4.99 Launch Special (was $7.99)" in line
 
 
 def test_share_card_image_is_served_at_1200_by_630(client):
@@ -3113,8 +3135,8 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert hook < body.index('id="readers"')
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
-    assert "See My 2027 Chart &amp; Start My Free 60-Second Chat" in body
-    assert "2027 months · 60 seconds of free typed chat" in body
+    assert "See My Free 2027 Chart →" in body
+    assert "Four Pillars · Five Elements · 2027 months · free, no signup, no card" in body
     assert "Find your 2027 turning-point month" in body and "weakest element" in body
 
 
@@ -3141,8 +3163,10 @@ def test_the_first_screen_offers_the_three_2027_topics(client):
 def test_the_first_screen_prices_the_minute_and_the_reading(client):
     body = client.get("/").text
     hook = body[body.index('class="hook"'):body.index('id="readerReel"')]
-    assert "$4.99 Launch Special" in hook
-    assert '<s class="price-was">$7.99</s>' in hook
+    flat = " ".join(hook.split())
+    # One real price, said honestly: no struck-through anchor that never existed.
+    assert "$4.99 one-time for the whole set · no subscription · instant access" in flat
+    assert "Launch Special" not in hook and "price-was" not in hook
     assert "no subscription" in hook
     assert "AI saju, not medical/legal/financial advice." in hook
     assert "no card" in hook.lower()

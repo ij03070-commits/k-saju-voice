@@ -54,11 +54,11 @@ def test_the_button_says_couple_when_the_couple_is_chosen(client):
     """The promise under the thumb follows the chips: a pair is told so."""
     body = client.get("/").text
     cta = slice_between(body, 'id="hookCta"', "</button>")
-    assert 'data-pair-main="See Our 2027 Compatibility &amp; Start Our Free 60-Second Chat →"' in cta
-    assert 'data-solo-main="See My 2027 Chart &amp; Start My Free 60-Second Chat →"' in cta
+    assert 'data-pair-main="See Our 2027 Compatibility Chart →"' in cta
+    assert 'data-solo-main="See My Free 2027 Chart →"' in cta
     # Even before the tap, the first screen says the couple is possible.
     assert "Two charts" in flat(cta)
-    assert "2027 months · 60 seconds of free typed chat" in flat(cta)
+    assert "Four Pillars · Five Elements · 2027 months" in flat(cta)
     js = (REPO / "static/landing.js").read_text(encoding="utf-8")
     assert "function syncHookCta(pair)" in js
     assert "syncHookCta(pair);" in js          # on the chip tap
@@ -123,7 +123,7 @@ def test_a_pair_typed_in_the_link_opens_the_room_with_both(client):
 
 def test_the_minute_ends_one_line_before_the_answer(client):
     body = flat(client.get("/start?token=" +
-                           client.get("/demo-room", follow_redirects=False)
+                           client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
                            .headers["location"].split("token=")[1].split("&")[0]).text)
     # The typed preview ends on what the free minute left open, and it says the
     # minute is what ended — never a single answer.

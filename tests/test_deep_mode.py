@@ -99,7 +99,7 @@ def test_the_flag_is_read_the_way_the_others_are(client, app_module, owner, flag
 
 def test_the_free_preview_is_the_long_one_too(client, app_module):
     """A visitor's own door mints the house room, with no flag on it anywhere."""
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     session = app_module.store.get_by_token(token_from(response))
     assert session["kind"] == "demo" and session["deep_mode"] == 1

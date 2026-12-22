@@ -70,16 +70,44 @@ def test_a_couple_link_says_both_charts_are_being_drawn(client):
     assert "1990-02-03" in page
 
 
-def test_the_free_room_without_a_date_keeps_the_form_and_no_card(client):
+def test_the_free_room_without_a_date_is_sent_to_the_chart_form(client, app_module):
+    """No date, no session: the door sends the hit to the first screen's date field.
+
+    A crawler or a stale bookmark asking for /demo-room without a birth date used
+    to mint a real demo session, counted on demo_starts and taken off the day's
+    cap. Now it only counts demo_no_date and lands on the landing page's form.
+    """
     issued = client.get("/demo-room", params={"mode": "chat"}, follow_redirects=False)
-    assert issued.status_code == 303
+    assert issued.status_code == 302
+    assert issued.headers["location"] == "/?from=demo#chart"
     page = client.get(issued.headers["location"]).text
     assert "dob=" not in issued.headers["location"]
+    assert 'id="hookDob"' in page
     assert 'id="roomBoot"' not in page
     assert "ks-autostart" not in page
-    # The blank form stays for a visitor who has not given a date yet.
-    assert 'id="birthDate"' in page
-    assert 'value="' not in _input_tag(page, "birthDate")
+    # Nothing was spent: no demo hit is recorded for the refused door.
+    assert app_module.store.demo_hits_today("testclient") == (0, 0)
+
+
+def test_datelss_demo_hits_cannot_burn_the_daily_cap(client, app_module):
+    """Crawlers hitting bare /demo spend nothing: the cap is still there for people.
+
+    Six date-less hits — one more than the five-an-hour burst window — mint no
+    session, record no demo hit and do not trip the hourly limiter; the dated
+    visit right after them still opens the free preview.
+    """
+    for _ in range(6):
+        hit = client.get("/demo", follow_redirects=False)
+        assert hit.status_code == 302
+        assert hit.headers["location"] == "/?from=demo#chart"
+    assert app_module.store.demo_hits_today("testclient") == (0, 0)
+    dated = client.get("/demo?mode=chat&dob=1990-05-14", follow_redirects=False)
+    assert dated.status_code == 303
+    assert app_module.store.demo_hits_today("testclient") == (1, 1)
+    # The network's second free preview (the limit is 2) is still available.
+    second = client.get("/demo?mode=chat&dob=1988-02-03", follow_redirects=False)
+    assert second.status_code == 303
+    assert app_module.store.demo_hits_today("testclient") == (2, 2)
 
 
 def test_the_owner_test_reading_never_gets_the_card(client, app_module, monkeypatch):
@@ -139,12 +167,12 @@ def test_a_demo_door_opened_without_a_date_is_counted_apart(client, app_module):
 
     client.get("/demo", headers=human, follow_redirects=False)
     found = events()
-    assert found.get(("demo_start", "/demo-room")) == 1
+    assert found.get(("demo_start", "/demo-room")) is None      # no session minted
     assert found.get(("demo_no_date", "/demo-room")) == 1
 
     client.get("/demo", params={"dob": "1990-05-14"}, headers=human, follow_redirects=False)
     found = events()
-    assert found.get(("demo_start", "/demo-room")) == 2
+    assert found.get(("demo_start", "/demo-room")) == 1
     assert found.get(("demo_no_date", "/demo-room")) == 1   # the dated door is not one
 
 

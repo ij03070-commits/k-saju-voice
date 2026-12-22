@@ -26,7 +26,7 @@ FEAR_WORDS = ("disaster", "accident", "death", "illness", "bad luck", "danger",
 
 
 def _demo_token(client) -> str:
-    response = client.get("/demo-room", follow_redirects=False)
+    response = client.get("/demo-room?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1].split("&")[0]
 
@@ -134,7 +134,9 @@ def test_the_paid_card_holds_the_three_locked_lines_above_the_button(client, app
     # The contrast box and the instant-access line sit under the one button.
     assert "Instant access" in card and "Keep forever" in card and "No subscription" in card
     assert 'class="dc-value"' in card and "Exact love, career &amp; wealth timing" in card
-    assert "Launch price" in card and "<s>$7.99</s>" in card
+    # The honest anchor: the one real price, one-time, with the guarantee.
+    assert "One-time $4.99" in card and "Launch price" not in card and "<s>$7.99</s>" not in card
+    assert "7-day" in " ".join(card.split())
     # The one gold button sits right under the blurred lines it opens.
     assert card.index('id="dcTeaser"') < card.index('id="demoChatBuy"')
     assert 'data-track="checkout"' in card[card.index('id="demoChatBuy"') - 200:
@@ -216,11 +218,15 @@ def test_the_room_fills_the_paywall_from_the_chart_it_holds(client):
 # The first screen: birth date -> dated free room in one tap
 # ---------------------------------------------------------------------------
 
-def test_the_hero_button_builds_the_dated_room_link_without_the_chart_form(client):
+def test_the_hero_button_draws_the_own_chart_before_any_room_or_payment(client):
     js = client.get("/static/landing.js").text
     assert "function hookBirthState(iso, extrasIn)" in js
     assert "function hookPartnerState(dob)" in js
-    assert "window.location.href = freeChatHref(birth, hookPartnerState(partner));" in js
+    # The gold button now renders the visitor's own free chart on the page —
+    # the competitor pattern: instant chart + personality before any countdown.
+    assert "showOwnChart(birth, partner ? hookPartnerState(partner) : null, msg," in js
+    assert "function chartPayload(birth, partner)" in js
+    assert 'fetch("/api/chart-preview"' in js
     hook = js[js.index("function setupHook"):]
     hook = hook[:hook.index("\n  function ", 20)]
     assert 'chartForm.dispatchEvent(new Event("submit"' not in hook

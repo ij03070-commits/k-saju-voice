@@ -34,7 +34,7 @@ def counters(app_module) -> dict[tuple[str, str], int]:
 
 
 def demo_token(client) -> str:
-    response = client.get("/demo", follow_redirects=False)
+    response = client.get("/demo?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert response.status_code == 303
     return response.headers["location"].split("token=")[1].split("&")[0]
 
@@ -80,7 +80,7 @@ def test_the_landing_chart_offers_the_typed_question_under_the_gold_button(clien
 
 
 def test_the_demo_door_issues_a_chat_session_and_counts_it(client, app_module):
-    response = client.get("/demo", headers=HUMAN, follow_redirects=False)
+    response = client.get("/demo?mode=chat&dob=1990-05-14", headers=HUMAN, follow_redirects=False)
     assert response.status_code == 303
     assert "mode=chat" in response.headers["location"]
     found = counters(app_module)
@@ -108,7 +108,7 @@ def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
                   'data-calendar="lunar"', 'data-gender="female"', 'id="birthPlace"',
                   'id="partnerDate"', 'id="partnerPlace"', 'data-concern="love"'):
         assert field in form, field
-    assert "See My Chart &amp; Start My Free 60-Second Chat" in form
+    assert "See My Free 2027 Chart →" in form
 
     js = client.get("/static/landing.js").text
     assert 'params.set("mode", "chat")' in js
@@ -120,11 +120,14 @@ def test_the_first_screen_opens_the_free_question_with_the_whole_intake(client):
     # The press is counted once, with the event the server already knows.
     assert "demo_chat_click" in js and "/api/track" in js
 
-    # The static chart is no longer drawn on the way in: the submit navigates.
+    # The submit draws the visitor's own chart on the page (free, /api/chart-preview)
+    # instead of jumping into the 60-second countdown; the free chat is the next tap.
     submit = js[js.index("function submit(event)"):]
     submit = submit[:submit.index("\n  function ", 10)]
-    assert "window.location.href = freeChatHref(" in submit
-    assert "/api/chart-preview" not in submit
+    assert "showOwnChart(birth, partner, msg" in submit
+    assert "window.location.href" not in submit
+    assert "function showOwnChart(" in js and "/api/chart-preview" in js
+    assert "window.location.href = freeChatHref(birth, partner || null)" in js
 
 
 def test_the_reader_cards_open_the_free_chat_with_that_reader(client):
@@ -137,8 +140,9 @@ def test_the_reader_cards_open_the_free_chat_with_that_reader(client):
     js = client.get("/static/landing.js").text
     assert 'closest(".roll-chart, .entry-chart")' in js
     assert "selectReader(card, true)" in js
-    # With a date already on the first screen, the card goes straight in.
-    assert 'hook.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))' in js
+    # With a date already on the first screen, the card goes straight into the room.
+    assert "function openRoomFrom(birth, partner)" in js
+    assert "openRoomFrom(birth, pairDob && dateParts(pairDob)" in js
 
 
 def test_no_one_minute_copy_survives_on_any_page(client):
@@ -304,7 +308,7 @@ def test_the_paid_card_waits_hidden_with_the_one_press_checkout(client, checkout
     # One tap to the card form, and the press is counted.
     assert f'href="{GUMROAD}?wanted=true"' in card
     assert 'data-track="checkout"' in card
-    assert "no subscription" in flat and "final sale" in flat
+    assert "no subscription" in flat and "7-day money-back guarantee" in flat
 
 
 def test_the_room_locks_the_box_and_opens_the_card_after_the_answer(client):
