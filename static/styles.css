@@ -2025,7 +2025,8 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
    opens under it, so the minute that starts here can already be the two of you. */
 .hook-for { display: grid; gap: 5px; margin-top: -2px; }
 .hook-for .lbl { margin: 0; }
-.hook-for-chip { padding: 6px 12px; font-size: 12.5px; }
+.hook-for .hook-topics { flex-wrap: nowrap; gap: 6px; }
+.hook-for-chip { padding: 6px 11px; font-size: 12px; white-space: nowrap; }
 /* The couple is the reason most people open this page, so its chip is offered
    lit before it is chosen: a warm edge and the heart, while the solo chip stays
    quiet beside it. Once chosen, the pressed style takes over as before. */
@@ -2651,14 +2652,24 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
   color: var(--muted); font-size: 14.5px; line-height: 1.6; max-width: 36em;
   margin: 0 auto 22px;
 }
+/* The finished sheet, hung like a small painting: a dark lacquer mat and a
+   foil hairline around the gold — a collector's mount, not a screenshot. */
 .talisman-frame {
-  width: min(288px, 70vw); margin: 0 auto 20px; border-radius: 6px; overflow: hidden;
-  box-shadow: 0 26px 46px -26px rgba(74, 50, 22, 0.62), 0 0 0 1px rgba(140, 28, 18, 0.22);
+  width: min(340px, 84vw); margin: 0 auto 20px; padding: 12px; border-radius: 10px;
+  background: linear-gradient(158deg, #1e150e 0%, #2c1e13 52%, #17100b 100%);
+  box-shadow:
+    0 34px 60px -30px rgba(20, 12, 6, 0.8),
+    0 0 0 1px rgba(232, 200, 138, 0.42),
+    inset 0 0 0 1px rgba(232, 200, 138, 0.20),
+    inset 0 14px 30px -18px rgba(255, 226, 160, 0.22);
   transform: none;
   transition: transform .55s cubic-bezier(.2, .8, .2, 1);
 }
 .talisman-frame:hover, .talisman-frame:focus-within { transform: translateY(-2px); }
-.talisman-frame canvas { display: block; width: 100%; height: auto; }
+.talisman-frame canvas {
+  display: block; width: 100%; height: auto; border-radius: 3px;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.9);
+}
 .talisman-in .talisman-frame { animation: talisman-press .9s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes talisman-press {
   from { opacity: 0; transform: translateY(16px) scale(.985); }
@@ -3016,12 +3027,21 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 @media (max-width: 900px) {
   .talisman-preview { padding-top: 34px; }
   .tp-gallery { padding: 14px 10px 12px; margin-top: 14px; }
-  .tp-wish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .tp-wish:last-child:nth-child(odd) {
-    grid-column: 1 / -1; max-width: calc(50% - 5px); margin-inline: auto; width: 100%;
+  /* One charm at a time on a phone, thumb-swiped: each sheet is shown large
+     enough to read its seals and its month, instead of two postage stamps. */
+  .tp-wish-grid {
+    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; padding: 2px 2px 14px;
+    scrollbar-width: none;
   }
-  .tp-wish-title { font-size: 12px; }
-  .tp-wish-intent { font-size: 10px; }
+  .tp-wish-grid::-webkit-scrollbar { display: none; }
+  .tp-wish { flex: 0 0 78%; scroll-snap-align: center; }
+  .tp-wish:last-child:nth-child(odd) {
+    grid-column: auto; max-width: none; margin-inline: 0; width: auto;
+  }
+  .tp-wish-title { font-size: 14px; }
+  .tp-wish-intent { font-size: 12px; }
+  .tp-wish-buy a { font-size: 12.5px; padding: 6px 12px; }
 }
 @media (max-width: 520px) {
   .tp-screen { width: min(292px, 74vw); }

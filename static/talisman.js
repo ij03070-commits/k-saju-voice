@@ -56,22 +56,27 @@
   var ELEMENTS = [["Wood", "木"], ["Fire", "火"], ["Earth", "土"],
                   ["Metal", "金"], ["Water", "水"]];
 
-  /* Where the charm keeps its parts on the sheet. */
+  /* Where the charm keeps its parts on the sheet. The painting runs the top two
+   * thirds; the reading sits in a framed cartouche below it, so nothing is ever
+   * written over a ribbon or a tassel and the small print stays crisp at the
+   * size a phone shows it. */
   var L = {
-    sealX: 906,          // the Day Master's seal, pressed at the foot of the column
-    sealY: 1288,
-    sealSize: 86,
-    dividerY: 1502,
-    identityY: 1540,
-    monthY: 1588,
-    datesY: 1616,
-    labelY: 1646,
-    lineY: 1682,
-    lineLead: 30,
-    elementsY: 1774,
-    brandY: 1808,
-    siteY: 1828,
-    legalY: 1846
+    sealX: 892,          // the Day Master's seal, pressed at the foot of the column
+    sealY: 1246,
+    sealSize: 104,
+    cartoucheTop: 1318,
+    cartoucheBottom: 1784,
+    dividerY: 1398,
+    identityY: 1436,
+    labelY: 1482,
+    monthY: 1546,
+    datesY: 1588,
+    lineY: 1640,
+    lineLead: 39,
+    elementsY: 1764,
+    brandY: 1822,
+    siteY: 1848,
+    legalY: 1874
   };
 
   /* ---------- small helpers ---------- */
@@ -379,6 +384,89 @@
   }
 
 
+  /* ---------- the mount: frame, vignette, cartouche ---------- */
+
+  /* The sheet is mounted like a small painting: an aged-paper vignette so the
+   * gold is not a flat poster, a cinnabar-and-foil double rule with fret corners
+   * inside the edge, and a pale hanji cartouche under the charm that holds the
+   * reading — a certificate frame around the part that is only yours. */
+  function frameSheet(ctx, data) {
+    ctx.save();
+
+    /* the aged edge: the paper darkens toward the mount */
+    var edge = ctx.createRadialGradient(W / 2, H * 0.44, W * 0.34, W / 2, H * 0.5, W * 0.78);
+    edge.addColorStop(0, "rgba(96,54,12,0)");
+    edge.addColorStop(0.72, "rgba(96,54,12,0.05)");
+    edge.addColorStop(1, "rgba(78,40,8,0.24)");
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, W, H);
+
+    /* the mount: an outer cinnabar rule, a foil hairline, and fret corners */
+    ctx.strokeStyle = "rgba(122,28,16,0.62)";
+    ctx.lineWidth = 4;
+    roundRect(ctx, 26, 26, W - 52, H - 52, 10);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(150,104,44,0.55)";
+    ctx.lineWidth = 1.4;
+    roundRect(ctx, 38, 38, W - 76, H - 76, 6);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(130,34,18,0.55)";
+    ctx.lineWidth = 2.2;
+    var c0 = 48;
+    var arm = 46;
+    function fret(cx, cy, sx, sy) {
+      ctx.beginPath();
+      ctx.moveTo(cx + sx * arm, cy + sy * 10);
+      ctx.lineTo(cx + sx * 10, cy + sy * 10);
+      ctx.lineTo(cx + sx * 10, cy + sy * arm);
+      ctx.moveTo(cx + sx * arm, cy + sy * 10);
+      ctx.lineTo(cx + sx * (arm + 14), cy + sy * 10);
+      ctx.stroke();
+    }
+    fret(c0, c0, 1, 1);
+    fret(W - c0, c0, -1, 1);
+    fret(c0, H - c0, 1, -1);
+    fret(W - c0, H - c0, -1, -1);
+
+    /* the cartouche: pale hanji laid over the foot, with a double gold rule */
+    var x = 60;
+    var y = L.cartoucheTop;
+    var w = W - 120;
+    var h = L.cartoucheBottom - L.cartoucheTop;
+    ctx.save();
+    ctx.shadowColor = "rgba(86,54,16,0.20)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "rgba(250,238,206,0.92)";
+    roundRect(ctx, x, y, w, h, 16);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(146,100,40,0.62)";
+    ctx.lineWidth = 2.2;
+    roundRect(ctx, x, y, w, h, 16);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(146,100,40,0.30)";
+    ctx.lineWidth = 1;
+    roundRect(ctx, x + 8, y + 8, w - 16, h - 16, 11);
+    ctx.stroke();
+
+    /* a foil-hairline veil inside the cartouche so it reads as printed paper */
+    var sheen = ctx.createLinearGradient(0, y, 0, y + h);
+    sheen.addColorStop(0, "rgba(255,252,240,0.30)");
+    sheen.addColorStop(0.5, "rgba(255,250,232,0.06)");
+    sheen.addColorStop(1, "rgba(214,170,96,0.10)");
+    ctx.save();
+    roundRect(ctx, x + 2, y + 2, w - 4, h - 4, 14);
+    ctx.clip();
+    ctx.fillStyle = sheen;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   /* ---------- the Day Master's seal ---------- */
 
   /* A square Korean seal (낙관), pressed into the paper: a block of cinnabar
@@ -548,17 +636,18 @@
     if (!title) return;
     ctx.save();
     ctx.fillStyle = "rgba(126,32,18,0.92)";
-    ctx.font = serif(23, false, 600);
-    tracked(ctx, title, W / 2, 1488, 5.4, "center");
+    ctx.font = serif(32, false, 600);
+    tracked(ctx, title, W / 2, 1368, 6.2, "center");
     ctx.restore();
   }
 
   /* ---------- the small print ---------- */
 
-  /* The rule between the charm and its small print. */
+  /* The rule between the charm and its small print: a foil line broken by a
+   * cinnabar diamond and closed with two dots, drawn inside the cartouche top. */
   function divider(ctx, y) {
     var centre = W / 2;
-    ctx.strokeStyle = "rgba(146,100,40,0.45)";
+    ctx.strokeStyle = "rgba(146,100,40,0.55)";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(centre - 196, y);
@@ -567,8 +656,8 @@
     ctx.lineTo(centre + 196, y);
     ctx.stroke();
     ctx.fillStyle = RED;
-    diamond(ctx, centre, y, 7);
-    ctx.fillStyle = "rgba(146,100,40,0.5)";
+    diamond(ctx, centre, y, 8);
+    ctx.fillStyle = "rgba(146,100,40,0.55)";
     diamond(ctx, centre - 212, y, 3);
     diamond(ctx, centre + 212, y, 3);
   }
@@ -576,7 +665,7 @@
   /* The five elements, with the ones this chart is made of marked in red. */
   function elementRow(ctx, y, own) {
     var centre = W / 2;
-    var gap = 56;
+    var gap = 68;
     var start = centre - (ELEMENTS.length - 1) * gap / 2;
     ctx.textBaseline = "middle";
     for (var i = 0; i < ELEMENTS.length; i += 1) {
@@ -584,12 +673,12 @@
       var glyph = ELEMENTS[i][1];
       var mine = own.indexOf(name.toLowerCase()) !== -1;
       var x = start + i * gap;
-      ctx.font = hanjaFont(mine ? 27 : 22);
-      ctx.fillStyle = mine ? "rgba(140,26,14,0.95)" : "rgba(112,80,46,0.42)";
+      ctx.font = hanjaFont(mine ? 35 : 29);
+      ctx.fillStyle = mine ? "rgba(140,26,14,0.97)" : "rgba(112,80,46,0.48)";
       ctx.fillText(glyph, x, y);
       if (mine) {
-        ctx.fillStyle = "rgba(150,102,40,0.8)";
-        diamond(ctx, x, y - 24, 3.5);
+        ctx.fillStyle = "rgba(150,102,40,0.85)";
+        diamond(ctx, x, y - 30, 4.5);
       }
     }
     ctx.textBaseline = "alphabetic";
@@ -605,42 +694,42 @@
                     String(data.title || "").toUpperCase()];
     var say = [];
     for (var i = 0; i < identity.length; i += 1) if (identity[i]) say.push(identity[i]);
-    ctx.fillStyle = "rgba(118,38,22,0.92)";
-    ctx.font = serif(22, false, 600);
-    tracked(ctx, say.join("   ·   "), centre, L.identityY, 6.4, "center");
+    ctx.fillStyle = "rgba(118,38,22,0.95)";
+    ctx.font = serif(29, false, 600);
+    tracked(ctx, say.join("   ·   "), centre, L.identityY, 7.2, "center");
 
-    ctx.fillStyle = "rgba(112,76,42,0.72)";
-    ctx.font = serif(18, true);
+    ctx.fillStyle = "rgba(112,76,42,0.85)";
+    ctx.font = serif(27, true);
     ctx.fillText(String(data.breath_label || "The month you breathe again").toLowerCase(),
                  centre, L.labelY);
 
-    ctx.fillStyle = "rgba(132,28,16,0.96)";
-    ctx.font = serif(44, false, 600);
+    ctx.fillStyle = "rgba(132,28,16,0.98)";
+    ctx.font = serif(62, false, 600);
     ctx.fillText(data.breath || "", centre, L.monthY);
 
-    ctx.fillStyle = "rgba(96,66,38,0.72)";
-    ctx.font = serif(20, true);
-    tracked(ctx, data.breath_dates || "", centre, L.datesY, 3.2, "center");
+    ctx.fillStyle = "rgba(96,66,38,0.86)";
+    ctx.font = serif(28, true);
+    tracked(ctx, data.breath_dates || "", centre, L.datesY, 3.6, "center");
 
-    ctx.fillStyle = "rgba(58,40,26,0.9)";
-    paragraph(ctx, data.line || "", centre, L.lineY, 830, 26, L.lineLead, 3, function (size) {
+    ctx.fillStyle = "rgba(52,36,22,0.95)";
+    paragraph(ctx, data.line || "", centre, L.lineY, 860, 33, L.lineLead, 3, function (size) {
       return serif(size, true);
     });
 
     elementRow(ctx, L.elementsY, String(data.element || "").toLowerCase());
 
-    ctx.fillStyle = GOLD;
-    ctx.font = serif(22, false);
+    ctx.fillStyle = "rgba(122,74,26,0.95)";
+    ctx.font = serif(27, false, 600);
     ctx.fillText(data.brand || "", centre, L.brandY);
 
-    ctx.fillStyle = "rgba(74,48,28,0.62)";
-    ctx.font = serif(16, true);
+    ctx.fillStyle = "rgba(74,48,28,0.72)";
+    ctx.font = serif(20, true);
     ctx.fillText(String(data.site || "").toLowerCase(), centre, L.siteY);
 
-    ctx.fillStyle = "rgba(78,52,32,0.42)";
-    ctx.font = serif(11.5, false);
+    ctx.fillStyle = "rgba(78,52,32,0.55)";
+    ctx.font = serif(15, false);
     tracked(ctx, (data.legal || "") + (data.kind ? "   ·   " + data.kind : ""),
-            centre, L.legalY, 1.4, "center");
+            centre, L.legalY, 1.6, "center");
   }
 
   /* ---------- the lock ---------- */
@@ -648,7 +737,7 @@
   /* Where the paid part of the sheet lives: the month, its dates and the one
    * warm line. A preview keeps the seal and the year and covers exactly this
    * band, so what a visitor sees is a real charm with its heart still shut. */
-  var LOCK = { top: 1568, bottom: 1774, inset: 44 };
+  var LOCK = { top: 1452, bottom: 1742, inset: 44 };
 
   /* Writing that is there but not readable: strokes in the places the month,
    * its dates and the three lines sit, out of focus. The month and the line are
@@ -657,12 +746,12 @@
   function ghostWriting(ctx, rand) {
     var left = LOCK.inset + 62;
     var right = W - LOCK.inset - 62;
-    var rows = [[1578, 0.24, 12, INK, 0.30],
-                [1608, 0.56, 36, RED, 0.46],
-                [1644, 0.38, 16, INK, 0.34],
-                [1688, 0.80, 14, INK, 0.36],
-                [1717, 0.74, 14, INK, 0.36],
-                [1746, 0.46, 14, INK, 0.34]];
+    var rows = [[1476, 0.30, 18, INK, 0.34],
+                [1540, 0.62, 50, RED, 0.50],
+                [1588, 0.42, 20, INK, 0.36],
+                [1636, 0.84, 22, INK, 0.40],
+                [1674, 0.80, 22, INK, 0.40],
+                [1712, 0.58, 22, INK, 0.38]];
     ctx.save();
     ctx.beginPath();
     ctx.rect(LOCK.inset, LOCK.top, W - LOCK.inset * 2, LOCK.bottom - LOCK.top);
@@ -813,12 +902,11 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
 
-    /* The wish's own painting, washed in this chart's element, then the two
-     * seals over it: the day master on the right, the wish on the left. */
+    /* The wish's own painting, washed in this chart's element, mounted and
+     * framed, then the two seals over it: the day master on the right, the wish
+     * on the left, above the cartouche that holds the reading. */
     paintWish(ctx, data);
-    /* The chart's own mark: the Day Master, cut into a seal and pressed at the
-     * foot of the charm's right-hand column, and the wish's mark mirrored on the
-     * left. */
+    frameSheet(ctx, data);
     seal(ctx, L.sealX, L.sealY, L.sealSize, data.glyph || "", rand);
     wishSeal(ctx, W - L.sealX, L.sealY, L.sealSize, data.wish_hanja || "", rand);
     wishLine(ctx, data);

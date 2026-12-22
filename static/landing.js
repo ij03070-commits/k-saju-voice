@@ -127,11 +127,13 @@
     if (!link) return;
     const card = link.closest(".reader-card, .roll-card");
     if (card) selectReader(card, true);
-    const hook = $("#hookForm");
     const dob = $("#hookDob");
-    if (hook && dob && dateParts(dob.value)) {
+    const iso = dob ? isoFromDateText(dob.value || "") : "";
+    if (dob && dateParts(iso)) {
       event.preventDefault();
-      hook.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      const birth = hookBirthState(iso);
+      const pairDob = hookForPair() ? hookPartnerIso() : "";
+      if (birth) openRoomFrom(birth, pairDob && dateParts(pairDob) ? hookPartnerState(pairDob) : null);
     }
   });
 
@@ -951,17 +953,11 @@
           ? '.chip[data-compat="pair"]' : '.chip[data-compat="solo"]');
         if (pairTab) pairTab.click();
       }
-      if (msg) {
-        msg.className = "form-msg";
-        msg.textContent = partner ? "Opening your free 60-second chat — both charts…"
-                                  : "Opening your free 60-second chat…";
-      }
       const cta = $("#hookCta");
       if (cta) cta.disabled = true;
       remember(birth);
-      chartAsked = true;
-      countFreeChat();
-      window.location.href = freeChatHref(birth, hookPartnerState(partner));
+      showOwnChart(birth, partner ? hookPartnerState(partner) : null, msg,
+                   function () { if (cta) cta.disabled = false; });
     });
   }
 
@@ -1847,8 +1843,7 @@
       return;
     }
 
-    $("#chartResult").classList.add("show");
-    $("#chartResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    jumpToResult();
   }
 
   /* ---------- the first screen's free 60 seconds ----------
@@ -1928,14 +1923,74 @@
     }
     button.disabled = true;
     msg.className = "form-msg";
-    msg.textContent = partner ? "Opening your free 60-second chat — both charts…"
-                              : "Opening your free 60-second chat…";
-    // The room draws the same chart from these details, so the device keeps them
-    // for the next visit and the link carries them for this one.
+    msg.textContent = partner ? "Drawing both charts…" : "Drawing your four pillars…";
+    // The device keeps the details for the next visit, and the room drawn below
+    // reads the same chart from the same date.
     remember(birth);
+    showOwnChart(birth, partner, msg, function () { button.disabled = false; });
+  }
+
+  /* The gold button's first job is to show the chart, not to send anyone into a
+   * countdown: the same free calculation the chart section uses
+   * (/api/chart-preview, pure saju maths, no AI call, no payment) is drawn in
+   * the page — four pillars, day master, five elements and the 2027 months.
+   * Only then are the two doors offered: 60 seconds of free typed chat, or the
+   * full 2027 set. */
+  function chartPayload(birth, partner) {
+    const body = {
+      calendar: birth.calendar || "solar",
+      year: birth.year, month: birth.month, day: birth.day,
+      leap: !!birth.leap,
+      time_known: !!birth.time_known,
+      hour: birth.time_known ? birth.hour : null,
+      minute: birth.time_known ? (birth.minute || 0) : 0,
+      gender: birth.gender || "unspecified",
+      tz_offset: Number(birth.tz_offset === undefined ? 9 : birth.tz_offset),
+      concern: birth.concern || "general",
+      birth_place: birth.birth_place || ""
+    };
+    if (partner && partner.dob) {
+      body.partner = {
+        dob: partner.dob,
+        calendar: partner.calendar || "solar",
+        leap: !!partner.leap,
+        birth_time: partner.birth_time || "",
+        gender: partner.gender || "unspecified",
+        name: partner.name || "",
+        birth_place: partner.birth_place || ""
+      };
+    }
+    return body;
+  }
+
+  async function showOwnChart(birth, partner, msg, done) {
+    const release = typeof done === "function" ? done : function () {};
     chartAsked = true;
-    countFreeChat();
-    window.location.href = freeChatHref(birth, partner);
+    if (msg) {
+      msg.className = "form-msg";
+      msg.textContent = partner ? "Drawing both charts…" : "Drawing your four pillars…";
+    }
+    try {
+      const response = await fetch("/api/chart-preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(chartPayload(birth, partner))
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Could not draw that chart — check the date and try again.");
+      render(data);
+      if (msg) {
+        msg.className = "form-msg";
+        msg.textContent = "Your chart is ready — your four pillars, day master and 2027 months are just below.";
+      }
+    } catch (error) {
+      chartAsked = false;
+      if (msg) {
+        msg.className = "form-msg bad";
+        msg.textContent = (error && error.message) || "Could not draw that chart — please try again.";
+      }
+    }
+    release();
   }
 
   /* One sample chart, drawn when the page opens, so the first screen a visitor
@@ -1985,25 +2040,48 @@
     }
   }
 
+  /* The free room, entered on purpose: the reader cards, the hero's ghost
+   * "Start a 60-Second Free Chat" button and the phone bar's Free 60s all come
+   * here, with the date the visitor already typed. */
+  function openRoomFrom(birth, partner) {
+    if (!birth) return;
+    remember(birth);
+    chartAsked = true;
+    countFreeChat();
+    window.location.href = freeChatHref(birth, partner || null);
+  }
+
+  /* The chart answer, scrolled to the top of the result rather than wherever
+   * the browser's "nearest" lands: the visitor has just pressed a button on the
+   * first screen and expects to see the answer, not a piece of it. */
+  function jumpToResult() {
+    const result = $("#chartResult");
+    if (!result) return;
+    result.classList.add("show");
+    try {
+      const y = result.getBoundingClientRect().top + window.scrollY - 10;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    } catch (e) {
+      result.scrollIntoView({ block: "start" });
+    }
+  }
+
   /* The quiet doors to the free minute — the hero's ghost button and the phone
    * bar's Free 60s. With a date already typed (on the first screen, or in the
-   * calculator below) each one opens the free chat the same way the gold button
-   * does; with no date yet the plain #chart anchor stays the door to the form. */
+   * calculator below) each one opens the free chat with that chart; with no date
+   * yet the plain #chart anchor stays the door to the form. */
   function openFreeFromPage(event) {
+    event.preventDefault();
     const hookIso = isoFromDateText(($("#hookDob") || {}).value || "");
     if (hookIso && dateParts(hookIso)) {
-      const hookForm = $("#hookForm");
-      if (!hookForm) return;
-      event.preventDefault();
-      hookForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      const birth = hookBirthState(hookIso);
+      const pairDob = hookForPair() ? hookPartnerIso() : "";
+      openRoomFrom(birth, pairDob && dateParts(pairDob) ? hookPartnerState(pairDob) : null);
       return;
     }
     const chartIso = isoFromDateText(($("#birthDate") || {}).value || "");
     if (chartIso && dateParts(chartIso)) {
-      const chartForm = $("#chartForm");
-      if (!chartForm) return;
-      event.preventDefault();
-      chartForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      openRoomFrom(formState(), partnerFormState());
     }
   }
 
