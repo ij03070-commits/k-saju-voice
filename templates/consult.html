@@ -548,6 +548,8 @@
         <h2 class="dc-title">Unlock Full Saju Reading · {{ price }}</h2>
         {% if launch_offer %}
         <div class="dc-anchor">Launch price · one-time {{ price }} <s>{{ list_price }}</s> · not a subscription</div>
+        {% else %}
+        <div class="dc-anchor">One-time {{ price }} · written 2027 report + 5-min live read + 부적 · No subscription · Instant access</div>
         {% endif %}
         <!-- The three locked lines of THIS chart's 2027: key month, wealth & career,
              love & caution. Filled by consult.js from the teaser the room already
@@ -613,13 +615,15 @@
         </div>
         <p class="dc-fine">One payment{% if launch_offer %}, launch special (was {{ list_price }}){% endif %} ·
           no subscription · no card kept on file · one item per checkout · instant digital AI session ·
-          local sales tax (e.g. VAT) is added at Gumroad checkout where it applies · final sale.</p>
+          local sales tax (e.g. VAT) is added at Gumroad checkout where it applies · <b>7-day
+          money-back guarantee</b> — reply to your receipt within 7 days for a full refund.</p>
         <p class="dc-after" id="demoAfterPay">After you pay: your reading link opens on Gumroad's
           confirmation page and is emailed to you — lost the tab? Enter the same email at
           <a href="/retrieve">ksajuvoice.com/retrieve</a>. If our system fails and your reading
           will not open, reply to your receipt or email
           <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> — we re-issue your link or
-          re-send your report (Terms §6).</p>
+          re-send your report (Terms §6). Prefer out? Every purchase has a <b>7-day money-back
+          guarantee</b>: reply to your receipt within 7 days for a full refund.</p>
         <button type="button" class="linkish" id="demoDetail">See the charm cut from your chart →</button>
       </div>
       {% endif %}
@@ -688,7 +692,7 @@
             {% endif %}
             <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
             <p class="tp-lock-fine">Made once, for you alone · sealed until the five minutes are done ·
-              nothing on it identifies you · one item per checkout · final sale</p>
+              nothing on it identifies you · one item per checkout · 7-day money-back guarantee</p>
           </div>
         </div>
 
@@ -756,8 +760,8 @@
           this reading stays open behind it. On this device your chart returns with you. One item per
           checkout — if another K-Saju item is sitting in the Gumroad cart, tap Remove before paying.</span>
           Every reader is a K-Saju AI reader, not a human.<br>
-          <b>Instant digital AI session · Final sale (no refunds; the session link is re-issued on any
-          technical error).</b> AI Cultural &amp; Self-Reflection Guide: entertainment and traditional
+          <b>Instant digital AI session · 7-day money-back guarantee: reply to your receipt within
+          7 days for a full refund (the session link is re-issued on any technical error).</b> AI Cultural &amp; Self-Reflection Guide: entertainment and traditional
           Korean K-Saju perspective only — not licensed medical, legal, financial or mental health
           advice.</div>
       </div>
