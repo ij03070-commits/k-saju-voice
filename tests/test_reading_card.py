@@ -332,6 +332,9 @@ def test_the_reader_card_tools_and_bridge_are_wired_in_script_and_style(client):
     # the five element inks the brief named: teal, cinnabar, ochre, steel, ink-blue
     for color in ("#2b6653", "#9c2f20", "#7f5c22", "#555c64", "#2c4a6b"):
         assert color in styles, color
+    # the gold $4.99 label stays centred on a phone, where the flex item spans the button
+    main_rule = styles[styles.index(".cr-bridge-buy-main {"):styles.index(".cr-bridge-buy-main {") + 400]
+    assert "text-align: center" in main_rule
     # touch targets on the new controls stay at the 44px floor
     assert ".cr-tool {" in styles and "min-height: 44px" in styles
     assert "min-height: 44px" in styles[styles.index(".cr-fmt-btn {"):styles.index(".cr-fmt-btn {") + 400]
