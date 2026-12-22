@@ -1669,42 +1669,170 @@
     root.hidden = false;
   }
 
-  /* The short reading the visitor meets first (reading_card.build_reading on
-   * the server): the archetype, the verdict on their Day Master, three quick
-   * hits, one line worth a screenshot, the year in a sentence and the two
-   * calculated 2027 moves with a do and a don't. Drawn only for the visitor's
-   * own solo chart — never for the sample, never for a pair. */
+  /* ---------- the short reading card — a printed leaf ------------------------
+   * reading_card.build_reading on the server sends the archetype, the verdict on
+   * their Day Master, three quick hits, one line worth a screenshot, the year in
+   * a sentence, the two calculated 2027 moves — and the chart's own finish: the
+   * Day Master's element (the ink accent and the seal), its one-character stem,
+   * and the five-element counts. Drawn only for the visitor's own solo chart —
+   * never for the sample, never for a pair. */
+  let lastReading = null;
+  let lastBirth = null;
+  let lastPartner = null;
+  let cardFormat = "post";
+  let copyTimer = null;
+  let toolHint = "";
+  const SHARE_URL = "https://ksajuvoice.com";
+  const ELEMENT_META = {
+    Wood: { hanja: "木", color: "#2b6653", rgb: "43,102,83" },
+    Fire: { hanja: "火", color: "#9c2f20", rgb: "156,47,32" },
+    Earth: { hanja: "土", color: "#7f5c22", rgb: "127,92,34" },
+    Metal: { hanja: "金", color: "#555c64", rgb: "85,92,100" },
+    Water: { hanja: "水", color: "#2c4a6b", rgb: "44,74,107" }
+  };
+  const HIT_ICONS = [
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.4.3.6.8.6 1.3V16h6v-.9c0-.5.2-1 .6-1.3A6 6 0 0 0 12 3z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3s-7.4-4.5-7.4-10.1A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.4 2.9c0 5.6-7.4 10.1-7.4 10.1z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l17 17"/><path d="M10.6 5.2A10 10 0 0 1 12 5c5 0 9 4.3 10 7-.4 1-1.4 2.6-3 4"/><path d="M6.3 6.9C4.2 8.4 3 10.4 2 12c1 2.5 5 7 10 7 1.4 0 2.7-.4 3.9-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
+  ];
+
+  function setToolStatus(text) {
+    const node = $("#crToolStatus");
+    if (node) node.textContent = text || "";
+  }
+
+  /* The chart's own five-element counts, one band: the missing element is the
+   * gap in the bar and a dimmed column, the Day Master's column carries the
+   * accent rule. Pure DOM (textContent only — nothing a chart could type). */
+  function drawElementBalance(reading) {
+    const host = $("#crElbar");
+    if (!host) return;
+    const rows = Array.isArray(reading.elements) ? reading.elements : [];
+    if (!rows.length) { host.hidden = true; return; }
+    const dmElement = reading.element || "";
+    const total = Number(reading.characters) ||
+      rows.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
+    host.textContent = "";
+    const head = document.createElement("div");
+    head.className = "cr-elbar-head";
+    const title = document.createElement("span");
+    title.className = "cr-elbar-title";
+    title.textContent = "Five elements · " + total + " characters";
+    const dm = document.createElement("span");
+    dm.className = "cr-elbar-dm";
+    dm.textContent = "Day Master " + (reading.seal || "") + " " + dmElement;
+    head.appendChild(title);
+    head.appendChild(dm);
+    host.appendChild(head);
+    const segs = document.createElement("div");
+    segs.className = "cr-elbar-segs";
+    segs.setAttribute("aria-hidden", "true");
+    rows.forEach((row) => {
+      const pct = Number(row.percent) || 0;
+      if (pct <= 0) return;
+      const seg = document.createElement("i");
+      seg.className = "cr-el-seg";
+      seg.dataset.el = String(row.name || "").toLowerCase();
+      seg.style.flex = "0 0 " + pct + "%";
+      seg.title = (row.name || "") + " " + pct + "%";
+      segs.appendChild(seg);
+    });
+    host.appendChild(segs);
+    const list = document.createElement("div");
+    list.className = "cr-elbar-list";
+    rows.forEach((row) => {
+      const el = document.createElement("span");
+      el.className = "cr-el";
+      if (row.name === dmElement) el.classList.add("is-dm");
+      if (!Number(row.count)) el.classList.add("is-empty");
+      el.dataset.el = String(row.name || "").toLowerCase();
+      const hz = document.createElement("b");
+      hz.textContent = row.hanja || (ELEMENT_META[row.name] || {}).hanja || "";
+      const nm = document.createElement("span");
+      nm.textContent = row.name || "";
+      const ct = document.createElement("em");
+      ct.textContent = String(row.count == null ? 0 : row.count);
+      el.appendChild(hz);
+      el.appendChild(nm);
+      el.appendChild(ct);
+      list.appendChild(el);
+    });
+    host.appendChild(list);
+    host.hidden = false;
+  }
+
+  /* Each block lifts into place a beat after the one above it. Quiet enough to
+   * miss on purpose; the CSS drops the animation under prefers-reduced-motion. */
+  function revealReading(box) {
+    const blocks = box.querySelectorAll(
+      ".cr-head, .cr-archetype, .cr-tag, .cr-badge, .cr-verdict, .cr-elbar, .cr-hits, " +
+      ".cr-line-label, .cr-line, .cr-tools, .cr-fmt, .cr-tool-status, .cr-year, .cr-moves-wrap, .cr-bridge");
+    box.classList.remove("cr-in");
+    blocks.forEach((el, index) => {
+      if (el.hidden) { el.classList.remove("cr-stagger"); el.style.removeProperty("--cr-i"); return; }
+      el.classList.add("cr-stagger");
+      el.style.setProperty("--cr-i", String(Math.min(index, 10)));
+    });
+    void box.offsetWidth;
+    box.classList.add("cr-in");
+  }
+
   function drawReading(reading) {
     const box = $("#chartReading");
     if (!box || !reading) return;
+    lastReading = reading;
+    box.dataset.element = String(reading.element || "").toLowerCase();
     const set = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
     set("#crEyebrow", reading.eyebrow || "Your reading · the short version");
+    set("#crSeal", reading.seal || "");
     set("#crBadge", reading.badge || "");
     set("#crArchetype", reading.archetype || "");
     set("#crTag", reading.archetype_tag || "");
     set("#crVerdict", reading.verdict || "");
     const hits = $("#crHits");
     if (hits) {
-      hits.innerHTML = "";
-      (reading.hits || []).forEach((hit) => {
+      hits.textContent = "";
+      (reading.hits || []).forEach((hit, index) => {
         if (!hit || !hit.text) return;
         const item = document.createElement("div");
         item.className = "cr-hit";
+        const top = document.createElement("div");
+        top.className = "cr-hit-top";
+        const icon = document.createElement("span");
+        icon.className = "cr-hit-ic";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = HIT_ICONS[index] || HIT_ICONS[0];
         const label = document.createElement("b");
         label.textContent = hit.label || "";
+        top.appendChild(icon);
+        top.appendChild(label);
         const text = document.createElement("p");
         text.textContent = hit.text;
-        item.appendChild(label);
+        item.appendChild(top);
         item.appendChild(text);
         hits.appendChild(item);
       });
     }
+    drawElementBalance(reading);
     set("#crLineLabel", reading.one_liner_label || "");
     set("#crLine", reading.one_liner || "");
     const lineBox = $("#crLine");
     if (lineBox) lineBox.hidden = !reading.one_liner;
     const lineLabel = $("#crLineLabel");
     if (lineLabel) lineLabel.hidden = !reading.one_liner;
+    const tools = $("#crTools");
+    if (tools) tools.hidden = !reading.one_liner;
+    const fmt = $("#crFmt");
+    if (fmt) fmt.hidden = !reading.one_liner;
+    const copyLabel = $("#crCopyTxt");
+    if (copyLabel) copyLabel.textContent = "Copy";
+    const copyBtn = $("#crCopy");
+    if (copyBtn) copyBtn.classList.remove("is-done");
+    const saveLabel = $("#crSaveTxt");
+    if (saveLabel) saveLabel.textContent = "Save Card";
+    const saveBtn = $("#crSave");
+    if (saveBtn) saveBtn.classList.remove("is-done");
+    setToolStatus(toolHint);
     const yearBox = $("#crYear");
     const year = reading.year || {};
     if (yearBox) {
@@ -1717,7 +1845,7 @@
     set("#crMovesLabel", reading.moves_label || "");
     set("#crMovesNote", reading.moves_note || "");
     if (moves) {
-      moves.innerHTML = "";
+      moves.textContent = "";
       (reading.moves || []).forEach((move) => {
         if (!move) return;
         const li = document.createElement("li");
@@ -1756,6 +1884,502 @@
     }
     if (movesWrap) movesWrap.hidden = !(reading.moves && reading.moves.length);
     box.hidden = false;
+    revealReading(box);
+  }
+
+  /* ---------- Copy · Share · Save Card -------------------------------------- */
+  function readingShareText(withUrl) {
+    if (!lastReading) return "";
+    const lines = [];
+    if (lastReading.one_liner) lines.push("“" + lastReading.one_liner + "”");
+    const who = [lastReading.archetype, lastReading.badge].filter(Boolean).join(" · ");
+    if (who) lines.push("— " + who + " · K-Saju");
+    if (withUrl) lines.push("See your free 2027 chart: " + SHARE_URL);
+    return lines.join("\n");
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.top = "-1000px";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(area);
+        if (ok) resolve(); else reject(new Error("copy failed"));
+      } catch (error) { reject(error); }
+    });
+  }
+
+  function copyReadingLine() {
+    const text = readingShareText(true);
+    if (!text) return;
+    copyToClipboard(text).then(() => {
+      const btn = $("#crCopy");
+      const label = $("#crCopyTxt");
+      if (label) label.textContent = "Copied!";
+      if (btn) btn.classList.add("is-done");
+      setToolStatus("Copied — the line and ksajuvoice.com are on your clipboard.");
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        if (label) label.textContent = "Copy";
+        if (btn) btn.classList.remove("is-done");
+        setToolStatus(toolHint);
+      }, 2400);
+    }).catch(() => {
+      setToolStatus("Couldn't copy automatically — press and hold the line above to copy it.");
+    });
+  }
+
+  function shareReading() {
+    if (!lastReading) return;
+    const payload = {
+      title: (lastReading.archetype || "My K-Saju reading") + " · K-Saju",
+      text: readingShareText(false),
+      url: SHARE_URL
+    };
+    if (navigator.share) {
+      navigator.share(payload).catch((error) => {
+        if (error && error.name === "AbortError") return;   // they closed the sheet
+        copyReadingLine();
+      });
+    } else {
+      copyReadingLine();
+    }
+  }
+
+  function rrPath(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || "").replace(/\s+/g, " ").trim().split(" ");
+    const lines = [];
+    let line = "";
+    words.forEach((word) => {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  /* One paint of the share card — hanji, double frame, seal, archetype, the
+   * verdict, the five-element band and the screenshot line, with ksajuvoice.com
+   * under it. Returns true when the text would run past the footer, so the
+   * caller can shrink the type a notch and paint again. */
+  function paintReadingCard(ctx, reading, spec, s) {
+    const W = spec.w, H = spec.h;
+    const pad = spec.pad;
+    const cw = W - pad * 2;
+    const element = reading.element || "";
+    const meta = ELEMENT_META[element] || { hanja: "", color: "#8a5f24", rgb: "138,95,36" };
+    const accent = meta.color;
+    const tint = (alpha) => "rgba(" + meta.rgb + "," + alpha + ")";
+    const DISP = '"Cormorant Garamond", Georgia, "Times New Roman", "Noto Serif CJK KR", serif';
+    const EDIT = '"Lora", Georgia, "Times New Roman", "Noto Serif CJK KR", serif';
+    const HANJA = '"Noto Serif CJK KR", "Nanum Myeongjo", "Songti SC", serif';
+    const INK = "#17140f", MUTED = "#544e45", MUTED2 = "#6a6255";
+    const font = (weight, size, family, italic) =>
+      (italic ? "italic " : "") + weight + " " + Math.max(8, Math.round(size * s)) + "px " + family;
+    const track = (v) => { if ("letterSpacing" in ctx) ctx.letterSpacing = v + "px"; };
+    const px = (n) => Math.round(n * s);
+
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+
+    /* the paper */
+    const paper = ctx.createLinearGradient(0, 0, 0, H);
+    paper.addColorStop(0, "#fdfaf2");
+    paper.addColorStop(0.55, "#f9f3e7");
+    paper.addColorStop(1, "#f3ebdb");
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, W, H);
+    let glow = ctx.createRadialGradient(W - 70, 40, 0, W - 70, 40, 760);
+    glow.addColorStop(0, tint(0.16));
+    glow.addColorStop(1, tint(0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    glow = ctx.createRadialGradient(60, H - 40, 0, 60, H - 40, 700);
+    glow.addColorStop(0, "rgba(184,146,88,0.10)");
+    glow.addColorStop(1, "rgba(184,146,88,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(94,72,38,0.045)";
+    for (let ly = 0.5; ly < H; ly += 14) { ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(94,72,38,0.022)";
+    for (let lx = 0.5; lx < W; lx += 22) { ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, H); ctx.stroke(); }
+
+    /* the frame */
+    const m1 = Math.round(pad * 0.44);
+    ctx.strokeStyle = "rgba(138,95,36,0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(m1, m1, W - m1 * 2, H - m1 * 2);
+    const m2 = m1 + 13;
+    ctx.strokeStyle = "rgba(138,95,36,0.24)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(m2, m2, W - m2 * 2, H - m2 * 2);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    const cornerLen = Math.round(28 * s);
+    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([dx, dy]) => {
+      const ix = dx > 0 ? m2 + 11 : W - m2 - 11;
+      const iy = dy > 0 ? m2 + 11 : H - m2 - 11;
+      ctx.beginPath();
+      ctx.moveTo(ix + dx * cornerLen, iy);
+      ctx.lineTo(ix, iy);
+      ctx.lineTo(ix, iy + dy * cornerLen);
+      ctx.stroke();
+    });
+
+    /* the seal — the day master's stem, in its element's ink */
+    const sealS = px(112);
+    const sealX = W - pad - sealS;
+    const sealY = spec.top - px(12);
+    ctx.save();
+    ctx.translate(sealX + sealS / 2, sealY + sealS / 2);
+    ctx.rotate(-0.03);
+    ctx.fillStyle = accent;
+    rrPath(ctx, -sealS / 2, -sealS / 2, sealS, sealS, sealS * 0.05);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(253,247,233,0.62)";
+    ctx.lineWidth = 2.5;
+    rrPath(ctx, -sealS / 2 + sealS * 0.09, -sealS / 2 + sealS * 0.09, sealS * 0.82, sealS * 0.82, 2);
+    ctx.stroke();
+    ctx.fillStyle = "#fdf7e9";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "400 " + Math.round(sealS * 0.56) + "px " + HANJA;
+    ctx.fillText(reading.seal || "", 0, sealS * 0.02);
+    ctx.restore();
+    track(0);
+
+    /* measure what wraps before anything is placed, so the spare height is
+     * shared between the blocks (a 4:5 post is snug, a 9:16 story is airy) */
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    const vFont = font(500, 45, DISP);
+    const vLH = px(57);
+    ctx.font = vFont;
+    const vLines = wrapCanvasText(ctx, reading.verdict || "", cw);
+    const qFont = font(500, 49, DISP, true);
+    const qLH = px(62);
+    const qx = pad + px(30);
+    ctx.font = qFont;
+    const qLines = wrapCanvasText(ctx, reading.one_liner || "", cw - px(30));
+
+    const topBase = spec.top + px(16);
+    const footerRule = H - px(126);
+    const bodyH = px(511) + Math.max(0, vLines.length - 1) * vLH + Math.max(0, qLines.length - 1) * qLH;
+    const spare = footerRule - px(18) - (topBase + bodyH);
+    if (spare < 0) { ctx.restore(); return true; }
+    const gapX = Math.min(px(150), Math.floor(spare / 3));
+
+    let y = topBase;
+    /* eyebrow */
+    ctx.font = font(600, 21, EDIT);
+    track(4.5 * s);
+    ctx.fillStyle = accent;
+    ctx.fillText(String(reading.eyebrow || "Your reading · the short version").toUpperCase(), pad + px(24), y);
+    track(0);
+    ctx.save();
+    ctx.translate(pad + px(7), y - px(6));
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = accent;
+    ctx.fillRect(-px(3.5), -px(3.5), px(7), px(7));
+    ctx.restore();
+
+    /* archetype — large, but never under the seal in the corner */
+    y += px(102);
+    let archSize = 92;
+    const archMax = cw - sealS - px(20);
+    ctx.font = font(600, archSize, DISP);
+    track(4.5 * s);
+    while (ctx.measureText(reading.archetype || "").width > archMax && archSize > 40) {
+      archSize -= 2;
+      ctx.font = font(600, archSize, DISP);
+    }
+    ctx.fillStyle = INK;
+    ctx.fillText(reading.archetype || "", pad, y);
+    track(0);
+
+    /* tagline */
+    y += px(48);
+    ctx.font = font(500, 33, EDIT, true);
+    ctx.fillStyle = MUTED;
+    ctx.fillText(reading.archetype_tag || "", pad, y);
+
+    /* badge chip */
+    y += px(36);
+    ctx.font = font(600, 21, EDIT);
+    track(2.4 * s);
+    const badge = String(reading.badge || "");
+    const chipW = ctx.measureText(badge).width + px(28);
+    const chipH = px(36);
+    const chipY = y - px(25);
+    ctx.fillStyle = tint(0.08);
+    rrPath(ctx, pad, chipY, chipW, chipH, 2);
+    ctx.fill();
+    ctx.strokeStyle = tint(0.45);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.fillText(badge, pad + px(14), chipY + chipH * 0.69);
+    track(0);
+
+    /* divider */
+    y += px(30);
+    ctx.strokeStyle = tint(0.36);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(W / 2 - px(14), y);
+    ctx.moveTo(W / 2 + px(14), y);
+    ctx.lineTo(pad + cw, y);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(W / 2, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = accent;
+    ctx.fillRect(-px(4.5), -px(4.5), px(9), px(9));
+    ctx.restore();
+
+    /* verdict */
+    y += px(50) + gapX;
+    ctx.font = vFont;
+    ctx.fillStyle = INK;
+    vLines.forEach((line, i) => ctx.fillText(line, pad, y + i * vLH));
+    y += Math.max(0, vLines.length - 1) * vLH;
+
+    /* five-element band */
+    y += px(58) + gapX;
+    ctx.font = font(600, 19, EDIT);
+    track(3.5 * s);
+    ctx.fillStyle = MUTED2;
+    const totalChars = Number(reading.characters) ||
+      (reading.elements || []).reduce((n, row) => n + (Number(row.count) || 0), 0);
+    ctx.fillText("THE FIVE ELEMENTS · " + totalChars + " CHARACTERS", pad, y);
+    ctx.fillStyle = accent;
+    ctx.textAlign = "right";
+    ctx.fillText("DAY MASTER " + (reading.seal || "") + " " + String(element).toUpperCase(), pad + cw, y);
+    ctx.textAlign = "left";
+    track(0);
+    const barY = y + px(16);
+    const barH = px(15);
+    ctx.fillStyle = tint(0.05);
+    rrPath(ctx, pad, barY, cw, barH, barH / 2);
+    ctx.fill();
+    ctx.strokeStyle = tint(0.28);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    let cx = pad;
+    (reading.elements || []).forEach((row) => {
+      const pct = Math.max(0, Math.min(100, Number(row.percent) || 0));
+      if (pct <= 0) return;
+      const w = (pct / 100) * cw;
+      ctx.fillStyle = (ELEMENT_META[row.name] || {}).color || accent;
+      rrPath(ctx, cx + 1.5, barY + 1.5, Math.max(3, w - 3), barH - 3, (barH - 3) / 2);
+      ctx.fill();
+      cx += w;
+    });
+    const colW = cw / 5;
+    const colBase = barY + barH + px(34);
+    (reading.elements || []).forEach((row, i) => {
+      const x = pad + i * colW;
+      const color = (ELEMENT_META[row.name] || {}).color || accent;
+      const empty = !Number(row.count);
+      ctx.fillStyle = empty ? "rgba(106,98,85,0.42)" : color;
+      ctx.font = "600 " + px(27) + "px " + HANJA;
+      ctx.fillText(row.hanja || (ELEMENT_META[row.name] || {}).hanja || "", x, colBase);
+      ctx.font = font(600, 17, EDIT);
+      track(1.4 * s);
+      ctx.fillStyle = empty ? "rgba(106,98,85,0.55)" : MUTED;
+      ctx.fillText(String(row.name || "").toUpperCase() + " · " + (Number(row.count) || 0), x + px(34), colBase);
+      track(0);
+      if (row.name === element) {
+        ctx.fillStyle = accent;
+        ctx.fillRect(x, colBase + px(9), px(24), Math.max(2, px(3)));
+      }
+    });
+
+    /* the line worth screenshotting */
+    y = colBase + px(54) + gapX;
+    ctx.font = font(600, 19, EDIT);
+    track(3.5 * s);
+    ctx.fillStyle = accent;
+    ctx.fillText("THE LINE WORTH SCREENSHOTTING", pad, y);
+    track(0);
+    y += px(54);
+    ctx.font = qFont;
+    ctx.fillStyle = INK;
+    qLines.forEach((line, i) => ctx.fillText(line, qx, y + i * qLH));
+    const qTop = y - px(42);
+    const qBottom = y + Math.max(0, qLines.length - 1) * qLH + px(14);
+    ctx.fillStyle = accent;
+    ctx.fillRect(pad, qTop, Math.max(4, px(5)), qBottom - qTop);
+
+    /* footer — the address that makes the card lead somewhere */
+    ctx.strokeStyle = "rgba(138,95,36,0.32)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad, footerRule);
+    ctx.lineTo(pad + cw, footerRule);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(W / 2, footerRule);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = accent;
+    ctx.fillRect(-px(3.5), -px(3.5), px(7), px(7));
+    ctx.restore();
+    ctx.textAlign = "left";
+    ctx.fillStyle = INK;
+    ctx.font = font(600, 43, DISP);
+    track(1.5 * s);
+    ctx.fillText("ksajuvoice.com", pad, H - px(80));
+    track(0);
+    ctx.textAlign = "right";
+    ctx.fillStyle = MUTED2;
+    ctx.font = font(600, 18, EDIT);
+    track(2 * s);
+    ctx.fillText("FREE K-SAJU · 2027 CHART", pad + cw, H - px(82));
+    track(0);
+    ctx.restore();
+    return false;
+  }
+
+  function buildReadingCard(reading, format) {
+    const SPECS = {
+      post: { w: 1080, h: 1350, s: 1.00, top: 118, pad: 104 },
+      story: { w: 1080, h: 1920, s: 1.00, top: 300, pad: 104 },
+      square: { w: 1080, h: 1080, s: 0.80, top: 78, pad: 68 }
+    };
+    const spec = SPECS[format] || SPECS.post;
+    const canvas = document.createElement("canvas");
+    canvas.width = spec.w;
+    canvas.height = spec.h;
+    const ctx = canvas.getContext("2d");
+    let s = spec.s;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      if (!paintReadingCard(ctx, reading, spec, s)) break;
+      s *= 0.93;
+    }
+    return canvas;
+  }
+
+  async function drawReadingCard(reading, format) {
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.all([
+          document.fonts.load('600 96px "Cormorant Garamond"'),
+          document.fonts.load('italic 500 49px "Cormorant Garamond"'),
+          document.fonts.load('600 21px "Lora"'),
+          document.fonts.load('italic 500 33px "Lora"'),
+          document.fonts.load('400 64px "Noto Serif CJK KR"', reading.seal || "己")
+        ]).catch(() => {});
+      }
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    } catch (error) { /* draw with the fonts that are there */ }
+    return buildReadingCard(reading, format);
+  }
+
+  function saveReadingCard() {
+    if (!lastReading) return;
+    const format = cardFormat;
+    const sizes = { post: [1080, 1350], story: [1080, 1920], square: [1080, 1080] };
+    const names = { post: "4:5 post", story: "9:16 story", square: "1:1 square" };
+    const btn = $("#crSave");
+    const label = $("#crSaveTxt");
+    const finish = (ok) => {
+      if (!ok) { setToolStatus("Couldn't make the image here — copy the line above instead."); return; }
+      const size = sizes[format] || sizes.post;
+      if (label) label.textContent = "Saved ✓";
+      if (btn) btn.classList.add("is-done");
+      setToolStatus("Card saved — " + size[0] + "×" + size[1] + " PNG (" + (names[format] || format) + "). Check your downloads or Photos.");
+      window.setTimeout(() => {
+        if (label) label.textContent = "Save Card";
+        if (btn) btn.classList.remove("is-done");
+      }, 2400);
+    };
+    drawReadingCard(lastReading, format).then((canvas) => {
+      const slug = String(lastReading.archetype || "reading").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const filename = "k-saju-" + (slug || "reading") + "-" + format + ".png";
+      const download = (href, revoke) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = filename;
+        link.rel = "noopener";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (revoke) window.setTimeout(() => URL.revokeObjectURL(href), 5000);
+      };
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (!blob) { finish(false); return; }
+          download(URL.createObjectURL(blob), true);
+          finish(true);
+        }, "image/png");
+      } else {
+        download(canvas.toDataURL("image/png"), false);
+        finish(true);
+      }
+    }).catch(() => finish(false));
+  }
+
+  function setupReadingTools() {
+    const status = $("#crToolStatus");
+    if (status) toolHint = status.textContent;
+    const copyBtn = $("#crCopy");
+    if (copyBtn) copyBtn.addEventListener("click", copyReadingLine);
+    const shareBtn = $("#crShare");
+    if (shareBtn) {
+      if (navigator.share) shareBtn.hidden = false;
+      shareBtn.addEventListener("click", shareReading);
+    }
+    const saveBtn = $("#crSave");
+    if (saveBtn) saveBtn.addEventListener("click", saveReadingCard);
+    document.querySelectorAll(".cr-fmt-btn").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        cardFormat = chip.dataset.fmt || "post";
+        document.querySelectorAll(".cr-fmt-btn").forEach((other) => {
+          other.setAttribute("aria-pressed", String(other === chip));
+        });
+      });
+    });
+    /* The bridge's free chat: the same birth details that drew this chart, in
+       the same link the other free doors build — never typed a second time. */
+    const free = $("#crFreeChat");
+    if (free) {
+      free.addEventListener("click", () => {
+        if (!lastBirth) return;
+        countFreeChat();
+        window.location.href = freeChatHref(lastBirth, lastPartner);
+      });
+    }
   }
 
   function render(data, options) {
@@ -2079,6 +2703,8 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.detail || "Could not draw that chart — check the date and try again.");
+      lastBirth = birth;
+      lastPartner = partner || null;
       render(data);
       if (msg) {
         msg.className = "form-msg";
@@ -2204,6 +2830,7 @@
   setupBuyBar();
   restore();
   setupHeroFreeChat();
+  setupReadingTools();
   $("#chartForm").addEventListener("submit", submit);
   preloadSample();
 })();
