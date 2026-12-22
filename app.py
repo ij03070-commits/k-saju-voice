@@ -57,6 +57,7 @@ import chatcache  # noqa: E402
 import notify  # noqa: E402
 import places  # noqa: E402
 import prompts  # noqa: E402
+import reading_card  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
 import saju, teaser2027  # noqa: E402
@@ -2748,6 +2749,11 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # a date, so the seal on the 2027 calendar stays where it was.
         "ten_gods": saju.pillar_ten_gods(chart),
         **chart_detail(chart),
+        # The short reading the visitor meets first: the Day Master's verdict, three
+        # quick hits (how you think, how you love, your blind spot), one line to
+        # screenshot, and the two 2027 moves with a do and a don't. Pure arithmetic
+        # from the chart above — no model call, no cost, no calendar date.
+        "reading": reading_card.build_reading(chart),
         "lock_hooks": saju.lock_hooks(chart), "teaser": (teaser2027.teaser_hook(chart) if not partner_chart else None),
     }
     compat = compatibility_for(chart, partner_chart)

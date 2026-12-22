@@ -1,0 +1,290 @@
+"""The free chart's reader card — the short, popular reading a visitor meets first.
+
+The instant chart (``POST /api/chart-preview``) used to open straight onto the
+2027 teaser: a calculated but textbook line ("Fire is the element your chart
+holds least, and the year leads with Fire"). The owner's note (2026-12-22 15:58)
+was to write the reading the way the ones people share are written —
+
+1. the verdict in the first breath, about *them*, never a chart tour;
+2. the concrete 2027 month with a do and a don't;
+3. one line short enough to screenshot and send to a friend.
+
+Everything here is pure arithmetic on the chart ``saju.build_chart`` already drew:
+the Day Master's stem and element, the Day branch (the spouse palace), the element
+the chart lacks, the temperature it was born into, and the two 2027 months that
+meet the Day branch. No model call, no cost, no invented fact — and the month's
+dates stay sealed exactly as everywhere else on the free page: the card names the
+month by its animal and season, never a calendar day.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import saju
+
+# ---------------------------------------------------------------------------
+# The Day Master as an archetype — ten stems, ten ways a person stands
+# ---------------------------------------------------------------------------
+ARCHETYPE: dict[str, tuple[str, str]] = {
+    "甲": ("THE TALL TREE", "grows straight up, and everyone shelters under it"),
+    "乙": ("THE CLIMBING VINE", "finds the gap in the wall and gets through"),
+    "丙": ("THE MIDDAY SUN", "warm, open, impossible to miss"),
+    "丁": ("THE CANDLE FLAME", "a small steady light that warms whoever sits close"),
+    "戊": ("THE MOUNTAIN", "unhurried, hard to move, and keeps every promise"),
+    "己": ("THE GARDEN BED", "patient, practical, quietly making things grow"),
+    "庚": ("COLD STEEL", "decisive, honest, blunter than it means to be"),
+    "辛": ("THE CUT JEWEL", "precise, refined, quick to spot the one small flaw"),
+    "壬": ("THE WIDE RIVER", "restless, resourceful, always somewhere downstream"),
+    "癸": ("DEEP WATER", "quiet, absorbing, much deeper than it looks"),
+}
+
+# The verdict: one blunt, warm sentence about the Day Master, second person.
+VERDICT: dict[str, str] = {
+    "甲": "You're the one everyone leans on — and you learned early that asking for help costs more than carrying it.",
+    "乙": "You get where you're going by going around — and the people who only saw the climb call it luck.",
+    "丙": "You light up the room the moment you walk in — and spend the walk home wondering who actually saw you.",
+    "丁": "You're a small steady flame that keeps one or two people warm — and you've been told your whole life that you're too quiet.",
+    "戊": "You're the wall people hide behind in a storm — and nobody has ever asked who shields you.",
+    "己": "You're the one who keeps everyone else growing — and you've been calling your own tiredness \u2018being responsible\u2019.",
+    "庚": "You say the true thing a half-second before you soften it — and people remember your honesty like a bruise.",
+    "辛": "You spot the one small flaw nobody else caught — usually in your own work, at 2 a.m.",
+    "壬": "You're three moves ahead of everyone in the room — and bored the moment the plan is set.",
+    "癸": "Everyone hands you their secrets — and not one of them has ever asked what you keep.",
+}
+
+# The chart's own twist on the verdict: the element it lacks, or one that fills
+# it, or the temperature it was born into. One of them, never a list.
+MISSING_TWIST: dict[str, str] = {
+    "Fire": "Fire is 0 of your {n} characters: nobody ever taught you to ask to be seen, so you don't.",
+    "Water": "Water is 0 of your {n}: you decide fast and feel it later, on your own.",
+    "Wood": "Wood is 0 of your {n}: starting has always cost you more than everyone else in the room.",
+    "Metal": "Metal is 0 of your {n}: you've never had a clean way to cut things off, so goodbyes drag.",
+    "Earth": "Earth is 0 of your {n}: you can land anywhere and settle nowhere.",
+}
+
+DOMINANT_TWIST: dict[str, str] = {
+    "Wood": "Wood fills {p}% of your chart: you're always starting something, and finishing is the part nobody sees.",
+    "Fire": "Fire fills {p}% of your chart: you give off more heat than you know what to do with, and you've singed a few people on the way.",
+    "Earth": "Earth fills {p}% of your chart: you carry other people's weight like furniture in your own house.",
+    "Metal": "Metal fills {p}% of your chart: you hold yourself to a standard nobody else in the room can even see.",
+    "Water": "Water fills {p}% of your chart: you absorb everyone's mood before you notice your own.",
+}
+
+CLIMATE_TWIST: dict[str, str] = {
+    "cool": "Born in the cold half of the year with almost no Fire: you run on willpower, warm up slowly, and outlast people who started faster.",
+    "dry": "Born into heat with almost no Water: you dry out under pressure, and you're the last to notice you need to stop.",
+    "hot": "Born into summer with Fire everywhere: your answer to everything is \u2018more\u2019 — more speed, more heat.",
+    "cold": "Born into winter with Water everywhere: you take everything in and give it back slowly.",
+    "temperate": "Heat and water sit roughly in balance in your chart: you read a room quickly and rarely need carrying.",
+}
+
+# ---------------------------------------------------------------------------
+# The three quick hits: how you think, how you love, your blind spot
+# ---------------------------------------------------------------------------
+THINK: dict[str, str] = {
+    "甲": "Long-game brain. You decide once, plan in straight lines, and hate being rushed.",
+    "乙": "You read the room before you read the memo. You win by the side door, not the head-on.",
+    "丙": "You think out loud and in pictures — get someone talking and the answer arrives mid-sentence.",
+    "丁": "You think in private, notice everything, and say only the ten per cent that matters.",
+    "戊": "Slow to decide, impossible to move after. You'd rather sit with the doubt than promise too early.",
+    "己": "Practical, patient, step by step — you're already planning around the obstacle while others argue with it.",
+    "庚": "Straight lines only. You cut to the answer, skip the small talk, and then wonder why they look hurt.",
+    "辛": "You think in fine print — details, taste, what is off by a hair. Your first draft beats most people's final.",
+    "壬": "Ideas arrive faster than you can finish them; you're on the next thing before the last one lands.",
+    "癸": "You think quietly, overnight. You understand a thing fully before you say a word about it.",
+}
+
+# The Day branch is the spouse palace — how you love, read from the ground you
+# stand on (the same twelve pictures ``saju.BRANCH_PLAIN`` draws).
+LOVE: dict[str, str] = {
+    "子": "You love quietly and ask for almost nothing — and you vanish if someone comes on too loud.",
+    "丑": "Slow to let anyone in, and then you never leave. You'd rather wait than be wrong about someone.",
+    "寅": "You love with momentum — all in, first to say it — and you need someone who can keep up.",
+    "卯": "Soft, quick, bending to keep the peace. You say yes with your whole heart and then quietly resent it.",
+    "辰": "Adaptable and generous, holding back more than anyone guesses. You look after people first and tell them after.",
+    "巳": "Cool outside, burning inside. People read you as aloof until you finally say it out loud.",
+    "午": "Loud, open, warm — and you need to be looked at the way you look at them.",
+    "未": "Soft on top, unmovable underneath. You'll put up with a great deal in silence, then end it in one sentence.",
+    "申": "You flirt in puzzles and fall for competence. Someone has to out-think you to hold you.",
+    "酉": "You love exactly — high standards, a long memory for small slights, and total loyalty once you have chosen.",
+    "戌": "You're the loyal one: watchful, quiet, slow to forgive anyone who makes you look foolish.",
+    "亥": "You give everything away and carry everyone's weather — and you need someone who lets you be the one looked after.",
+}
+
+BLIND: dict[str, str] = {
+    "Fire": "You wait to be invited. Nobody is coming to hand you the spotlight — borrow someone else's nerve and ask.",
+    "Water": "You don't sit with feelings. You solve, move on, and the feeling catches up with you two weeks later.",
+    "Wood": "Starting is the hard part. You wait for the mood; the mood only comes after you start.",
+    "Metal": "You don't know how to cut things off. Say no once, early, instead of yes and then silence.",
+    "Earth": "You drift. Roots — a routine, a place, one person — are something you have to choose on purpose.",
+}
+
+# The screenshot line: eight to sixteen words, the place the stem presses.
+ONE_LINER: dict[str, str] = {
+    "甲": "You've been the shade everyone stands under, and nobody has asked who shades the tree.",
+    "乙": "You don't break on the way up — you go around, and nobody counts the walls.",
+    "丙": "Everyone finds their way home by you. You're the last to notice you went out.",
+    "丁": "They call you quiet. You're just the only light that stays on.",
+    "戊": "You keep every promise you make — except the ones to yourself.",
+    "己": "You grew everyone around you. Nobody ever asked what you were planting for.",
+    "庚": "You've been told you're too much by people who meant you were too honest.",
+    "辛": "You see the flaw everyone missed — and it's usually the one nobody else sees in you.",
+    "壬": "You're always three steps downstream — nobody has caught up to ask how you feel.",
+    "癸": "Everyone tells you their secrets. Not one of them has heard yours.",
+}
+
+# 2027 in one sentence, by the year stem's ten god against the Day Master.
+YEAR_TAKE: dict[str, str] = {
+    "비견": "2027 puts your own name on things — go in with your own people, on your own terms.",
+    "겁재": "2027 is shared money and shared credit — split it in writing before you start, not after.",
+    "식신": "2027 pays for the thing you make without trying — the skill that has always felt too easy to charge for.",
+    "상관": "2027 makes you say the thing nobody else will. Great for the work; louder than you planned in the meeting.",
+    "편재": "2027 moves money through people and motion — answer the message you've been leaving on read.",
+    "정재": "2027 rewards the boring thing done steadily: salary, saving, the same good habit.",
+    "편인": "2027 is an odd-idea year — a side door, a strange study, a plan you'd be embarrassed to say out loud. Follow it quietly.",
+    "정인": "2027 backs you with a document, a mentor, a credential — get the paperwork in early.",
+    "편관": "2027 puts the pressure on — a deadline, a test of nerve. You are at your best when someone turns up the heat.",
+    "정관": "2027 asks you to do it properly — a title, a rule, a name you'd be proud to sign. Say yes to the role.",
+}
+
+# The two 2027 moves: the month that presses, and the month that opens.
+# Each is a do and a don't, named by the way the month meets the Day branch.
+PACE_ADVICE: dict[str, tuple[str, str]] = {
+    "clash": ("Go slow, keep plans loose, and choose each word on purpose.",
+              "Sign, send or reply in the heat — anything with money or a name on it can wait three days."),
+    "punishment": ("Name the knot the moment you feel it, once, calmly.",
+                   "Referee the same argument twice — it will arrive again in a new costume."),
+    "harm": ("Say the small thing early, before it wears a groove.",
+             "Let the little rubbing go unspoken until it becomes the whole mood."),
+    "same branch": ("Once, slowly, and then leave it alone.",
+                    "Repeat it to make it louder — the same note struck again only rings harder."),
+}
+OPEN_ADVICE: dict[str, tuple[str, str]] = {
+    "six-combination": ("Make the ask: send the message, book the flight, say the true sentence.",
+                        "Wait for a better moment — this door closes with the month."),
+    "trine": ("Ask for the introduction — the third piece that completes this is a person.",
+              "Try to do it alone; this door only opens with a third."),
+}
+
+PACE_ORDER = ("clash", "punishment", "harm", "same branch")
+OPEN_ORDER = ("six-combination", "trine")
+
+MOVES_NOTE = ("Exact dates stay sealed \u2014 they open in the 5-minute reading with the rest of your 2027.")
+
+
+def _kinds(relations: list[str] | None) -> list[str]:
+    """Which branch meetings a month's relation strings carry (clash, trine, ...)."""
+    found: list[str] = []
+    for needle, kind in (("same branch", "same branch"), ("clash", "clash"),
+                         ("six-combination", "six-combination"), ("harm", "harm"),
+                         ("punishment", "punishment"), ("trine", "trine")):
+        if any(needle in item for item in (relations or [])):
+            found.append(kind)
+    return found
+
+
+def _twist(chart: dict[str, Any]) -> str:
+    """One chart-specific second sentence: what is missing, what fills it, or the climate."""
+    counts = chart.get("elements") or {}
+    total = sum(counts.values()) or 1
+    missing = chart.get("missing_elements") or []
+    if missing and missing[0] in MISSING_TWIST:
+        return MISSING_TWIST[missing[0]].format(n=total)
+    dominant = chart.get("dominant_element") or ""
+    percent = (chart.get("element_percent") or {}).get(dominant, 0)
+    if dominant in DOMINANT_TWIST and percent >= 35:
+        return DOMINANT_TWIST[dominant].format(p=round(percent))
+    try:
+        bias = saju.climate(chart).get("bias") or "temperate"
+    except Exception:  # a chart too short to read a season: the balanced line still stands
+        bias = "temperate"
+    return CLIMATE_TWIST.get(bias, CLIMATE_TWIST["temperate"])
+
+
+def _move(tone: str, month: dict[str, Any], advice: dict[str, tuple[str, str]],
+          order: tuple[str, ...], supplies: list[str] | None = None) -> dict[str, str]:
+    kinds = [kind for kind in order if kind in _kinds(month.get("day_relations") or [])]
+    do, dont = advice[kinds[0]] if kinds else ("Go gently and keep the door open.",
+                                                 "Force the pace of the month.")
+    when = f"{month.get('animal', '')} month \u00b7 {(month.get('season') or '2027').strip()} 2027"
+    item = {"tone": tone, "tag": "Pace" if tone == "pace" else "Move",
+            "when": when, "do": do, "dont": dont}
+    if supplies:
+        item["brings"] = ", ".join(supplies)
+    return item
+
+
+def build_reading(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The reader card for the free instant chart. Pure arithmetic, no model call.
+
+    Returns the verdict, three quick hits, the screenshot line, the year in one
+    sentence, and the two calculated 2027 moves (the month that presses and the
+    month that opens) with a do and a don't for each. Never a calendar date.
+    """
+    dm = chart.get("day_master") or {}
+    stem = dm.get("stem") or ""
+    element = dm.get("element") or ""
+    day = (chart.get("pillars") or {}).get("day") or {}
+    branch = day.get("branch") or ""
+    counts = chart.get("elements") or {}
+    total = sum(counts.values()) or 1
+
+    name, tag = ARCHETYPE.get(stem, ("THE DAY MASTER", "carries their own weather"))
+    verdict = " ".join(part for part in (VERDICT.get(stem, ""), _twist(chart)) if part).strip()
+
+    # What the blind-spot hit is about: the element with the least presence that the
+    # verdict's twist did not already spend — the missing element speaks in the
+    # verdict, and the thinnest of the rest answers the blind spot, so the card
+    # never says the same thing twice.
+    missing = chart.get("missing_elements") or []
+    thin = missing[0] if missing else (chart.get("weakest_element") or "Fire")
+    if missing:
+        left = {e: counts.get(e, 0) for e in saju.ELEMENTS if e not in missing}
+        if left:
+            thin = min(saju.ELEMENTS, key=lambda e: (left.get(e, 1), saju.ELEMENTS.index(e))
+                       if e in left else (99, 99))
+    hits = [
+        {"label": "How you think", "text": THINK.get(stem, "You think in your own order, and it works for you.")},
+        {"label": "How you love", "text": LOVE.get(branch, "You love on your own terms, and slowly.")},
+        {"label": "Your blind spot", "text": BLIND.get(thin, "You overlook what comes easily to you.")},
+    ]
+
+    try:
+        s = saju.sewoon(year, chart)
+        god_ko = (s.get("ten_god") or {}).get("korean") or ""
+        theme = (s.get('theme') or '').replace('the ', '').replace(' year', '')
+        year_label = f"{year} \u00b7 {s.get('hanja', '')} {theme}".strip()
+        year_take = YEAR_TAKE.get(god_ko, "")
+    except Exception:  # a chart the year cannot be read against keeps the year card empty
+        year_label, year_take = "", ""
+
+    moves: list[dict[str, str]] = []
+    try:
+        notes = saju.pattern_notes(chart, year)
+    except Exception:
+        notes = {}
+    pacing = notes.get("pacing")
+    opening = notes.get("opening")
+    if pacing:
+        moves.append(_move("pace", pacing, PACE_ADVICE, PACE_ORDER))
+    if opening:
+        moves.append(_move("go", opening, OPEN_ADVICE, OPEN_ORDER,
+                           supplies=opening.get("supplies") or None))
+
+    return {
+        "eyebrow": "Your reading \u00b7 the short version",
+        "archetype": name,
+        "archetype_tag": tag,
+        "badge": f"{dm.get('hanja', '')} {dm.get('roman', '')} \u00b7 {dm.get('yin_yang', '')} {element}".strip(),
+        "verdict": verdict,
+        "hits": hits,
+        "one_liner": ONE_LINER.get(stem, ""),
+        "one_liner_label": "The line worth screenshotting",
+        "year": {"label": year_label, "take": year_take},
+        "moves": moves,
+        "moves_label": f"{year} \u00b7 what to do with it",
+        "moves_note": MOVES_NOTE,
+        "characters": total,
+        "thin_element": thin,
+    }

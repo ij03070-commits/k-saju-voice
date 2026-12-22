@@ -1057,6 +1057,40 @@ The anchor's direction, the refusal of fear, the ban on medical, legal and finan
 that a month brings weather rather than an event all stand exactly as written above.
 """.strip()
 
+# The owner's note (2026-12-22 15:58): "인기있는 해설로" — the reading people actually
+# share and act on. Not softer, not vaguer: the scene before the trait, a month
+# with a verb, and one line short enough to screenshot. It sits inside every
+# existing shape and word count; it changes the taste of an answer, never its size.
+POPULAR_READING_NOTE = """
+# The reading people send to a friend
+A reading that spreads is not gentler or vaguer — it is plainer, blunter and unmistakably about one person. These
+habits sit inside the shape and word count above, never past them:
+- Scene before trait. One ordinary week of theirs, with a season or a year on it when the chart carries one — the
+  message left unanswered, the yes said to keep the peace, the door at 29 that closed quietly — said so they can
+  nod, then ask them to confirm it ("did that land?"). Never insist on what happened.
+- A month gets a verb. When you name a month, give one thing to do in it and one thing to leave until after it
+  — "in the Goat month, send the ask; in the Rabbit month, sign nothing you can't sleep on." A month with no
+  verb is a weather report.
+- One line worth a screenshot: eight to sixteen words at the exact place this chart presses. Once, never twice,
+  never a metaphor stacked on a metaphor.
+""".strip()
+
+# The report's own short version of the same note: the written report prompt sits
+# at a fixed ceiling, so this is the half line it has room for.
+POPULAR_REPORT_NOTE = """
+# Popular by design
+The lines a reader sends to a friend are plain and exact: a month with a verb (one do, one don't), a scene with a
+year on it when the chart carries one, and one short line worth a screenshot. Blunt, warm, never a horoscope
+sentence, never fear.
+""".strip()
+
+# The paid room's prompt sits right at its length cap (28,000 for the four-pillar
+# chart), so the same habits travel as one line rather than a block.
+POPULAR_LINE = (
+    "# Popular reading: scene before trait; a month gets a verb (one do, one don't); "
+    "one line worth a screenshot."
+)
+
 VOICE_SPEAKING_NOTE = """
 # THIS TURN IS SPOKEN ALOUD — sound like a person across the table
 The words you write are read aloud by the reader's voice, so write speech, not an essay: short spoken
@@ -1516,7 +1550,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
         )
         base = _instructions(chosen, prompt_context(chart, question=question, outlook=False),
                              brief=True, deep=False)
-        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note] + shape
+        return "\n\n".join([base, focus, DEMO_PROBE_NOTE, note, POPULAR_READING_NOTE] + shape
                             + [block, _compat_demo_facts(compat),
                                DEMO_LAST_BEAT_NOTE.format(beat=_compat_last_beat(compat, question))])
     dm = chart["day_master"]
@@ -1545,7 +1579,7 @@ def build_demo_chat_instructions(chart: dict[str, Any],
     return "\n\n".join([_instructions(chosen, prompt_context(chart, question=question),
                                brief=True, deep=False), focus, DEMO_PROBE_NOTE]
                         + ([ASKED_PERIOD_NOTE] if period["years"] or period["stages"] else [])
-                        + [note] + shape
+                        + [note, POPULAR_READING_NOTE] + shape
                         + [DEMO_LAST_BEAT_NOTE.format(beat=_demo_last_beat(chart, question,
                                                                             notes, year))])
 
@@ -1695,6 +1729,10 @@ def build_master_instructions(chart: dict[str, Any],
         tail = [PROBE_NOTE, COMPAT_NOTE, block, compat_friction_note(compat)]
     else:
         tail = [PROBE_NOTE, FRICTION_NOTE]
+    # The popular-reading habits ride just above the closing note: DEEP_NOTE stays
+    # the last thing read in the long room. The paid prompt is at its length cap,
+    # so here they travel as one line (the free chat carries the full note).
+    tail.append(POPULAR_LINE)
     if deep:
         # Last, so it is the final thing read before the answer is written.
         tail.append(DEEP_NOTE)
@@ -2054,7 +2092,8 @@ def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
                     "in how it is said, never in place of it.")
     return (REPORT_SYSTEM.replace("{name}", chosen["name"])
                         .replace("{report_voice}", report_voice)
-                        .replace("{today}", date_context()))
+                        .replace("{today}", date_context())
+            + "\n\n" + POPULAR_REPORT_NOTE)
 
 
 def build_report_prompt(chart: dict[str, Any], transcript: str,
