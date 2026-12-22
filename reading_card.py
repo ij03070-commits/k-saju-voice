@@ -272,6 +272,20 @@ def build_reading(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         moves.append(_move("go", opening, OPEN_ADVICE, OPEN_ORDER,
                            supplies=opening.get("supplies") or None))
 
+    # The card is drawn as a printed leaf: its accent, seal and five-element
+    # band all come from the Day Master the reading was opened on. Pure chart
+    # arithmetic again — the same counts the chart below already shows.
+    percents = chart.get("element_percent") or {}
+    elements = [
+        {
+            "name": element_name,
+            "hanja": saju.ELEMENT_HANJA.get(element_name, ""),
+            "count": int(counts.get(element_name, 0) or 0),
+            "percent": float(percents.get(element_name, 0.0) or 0.0),
+        }
+        for element_name in saju.ELEMENTS
+    ]
+
     return {
         "eyebrow": "Your reading \u00b7 the short version",
         "archetype": name,
@@ -287,4 +301,7 @@ def build_reading(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         "moves_note": MOVES_NOTE,
         "characters": total,
         "thin_element": thin,
+        "element": element,
+        "seal": dm.get("hanja") or "",
+        "elements": elements,
     }
