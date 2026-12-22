@@ -1324,6 +1324,9 @@ def _guide_page(request: Request, background: BackgroundTasks, path: str) -> HTM
         "minutes": minutes_label(SESSION_SECONDS),
         "free_cta": seo_pages.FREE_CTA,
         "paid_cta": seo_pages.PAID_CTA,
+        # The two tool pages draw the free chart in place: the same checkout door
+        # the home chart uses (other guides never render it).
+        "checkout_url": direct_checkout(resolve_checkout()["url"]),
         "page": page,
         "commit": COMMIT,
     })

@@ -664,7 +664,8 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
 def _page(path: str, *, title: str, description: str, kicker: str, h1: str, lead: str,
           fine: str, body: str, faqs: list[tuple[str, str]],
           related: list[tuple[str, str, str]], crumb: str,
-          cta: tuple[str, str] | None = None) -> dict[str, Any]:
+          cta: tuple[str, str] | None = None, tool: str = "",
+          hookline: str = "") -> dict[str, Any]:
     return {
         "path": path,
         "title": title,
@@ -673,6 +674,11 @@ def _page(path: str, *, title: str, description: str, kicker: str, h1: str, lead
         "h1": h1,
         "lead": lead,
         "fine": fine,
+        # The two pages a visitor lands on with a birth date in hand draw the free
+        # chart in place (tool = "calculator" | "compatibility"); every other
+        # guide stays a guide and sends them to the chart with one press.
+        "tool": tool,
+        "hookline": hookline,
         "body": body,
         "faqs": [{"q": q, "a": a} for q, a in faqs],
         "related": related,
@@ -841,6 +847,9 @@ def _calculator_page() -> dict[str, Any]:
              "The blade that 2027 tempers with a Direct Officer year."),
         ],
         crumb="BaZi calculator",
+        tool="calculator",
+        hookline=("Your Hanji reading card + Day Master seal + 2027 guide — free in seconds. "
+                  "Enter one birth date below."),
     )
 
 
@@ -950,6 +959,9 @@ def _compatibility_page() -> dict[str, Any]:
         ],
         crumb="BaZi compatibility",
         cta=(COUPLE_CTA, "Get our free couple chart"),
+        tool="compatibility",
+        hookline=("Your Hanji reading card + Day Master seal + 2027 guide — free in seconds. "
+                  "Add both birth dates for the couple reading."),
     )
 
 
