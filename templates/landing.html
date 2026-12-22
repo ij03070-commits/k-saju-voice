@@ -870,18 +870,66 @@
              screenshot, the year in a sentence and the two 2027 moves with a do
              and a don't. Pure arithmetic from the chart the button just drew
              (/api/chart-preview -> reading): hidden for the sample chart, and
-             for a pair, whose own card opens the result. -->
-        <div class="chart-reading" id="chartReading" hidden>
+             for a pair, whose own card opens the result.
+             It is set as a printed leaf: data-element (wood/fire/earth/metal/
+             water) picks the ink accent, the seal is the Day Master's one
+             character, the five-element band is the chart's own counts, the
+             quote carries Copy / Save Card (canvas PNG) / Share, and the
+             bridge under the moves opens the 60-second chat with the same
+             birth details — or the $4.99 full reading. -->
+        <div class="chart-reading" id="chartReading" data-element="" hidden>
+          <span class="cr-corner cr-corner-tl" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-tr" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-bl" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-br" aria-hidden="true"></span>
+          <span class="cr-seal" id="crSeal" aria-hidden="true"></span>
           <div class="cr-head">
             <span class="cr-eyebrow" id="crEyebrow">Your reading · the short version</span>
-            <span class="cr-badge" id="crBadge"></span>
           </div>
           <h3 class="cr-archetype" id="crArchetype"></h3>
           <p class="cr-tag" id="crTag"></p>
+          <span class="cr-badge" id="crBadge"></span>
           <p class="cr-verdict" id="crVerdict"></p>
+
+          <!-- The chart's own five-element counts, one band: the missing
+               element is the gap in the band, the Day Master's column carries
+               a rule. Drawn by landing.js from reading.elements. -->
+          <div class="cr-elbar" id="crElbar" hidden></div>
+
           <div class="cr-hits" id="crHits"></div>
+
           <p class="cr-line-label" id="crLineLabel"></p>
           <blockquote class="cr-line" id="crLine"></blockquote>
+
+          <!-- The screenshot line, handed over: Copy (the line + the link),
+               Save Card (a high-res PNG drawn here in canvas — post 4:5,
+               story 9:16 or square 1:1, no server, no image host), and the
+               phone's own Share sheet where the browser has one. -->
+          <div class="cr-tools" id="crTools">
+            <button type="button" class="cr-tool" id="crCopy" aria-label="Copy this line with the K-Saju link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+              <span id="crCopyTxt">Copy</span>
+            </button>
+            <button type="button" class="cr-tool cr-tool-main" id="crSave" aria-label="Save your reading card as a PNG image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>
+              <span id="crSaveTxt">Save Card</span>
+            </button>
+            <button type="button" class="cr-tool" id="crShare" hidden aria-label="Share your reading">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="M8 7l4-3.5L16 7"/><path d="M5.5 12v7.5h13V12"/></svg>
+              <span>Share</span>
+            </button>
+          </div>
+          <div class="cr-fmt" id="crFmt" role="group" aria-label="Card size for the saved image">
+            <span class="cr-fmt-lbl">Card</span>
+            <button type="button" class="cr-fmt-btn" data-fmt="post" aria-pressed="true">4:5 Post</button>
+            <button type="button" class="cr-fmt-btn" data-fmt="story" aria-pressed="false">9:16 Story</button>
+            <button type="button" class="cr-fmt-btn" data-fmt="square" aria-pressed="false">1:1 Square</button>
+          </div>
+          <p class="cr-tool-status" id="crToolStatus" role="status" aria-live="polite">Copy the line — or save this reading as a card for your story.</p>
+
           <div class="cr-year" id="crYear" hidden>
             <span class="cr-year-label" id="crYearLabel"></span>
             <span class="cr-year-take" id="crYearTake"></span>
@@ -890,6 +938,42 @@
             <div class="cr-moves-label" id="crMovesLabel"></div>
             <ul class="cr-moves" id="crMoves"></ul>
             <p class="cr-moves-note" id="crMovesNote"></p>
+          </div>
+
+          <!-- The bridge: the chart is drawn, so the next step is one tap.
+               The free 60-second chat is opened by landing.js with the very
+               birth details that drew this chart (date, hour, city, gender,
+               calendar, focus, partner) — no form a second time, and no /demo
+               address in the HTML for a crawler to follow. The $4.99 set is
+               the quieter second door, with the 7-day guarantee in its line. -->
+          <div class="cr-bridge" id="crBridge">
+            <div class="cr-rule" aria-hidden="true"><span></span></div>
+            <p class="cr-bridge-eyebrow">Your chart is drawn — now ask it anything</p>
+            <button type="button" class="cr-bridge-chat" id="crFreeChat">
+              <span class="cr-bridge-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4.2A2.5 2.5 0 0 1 4 13.5z"/></svg>
+              </span>
+              <span class="cr-bridge-copy">
+                <b>Ask about your 2027 turning point — 60s free</b>
+                <small>Typed chat · no signup · no card</small>
+              </span>
+              <span class="cr-bridge-arrow" aria-hidden="true">→</span>
+            </button>
+            <div class="cr-bridge-or"><span>or unlock the whole reading</span></div>
+            {% if checkout_url %}
+            <a class="cr-bridge-buy" id="crUnlock" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener">
+              <span class="cr-bridge-buy-main">Unlock the full reading <span class="cr-nowrap">— {{ price }} <span aria-hidden="true">→</span></span></span>
+              <span class="cr-bridge-buy-sub">5-min voice or chat · written 2027 report · your own <span class="hanja-inline">부적</span></span>
+            </a>
+            {% else %}
+            <a class="cr-bridge-buy" id="crUnlock" href="#pricing">
+              <span class="cr-bridge-buy-main">Unlock the full reading <span class="cr-nowrap">— {{ price }} <span aria-hidden="true">→</span></span></span>
+              <span class="cr-bridge-buy-sub">5-min voice or chat · written 2027 report · your own <span class="hanja-inline">부적</span></span>
+            </a>
+            {% endif %}
+            <p class="cr-bridge-fine"><span>One payment, no subscription</span> <b>7-day money-back guarantee</b></p>
           </div>
         </div>
         <!-- A first visitor should never meet an empty box: one sample chart is
