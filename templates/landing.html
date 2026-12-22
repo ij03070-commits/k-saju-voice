@@ -865,6 +865,33 @@
       </form>
 
       <div class="chart-result" id="chartResult">
+        <!-- The short reading, first: the verdict about them, three quick hits
+             (how you think, how you love, your blind spot), one line to
+             screenshot, the year in a sentence and the two 2027 moves with a do
+             and a don't. Pure arithmetic from the chart the button just drew
+             (/api/chart-preview -> reading): hidden for the sample chart, and
+             for a pair, whose own card opens the result. -->
+        <div class="chart-reading" id="chartReading" hidden>
+          <div class="cr-head">
+            <span class="cr-eyebrow" id="crEyebrow">Your reading · the short version</span>
+            <span class="cr-badge" id="crBadge"></span>
+          </div>
+          <h3 class="cr-archetype" id="crArchetype"></h3>
+          <p class="cr-tag" id="crTag"></p>
+          <p class="cr-verdict" id="crVerdict"></p>
+          <div class="cr-hits" id="crHits"></div>
+          <p class="cr-line-label" id="crLineLabel"></p>
+          <blockquote class="cr-line" id="crLine"></blockquote>
+          <div class="cr-year" id="crYear" hidden>
+            <span class="cr-year-label" id="crYearLabel"></span>
+            <span class="cr-year-take" id="crYearTake"></span>
+          </div>
+          <div class="cr-moves-wrap" id="crMovesWrap">
+            <div class="cr-moves-label" id="crMovesLabel"></div>
+            <ul class="cr-moves" id="crMoves"></ul>
+            <p class="cr-moves-note" id="crMovesNote"></p>
+          </div>
+        </div>
         <!-- A first visitor should never meet an empty box: one sample chart is
              drawn on load, marked as a sample, and replaced the moment they enter
              their own date. The request carries sample: true, so it is not a
