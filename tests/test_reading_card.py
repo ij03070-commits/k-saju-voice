@@ -233,3 +233,105 @@ def test_the_popular_note_never_breaks_the_deep_rooms_own_rule():
     deep = prompts.build_master_instructions(chart, question="will I get the job?")
     assert "Once, never twice" not in deep
     assert "At most once in the whole reading" in deep
+
+
+# ---------------------------------------------------------------------------
+# The printed leaf: element accent, seal, five-element band, share tools, bridge
+# ---------------------------------------------------------------------------
+
+def test_the_reading_card_carries_the_charts_element_seal_and_five_elements(client):
+    """The card's finish is the chart's own arithmetic: Day Master's element, its
+    one-character seal, and the five-element counts the chart below already shows."""
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    chart, reading = data["chart"], data["reading"]
+    master = chart["day_master"]
+    assert reading["element"] == master["element"]
+    assert reading["element"] in ("Wood", "Fire", "Earth", "Metal", "Water")
+    assert reading["seal"] == master["hanja"] and len(reading["seal"]) == 1
+    assert [row["name"] for row in reading["elements"]] == list(saju.ELEMENTS)
+    for row in reading["elements"]:
+        assert row["hanja"] == saju.ELEMENT_HANJA[row["name"]]
+        assert row["count"] == chart["elements"][row["name"]]
+        assert row["percent"] == pytest.approx(chart["element_percent"][row["name"]])
+    assert sum(row["count"] for row in reading["elements"]) == reading["characters"]
+
+
+def test_every_element_has_a_seal_and_a_band_field(client):
+    for payload in (MINA, NO_TIME, OWNER):
+        reading = client.post("/api/chart-preview", json={"birth": payload}).json()["reading"]
+        assert reading["seal"] and reading["element"]
+        assert len(reading["elements"]) == 5
+        assert sum(row["count"] for row in reading["elements"]) == reading["characters"]
+
+
+def test_the_reader_card_markup_is_a_printed_leaf_with_tools_and_bridge(client):
+    body = client.get("/").text
+    for node in ("crSeal", "crElbar", "crTools", "crCopy", "crSave", "crShare", "crFmt",
+                 "crToolStatus", "crFreeChat", "crUnlock", "crBridge"):
+        assert f'id="{node}"' in body, node
+    for fmt in ("post", "story", "square"):
+        assert f'data-fmt="{fmt}"' in body, fmt
+    # the leaf itself: corner marks and the seal
+    for cls in ("cr-corner-tl", "cr-corner-tr", "cr-corner-bl", "cr-corner-br"):
+        assert cls in body, cls
+    card = body[body.index('id="chartReading"'):body.index('id="sampleBanner"')]
+    # the share line sits with the quote it shares
+    assert card.index('id="crLine"') < card.index('id="crCopy"') < card.index('id="crToolStatus"')
+    # the bridge is under the 2027 moves: free chat first, the $4.99 set second
+    assert card.index('id="crMovesWrap"') < card.index('id="crFreeChat"') < card.index('id="crUnlock"')
+    assert "Ask about your 2027 turning point — 60s free" in card
+    assert "7-day money-back guarantee" in card
+    assert 'id="crUnlock"' in card and 'href="#pricing"' in card
+    assert "{{ price }}" not in card
+    # a crawler must find no free-room address in the card: landing.js builds it
+    assert 'href="/demo' not in card and "data-demo-door" not in card
+    # and no fabricated anchor came along with the new copy
+    assert "price-was" not in card and "Launch Special" not in card
+
+
+def test_the_bridge_buy_button_is_the_tracked_checkout_when_one_is_configured(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://kfortune.gumroad.com/l/ksaju")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = client.get("/").text
+    card = body[body.index('id="chartReading"'):body.index('id="sampleBanner"')]
+    assert 'id="crUnlock" href="https://kfortune.gumroad.com/l/ksaju' in card
+    assert 'data-track="checkout"' in card
+    assert "7-day money-back guarantee" in card
+    assert "— $4.99" in card
+
+
+def test_the_reader_card_tools_and_bridge_are_wired_in_script_and_style(client):
+    script = client.get("/static/landing.js").text
+    for token in ("drawElementBalance", "revealReading", "ELEMENT_META", "HIT_ICONS",
+                  "readingShareText", "copyToClipboard", "shareReading",
+                  "paintReadingCard", "buildReadingCard", "drawReadingCard", "saveReadingCard",
+                  "setupReadingTools", "freeChatHref(lastBirth, lastPartner)", "countFreeChat()"):
+        assert token in script, token
+    # the birth details that drew the chart travel to the free room
+    assert "lastBirth = birth;" in script and "lastPartner = partner || null;" in script
+    # one accent + one hanja per element, and the card reads the element off the data attribute
+    for element in saju.ELEMENTS:
+        assert f"    {element}: {{ hanja:" in script, element
+    assert "box.dataset.element" in script
+    # the share card is drawn here in canvas — nothing fetched from an image host
+    assert 'document.createElement("canvas")' in script and "toBlob" in script
+    assert 'link.download = filename' in script
+    # the Copy button acknowledges, then settles back
+    assert '"Copied!"' in script
+    # the Web Share sheet is used where the browser has one
+    assert "navigator.share" in script
+
+    styles = client.get("/static/styles.css").text
+    for rule in ('.chart-reading[data-element="wood"]', '.chart-reading[data-element="fire"]',
+                 '.chart-reading[data-element="earth"]', '.chart-reading[data-element="metal"]',
+                 '.chart-reading[data-element="water"]', ".cr-seal", ".cr-elbar", ".cr-hit-ic",
+                 ".cr-tools", ".cr-fmt-btn", ".cr-bridge-chat", ".cr-bridge-buy",
+                 "@keyframes cr-rise", "prefers-reduced-motion"):
+        assert rule in styles, rule
+    # the five element inks the brief named: teal, cinnabar, ochre, steel, ink-blue
+    for color in ("#2b6653", "#9c2f20", "#7f5c22", "#555c64", "#2c4a6b"):
+        assert color in styles, color
+    # touch targets on the new controls stay at the 44px floor
+    assert ".cr-tool {" in styles and "min-height: 44px" in styles
+    assert "min-height: 44px" in styles[styles.index(".cr-fmt-btn {"):styles.index(".cr-fmt-btn {") + 400]
