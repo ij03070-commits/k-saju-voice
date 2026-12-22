@@ -72,10 +72,12 @@ log = logging.getLogger("ksaju")
 
 BRAND = os.getenv("BRAND_NAME", "K-Saju")
 PRICE_LABEL = os.getenv("PRICE_LABEL", "$4.99")
-# The regular price this launch price is measured against. When it differs from
-# PRICE_LABEL the page shows the struck-through regular price and a "Launch
-# Special" badge — only ever both real numbers, never an invented discount.
-LIST_PRICE_LABEL = os.getenv("LIST_PRICE_LABEL", "$7.99").strip()
+# The regular price this price is measured against, if the operator ever runs a
+# real discount. Unset by default: the single reading has always been sold at
+# PRICE_LABEL, so there is no honest higher price to strike through and the page
+# shows the one real price ($4.99) instead. Set it only to a price the product
+# genuinely had — never to a made-up anchor.
+LIST_PRICE_LABEL = os.getenv("LIST_PRICE_LABEL", "").strip()
 # The only address the service publishes; never a personal one.
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "kfortune.voice@gmail.com").strip() or "kfortune.voice@gmail.com"
 SESSION_SECONDS = int(os.getenv("SESSION_SECONDS", "300"))
@@ -2150,6 +2152,21 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
     before they have asked anything.
     """
     ip = client_ip(request)
+    # The date of birth typed on the first screen: carried through the redirect
+    # so the room can draw the chart and open by itself, no second form.
+    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
+    if not carried.get("dob"):
+        # A free door opened with no usable birth date cannot draw a chart: it is
+        # a crawler following an old /demo link, a prefetch, or a stale bookmark.
+        # It is counted apart (anonymous, day and count only), and it mints NO
+        # session and spends NO free preview — otherwise bots alone would eat the
+        # day's 100 free minutes before a real visitor arrived. Send it to the
+        # first screen's date field instead, which is where a person types one.
+        background.add_task(analytics.note, request.headers.get("user-agent", ""),
+                            analytics.DEMO_NO_DATE, "/demo-room")
+        log.info("Demo door %s opened without a birth date — sent to the chart form", ip)
+        return RedirectResponse("/?from=demo#chart", status_code=302)
+
     # A burst of taps in one hour: still a page, never the raw 429 a browser
     # would show as a broken site. The hourly window sits above the two caps,
     # so this is what a visitor sees once they keep pressing past them.
@@ -2192,20 +2209,10 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
                    "this connection today"),
             detail="Too many demo sessions from this network. Please try again later.")
 
-    # The date of birth typed on the first screen: carried through the redirect
-    # so the room can draw the chart and open by itself, no second form.
-    carried = prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
     store.record_demo_hit(ip)
     background.add_task(analytics.note, request.headers.get("user-agent", ""),
                         analytics.DEMO_START, "/demo-room")
-    if not carried.get("dob"):
-        # A free door opened with no usable date cannot autostart its chart — a
-        # crawler that followed an old /demo link, or a stale bookmark. Counted
-        # apart (anonymous, day and count only) so the funnel can tell those hits
-        # from the dated visits that do open the room.
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.DEMO_NO_DATE, "/demo-room")
     log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
              session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")

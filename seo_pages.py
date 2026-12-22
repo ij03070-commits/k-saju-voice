@@ -799,7 +799,7 @@ def _calculator_page() -> dict[str, Any]:
             "reading, with solar terms placed to the minute and an optional true solar time "
             "correction by birth city."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · final sale",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
         faqs=[
             ("Is a free BaZi calculator accurate?",
@@ -913,7 +913,7 @@ def _compatibility_page() -> dict[str, Any]:
             "and the 2027 months you share. Free, in English, no signup — then five minutes "
             "live with a reader who reads the two of you together."
         ),
-        fine="Two free charts, no email · $4.99 only if you want the five minutes · final sale",
+        fine="Two free charts, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
         faqs=[
             ("Is BaZi compatibility the same as Chinese zodiac compatibility?",
@@ -1020,7 +1020,7 @@ def _year_page() -> dict[str, Any]:
             "its twelve months with the solar term it opens on — then the two months that are "
             "yours, which only your own chart can name."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · final sale",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
         faqs=[
             ("When does the 2027 Fire Goat year start?",
@@ -1106,7 +1106,7 @@ def _hub_page() -> dict[str, Any]:
             "a Hurting Officer to one day master and a Direct Officer to another. Find yours, "
             "then read what the Fire Goat asks of it."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · final sale",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
         faqs=[
             ("How do I find my day master?",
@@ -1195,7 +1195,7 @@ def _day_master_page(m: dict[str, Any], minutes: int) -> dict[str, Any]:
             f"({year_god['hanja']}), and 未 carries {branch_god['english']} "
             f"({branch_god['hanja']})."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · final sale",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
         faqs=[
             (f"What does a {m['roman']} day master mean?",
