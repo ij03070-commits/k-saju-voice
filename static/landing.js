@@ -1669,6 +1669,95 @@
     root.hidden = false;
   }
 
+  /* The short reading the visitor meets first (reading_card.build_reading on
+   * the server): the archetype, the verdict on their Day Master, three quick
+   * hits, one line worth a screenshot, the year in a sentence and the two
+   * calculated 2027 moves with a do and a don't. Drawn only for the visitor's
+   * own solo chart — never for the sample, never for a pair. */
+  function drawReading(reading) {
+    const box = $("#chartReading");
+    if (!box || !reading) return;
+    const set = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
+    set("#crEyebrow", reading.eyebrow || "Your reading · the short version");
+    set("#crBadge", reading.badge || "");
+    set("#crArchetype", reading.archetype || "");
+    set("#crTag", reading.archetype_tag || "");
+    set("#crVerdict", reading.verdict || "");
+    const hits = $("#crHits");
+    if (hits) {
+      hits.innerHTML = "";
+      (reading.hits || []).forEach((hit) => {
+        if (!hit || !hit.text) return;
+        const item = document.createElement("div");
+        item.className = "cr-hit";
+        const label = document.createElement("b");
+        label.textContent = hit.label || "";
+        const text = document.createElement("p");
+        text.textContent = hit.text;
+        item.appendChild(label);
+        item.appendChild(text);
+        hits.appendChild(item);
+      });
+    }
+    set("#crLineLabel", reading.one_liner_label || "");
+    set("#crLine", reading.one_liner || "");
+    const lineBox = $("#crLine");
+    if (lineBox) lineBox.hidden = !reading.one_liner;
+    const lineLabel = $("#crLineLabel");
+    if (lineLabel) lineLabel.hidden = !reading.one_liner;
+    const yearBox = $("#crYear");
+    const year = reading.year || {};
+    if (yearBox) {
+      set("#crYearLabel", year.label || "");
+      set("#crYearTake", year.take || "");
+      yearBox.hidden = !(year.label && year.take);
+    }
+    const moves = $("#crMoves");
+    const movesWrap = $("#crMovesWrap");
+    set("#crMovesLabel", reading.moves_label || "");
+    set("#crMovesNote", reading.moves_note || "");
+    if (moves) {
+      moves.innerHTML = "";
+      (reading.moves || []).forEach((move) => {
+        if (!move) return;
+        const li = document.createElement("li");
+        li.className = "cr-move cr-move-" + (move.tone === "go" ? "go" : "pace");
+        const head = document.createElement("div");
+        head.className = "cr-move-head";
+        const tag = document.createElement("span");
+        tag.className = "cr-move-tag";
+        tag.textContent = move.tag || "";
+        const when = document.createElement("span");
+        when.className = "cr-move-when";
+        when.textContent = move.when || "";
+        head.appendChild(tag);
+        head.appendChild(when);
+        if (move.brings) {
+          const brings = document.createElement("span");
+          brings.className = "cr-move-brings";
+          brings.textContent = "brings " + move.brings;
+          head.appendChild(brings);
+        }
+        li.appendChild(head);
+        const act = (cls, word, text) => {
+          if (!text) return;
+          const p = document.createElement("p");
+          p.className = "cr-move-act " + cls;
+          const b = document.createElement("b");
+          b.textContent = word;
+          p.appendChild(b);
+          p.appendChild(document.createTextNode(" " + text));
+          li.appendChild(p);
+        };
+        act("cr-do", "Do", move.do);
+        act("cr-dont", "Don't", move.dont);
+        moves.appendChild(li);
+      });
+    }
+    if (movesWrap) movesWrap.hidden = !(reading.moves && reading.moves.length);
+    box.hidden = false;
+  }
+
   function render(data, options) {
     const sample = !!(options && options.sample);
     const chart = data.chart;
@@ -1771,6 +1860,18 @@
     } else {
       $("#chartCompat").hidden = true;
       $("#chartKicker").textContent = "Your K-Saju · four pillars";
+    }
+
+    /* The short reading opens the result for the visitor's own solo chart —
+     * never for the sample (it is not their life) and never for a pair (the
+     * pair's own card stands first). */
+    const readingBox = $("#chartReading");
+    if (readingBox) {
+      if (!sample && !(compat && partnerChart) && data.reading && data.reading.verdict) {
+        drawReading(data.reading);
+      } else {
+        readingBox.hidden = true;
+      }
     }
 
     showLockedCharm(sample ? null : data.talisman_preview);
