@@ -5180,3 +5180,46 @@ html.ks-autostart #intake { display: none; }
   .cr-fmt-btn { padding: 0 6px; font-size: 10px; }
   .cr-tool { font-size: 11.5px; letter-spacing: 0; }
 }
+
+/* ---------- The guide pages' free chart, drawn in place --------------------
+   /bazi-calculator and /bazi-compatibility used to send a visitor to the home
+   page (#chart) with their birth date still untyped. They now carry the same
+   form and the same #chartReading Hanji leaf as the home page, inside the
+   guide's own column: one date, the card, four pillars, the 60-second chat
+   and the $4.99 set without leaving the page. */
+.seo-hookline {
+  font-family: var(--serif);
+  font-size: clamp(17px, 2.1vw, 20px);
+  line-height: 1.45;
+  color: var(--text);
+  margin: 16px 0 0;
+  padding-left: 13px;
+  border-left: 3px solid var(--gold-2);
+  text-wrap: pretty;
+}
+.guide-tool {
+  margin: 22px 0 4px;
+  padding: 22px 22px 20px;
+  background: linear-gradient(180deg, #fffdf8, #fbf6ec);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 50px -34px rgba(70, 55, 32, 0.45);
+}
+.guide-tool .guide-calc-form .field { margin-bottom: 12px; }
+.guide-tool .guide-calc-form .optional-fields { margin: 2px 0 14px; }
+.guide-tool-fine {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted-2);
+  margin: 10px 0 0;
+}
+.guide-result { margin-top: 26px; }
+.guide-result .chart-reading { margin-bottom: 20px; }
+.guide-result .chart-compat { margin: 0 0 18px; }
+.compat-talisman-row { margin: 12px 0 2px; }
+.compat-talisman-row .btn { width: 100%; justify-content: center; text-align: center; }
+.seo-cta-quiet { margin-top: 14px; }
+@media (max-width: 640px) {
+  .guide-tool { padding: 16px 14px 14px; border-radius: 14px; }
+  .guide-tool .calc-btn { min-height: 50px; }
+}
