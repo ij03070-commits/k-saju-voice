@@ -1,7 +1,16 @@
-{# "How checkout works" — the four facts a stranger needs with a thumb on the
-   buy button: no account and no subscription, one payment, how fast and how
-   they can pay, what arrives after they pay, and the 7-day money-back
-   guarantee.
+{# "How checkout works" — two steps, right under the buy button.
+
+   A real buyer stopped at the Gumroad screen because it never asks for a birth
+   date, time or birthplace (only a card year box, which some screens label
+   "año"). So the leaf now says the two steps outright, in the order they
+   happen:
+
+     Step 1  on Gumroad: email + Apple Pay / Google Pay / Card / PayPal only.
+             No birth date needed there. A "year" or "año" box is the card's
+             expiry year, not a birth year.
+     Step 2  right after paying (about 30 seconds): back on ksajuvoice.com
+             (and the same private link by email), enter the birth date, birth
+             time and birthplace time zone; the reading opens at once.
 
    One macro, three voices:
      reading          the $4.99 full reading (5-minute Q&A, 2027 report, 부적)
@@ -11,29 +20,46 @@
    Rendered directly under the primary buy button on every surface that has
    one: #chartReading (home, /bazi-calculator, /bazi-compatibility), the home
    .chart-offer, the couple lockbox on /bazi-compatibility and its home
-   ?mode=couple card, and the free room's paywall card (#demoChatCard).
-   Every line here is something the product already does; no new promise. #}
+   ?mode=couple card, the couple charm row, and the free room's paywall card
+   (#demoChatCard). Every line here is something the product already does; no
+   new promise. #}
 
 {% macro checkout_guide(kind='reading', price_label='$4.99') -%}
 <div class="checkout-guide" data-guide="{{ kind }}" role="note" aria-label="How checkout works">
   <p class="cg-head">
     <span class="cg-eyebrow">How checkout works</span>
-    <span class="cg-badge">about 10 seconds</span>
+    <span class="cg-badge">2 steps · about 10 seconds</span>
   </p>
+  <ol class="cg-steps">
+    <li class="cg-step" data-step="1">
+      <span class="cg-num" aria-hidden="true">1</span>
+      <span class="cg-text"><b>Step 1, on Gumroad: email + payment only.</b>
+        Pay in about 10 seconds with Apple Pay · Google Pay · Card · PayPal in a secure Gumroad tab.
+        <b>No birth date needed on Gumroad</b>, and no birth time or birthplace either.
+        If a box says “año” or “Year”, that is only your card’s expiry year, not your birth year.</span>
+    </li>
+    <li class="cg-step" data-step="2">
+      <span class="cg-num" aria-hidden="true">2</span>
+      {% if kind == 'couple_talisman' -%}
+      <span class="cg-text"><b>Step 2, right after paying (about 30 seconds):</b>
+        we bring you straight back to ksajuvoice.com, and the same private link is emailed to you too.
+        Enter both birth dates once, and the hours if you know them, and your two 2027 talismans are drawn on the spot, to save or send.
+        One payment of {{ price_label }} for both charms, nothing renews.</span>
+      {% elif kind == 'reading_couple' -%}
+      <span class="cg-text"><b>Step 2, right after paying (about 30 seconds):</b>
+        we bring you straight back to ksajuvoice.com, and the same private link is emailed to you too.
+        Enter both birth dates, birth time (optional) and birthplace country / time zone.
+        Your 5-minute couple reading for the two of you opens at once (type or talk), with your 2027 month-by-month report and custom talisman.</span>
+      {% else -%}
+      <span class="cg-text"><b>Step 2, right after paying (about 30 seconds):</b>
+        we bring you straight back to ksajuvoice.com, and the same private link is emailed to you too.
+        Enter your birth date, birth time (optional) and birthplace country / time zone.
+        Your 5-minute reading opens at once (type or talk), with your 2027 month-by-month report and custom talisman.</span>
+      {% endif -%}
+    </li>
+  </ol>
   <ul class="cg-list">
-    {% if kind == 'couple_talisman' -%}
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }} for both charms, nothing renews.</span></li>
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Pay in about 10 seconds.</b> Apple Pay · Google Pay · Card · PayPal, secure checkout by Gumroad in a new tab.</span></li>
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Right after paying:</b> enter both birth dates once and your two 2027 talismans are drawn on the spot, to save or send. The link is emailed to you too.</span></li>
-    {% elif kind == 'reading_couple' -%}
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }} for the two of you, nothing renews.</span></li>
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Pay in about 10 seconds.</b> Apple Pay · Google Pay · Card · PayPal, secure checkout by Gumroad in a new tab.</span></li>
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Right after paying:</b> your 5-minute couple reading opens at once (type or talk), and your 2027 month-by-month report and custom talisman are emailed to you.</span></li>
-    {% else -%}
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }}, nothing renews.</span></li>
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Pay in about 10 seconds.</b> Apple Pay · Google Pay · Card · PayPal, secure checkout by Gumroad in a new tab.</span></li>
-    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Right after paying:</b> your 5-minute reading opens at once (type or talk), and your 2027 month-by-month report and custom talisman are emailed to you.</span></li>
-    {% endif -%}
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }}, nothing renews, no auto-renewal.</span></li>
     <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>7-day money-back guarantee.</b> If it isn't for you, reply to your receipt within 7 days for a full refund.</span></li>
   </ul>
 </div>

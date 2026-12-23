@@ -238,6 +238,12 @@
     <section class="intake" id="intake"{% if mode == 'extend' %} hidden{% endif %}>
       <div class="eyebrow">Private session · {{ session_minutes }} min</div>
       <h1>Before we begin</h1>
+      <div class="intake-step" id="intakeStep" role="note">
+        <span class="is-eyebrow">Step 2 of 2 · Payment received</span>
+        <p class="is-text"><b>Enter your birth date</b> and <b>birth time</b> (optional) below, and your
+          <b>birthplace city / time zone</b> under <b>Optional details</b> at the bottom of this form.
+          That is all we need: your chart is drawn from these, and your {{ session_minutes }}-minute reading opens right away.</p>
+      </div>
       <p class="sub" id="intakeSub">{{ reader.name }} reads from your calculated chart, so these details need to be
         right. You'll be speaking with an AI reader — in English, or in Korean if that is how you talk
         to it. It will tell you so when it starts.</p>
@@ -399,7 +405,7 @@
         </div>
 
         <details class="optional-fields">
-          <summary>Optional details — first name, email, time zone</summary>
+          <summary>Optional details — birth city, first name, email, time zone</summary>
           <div class="optional-body">
             <div class="row">
               <div class="field">
@@ -410,6 +416,17 @@
                 <label class="lbl" for="email">Email <span class="opt">(optional)</span></label>
                 <input type="email" id="email" maxlength="120" placeholder="For a copy of your report">
               </div>
+            </div>
+
+            <div class="field city-field">
+              <label class="lbl" for="birthPlace">Birth city <span class="opt">(optional · true solar time)</span></label>
+              <input type="text" id="birthPlace" maxlength="60" list="birthCities" autocomplete="off"
+                     spellcheck="false" placeholder="e.g. Singapore, London, Seoul">
+              <datalist id="birthCities">
+                {% for city in birth_cities %}<option value="{{ city }}"></option>{% endfor %}
+              </datalist>
+              <div class="hint">The city where you were born, not where you live now. It adds the sun's
+                own time to your chart.</div>
             </div>
 
             <div class="field">
