@@ -5,6 +5,7 @@
    five elements — with Copy / Save Card / Share, the one-tap 60-second chat
    and the checkout door already on the page. Expects `page`, `price`,
    `minutes`, `checkout_url` and the couple-talisman link. #}
+{% from "_checkout_guide.html" import checkout_guide %}
 <section class="guide-tool" id="guideTool" data-tool="{{ page.tool }}" aria-label="Free BaZi chart">
   <form class="calc-form guide-calc-form" id="chartForm" novalidate>
     <div class="field">
@@ -141,13 +142,13 @@
         {% else %}
         <a class="compat-lockbox-cta" href="/#pricing" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
         {% endif %}
-        <p class="compat-lockbox-fine">The {{ minutes }} minutes · the written 2027 report · the couple's
-          <span class="hanja-inline">부적</span> — {{ price }} once, no subscription · 7-day money-back guarantee.</p>
+        {{ checkout_guide('reading_couple', price) }}
       </div>
       {% if couple_talisman_url %}
       <div class="compat-talisman-row">
         <a class="btn btn-ghost" href="{{ couple_talisman_url }}" data-track="talisman-checkout"
            target="_blank" rel="noopener" id="compatTalisman">Couple talisman set (2 charms) — {{ couple_talisman_price }} →</a>
+        {{ checkout_guide('couple_talisman', couple_talisman_price) }}
       </div>
       {% endif %}
     </div>

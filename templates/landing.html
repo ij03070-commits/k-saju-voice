@@ -1,3 +1,4 @@
+{% from "_checkout_guide.html" import checkout_guide -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -939,8 +940,7 @@
             {% else %}
             <a class="compat-lockbox-cta" href="#pricing" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
             {% endif %}
-            <p class="compat-lockbox-fine">The 5 minutes · the written 2027 report · the charm —
-              {{ price }} once, no subscription.</p>
+            {{ checkout_guide('reading_couple', price) }}
           </div>
         </div>
         <div class="result-kicker" id="chartKicker">Your K-Saju · four pillars</div>
@@ -1093,8 +1093,8 @@
             {% else %}
             <a class="btn btn-gold" href="#pricing">Sit with me for five minutes — {{ price }}</a>
             {% endif %}
-            <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
-            <p class="pay-reassure">Pay securely on Gumroad (opens a new tab) · back here in ~30 sec · instant link on screen &amp; by email · one item per checkout · local tax may apply · <b>7-day money-back guarantee</b> — reply to your receipt within 7 days for a full refund · if our system fails, we re-issue your link or re-send your report</p>
+            {{ checkout_guide('reading', price) }}
+            <p class="pay-reassure">One item per checkout · local tax may apply · if our system fails, we re-issue your link or re-send your report</p>
             <!-- The other door, quieter: 60 seconds of typed chat, no microphone,
                  no signup. It proves the chart before anyone pays, and every answer
                  is written from this chart — the paid set stays the gold button. -->

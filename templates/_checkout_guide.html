@@ -1,0 +1,40 @@
+{# "How checkout works" — the four facts a stranger needs with a thumb on the
+   buy button: no account and no subscription, one payment, how fast and how
+   they can pay, what arrives after they pay, and the 7-day money-back
+   guarantee.
+
+   One macro, three voices:
+     reading          the $4.99 full reading (5-minute Q&A, 2027 report, 부적)
+     reading_couple   the same $4.99 reading opened for two
+     couple_talisman  the $7.99 couple talisman set (two charms)
+
+   Rendered directly under the primary buy button on every surface that has
+   one: #chartReading (home, /bazi-calculator, /bazi-compatibility), the home
+   .chart-offer, the couple lockbox on /bazi-compatibility and its home
+   ?mode=couple card, and the free room's paywall card (#demoChatCard).
+   Every line here is something the product already does; no new promise. #}
+
+{% macro checkout_guide(kind='reading', price_label='$4.99') -%}
+<div class="checkout-guide" data-guide="{{ kind }}" role="note" aria-label="How checkout works">
+  <p class="cg-head">
+    <span class="cg-eyebrow">How checkout works</span>
+    <span class="cg-badge">about 10 seconds</span>
+  </p>
+  <ul class="cg-list">
+    {% if kind == 'couple_talisman' -%}
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }} for both charms, nothing renews.</span></li>
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Pay in about 10 seconds.</b> Apple Pay · Google Pay · Card · PayPal, secure checkout by Gumroad in a new tab.</span></li>
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Right after paying:</b> enter both birth dates once and your two 2027 talismans are drawn on the spot, to save or send. The link is emailed to you too.</span></li>
+    {% elif kind == 'reading_couple' -%}
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }} for the two of you, nothing renews.</span></li>
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Pay in about 10 seconds.</b> Apple Pay · Google Pay · Card · PayPal, secure checkout by Gumroad in a new tab.</span></li>
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Right after paying:</b> your 5-minute couple reading opens at once (type or talk), and your 2027 month-by-month report and custom talisman are emailed to you.</span></li>
+    {% else -%}
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }}, nothing renews.</span></li>
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Pay in about 10 seconds.</b> Apple Pay · Google Pay · Card · PayPal, secure checkout by Gumroad in a new tab.</span></li>
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>Right after paying:</b> your 5-minute reading opens at once (type or talk), and your 2027 month-by-month report and custom talisman are emailed to you.</span></li>
+    {% endif -%}
+    <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>7-day money-back guarantee.</b> If it isn't for you, reply to your receipt within 7 days for a full refund.</span></li>
+  </ul>
+</div>
+{%- endmacro %}

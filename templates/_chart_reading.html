@@ -1,6 +1,7 @@
 {# The Hanji reading card — shared by the landing page (#chartResult) and the
    guide pages (/bazi-calculator, /bazi-compatibility) through _guide_tool.html.
    Expects `checkout_url` and `price` in the template context. #}
+{% from "_checkout_guide.html" import checkout_guide %}
         <div class="chart-reading" id="chartReading" data-element="" hidden>
           <span class="cr-corner cr-corner-tl" aria-hidden="true"></span>
           <span class="cr-corner cr-corner-tr" aria-hidden="true"></span>
@@ -97,6 +98,7 @@
               <span class="cr-bridge-buy-sub">5-min voice or chat · written 2027 report · your own <span class="hanja-inline">부적</span></span>
             </a>
             {% endif %}
-            <p class="cr-bridge-fine"><span>One payment, no subscription</span> <b>7-day money-back guarantee</b></p>
+            {{ checkout_guide('reading', price) }}
+            <p class="cr-bridge-fine"><span>One item per checkout</span> <b>local tax may apply</b></p>
           </div>
         </div>

@@ -1,3 +1,4 @@
+{% from "_checkout_guide.html" import checkout_guide -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -591,7 +592,7 @@
         {% else %}
         <a class="btn btn-gold dc-buy" id="demoChatBuy" href="/#pricing">Unlock Full Saju Reading — {{ price }}</a>
         {% endif %}
-        <p class="pay-methods">Apple Pay · Google Pay · Card · PayPal</p>
+        {{ checkout_guide('reading', price) }}
         <p class="dc-instant"><span aria-hidden="true">⚡</span> Instant access · Keep forever · No subscription</p>
 
         <!-- The sharp contrast: what the free 60 seconds gave, and what one payment adds. -->
