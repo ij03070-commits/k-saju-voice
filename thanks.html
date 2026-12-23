@@ -88,8 +88,17 @@
 
     <div class="thanks-cta">
       <a class="btn btn-gold" id="startBtn" href="{{ link }}">{{ label or 'Start my reading' }} →</a>
-      <div class="thanks-sub">Live voice · your chart is already drawn · no second charge</div>
+      <div class="thanks-sub">{% if not left %}No second charge · no signup · next: your birth details{% else %}Your chart is already drawn · no second charge{% endif %}</div>
     </div>
+
+    {% if not left %}
+    <div class="thanks-next" id="thanksNext">
+      <div class="tn-eyebrow">Step 2 of 2 · Your birth details</div>
+      <p class="tn-text">On the next screen, enter your <b>birth date</b>, <b>birth time</b> (optional) and
+        <b>birthplace city / time zone</b>. Your Four Pillars are drawn from them, and your five-minute
+        reading opens right away.</p>
+    </div>
+    {% endif %}
 
     {% if emailed %}
     <p class="thanks-note">A copy of this link is also on its way to {{ masked }} — no need to wait for it,
@@ -164,6 +173,11 @@
     <p class="thanks-lead">Thank you — your payment went through. Your private reading is being set up
       right now, and this page updates by itself in a few seconds. No need to reload or go looking in
       your inbox.</p>
+    <div class="thanks-next" id="thanksNext">
+      <div class="tn-eyebrow">Step 2 of 2 · Your birth details</div>
+      <p class="tn-text">When your private screen opens, enter your <b>birth date</b>, <b>birth time</b>
+        (optional) and <b>birthplace city / time zone</b>. That is all we need for your chart.</p>
+    </div>
     <div class="prep">
       <span class="prep-dot" aria-hidden="true"></span>
       <span id="prepMsg">Checking for your reading…</span>
