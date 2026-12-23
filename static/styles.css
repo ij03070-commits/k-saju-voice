@@ -5223,3 +5223,67 @@ html.ks-autostart #intake { display: none; }
   .guide-tool { padding: 16px 14px 14px; border-radius: 14px; }
   .guide-tool .calc-btn { min-height: 50px; }
 }
+
+/* ---------- "How checkout works": the facts under a buy button ------------
+   One small leaf under the primary $4.99 / $7.99 button on every surface
+   that has one: the #chartReading bridge (home, /bazi-calculator,
+   /bazi-compatibility), the home .chart-offer, the couple lockbox and its
+   $7.99 talisman row, and the free room's paywall card. The visitor is one
+   tap from paying, so the facts stay scannable: no account and no
+   subscription, one payment, about ten seconds and how to pay, what lands
+   right after, and the 7-day money-back guarantee. The ink follows the
+   card's own Day Master accent inside #chartReading, and the antique gold
+   everywhere else. */
+.checkout-guide {
+  flex: 1 1 100%;
+  width: 100%;
+  margin: 9px 0 0;
+  padding: 10px 11px 10px;
+  border: 1px solid var(--cr-accent-line, rgba(154, 107, 47, 0.34));
+  border-radius: 11px;
+  background:
+    radial-gradient(240px 90px at 0% 0%, rgba(var(--cr-accent-rgb, 138, 95, 36), 0.07), transparent 70%),
+    rgba(255, 252, 244, 0.72);
+  text-align: left;
+}
+.cg-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 7px;
+}
+.cg-eyebrow {
+  font-family: var(--edit);
+  font-size: 9px; font-weight: 700; letter-spacing: .15em;
+  text-transform: uppercase; color: var(--cr-accent, var(--gold));
+  line-height: 1.3;
+}
+.cg-badge {
+  flex: 0 0 auto; white-space: nowrap;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .03em; line-height: 1.3;
+  color: #5c3f17;
+  background: rgba(var(--cr-accent-rgb, 138, 95, 36), 0.12);
+  border: 1px solid var(--cr-accent-line, rgba(154, 107, 47, 0.3));
+  border-radius: 999px; padding: 2px 8px;
+}
+.cg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.cg-item { display: flex; align-items: flex-start; gap: 7px; }
+.cg-tick {
+  flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1.5px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--cr-accent, var(--gold)); color: #fdf7e9;
+  font-family: var(--sans); font-size: 9px; font-weight: 800; line-height: 1;
+}
+.cg-text {
+  font-family: var(--sans); font-size: 12px; line-height: 1.42;
+  color: var(--muted); text-wrap: pretty;
+}
+.cg-text b { color: var(--text); font-weight: 700; }
+@media (max-width: 400px) {
+  .checkout-guide { padding: 9px 10px; }
+  .cg-text { font-size: 11.5px; }
+}
+/* The couple's $7.99 charm row: the button and the guide underneath it in one
+   column, so the fact leaf is as wide as the button it explains. */
+.compat-talisman-row .checkout-guide { margin-top: 8px; }
+/* Inside the free room's paywall card the leaf is a little quieter — the card
+   already speaks in one voice — but every line stays at the same legible size. */
+.demo-card .checkout-guide { margin: 8px 0 6px; }
