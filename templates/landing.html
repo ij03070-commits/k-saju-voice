@@ -75,10 +75,10 @@
    <div class="hero-band">
     <div class="hook" id="hook">
       <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · KOREAN SAJU (BAZI)</p>
-      <h1 class="hook-h1">Find your 2027 turning-point month — and your chart's weakest element — in <em>10 seconds</em>.</h1>
-      <p class="lead hook-sub">KASI-verified Korean Saju (BaZi) with True Solar Time (359 cities).
-        Enter your birth date for your Four Pillars, Five Elements balance, and the two 2027 months
-        that matter — <b>free, no signup</b>.</p>
+      <h1 class="hook-h1">Your 2027 has two turning-point months. <em>Find yours in 10 seconds.</em></h1>
+      <p class="lead hook-sub">Type your birth date for your Four Pillars, the element your
+        chart is missing, and the two 2027 months that are yours. KASI-verified Korean Saju
+        (BaZi) with True Solar Time (359 cities), <b>free, no signup</b>.</p>
 
       <form class="hook-form" id="hookForm" novalidate>
         <!-- One chart, or two read together — asked before either date, because
@@ -151,6 +151,7 @@
         <div class="form-msg" id="hookMsg" role="status"></div>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
           <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} one-time for {% endif %}the whole set · no subscription{% if not launch_offer %} · instant access{% endif %}</div>
+        <a class="hook-sample-link" href="#report-sample">See what {{ price }} actually gets you: a sample 2027 report, 부적 and typed chat ↓</a>
 
         <details class="hook-more">
           <summary>Optional — birth time, gender, what to open first</summary>
@@ -195,12 +196,12 @@
           <div class="hook-gift-copy">
             <div class="hook-set-head">Free 60-second chat first, then <b>{{ price }}</b> — the answer, and a charm to keep</div>
             <p class="hook-gift-lead">Your Korean Saju chart, Five Elements balance, and 2027
-              preview open in a free 60-second text chat, answered in words — no microphone. When you're ready for the full deep dive, the
-              five-minute voice or chat reading comes with your whole chart in writing and the
-              부적 beside them, cut from your own day master — one set, no subscription.</p>
+              preview open in a free 60-second typed chat, answered in words, no microphone. When you're ready for the full deep dive, the
+              five-minute chat reading (typed, or voice if you prefer) comes with your whole chart in
+              writing and the 부적 beside them, cut from your own day master, one set, no subscription.</p>
             <ul class="hook-set-list">
-              <li><span class="hs-n">1</span><span><b>Your 2027, said out loud</b> — the 5 full minutes
-                with the same reader, and the Full Saju Summary in writing</span></li>
+              <li><span class="hs-n">1</span><span><b>Your 2027, written out</b> · the 5 full minutes
+                with the same reader, typed or voice, and the Full Saju Summary in writing</span></li>
               <li><span class="hs-n">2</span><span><b>Your 2027 Korean 부적</b> — cut for your chart alone
                 and sealed the old way: a wish to turn 2027's heavy weather aside and draw clear luck your
                 way, 9:16 for the lock screen you look at every morning</span></li>
@@ -253,7 +254,7 @@
       call <b>Korean Saju</b> (四柱八字) — the same four pillars, calculated the Korean way.</p>
    </div>
 
-    <p class="reel-title">Your <em>K-Saju</em>, read aloud — live. <span>Or choose your reader first:</span></p>
+    <p class="reel-title">Your <em>K-Saju</em>, typed or live. <span>Or choose your reader first:</span></p>
     <p class="reel-sub">10 K-culture AI readers · <b>{{ price }} once</b>{% if launch_offer %} <s class="price-was">{{ list_price }}</s> <span class="launch-badge">Launch Special</span>{% endif %}</p>
 
     <div class="reel" id="readerReel">
@@ -366,64 +367,213 @@
     </details>
   </section>
 
-  <section class="report-preview" id="report-sample">
-    <div class="rp-copy">
-      <div class="rp-eyebrow">One payment of {{ price }} · three parts, all of them yours</div>
-      <h2>The complete set, written for your chart</h2>
-      <p>Not a five-minute call and a generic PDF. One set holds the reading itself, the full saju
-        summary that keeps what five minutes could not, and a 2027 부적 cut from the same chart.</p>
-      <ul class="rp-list rp-list-set">
-        <li><span class="rp-n">1</span><span><b>Your 5-minute reading</b> — live voice or chat with the
-          reader you choose, written down afterwards in your own words and theirs</span></li>
-        <li><span class="rp-n">2</span><span><b>Your Full Saju Summary Report</b> — four pillars, core
-          nature, five elements, work, money, love and health, 2027 in full with the months to breathe
-          and the months to pace, ninety days of practice and a warm letter. Complete even when five
-          minutes isn't enough, on screen and emailed to you</span></li>
-        <li><span class="rp-n">3</span><span><b>Your Personal 2027 부적</b> — the 9:16 lock-screen charm,
-          your day master in its seal, sealed until the five minutes are done</span></li>
-      </ul>
-      <p class="rp-reassure">Even if five minutes goes by fast, you leave with your full chart summary
-        and your personal 2027 부적 — all three in one {{ price }} set.</p>
-      <div class="rp-actions">
-        {% if checkout_url %}
-        <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading · {{ price }}</a>
-        {% else %}
-        <a class="btn btn-gold" href="#pricing">See the full reading · {{ price }}</a>
-        {% endif %}
-        <a class="rp-link" href="#chart">Or see your four pillars free first</a>
+  <!-- See what $4.99 gets you: one real chart a stranger can inspect before
+       paying. Every number here is the engine's own reading of the same
+       1992-05-18 London sample that the charm gallery and the written sample
+       below use. Tabs switch between the 2027 monthly report, the lock-screen
+       talisman set and the typed chat; all three sit in the HTML. -->
+  <section class="sc" id="report-sample" aria-labelledby="scTitle">
+    {% if sample %}
+    <div class="sc-head">
+      <div class="sc-eyebrow">{{ sample.label }}</div>
+      <h2 id="scTitle">See what $4.99 actually gets you</h2>
+      <p class="sc-lead">Not a promise, and not a review from someone you cannot meet. This is one real
+        chart, calculated by the same engine as yours: its 2027 monthly windows with the solar-term
+        dates, the lock-screen <span class="hanja-inline">부적</span> set, and the typed chat it opens.
+        The complete set, written for your chart: your 5-minute reading, your Full Saju Summary
+        Report, and your personal 2027 <span class="hanja-inline">부적</span>, all three in one {{ price }} set.</p>
+    </div>
+
+    <div class="sc-tabs" role="tablist" aria-label="What the $4.99 set holds">
+      <button type="button" class="sc-tab" role="tab" id="scTabReport" aria-controls="scPanelReport"
+              aria-selected="true" tabindex="0">
+        <span class="sc-tab-n">1</span>
+        <span class="sc-tab-copy"><b>2027 monthly report</b><em>Month by month, real dates</em></span>
+      </button>
+      <button type="button" class="sc-tab" role="tab" id="scTabTalisman" aria-controls="scPanelTalisman"
+              aria-selected="false" tabindex="-1">
+        <span class="sc-tab-n">2</span>
+        <span class="sc-tab-copy"><b>Lock-screen <span class="hanja-inline">부적</span></b><em>Five wishes, 1080 × 1920</em></span>
+      </button>
+      <button type="button" class="sc-tab" role="tab" id="scTabChat" aria-controls="scPanelChat"
+              aria-selected="false" tabindex="-1">
+        <span class="sc-tab-n">3</span>
+        <span class="sc-tab-copy"><b>Typed chat</b><em>No microphone, no signup</em></span>
+      </button>
+    </div>
+
+    <div class="sc-panel" id="scPanelReport" role="tabpanel" aria-labelledby="scTabReport">
+      <div class="sc-sheet">
+        <div class="sc-sheet-top">
+          <span class="sc-brand">K·SAJU · 2027 MONTHLY TURNING POINTS</span>
+          <span class="sc-sample-chip">Sample chart · not a customer</span>
+        </div>
+        <div class="sc-id">
+          <span class="sc-dm"><b>{{ sample.day_master.hanja }}</b>
+            <span>{{ sample.day_master.label }} · {{ sample.day_master.image }}</span></span>
+          <span class="sc-id-meta">{{ sample.birth_line }}</span>
+        </div>
+        <div class="sc-pillars">
+          {% for p in sample.pillars %}
+          <span class="{{ 'dm' if p.dm else '' }}{{ ' none' if not p.hanja else '' }}">
+            <em>{{ p.role }}</em>
+            {% if p.hanja %}<b>{{ p.hanja }}</b><i>{{ p.roman }}</i><i class="sc-p-el">{{ p.element }}</i>
+            {% else %}<b class="sc-na">no hour</b><i>never guessed</i>{% endif %}
+          </span>
+          {% endfor %}
+        </div>
+        <p class="sc-hour-note">{{ sample.hour_note }}</p>
+
+        <div class="sc-elements" aria-label="Five element balance of the sample chart">
+          {% for e in sample.elements %}
+          <div class="sc-el-row">
+            <span class="sc-el-name">{{ e.hanja }} {{ e.name }}</span>
+            <span class="sc-el-bar"><i class="sc-el-{{ e.name|lower }}" style="width: {{ e.percent }}%"></i></span>
+            <span class="sc-el-val">{{ e.count }} · {{ e.percent }}%</span>
+          </div>
+          {% endfor %}
+          <p class="sc-el-note">{{ sample.missing }} is 0 of {{ sample.counts_total }} characters in this
+            chart. The element you are missing is the work the reading names first.</p>
+        </div>
+
+        <h3 class="sc-h3">The two 2027 months that meet your day branch</h3>
+        <div class="sc-two">
+          <div class="sc-two-card open">
+            <span class="sc-two-tag">Opens a door</span>
+            <b>{{ sample.opening.animal }} month · {{ sample.opening.hanja }}</b>
+            <span class="sc-two-date">{{ sample.opening.span }}</span>
+            <p>{{ sample.opening.line }}</p>
+          </div>
+          <div class="sc-two-card pace">
+            <span class="sc-two-tag">Asks the most</span>
+            <b>{{ sample.pacing.animal }} month · {{ sample.pacing.hanja }}</b>
+            <span class="sc-two-date">{{ sample.pacing.span }}</span>
+            <p>{{ sample.pacing.line }}</p>
+          </div>
+        </div>
+
+        <h3 class="sc-h3">Twelve months of 2027, with the solar-term dates</h3>
+        <ol class="sc-months">
+          {% for m in sample.months %}
+          <li class="sc-m {{ m.tone }}">
+            <div class="sc-m-top">
+              <b class="sc-m-name">{{ m.animal }} month · {{ m.hanja }}</b>
+              <span class="sc-m-date">{{ m.span }}</span>
+              <span class="sc-m-tag">{{ m.tag }}</span>
+            </div>
+            <p class="sc-m-line">{{ m.line }}</p>
+          </li>
+          {% endfor %}
+        </ol>
+        <p class="sc-fine">Dates are the engine's 2027 solar-term instants (立春 4 Feb 2027). Shown in
+          full because this is a sample; your own report is cut from your birth date.</p>
       </div>
     </div>
 
-    <figure class="rp-sheet" aria-label="Sample page of the written 2027 report">
-      <div class="rp-head">
-        <span class="rp-brand">K·SAJU · KOREAN FORTUNE &amp; DESTINY</span>
-        <span class="rp-tag">Sample · Mina's chart</span>
-      </div>
-      <div class="rp-title">2027 丁未 · Year reading</div>
-      <div class="rp-pillars">
-        <span><em>Year</em><b>庚午</b></span>
-        <span><em>Month</em><b>庚辰</b></span>
-        <span class="dm"><em>Day</em><b>庚午</b></span>
-        <span><em>Hour</em><b>癸未</b></span>
-      </div>
-      <div class="rp-months">
-        <div class="rp-month pace">
-          <span class="rp-mtag">Asks the most</span>
-          <b>子 month · 壬子</b>
-          <span class="rp-mdate">7 Dec 2027 → 6 Jan 2028</span>
-          <span class="rp-mnote">clashes your Day branch — pace, don't push</span>
+    <div class="sc-panel" id="scPanelTalisman" role="tabpanel" aria-labelledby="scTabTalisman" hidden>
+      <div class="sc-talisman">
+        <div class="sc-sheet-top">
+          <span class="sc-brand">2027 K-TALISMAN · LOCK SCREEN 1080 × 1920</span>
+          <span class="sc-sample-chip">Five wishes · sample artwork</span>
         </div>
-        <div class="rp-month open">
-          <span class="rp-mtag">Opens a door</span>
-          <b>未 month · 丁未</b>
-          <span class="rp-mdate">7 Jul → 8 Aug 2027</span>
-          <span class="rp-mnote">six-combination with your Day branch — the one to use</span>
+        <div class="sc-charms">
+          {% for w in sample.wishes %}
+          <figure class="sc-charm">
+            <div class="sc-charm-screen">
+              <img src="{{ w.art }}" width="360" height="640" loading="lazy" decoding="async"
+                   alt="Sample 2027 Korean talisman artwork for {{ w.wish_title }}">
+            </div>
+            <figcaption>
+              <b><span class="sc-as-hanja">{{ w.wish_hanja }}</span> {{ w.wish_title }}</b>
+              <span>{{ w.wish_intent }}</span>
+            </figcaption>
+          </figure>
+          {% endfor %}
         </div>
+        <p class="sc-talisman-note">The real 2027 charm artwork: 緣 love · 財 wealth · 成 success ·
+          安 peace · 福 blessing. Your copy is drawn from your chart, with your day master pressed into
+          the red seal and the month you breathe again written under it, sized 9:16 for your lock
+          screen. Nothing on it shows your name, birth date or hour.</p>
+        <a class="sc-more" href="#talisman-preview">See a full charm made from this sample chart →</a>
       </div>
-      <blockquote class="rp-quote">“Rich in Fire, missing Wood — the work isn't finding someone new;
-        it's letting something small grow.”</blockquote>
-      <figcaption class="rp-foot">Four pillars · element balance · the month plan · full transcript · one file, yours to keep</figcaption>
-    </figure>
+    </div>
+
+    <div class="sc-panel" id="scPanelChat" role="tabpanel" aria-labelledby="scTabChat" hidden>
+      <div class="sc-chat">
+        <div class="sc-sheet-top">
+          <span class="sc-brand">TYPED CHAT · 60 SECONDS FREE · NO MICROPHONE</span>
+          <span class="sc-sample-chip">Sample exchange · 1992-05-18 London</span>
+        </div>
+        <div class="sc-bubbles">
+          <div class="sc-bubble you"><span>You</span>Why does it feel like I never actually land anywhere?</div>
+          <div class="sc-bubble reader"><span>{{ default_reader.name }} · K-Saju AI reader</span>Earth has no
+            character in your chart, 0 of 6. You are a tall tree: you grow straight up and people shelter
+            under you, and you keep borrowing roots from other people.</div>
+          <div class="sc-bubble you"><span>You</span>Then what am I supposed to do in 2027?</div>
+          <div class="sc-bubble reader"><span>{{ default_reader.name }} · K-Saju AI reader</span>Use the Goat
+            month, 7 July to 8 August. It combines with your 午 day branch and brings the Earth you are
+            missing: say yes to what lets you stay. The Horse month, 6 June to 7 July, is the one that
+            asks the most, so name the knot once, calmly, and do not sign in a hurry.</div>
+          <div class="sc-bubble you"><span>You</span>Is there a month to watch?</div>
+          <div class="sc-bubble reader"><span>{{ default_reader.name }} · K-Saju AI reader</span>The Rat month,
+            7 December to 6 January. 子 clashes your 午 day branch. Pace it, keep your receipts, and do not
+            let a rushed week decide the year.</div>
+        </div>
+        <p class="sc-chat-note">Typed chat only: no microphone, no signup, no card. Your own chart gets
+          its own answers, in words, from the reader you choose. Every reader is an AI and says so.</p>
+        <a class="sc-more" href="#chart">Start your own 60-second typed chat →</a>
+      </div>
+    </div>
+
+    <div class="sc-trust">
+      <div class="sc-trust-col">
+        <h3>How the chart is calculated</h3>
+        <ul>
+          <li><b>KASI solar terms, to the minute.</b> Every jeolgi and the 立春 new year are placed
+            against the Korea Astronomy and Space Science Institute almanac, so a birth on the cusp
+            lands in the right year and month.</li>
+          <li><b>True Solar Time for 359 cities.</b> Longitude and the Equation of Time correct the
+            clock time to the sun where you were born.</li>
+          <li><b>Korean lunar calendar.</b> Lunar birthdays are converted with the Korean calendar,
+            which differs from the Chinese one in some years.</li>
+          <li><b>Deterministic engine.</b> The same birth date, hour and city always return the
+            same chart and the same month windows. No reroll, no mood.</li>
+        </ul>
+      </div>
+      <div class="sc-trust-col">
+        <h3>What {{ price }} includes</h3>
+        <ul>
+          <li><b>5-minute reading</b> with your chosen reader, typed chat or voice, built on your chart</li>
+          <li><b>Full Saju Summary Report</b>: pillars, elements, work, money, love, health, and all
+            twelve months of 2027 with dates</li>
+          <li><b>Your 2027 <span class="hanja-inline">부적</span></b>, the 9:16 lock-screen charm, in
+            your chosen wish</li>
+          <li><b>Your hanji reading card</b>, free on the page: save it as a 4:5 post, 9:16 story or
+            1:1 square</li>
+          <li><b>No signup, no subscription.</b> One payment. 7-day money-back guarantee: reply to
+            your receipt within 7 days</li>
+        </ul>
+      </div>
+    </div>
+
+    <blockquote class="sc-founder">
+      <b>A note from the founder</b>
+      <p>I built K-Saju because the saju Korean readers check before a big year was hard to find in
+        English without booking an hour-long sitting or reading a vague horoscope. Every chart here
+        comes from the same deterministic engine, every reader is an AI that says so, and nobody
+        sells you fear to close a sale. If it is not right for you, reply to your receipt within 7
+        days and you get a full refund.</p>
+    </blockquote>
+
+    <div class="sc-actions">
+      {% if checkout_url %}
+      <a class="btn btn-gold" href="{{ checkout_url }}" data-track="checkout" target="_blank" rel="noopener">Book my 5-minute reading · {{ price }}</a>
+      {% else %}
+      <a class="btn btn-gold" href="#pricing">See the full reading · {{ price }}</a>
+      {% endif %}
+      <a class="rp-link" href="#chart">Or see your own four pillars free first</a>
+    </div>
+    {% endif %}
   </section>
 
   <!-- The gift at the end of the five minutes: a real 2027 talisman, drawn in the
@@ -455,7 +605,7 @@
           <span class="hanja-inline">金</span> Metal keeps the clean gold; <span class="hanja-inline">水</span>
           Water sinks it into deep night blue. Your day master picks yours — the charm you keep is the
           one your element answers.</li>
-        <li><b>Your day master, cut into the seal</b> (<span class="hanja-inline">庚</span> · Geng) —
+        <li><b>Your day master, cut into the seal</b> (<span class="hanja-inline">甲</span> · Jia, for the sample above) —
           pressed in cinnabar at the foot of the charm, the mark that makes it yours</li>
         <li><b>The seven stars (북두칠성)</b> where the wish carries them, and the charm's own seals,
           brushed by hand</li>
@@ -1278,14 +1428,15 @@
       <div class="sheet-head">
         <div>
           <div class="sheet-brand">{{ brand }} · written reading</div>
-          <div class="sheet-meta">Sample report · Mina · Seoul (UTC+9) · 5-minute live voice session</div>
+          <div class="sheet-meta">Sample report · 18 May 1992 · London (UTC+1) · three pillars, no birth hour given</div>
         </div>
         <div class="sheet-seal" aria-hidden="true">四柱</div>
       </div>
 
-      <h3 class="sheet-headline">“Embrace patience in love, dear Mina.”</h3>
-      <p class="sheet-lead">Your chart speaks of a strong, clear essence shaped by Metal. While you
-        thrive on beginnings and honesty, nurturing patience and growth will deepen your relationships.</p>
+      <h3 class="sheet-headline">“You've been the shade everyone stands under, and nobody has asked who shades the tree.”</h3>
+      <p class="sheet-lead">Your chart is a tall tree in full sun: 甲 Yang Wood on the day, Fire close behind,
+        and Earth nowhere in the six characters. You grow straight up and others rest in your shade.
+        The 2027 work is not to grow harder. It is to let something root.</p>
 
       <div class="sheet-body">
         <div class="sheet-col">
@@ -1293,44 +1444,46 @@
           <table class="sheet-table">
             <thead><tr><th>Pillar</th><th>Chart</th><th>Element</th></tr></thead>
             <tbody>
-              <tr><td>Year</td><td>庚午 <span>Geng Wu</span></td><td>Metal / Fire</td></tr>
-              <tr><td>Month</td><td>庚辰 <span>Geng Chen</span></td><td>Metal / Earth</td></tr>
-              <tr class="dm-row"><td>Day</td><td>庚午 <span>Geng Wu</span></td><td>Metal / Fire · day master</td></tr>
-              <tr><td>Hour</td><td>癸未 <span>Gui Wei</span></td><td>Water / Earth</td></tr>
+              <tr><td>Year</td><td>壬申 <span>Ren Shen</span></td><td>Water / Metal</td></tr>
+              <tr><td>Month</td><td>乙巳 <span>Yi Si</span></td><td>Wood / Fire</td></tr>
+              <tr class="dm-row"><td>Day</td><td>甲午 <span>Jia Wu</span></td><td>Wood / Fire · day master</td></tr>
+              <tr><td>Hour</td><td>no hour given</td><td>three pillars only · never guessed</td></tr>
             </tbody>
           </table>
-          <p class="sheet-fine">Day master 庚 Geng — Yang Metal · month opened by 立春 · Korean
-            manse-ryeok, KASI-aligned jeolgi</p>
+          <p class="sheet-fine">Day master 甲 Jia · Yang Wood · month opened by 立夏 (Start of Summer) ·
+            Korean manse-ryeok, KASI-aligned jeolgi · London UTC+1</p>
         </div>
 
         <div class="sheet-col">
           <h4 class="sheet-h4">Element balance</h4>
           <div class="sheet-elems">
-            <div class="elem-row"><span>Wood</span><span class="elem-bar"><i class="elem-wood" style="width:2%"></i></span><span class="elem-val">0 · 0%</span></div>
-            <div class="elem-row"><span>Fire</span><span class="elem-bar"><i class="elem-fire" style="width:25%"></i></span><span class="elem-val">2 · 25%</span></div>
-            <div class="elem-row"><span>Earth</span><span class="elem-bar"><i class="elem-earth" style="width:25%"></i></span><span class="elem-val">2 · 25%</span></div>
-            <div class="elem-row"><span>Metal</span><span class="elem-bar"><i class="elem-metal" style="width:37.5%"></i></span><span class="elem-val">3 · 37.5%</span></div>
-            <div class="elem-row"><span>Water</span><span class="elem-bar"><i class="elem-water" style="width:12.5%"></i></span><span class="elem-val">1 · 12.5%</span></div>
+            <div class="elem-row"><span>Wood</span><span class="elem-bar"><i class="elem-wood" style="width:33.3%"></i></span><span class="elem-val">2 · 33.3%</span></div>
+            <div class="elem-row"><span>Fire</span><span class="elem-bar"><i class="elem-fire" style="width:33.3%"></i></span><span class="elem-val">2 · 33.3%</span></div>
+            <div class="elem-row"><span>Earth</span><span class="elem-bar"><i class="elem-earth" style="width:0%"></i></span><span class="elem-val">0 · 0%</span></div>
+            <div class="elem-row"><span>Metal</span><span class="elem-bar"><i class="elem-metal" style="width:16.7%"></i></span><span class="elem-val">1 · 16.7%</span></div>
+            <div class="elem-row"><span>Water</span><span class="elem-bar"><i class="elem-water" style="width:16.7%"></i></span><span class="elem-val">1 · 16.7%</span></div>
           </div>
-          <p class="sheet-fine">Metal is strongest; Wood is missing — the element of slow growth
-            and patience.</p>
+          <p class="sheet-fine">Wood and Fire share the lead; Earth is missing. The missing element is the
+            work the reading names first.</p>
         </div>
       </div>
 
       <div class="sheet-quotes">
         <h4 class="sheet-h4">In the reading</h4>
-        <blockquote>“Your day master is Yang Metal — clear, honest, and exact. You'd rather hear a
-          hard truth than a comfortable maybe.”<cite>Master Haneul</cite></blockquote>
-        <blockquote>“Your chart is rich in Fire, which loves the spark of a beginning, and it is
-          missing Wood. So the work isn't finding someone new — it's letting something small grow.”<cite>Master Haneul</cite></blockquote>
-        <blockquote class="you">“That's exactly it. I get impatient.”<cite>You</cite></blockquote>
+        <blockquote>“Your day master is 甲, Yang Wood, the tall tree. You grow straight up, and people
+          shelter under you.”<cite>Master Haneul</cite></blockquote>
+        <blockquote>“Earth is 0 of your six characters. You can land anywhere and settle nowhere, which
+          is why the Goat month of 2027, 7 July to 8 August, matters: it combines with your 午 day branch
+          and brings the Earth you are missing.”<cite>Master Haneul</cite></blockquote>
+        <blockquote class="you">“That's exactly it. I never feel settled.”<cite>You</cite></blockquote>
       </div>
 
       <div class="sheet-core">
         <h4 class="sheet-h4">Core reflection · one practice</h4>
-        <p>For the next ninety days: when you feel the urge to define the relationship, wait ten
-          days and write down what you noticed instead. Wood grows in the gap. Choose the person
-          who is curious about you, not the one who is impressive on the first night.</p>
+        <p>For the next ninety days: when you feel the urge to carry someone else's problem again, wait a
+          day and write down what you noticed instead. In 2027, pace the Horse month (6 June to 7 July):
+          name the knot once, calmly, and do not sign in a hurry. Then use the Goat month (7 July to
+          8 August) to say yes to what lets you stay.</p>
       </div>
 
       <div class="sheet-foot">Full transcript included · download as a file or email it to
