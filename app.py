@@ -62,6 +62,7 @@ import readers  # noqa: E402
 import realtime  # noqa: E402
 import saju, teaser2027  # noqa: E402
 import seo_pages  # noqa: E402
+import showcase  # noqa: E402
 import talisman  # noqa: E402
 import store  # noqa: E402
 
@@ -1304,6 +1305,10 @@ async def landing(request: Request, background: BackgroundTasks):
         # The four wishes, laid side by side on the same sample chart: what the
         # choice of charm actually changes, shown before anything is paid for.
         "talisman_wishes": talisman.sample_talisman_set(talisman_site()),
+        # One real chart a stranger can inspect before paying: the 2027 month
+        # windows (KASI solar-term dates), the element balance and the five charm
+        # paintings, all calculated from the same 1992-05-18 London sample.
+        "sample": showcase.sample_showcase(),
         # The birth cities the True Solar Time field suggests, from places.py.
         "birth_cities": places.names(),
         "commit": COMMIT,

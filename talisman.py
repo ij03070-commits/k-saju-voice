@@ -109,9 +109,16 @@ MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
 
 # The person on the sample report the landing page shows, so that the charm
 # previewed there is the charm that sample chart actually makes.
-SAMPLE_BIRTH = {"calendar": "solar", "year": 1990, "month": 5, "day": 5,
-                "time_known": True, "hour": 14, "minute": 30,
-                "gender": "female", "concern": "new_year"}
+#
+# 18 May 1992, London, no birth hour given: a three-pillar chart with a Yang Wood
+# day master and no Earth at all. It was chosen because it is the hard case a
+# stranger actually has — a birth date outside Korea on a different time zone, and
+# no idea of the hour — and the engine still reads it without inventing an hour.
+# Every number the sample showcase prints (pillars, element balance, the twelve
+# 2027 month windows) is calculated from this one date by ``saju``.
+SAMPLE_BIRTH = {"calendar": "solar", "year": 1992, "month": 5, "day": 18,
+                "time_known": False, "gender": "unspecified", "concern": "new_year",
+                "birth_place": "London"}
 
 # The one sentence the talisman is really for. Each is built from a calculated
 # fact (the opening month, the Day Master's own picture) and ends on the same
@@ -338,3 +345,8 @@ def _sample_chart() -> Optional[dict[str, Any]]:
         return saju.build_chart(saju.BirthInput.from_dict(dict(SAMPLE_BIRTH)))
     except (KeyError, ValueError, saju.SajuError):
         return None
+
+
+def sample_chart() -> Optional[dict[str, Any]]:
+    """The one sample chart the landing page reads, built by the engine."""
+    return _sample_chart()
