@@ -315,7 +315,8 @@ def test_landing_shows_the_sample_written_report(client):
     assert "What you keep forever" in body
     assert "Four Pillars" in body
     assert "Element balance" in body
-    assert "庚午" in body and "癸未" in body
+    # The one sample chart is the engine-built 18 May 1992, London chart.
+    assert "壬申" in body and "甲午" in body
     assert "Master Haneul" in body
     assert "Core reflection" in body
 
@@ -3137,7 +3138,8 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert 'id="hookCta"' in body
     assert "See My Free 2027 Chart →" in body
     assert "Four Pillars · Five Elements · 2027 months · free, no signup, no card" in body
-    assert "Find your 2027 turning-point month" in body and "weakest element" in body
+    assert "Your 2027 has two turning-point months" in body
+    assert "the element your" in body and "chart is missing" in body
 
 
 def test_the_first_screen_offers_the_three_2027_topics(client):
@@ -3278,11 +3280,14 @@ def test_the_report_sample_shows_what_the_reading_leaves_behind(client):
     """The $4.99 is justified with a page from the report, not with a review."""
     body = client.get("/").text
     assert 'id="report-sample"' in body
+    assert "See what $4.99 actually gets you" in body
     assert "The complete set, written for your chart" in body
     assert "Your Full Saju Summary Report" in body
     assert "all three in one $4.99 set" in body
-    assert "未 month · 丁未" in body and "子 month · 壬子" in body
-    assert "Sample · Mina's chart" in body
+    # The sample is the engine-built 1992-05-18 London chart, labelled as one.
+    assert "Sample reading · 1992-05-18 London · Wood Day Master" in body
+    assert "Sample chart · not a customer" in body
+    assert "Tiger month · 壬寅" in body and "Horse month · 丙午" in body
     assert body.index('id="report-sample"') < body.index('id="readers"')
     # A sample chart, never a made-up rating or testimonial.
     for word in ("★", "5/5", "testimonial", "reviews"):

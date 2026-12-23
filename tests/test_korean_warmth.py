@@ -252,7 +252,7 @@ def test_the_pages_carry_the_same_warm_identity(client):
     while the first screen opens on the verdict instead of the letter."""
     body = client.get("/").text
     hook = " ".join(body[body.index('id="hook"'):body.index('class="hook-aside"')].split())
-    assert "Find your 2027 turning-point month" in hook
+    assert "Your 2027 has two turning-point months" in hook
     assert "You should leave lighter than you came" not in hook
     assert "Your warm friend, looking ahead to a brighter future" not in hook
     # The old money-driven hook is gone, and so is the fear it sold.
