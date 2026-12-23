@@ -6138,3 +6138,69 @@ footer.site .disclaimer { color: var(--muted-2); }
 .mode-switch { border-radius: 2px; }
 .mode-btn { border-radius: 2px; }
 .timer { border-radius: 2px; }
+
+/* ---------- Checkout leaf: two steps on paper ---------------------------- */
+/* Step 1 on Gumroad (email + payment only), step 2 on ksajuvoice.com (birth
+   date, birth time, birthplace time zone). Flat white sheet, hairline rule,
+   mono labels, ink numbers with the one seal-red accent. */
+.checkout-guide {
+  border-radius: 0;
+  border: 1px solid var(--hair);
+  background: #ffffff;
+  padding: 13px 14px 12px;
+  box-shadow: none;
+}
+.cg-head { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--hair-2); align-items: baseline; flex-wrap: wrap; row-gap: 4px; }
+.cg-eyebrow { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .14em; color: var(--ink); white-space: nowrap; }
+.cg-badge { font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: .04em; color: var(--gold); background: transparent; border: 1px solid var(--gold-hair); border-radius: 0; padding: 2px 7px; }
+.cg-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 9px; }
+.cg-step { display: flex; align-items: flex-start; gap: 9px; }
+.cg-num { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; display: grid; place-items: center; background: var(--ink); color: #ffffff; font-family: var(--mono); font-size: 10px; font-weight: 600; line-height: 1; }
+.cg-step .cg-text { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.cg-step .cg-text b { color: var(--ink); font-weight: 600; }
+.cg-list { margin: 0; padding: 9px 0 0; border-top: 1px solid var(--hair-2); gap: 4px; }
+.cg-tick { width: 14px; height: 14px; border-radius: 0; border: 1px solid var(--gold-hair); background: transparent; color: var(--gold); font-size: 8px; }
+.cg-list .cg-text { font-size: 11.5px; }
+
+/* ---------- After payment: where the birth details go -------------------- */
+.intake-step {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--gold-hair);
+  border-left: 2px solid var(--gold);
+  background: #ffffff;
+  text-align: left;
+}
+.intake-step .is-eyebrow {
+  display: block;
+  margin: 0 0 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.intake-step .is-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.intake-step .is-text b { color: var(--ink); font-weight: 600; }
+
+.thanks-next {
+  max-width: 34em;
+  margin: 16px auto 0;
+  padding: 11px 13px;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--ink);
+  background: #ffffff;
+  text-align: left;
+}
+.thanks-next .tn-eyebrow {
+  margin: 0 0 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.thanks-next .tn-text { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.thanks-next .tn-text b { color: var(--ink); font-weight: 600; }
