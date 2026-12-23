@@ -8,8 +8,9 @@
  * browser opens it in a new tab.
  *
  * What is sent: the word "checkout_click", "extend_checkout_click" or
- * "talisman_checkout_click". No address, no id, no click coordinates, no
- * referrer, nothing typed anywhere.
+ * "talisman_checkout_click", and — for a buy press — one of a handful of page
+ * names ("home", "calculator", …) so the click can be told apart by page. No
+ * address, no id, no click coordinates, no referrer, nothing typed anywhere.
  *
  * Each one is counted once per session. Two buttons that both lead to Gumroad,
  * a double tap, a page that re-renders the link under the finger — all of those
@@ -43,9 +44,22 @@
     }
   }
 
+  // The page's own short name. The pathname is folded here, so no address or
+  // query string ever leaves the page; an unknown page is just "other".
+  function pageToken() {
+    var path = (location.pathname || "/").replace(/\/+$/, "") || "/";
+    if (path === "/") return "home";
+    if (path === "/start") return "room";
+    if (path === "/bazi-calculator") return "calculator";
+    if (path === "/bazi-compatibility") return "compatibility";
+    if (path === "/2027-fire-goat-bazi") return "fire-goat";
+    if (path === "/day-master" || path.indexOf("/day-master/") === 0) return "day-master";
+    return "other";
+  }
+
   function send(name) {
     try {
-      var body = JSON.stringify({ event: name });
+      var body = JSON.stringify({ event: name, page: pageToken() });
       if (navigator.sendBeacon) {
         navigator.sendBeacon(ENDPOINT, new Blob([body], { type: "application/json" }));
         return;
@@ -55,7 +69,7 @@
       fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event: name }),
+        body: JSON.stringify({ event: name, page: pageToken() }),
         keepalive: true
       }).catch(function () { /* a lost count is fine */ });
     } catch (e) { /* nothing here may affect the click */ }
