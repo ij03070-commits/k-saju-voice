@@ -1245,6 +1245,31 @@ async def pages_are_revalidated(request: Request, call_next):
     return response
 
 
+def _is_probe(request: Request) -> bool:
+    """Our own verification request: `X-KSaju-Test: 1` or `?internal=1`."""
+    return analytics.is_probe(request.headers.get(analytics.SKIP_HEADER, ""),
+                              request.query_params.get(analytics.SKIP_QUERY, ""))
+
+
+def _note(request: Request, name: str, path: str = "", internal: bool = False) -> None:
+    """Count one anonymous step for this request.
+
+    A probe (`internal=True`, the test header, `?internal=1`, or an owner test
+    session) is filed in the test bucket and never touches the human funnel.
+    """
+    analytics.note(request.headers.get("user-agent", ""), name, path,
+                   internal=bool(internal) or _is_probe(request))
+
+
+def _note_referral(request: Request) -> None:
+    """Count where this arrival came from, unless it is one of our own probes."""
+    analytics.note_referral(request.headers.get("user-agent", ""),
+                            request.headers.get("referer", ""),
+                            request.query_params.get("utm_source", ""),
+                            request.headers.get("host", ""), PUBLIC_BASE_URL,
+                            internal=_is_probe(request))
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
@@ -1253,15 +1278,11 @@ async def pages_are_revalidated(request: Request, call_next):
 async def landing(request: Request, background: BackgroundTasks):
     checkout = resolve_checkout()
     # Counted after the response is served, so metering never delays a page.
-    user_agent = request.headers.get("user-agent", "")
-    background.add_task(analytics.note, user_agent, analytics.VIEW, "/")
+    background.add_task(_note, request, analytics.VIEW, "/")
     # Where the visit came from: a utm source or the referrer's hostname only,
     # folded to one short name (`quora.com`, `t.co`, `direct`). The URL itself is
     # never kept.
-    background.add_task(analytics.note_referral, user_agent,
-                        request.headers.get("referer", ""),
-                        request.query_params.get("utm_source", ""),
-                        request.headers.get("host", ""), PUBLIC_BASE_URL)
+    background.add_task(_note_referral, request)
     return templates.TemplateResponse(request, "landing.html", {
         "brand": BRAND,
         **price_context(),
@@ -1311,12 +1332,8 @@ def _guide_page(request: Request, background: BackgroundTasks, path: str) -> HTM
     page = SEO_PAGES.get(path)
     if page is None:
         raise HTTPException(404, "Not found.")
-    user_agent = request.headers.get("user-agent", "")
-    background.add_task(analytics.note, user_agent, analytics.VIEW, path)
-    background.add_task(analytics.note_referral, user_agent,
-                        request.headers.get("referer", ""),
-                        request.query_params.get("utm_source", ""),
-                        request.headers.get("host", ""), PUBLIC_BASE_URL)
+    background.add_task(_note, request, analytics.VIEW, path)
+    background.add_task(_note_referral, request)
     return templates.TemplateResponse(request, "seo_page.html", {
         "brand": BRAND,
         "site": SITE_URL,
@@ -2166,8 +2183,7 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
         # session and spends NO free preview — otherwise bots alone would eat the
         # day's 100 free minutes before a real visitor arrived. Send it to the
         # first screen's date field instead, which is where a person types one.
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.DEMO_NO_DATE, "/demo-room")
+        background.add_task(_note, request, analytics.DEMO_NO_DATE, "/demo-room")
         log.info("Demo door %s opened without a birth date — sent to the chart form", ip)
         return RedirectResponse("/?from=demo#chart", status_code=302)
 
@@ -2215,8 +2231,7 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
 
     session = store.create_session(kind="demo", ttl=timedelta(hours=1))
     store.record_demo_hit(ip)
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.DEMO_START, "/demo-room")
+    background.add_task(_note, request, analytics.DEMO_START, "/demo-room")
     log.info("Demo session %s issued to %s (%s/%s today, %s/%s from this network)",
              session["id"], ip, used_today + 1, DEMO_DAILY_CAP or "∞",
              used_from_ip + 1, DEMO_IP_DAILY_CAP or "∞")
@@ -2355,9 +2370,8 @@ async def start_page(request: Request, background: BackgroundTasks,
             # buyer presses Voice or Chat and the room asks for its secret.
             log.info("Session %s re-opened for %s: %ss left of %ss",
                      session["id"], client_ip(request), left, reading_budget(session))
-            if not session.get("is_test"):
-                background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                                    analytics.VIEW, "/start")
+            background.add_task(_note, request, analytics.VIEW, "/start",
+                                bool(session.get("is_test")))
             return remember_reading(templates.TemplateResponse(request, "consult.html", {
                 "brand": BRAND,
                 "token": session["token"],
@@ -2453,9 +2467,7 @@ async def start_page(request: Request, background: BackgroundTasks,
         chosen_id = session.get("reader_id") or readers.DEFAULT_READER_ID
     # The consultation room itself was opened (the /consult screen of this app).
     is_test = bool(session.get("is_test"))
-    if not is_test:
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.VIEW, "/start")
+    background.add_task(_note, request, analytics.VIEW, "/start", is_test)
     prefill = (prefill_birth(dob, concern, gender, calendar, birth_time, leap, place)
                if (session["kind"] == "demo" or is_test) else {})
     # A free minute whose date came in the link opens by itself (see
@@ -2554,8 +2566,7 @@ async def extend_page(request: Request, background: BackgroundTasks,
 
     pending, used = store.extension_counts(session["id"])
     chosen = readers.get_reader(session.get("reader_id") or "")
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.VIEW, "/extend")
+    background.add_task(_note, request, analytics.VIEW, "/extend")
     return templates.TemplateResponse(request, "consult.html", {
         "brand": BRAND,
         "token": session["token"],
@@ -2733,8 +2744,7 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         raise HTTPException(400, str(exc))
     partner_birth_dict, partner_chart = partner_reading(payload)
     if not sample:
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.CHART_PREVIEW, "/")
+        background.add_task(_note, request, analytics.CHART_PREVIEW, "/")
     data = {
         "chart": chart,
         "summary": saju.chart_summary_lines(chart),
@@ -2982,17 +2992,17 @@ async def api_consult_start(request: Request, background: BackgroundTasks):
     if partner_chart:
         store.save_partner(claimed["id"], partner_birth_dict or {}, partner_chart)
     # A test reading the owner minted for themselves is a real room and a real
-    # OpenAI session, but it is not a visitor: nothing it does is counted.
-    if not claimed.get("is_test"):
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.PAID_START if claimed["kind"] == "paid"
-                            else analytics.DEMO_PLAY, "/start")
-        # Which door the reading was opened through: the choice made in the intake,
-        # sent by the room itself. An unreadable or missing value counts as voice,
-        # which is the room's default.
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.CHAT_START if mode == "chat" else analytics.VOICE_START,
-                            "/start")
+    # OpenAI session, but it is not a visitor: its steps go to the test bucket.
+    is_test_room = bool(claimed.get("is_test"))
+    background.add_task(_note, request,
+                        analytics.PAID_START if claimed["kind"] == "paid"
+                        else analytics.DEMO_PLAY, "/start", is_test_room)
+    # Which door the reading was opened through: the choice made in the intake,
+    # sent by the room itself. An unreadable or missing value counts as voice,
+    # which is the room's default.
+    background.add_task(_note, request,
+                        analytics.CHAT_START if mode == "chat" else analytics.VOICE_START,
+                        "/start", is_test_room)
     log.info("Session %s started (%s, %ss, %s, reader %s/%s)", claimed["id"], session["kind"],
              max_seconds, chart["four_pillars"], chosen["name"], chosen["voice"])
     # The free minute gets the chemistry it shows, never the whole calculation:
@@ -3105,8 +3115,7 @@ async def api_consult_extend_checkout(request: Request, background: BackgroundTa
         raise HTTPException(503, "The extension checkout is not configured yet.")
     log.info("Extension checkout opened for session %s (%s extensions so far)",
              session["id"], session.get("extensions") or 0)
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.EXTEND_CHECKOUT_CLICK, "/start")
+    background.add_task(_note, request, analytics.EXTEND_CHECKOUT_CLICK, "/start")
     return JSONResponse({"url": url, "price": EXTEND_PRICE_LABEL,
                          "seconds": EXTEND_SECONDS,
                          "minutes": minutes_label(EXTEND_SECONDS)})
@@ -4437,8 +4446,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         order = store.create_talisman_order(sale_id=sale_id, email=email,
                                             amount_cents=amount, currency=currency,
                                             kind="couple", talisman_type=chosen_wish)
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.PAY_PING, "/talisman-claim")
+        background.add_task(_note, request, analytics.PAY_PING, "/talisman-claim")
         link = f"{base_url(request)}/talisman-claim?token={order['token']}"
         background.add_task(deliver_talisman_access, order["id"], email, link, True)
         log.info("Couple talisman order %s created from Gumroad sale %s (%s %s, wish=%s, test=%s)",
@@ -4458,8 +4466,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         order = store.create_talisman_order(sale_id=sale_id, email=email,
                                             amount_cents=amount, currency=currency,
                                             talisman_type=chosen_wish)
-        background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                            analytics.PAY_PING, "/talisman-claim")
+        background.add_task(_note, request, analytics.PAY_PING, "/talisman-claim")
         link = f"{base_url(request)}/talisman-claim?token={order['token']}"
         background.add_task(deliver_talisman_access, order["id"], email, link)
         log.info("Talisman order %s created from Gumroad sale %s (%s %s, wish=%s, test=%s)",
@@ -4486,8 +4493,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         status = store.grant_extension(sale_id, session["id"] if session else None, email,
                                        EXTEND_SECONDS, amount, currency)
         if status != "duplicate":
-            background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                                analytics.EXTEND_PING, "/start")
+            background.add_task(_note, request, analytics.EXTEND_PING, "/start")
         if not session:
             log.warning("Extension sale %s (%s) matched no reading — kept for a person to link",
                         sale_id, _mask_email(email) or "no address")
@@ -4504,8 +4510,7 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
     # 7. A reading sale: one paid session, one one-time link.
     session = store.create_session(kind="paid", email=email, order_id=sale_id,
                                    amount_cents=amount, currency=currency)
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.PAY_PING, "/checkout")
+    background.add_task(_note, request, analytics.PAY_PING, "/checkout")
     link = f"{base_url(request)}/start?token={session['token']}"
     background.add_task(deliver_gumroad_access, session["id"], email, link)
     log.info("Paid session %s created from Gumroad sale %s (%s %s, test=%s)",
@@ -4566,8 +4571,7 @@ async def lemon_webhook(request: Request, background: BackgroundTasks):
         kind="paid", email=email, order_id=order_id or None,
         amount_cents=amount, currency=str(attrs.get("currency") or ""),
     )
-    background.add_task(analytics.note, request.headers.get("user-agent", ""),
-                        analytics.PAY_PING, "/checkout")
+    background.add_task(_note, request, analytics.PAY_PING, "/checkout")
     link = f"{base_url(request)}/start?token={session['token']}"
     status = "no recipient email"
     if email:
@@ -4608,7 +4612,12 @@ async def api_track(request: Request, background: BackgroundTasks):
     route = analytics.TRACKABLE.get(name)
     if route is None:
         return Response(status_code=204)
-    background.add_task(analytics.note, request.headers.get("user-agent", ""), name, route)
+    if name == analytics.CHECKOUT_CLICK:
+        # Which page the button was on (a short token from track.js, never the
+        # address); a beacon that sends none keeps the old route `/`.
+        page = str(payload.get("page") or "") if isinstance(payload, dict) else ""
+        route = analytics.checkout_route(page)
+    background.add_task(_note, request, name, route)
     return Response(status_code=204)
 
 

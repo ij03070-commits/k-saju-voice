@@ -54,6 +54,44 @@ DEMO_CHAT_CLICK = "demo_chat_click"
 TRACKABLE = {CHECKOUT_CLICK: "/", EXTEND_CHECKOUT_CLICK: "/start", CHAT_MESSAGE: "/start",
              DEMO_CHAT_CLICK: "/", TALISMAN_CHECKOUT_CLICK: "/"}
 
+# A checkout click can say which page it was pressed on. Only these short names
+# are accepted from the beacon and folded to a route here; anything unreadable
+# is filed as `other` (and a beacon with no page at all keeps `/`, the old way).
+CHECKOUT_PAGES = {
+    "home": "/",
+    "room": "/start",
+    "calculator": "/bazi-calculator",
+    "compatibility": "/bazi-compatibility",
+    "fire-goat": "/2027-fire-goat-bazi",
+    "day-master": "/day-master",
+    "other": "/other",
+}
+
+
+def checkout_route(page: str = "") -> str:
+    """The route a checkout click is filed under: a known page, `other`, or `/`."""
+    token = (page or "").strip().lower()
+    if not token:
+        return "/"
+    return CHECKOUT_PAGES.get(token, "/other")
+
+
+# Why a step was kept out of the human funnel. Both are still counted — in their
+# own table — so "nobody came" can be told apart from "only machines came".
+KIND_BOT = "bot"            # a crawler, a link preview, a scripted client
+KIND_TEST = "test"          # our own probe: X-KSaju-Test: 1, ?internal=1, or an is_test session
+SKIP_HEADER = "x-ksaju-test"
+SKIP_QUERY = "internal"
+
+# What a header or query flag has to say to mean "this is one of our own checks".
+_TRUTHY = frozenset({"1", "true", "yes", "y", "on"})
+
+
+def is_probe(test_header: str = "", internal_query: str = "") -> bool:
+    """True when a request marks itself as our own check, not a visitor."""
+    return ((test_header or "").strip().lower() in _TRUTHY
+            or (internal_query or "").strip().lower() in _TRUTHY)
+
 # Click-tracking has to be cheap to serve and impossible to inflate from one
 # connection beyond the per-connection ceiling the endpoint applies. A typed
 # message gets its own, looser bucket: one reading can hold more messages than
@@ -67,15 +105,16 @@ MESSAGE_LIMIT_PER_HOUR = 120
 _BOT_MARKERS = (
     "bot", "crawl", "spider", "slurp", "scrap", "archiver", "preview", "fetch",
     "monitor", "uptime", "pingdom", "lighthouse", "headless", "phantom",
-    "python", "curl", "wget", "httpie", "go-http-client", "java/", "okhttp",
-    "axios", "node-fetch", "libwww", "guzzle", "powershell", "winhttp",
-    "facebookexternalhit", "whatsapp", "telegram", "discord", "slack", "skype",
-    "embedly", "pinterest", "reddit", "quora", "linkedin", "twitter", "xing",
-    "ahrefs", "semrush", "mj12", "dotbot", "dataforseo", "zgrab", "masscan",
-    "nmap", "nuclei", "censys", "netcraft", "expanse", "shodan",
+    "python", "curl", "wget", "httpie", "httpx", "aiohttp", "go-http-client",
+    "java/", "okhttp", "axios", "node-fetch", "libwww", "guzzle",
+    "powershell", "winhttp", "playwright", "puppeteer", "selenium", "webdriver",
+    "scrapy", "facebookexternalhit", "whatsapp", "telegram", "discord", "slack",
+    "skype", "embedly", "pinterest", "reddit", "quora", "linkedin", "twitter",
+    "xing", "ahrefs", "semrush", "mj12", "dotbot", "dataforseo", "zgrab",
+    "masscan", "nmap", "nuclei", "censys", "netcraft", "expanse", "shodan",
     "google-inspectiontool", "googleother", "adsbot", "mediapartners",
     "yandex", "baidu", "sogou", "bytespider", "petal", "applebot", "bing",
-    "gptbot", "claude", "anthropic", "perplexity", "ccbot", "cohere",
+    "duckduck", "gptbot", "claude", "anthropic", "perplexity", "ccbot", "cohere",
 )
 
 
@@ -88,10 +127,20 @@ def is_bot(user_agent: str) -> bool:
     return any(marker in ua for marker in _BOT_MARKERS)
 
 
-def note(user_agent: str, name: str, path: str = "") -> bool:
-    """Count one step. Never raises: a lost count is the only possible outcome."""
+def note(user_agent: str, name: str, path: str = "", internal: bool = False) -> bool:
+    """Count one step. Never raises: a lost count is the only possible outcome.
+
+    Only a person's step reaches the funnel (`events`). A crawler's, or one of
+    our own probes (`internal=True`), is counted apart in `skipped_events` under
+    its own kind — never in `events`, so the funnel and every old total stay
+    what they were.
+    """
     try:
+        if internal:
+            store.record_skipped_event(KIND_TEST, name, path)
+            return False
         if is_bot(user_agent):
+            store.record_skipped_event(KIND_BOT, name, path)
             return False
         store.record_event(name, path)
         return True
@@ -232,10 +281,10 @@ def referral_source(referer: str = "", utm_source: str = "", host: str = "",
 
 
 def note_referral(user_agent: str, referer: str = "", utm_source: str = "",
-                  host: str = "", base_url: str = "") -> Optional[str]:
+                  host: str = "", base_url: str = "", internal: bool = False) -> Optional[str]:
     """Count one anonymous arrival source for the day. Never raises."""
     try:
-        if is_bot(user_agent):
+        if internal or is_bot(user_agent):
             return None
         source = referral_source(referer, utm_source, host, base_url)
         if not source:
@@ -299,18 +348,66 @@ def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
     }
 
 
+def _kind_rows(rows: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    return [row for row in rows if row.get("kind") == kind]
+
+
+def skipped_funnel(rows: list[dict[str, Any]], kind: str) -> dict[str, int]:
+    """The same steps the human funnel counts, for the traffic it left out."""
+    picked = _kind_rows(rows, kind)
+    return {
+        "views": _sum(picked, VIEW, "/"),
+        "room_views": _sum(picked, VIEW, "/start"),
+        "chart_previews": _sum(picked, CHART_PREVIEW),
+        "demo_starts": _sum(picked, DEMO_START),
+        "demo_no_date": _sum(picked, DEMO_NO_DATE),
+        "demo_plays": _sum(picked, DEMO_PLAY),
+        "checkout_clicks": _sum(picked, CHECKOUT_CLICK),
+        "pay_pings": _sum(picked, PAY_PING),
+        "total": sum(int(row["count"]) for row in picked),
+    }
+
+
+def checkout_by_page(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Checkout clicks grouped by the page whose button was pressed."""
+    totals: dict[str, int] = {}
+    for row in rows:
+        if row["name"] == CHECKOUT_CLICK:
+            page = row["path"] or "/"
+            totals[page] = totals.get(page, 0) + int(row["count"])
+    return dict(sorted(totals.items(), key=lambda item: (-item[1], item[0])))
+
+
+def _traffic_breakdown(human_rows: list[dict[str, Any]],
+                       skipped_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Human views beside the crawler and probe views that were kept apart."""
+    return {
+        "human_views": _sum(human_rows, VIEW, "/"),
+        "bot_views": _sum(_kind_rows(skipped_rows, KIND_BOT), VIEW, "/"),
+        "test_views": _sum(_kind_rows(skipped_rows, KIND_TEST), VIEW, "/"),
+        "bot": skipped_funnel(skipped_rows, KIND_BOT),
+        "test": skipped_funnel(skipped_rows, KIND_TEST),
+    }
+
+
 def summary(days: int = 7) -> dict[str, Any]:
     """Today and the last `days` days, for /health. Totals only, never identities."""
     today = _today()
     since = (store.now() - timedelta(days=max(days, 1) - 1)).strftime("%Y-%m-%d")
     rows = store.event_rows(since)
+    skipped = store.skipped_event_rows(since)
     today_rows = [row for row in rows if row["day"] == today]
+    today_skipped = [row for row in skipped if row["day"] == today]
     return {
         "anonymous": True,
         "stores": ("day, event, route and count only — no IP, email, name, user agent, cookie "
                    "or visitor id; arrivals keep a short referrer name at most"),
-        "today": {**funnel(today_rows), "referrers": referrers(today_rows)},
-        "last_days": {"days": days, **funnel(rows), "referrers": referrers(rows)},
+        "today": {**funnel(today_rows),
+                  **_traffic_breakdown(today_rows, today_skipped),
+                  "referrers": referrers(today_rows)},
+        "last_days": {"days": days, **funnel(rows),
+                      **_traffic_breakdown(rows, skipped),
+                      "referrers": referrers(rows)},
     }
 
 
@@ -318,16 +415,37 @@ def details(days: int = 14) -> dict[str, Any]:
     """Day-by-day counters, for the token-guarded /stats endpoint."""
     days = max(1, min(days, 90))
     since = (store.now() - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+    today = _today()
     rows = store.event_rows(since)
+    skipped = store.skipped_event_rows(since)
+    today_rows = [row for row in rows if row["day"] == today]
+    today_skipped = [row for row in skipped if row["day"] == today]
     by_day: dict[str, dict[str, int]] = {}
     for row in rows:
         # One row per (day, event, route), so the counter is the value itself.
         by_day.setdefault(row["day"], {})[f"{row['name']}|{row['path']}"] = int(row["count"])
+    skipped_by_day: dict[str, dict[str, int]] = {}
+    for row in skipped:
+        key = f"{row['kind']}|{row['name']}|{row['path']}"
+        skipped_by_day.setdefault(row["day"], {})[key] = int(row["count"])
     return {
         "since": since,
         "funnel": funnel(rows),
         "referrers": referrers(rows, limit=50),
         "rows": rows,
         "by_day": by_day,
+        # The funnel is people only (crawlers and our probes were always kept
+        # out of `events`). These are the same counters, named plainly, with
+        # what was kept out beside them.
+        "human_today": {**funnel(today_rows), "referrers": referrers(today_rows)},
+        "human_last_days": {"days": days, **funnel(rows),
+                            "referrers": referrers(rows, limit=50)},
+        "bot": {"today": skipped_funnel(today_skipped, KIND_BOT),
+                "last_days": skipped_funnel(skipped, KIND_BOT)},
+        "test": {"today": skipped_funnel(today_skipped, KIND_TEST),
+                 "last_days": skipped_funnel(skipped, KIND_TEST)},
+        "skipped_rows": skipped,
+        "skipped_by_day": skipped_by_day,
+        "checkout_by_page": checkout_by_page(rows),
         "retention_days": 400,
     }

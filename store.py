@@ -133,6 +133,21 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_day ON events(day);
 
+-- What the human counters left out: a crawler's page fetch (`bot`), or one of
+-- our own verification probes (`test`). Same anonymous shape — day, event,
+-- route and a count, nothing about who asked — filed apart so the funnel stays
+-- readable while the machine traffic is still visible as a number.
+CREATE TABLE IF NOT EXISTS skipped_events (
+    day           TEXT NOT NULL,                 -- YYYY-MM-DD, KST
+    kind          TEXT NOT NULL,                 -- bot | test
+    name          TEXT NOT NULL,
+    path          TEXT NOT NULL DEFAULT '',
+    count         INTEGER NOT NULL DEFAULT 0,
+    updated_at    TEXT NOT NULL,
+    PRIMARY KEY (day, kind, name, path)
+);
+CREATE INDEX IF NOT EXISTS idx_skipped_events_day ON skipped_events(day);
+
 -- A key/value shelf for facts about the deployment itself. `report_watch_since`
 -- is the moment this version first booted: readings that began before it are
 -- never written up or mailed by the sweeper, so an upgrade cannot post a pile of
@@ -983,6 +998,39 @@ def record_event(name: str, path: str = "", day: Optional[str] = None) -> None:
         )
 
 
+def record_skipped_event(kind: str, name: str, path: str = "",
+                         day: Optional[str] = None) -> None:
+    """Count one step the human funnel left out, filed by why (`bot` / `test`).
+
+    Same anonymity as `events`: only the day, the kind, the event name, the
+    route and a count are written. Never raises for a bad value.
+    """
+    k = " ".join((kind or "").split())[:12]
+    key = " ".join((name or "").split())[:40]
+    if not k or not key:
+        return
+    stamp = now()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO skipped_events (day, kind, name, path, count, updated_at) "
+            "VALUES (?,?,?,?,1,?) "
+            "ON CONFLICT(day, kind, name, path) DO UPDATE SET count=count+1, "
+            "updated_at=excluded.updated_at",
+            (day or stamp.strftime("%Y-%m-%d"), k, key, (path or "")[:60], iso(stamp)),
+        )
+
+
+def skipped_event_rows(since: str) -> list[dict[str, Any]]:
+    """Every skipped counter from `since` (a YYYY-MM-DD day) on, oldest first."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT day, kind, name, path, count FROM skipped_events WHERE day>=? "
+            "ORDER BY day, kind, name, path",
+            (since,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 def event_counts(day: Optional[str] = None) -> dict[str, int]:
     """Today's totals by event name (all routes summed)."""
     day = day or now().strftime("%Y-%m-%d")
@@ -1010,6 +1058,7 @@ def prune_events(keep_days: int = 400) -> int:
     cutoff = (now() - timedelta(days=keep_days)).strftime("%Y-%m-%d")
     with _connect() as conn:
         cur = conn.execute("DELETE FROM events WHERE day < ?", (cutoff,))
+        conn.execute("DELETE FROM skipped_events WHERE day < ?", (cutoff,))
         return cur.rowcount
 
 

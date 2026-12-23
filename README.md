@@ -1113,8 +1113,17 @@ query are never stored, so a shared Quora link carrying an id keeps none of it.
 **What is never stored:** IP address (not even hashed), email, name, user agent, cookie, session or
 visitor id, query strings, referrer URL (only the short source name above), birth details,
 transcript. A row is only “this step happened N times on this day on this route”. Known crawlers, link previews (WhatsApp, Slack, Discord, Facebook), uptime
-monitors and scripted clients (empty user agent, `curl`, `python-requests`, …) are dropped before the
-count. Counters are pruned after 400 days.
+monitors and scripted clients (empty user agent, `curl`, `python-requests`, `httpx`, `headless`,
+`playwright`, `bing`, `googlebot`, `gptbot`, `claudebot`, …) never enter the human funnel: they are
+counted apart in `skipped_events` under `kind=bot` (`day, kind, event, route, count` — same anonymous
+shape). One of our own checks is filed the same way under `kind=test`: a request carrying the header
+`X-KSaju-Test: 1` (or the query flag `?internal=1`), or an owner test session (`is_test`).
+`/health` reports them beside the human numbers as `human_views` / `bot_views` / `test_views` with the
+compact `bot` / `test` breakdowns; `/stats` adds `human_today`, `human_last_days`, `bot`, `test`,
+`skipped_by_day`, and `checkout_by_page` — a buy press carries the short name of its page (`home`,
+`calculator`, `compatibility`, `fire-goat`, `day-master`, `room`, `other`; a beacon without one keeps
+`/`), so a checkout click can be traced to the page whose button it was. Counters are pruned after 400
+days.
 
 Read them at `GET /health` → `analytics.today` and `analytics.last_days` (both public, totals only),
 with the day's arrival sources under `referrers` (`{"quora.com": 12, "t.co": 5, "direct": 40}`),
