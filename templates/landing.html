@@ -36,6 +36,8 @@
 ]}
 ]}
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
 <link rel="stylesheet" href="/static/teaser.css?v={{ asset_v }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
@@ -151,7 +153,7 @@
         <div class="form-msg" id="hookMsg" role="status"></div>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
           <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} one-time for {% endif %}the whole set · no subscription{% if not launch_offer %} · instant access{% endif %}</div>
-        <a class="hook-sample-link" href="#report-sample">See what {{ price }} actually gets you: a sample 2027 report, 부적 and typed chat ↓</a>
+        <a class="hook-sample-link" href="#report-sample">See what {{ price }} actually gets you: a real sample ↓</a>
 
         <details class="hook-more">
           <summary>Optional — birth time, gender, what to open first</summary>
