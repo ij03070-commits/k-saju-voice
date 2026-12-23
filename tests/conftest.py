@@ -46,11 +46,13 @@ def app_module():
     with sqlite3.connect(module.store.DB_PATH) as conn:
         conn.execute("DELETE FROM demo_hits")
         conn.execute("DELETE FROM events")
+        conn.execute("DELETE FROM skipped_events")
     yield module
     module.chatcache.clear()
     with sqlite3.connect(module.store.DB_PATH) as conn:
         conn.execute("DELETE FROM demo_hits")
         conn.execute("DELETE FROM events")
+        conn.execute("DELETE FROM skipped_events")
 
 
 @pytest.fixture()

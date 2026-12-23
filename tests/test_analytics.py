@@ -408,3 +408,131 @@ def test_the_room_tells_the_counter_which_door_and_which_messages(client):
     assert 'entry_mode: useMic ? "voice" : "chat"' in js
     assert 'event: "chat_messages"' in js
     assert "/api/track" in js
+
+
+# --- bots, probes and people, kept apart ------------------------------------
+# The human funnel is people only. A crawler or one of our own verification
+# probes is counted in its own bucket (`skipped_events`) instead of being
+# silently lost — so "nobody came" can be told apart from "only machines came",
+# and the old totals stay exactly what they were.
+
+PROBE = dict(HUMAN, **{"x-ksaju-test": "1"})
+
+
+def skipped(app_module) -> dict[tuple[str, str, str], int]:
+    with sqlite3.connect(app_module.store.DB_PATH) as conn:
+        rows = conn.execute("SELECT kind, name, path, count FROM skipped_events").fetchall()
+    return {(row[0], row[1], row[2]): row[3] for row in rows}
+
+
+def test_a_crawler_is_counted_apart_and_never_in_the_human_funnel(client, app_module):
+    client.get("/", headers=BOT)
+    client.get("/", headers={"user-agent": "curl/8.5.0"})
+    assert counters(app_module) == {}                       # the human table is untouched
+    assert skipped(app_module)[("bot", "view", "/")] == 2
+    block = client.get("/health").json()["analytics"]
+    assert block["today"]["home_views"] == 0
+    assert block["today"]["human_views"] == 0
+    assert block["today"]["bot_views"] == 2
+    assert block["today"]["bot"]["views"] == 2
+    assert block["last_days"]["bot_views"] == 2
+
+
+def test_a_test_header_keeps_a_probe_out_of_the_human_funnel(client, app_module, birth_payload):
+    client.get("/", headers=PROBE)
+    client.post("/api/chart-preview", json={"birth": birth_payload}, headers=PROBE)
+    assert counters(app_module) == {}
+    assert skipped(app_module)[("test", "view", "/")] == 1
+    assert skipped(app_module)[("test", "chart_preview", "/")] == 1
+    block = client.get("/health").json()["analytics"]
+    assert block["today"]["home_views"] == 0
+    assert block["today"]["chart_previews"] == 0
+    assert block["today"]["test_views"] == 1
+    assert block["today"]["test"]["chart_previews"] == 1
+
+
+def test_the_internal_query_flag_marks_a_probe_too(client, app_module):
+    client.get("/?internal=1", headers=HUMAN)
+    assert counters(app_module) == {}
+    assert skipped(app_module)[("test", "view", "/")] == 1
+    block = client.get("/health").json()["analytics"]["today"]
+    assert block["home_views"] == 0 and block["human_views"] == 0
+    assert block["test_views"] == 1
+
+
+def test_a_probe_or_a_crawler_adds_no_arrival_source(client, app_module):
+    client.get("/?internal=1", headers=dict(HUMAN, referer="https://www.quora.com/x"))
+    client.get("/", headers=dict(PROBE, referer="https://www.quora.com/x"))
+    client.get("/", headers=dict(BOT, referer="https://www.quora.com/x"))
+    assert counters(app_module) == {}
+
+
+def test_a_person_and_the_machines_around_them_are_counted_separately(client, app_module):
+    client.get("/", headers=HUMAN)
+    client.get("/", headers=PROBE)
+    client.get("/", headers=BOT)
+    block = client.get("/health").json()["analytics"]["today"]
+    assert block["home_views"] == 1 == block["human_views"]
+    assert block["bot_views"] == 1 and block["test_views"] == 1
+    assert block["referrers"] == {"direct": 1}
+
+
+def test_an_owner_test_session_is_filed_as_a_test_not_a_visitor(client, app_module):
+    session = app_module.store.create_session(kind="demo", is_test=True)
+    response = client.get(f"/start?token={session['token']}", headers=HUMAN)
+    assert response.status_code == 200
+    assert ("view", "/start") not in counters(app_module)
+    assert skipped(app_module)[("test", "view", "/start")] == 1
+
+
+def test_the_newer_script_clients_read_as_bots():
+    import analytics
+    for ua in ("python-httpx/0.27.0", "DuckDuckBot/1.1",
+               "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/120.0",
+               "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+               "Mozilla/5.0 (compatible; GPTBot/1.0)",
+               "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claude.ai)",
+               "Mozilla/5.0 (compatible; YandexBot/3.0)",
+               "Mozilla/5.0 (compatible; Baiduspider/2.0)",
+               "Mozilla/5.0 (compatible; PetalBot; +https://webmaster.petalsearch.com)",
+               "curl/8.5.0", "Wget/1.21", "Go-http-client/1.1", "UptimeRobot/2.0",
+               "Mozilla/5.0 (compatible; SemrushBot/7~bl)"):
+        assert analytics.is_bot(ua) is True, ua
+    assert analytics.is_bot(HUMAN["user-agent"]) is False
+
+
+def test_a_checkout_click_keeps_the_page_it_came_from(client, app_module):
+    client.post("/api/track", json={"event": "checkout_click", "page": "calculator"}, headers=HUMAN)
+    client.post("/api/track", json={"event": "checkout_click", "page": "compatibility"}, headers=HUMAN)
+    client.post("/api/track", json={"event": "checkout_click", "page": "not-a-page"}, headers=HUMAN)
+    client.post("/api/track", json={"event": "checkout_click"}, headers=HUMAN)
+    found = counters(app_module)
+    assert found[("checkout_click", "/bazi-calculator")] == 1
+    assert found[("checkout_click", "/bazi-compatibility")] == 1
+    assert found[("checkout_click", "/other")] == 1
+    assert found[("checkout_click", "/")] == 1                # no page: the old route
+    block = client.get("/health").json()["analytics"]["today"]
+    assert block["checkout_clicks"] == 4                      # the total is unchanged
+
+
+def test_the_stats_page_reports_people_and_skipped_traffic_apart(client, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, "ADMIN_TOKEN", "s3cret")
+    client.get("/", headers=HUMAN)
+    client.get("/", headers=BOT)
+    client.get("/", headers=PROBE)
+    client.post("/api/track", json={"event": "checkout_click", "page": "home"}, headers=HUMAN)
+    payload = client.get("/stats?token=s3cret&days=7").json()
+    assert payload["human_today"]["home_views"] == 1
+    assert payload["human_last_days"]["home_views"] == 1
+    assert payload["human_last_days"]["checkout_clicks"] == 1
+    assert payload["bot"]["last_days"]["views"] == 1
+    assert payload["test"]["last_days"]["views"] == 1
+    assert payload["skipped_by_day"][payload["today"]]["bot|view|/"] == 1
+    assert payload["checkout_by_page"] == {"/": 1}
+    assert payload["funnel"]["home_views"] == 1               # the old key is still there
+
+
+def test_the_track_script_names_its_page_and_never_the_address(client):
+    js = client.get("/static/track.js").text
+    assert "pageToken" in js and '"calculator"' in js and "location.pathname" in js
+    assert "location.search" not in js
