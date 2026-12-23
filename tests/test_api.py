@@ -2215,7 +2215,7 @@ def test_consult_intake_asks_the_calendar_and_the_hour_in_the_open(client, app_m
     assert page.index('id="beginBtn"') > head          # the button closes the screen
     for field_id in ('id="email"', 'id="tz"', 'id="name"'):
         assert field_id in folded, field_id
-    assert "Optional details — first name, email, time zone" in page
+    assert "Optional details — birth city, first name, email, time zone" in page
     assert "<details class=\"optional-fields\" open" not in page      # closed by default
     # No hour is invented: the time field opens empty and its "unknown" box off.
     assert 'id="birthTime" value=' not in page
@@ -2320,7 +2320,7 @@ def test_the_demo_intake_and_the_paid_intake_are_different_screens(client, app_m
                                         order_id="sale_" + uuid.uuid4().hex[:8])["token"])).text
     assert 'class="intake intake-fast"' in demo and 'class="intake intake-fast"' not in paid
     assert 'id="email"' in paid                       # a paid reading keeps the report address
-    assert "Optional details — first name, email, time zone" in paid
+    assert "Optional details — birth city, first name, email, time zone" in paid
     assert 'id="entryChoice"' in paid and 'id="entryChoice"' not in demo
 
 

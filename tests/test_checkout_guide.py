@@ -21,9 +21,11 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FACTS = ("No account, no subscription.", "Pay in about 10 seconds.",
-         "Right after paying:", "7-day money-back guarantee.")
+FACTS = ("No account, no subscription.", "Pay in about 10 seconds",
+         "Step 2, right after paying", "7-day money-back guarantee.")
 METHODS = "Apple Pay · Google Pay · Card · PayPal"
+STEPS = ("Step 1, on Gumroad", "No birth date needed on Gumroad", "año",
+         "about 30 seconds", "birthplace country / time zone", "ksajuvoice.com")
 
 
 def _checkout(monkeypatch, app_module):
@@ -63,6 +65,25 @@ def test_the_macro_has_the_three_voices_and_all_four_facts():
     assert METHODS in src
     assert "{{ price_label }}" in src
     assert "type or talk" in src and "emailed to you" in src
+    for step in STEPS:
+        assert step in src, step
+
+
+def test_the_guide_says_the_two_steps_in_order_and_answers_the_gumroad_stop():
+    """A real buyer stopped at Gumroad because it asked no birth date (only a
+    card year box some screens call ano). Step 1 tells them Gumroad asks only
+    for email and payment; step 2 tells them the birth details come right after."""
+    src = (ROOT / "templates" / "_checkout_guide.html").read_text(encoding="utf-8")
+    macro = src[src.index("{% macro"):]
+    assert macro.index("Step 1, on Gumroad") < macro.index("Step 2, right after paying")
+    assert "No birth date needed on Gumroad" in macro
+    assert "expiry year, not your birth year" in macro
+    assert "birth date, birth time (optional) and birthplace country / time zone" in macro
+    # The step list is a real ordered list, numbered 1 then 2.
+    assert '<ol class="cg-steps">' in macro
+    assert macro.count('class="cg-step"') == 2
+    # No em-dash or en-dash in the buyer copy.
+    assert "—" not in macro and "–" not in macro
 
 
 def test_the_guide_copy_makes_no_new_promise_and_no_banned_claim():
@@ -180,3 +201,59 @@ def test_the_guide_styles_are_served(client):
     rule = css[css.index(".checkout-guide {"):css.index(".checkout-guide {") + 400]
     assert "--cr-accent" in rule
     assert "width: 100%" in rule
+
+
+# ---------------------------------------------------------------------------
+# After payment: the buyer is told exactly where the birth details go
+# ---------------------------------------------------------------------------
+
+def _paid_token(client, app_module, email="mina@example.com"):
+    import uuid
+    return app_module.store.create_session(
+        kind="paid", email=email,
+        order_id="sale_guide_" + uuid.uuid4().hex[:8])["token"]
+
+
+def test_the_paid_room_opens_with_a_step_2_banner_for_the_birth_details(client, app_module):
+    """Right after paying, the room says where birth date, birth time and
+    birthplace time zone go, before the buyer has to hunt for them."""
+    token = _paid_token(client, app_module)
+    page = client.get(f"/start?token={token}").text
+    assert 'id="intakeStep"' in page
+    banner = page[page.index('id="intakeStep"'):page.index("</div>", page.index('id="intakeStep"'))]
+    assert "Step 2 of 2" in banner and "Payment received" in banner
+    assert "birth date" in banner and "birth time" in banner
+    assert "birthplace city / time zone" in banner
+    assert "Optional details" in banner
+    # The banner sits above the form, and the fields it names are really there.
+    assert page.index('id="intakeStep"') < page.index('id="birthDate"')
+    head = page.index('<details class="optional-fields">')
+    folded = page[head:page.index("</details>", head)]
+    assert 'id="birthPlace"' in folded and 'id="birthCities"' in folded
+    assert 'id="tz"' in folded
+    assert "Birth city" in folded and "Time zone at your birthplace" in folded
+
+
+def test_the_thanks_page_tells_a_new_buyer_the_next_step_is_birth_details(client, app_module):
+    import uuid
+    order_id = "sale_guide_thanks_" + uuid.uuid4().hex[:8]
+    session = app_module.store.create_session(kind="paid", email="buyer@example.com",
+                                              order_id=order_id)
+    page = client.get(f"/thanks?sale_id={order_id}").text
+    assert "Start my reading" in page and f"/start?token={session['token']}" in page
+    assert 'id="thanksNext"' in page
+    at = page.index('id="thanksNext"')
+    box = page[at:page.index("</p>", at)]
+    assert "Step 2 of 2" in box
+    assert "birth date" in box and "birth time" in box and "birthplace city / time zone" in box
+    # The first action is the button, and the old line about a chart already
+    # drawn (untrue before any birth date is given) is gone from a new sale.
+    assert page.index("Start my reading") < page.index('id="thanksNext"')
+    assert "your chart is already drawn" not in page
+
+
+def test_the_thanks_page_while_preparing_still_names_the_birth_details(client):
+    page = client.get("/thanks?sale_id=sale_guide_waiting").text
+    assert "Preparing your reading" in page
+    assert 'id="thanksNext"' in page
+    assert "birthplace city / time zone" in page
