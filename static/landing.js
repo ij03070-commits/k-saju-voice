@@ -2819,6 +2819,38 @@
     if (barFree) barFree.addEventListener("click", openFreeFromPage);
   }
 
+  /* "See what $4.99 actually gets you": the three sample panels are all in the
+   * HTML (a crawler reads every one); one tab at a time is on screen. Arrow
+   * keys move between the tabs, and each panel uses the plain hidden attribute. */
+  function setupSampleTabs() {
+    const tabs = Array.from(document.querySelectorAll(".sc-tab[role='tab']"));
+    if (!tabs.length) return;
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+    function choose(tab, focus) {
+      tabs.forEach((other, index) => {
+        const on = other === tab;
+        other.setAttribute("aria-selected", String(on));
+        other.setAttribute("tabindex", on ? "0" : "-1");
+        if (panels[index]) panels[index].hidden = !on;
+      });
+      if (focus) { try { tab.focus(); } catch (e) { /* a nicety */ } }
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => choose(tab));
+      tab.addEventListener("keydown", (event) => {
+        let next = null;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % tabs.length;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = tabs.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        choose(tabs[next], true);
+      });
+    });
+    choose(tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0]);
+  }
+
   buildTimezones();
   setupChips();
   setupCalendar();
@@ -2831,6 +2863,7 @@
   restore();
   setupHeroFreeChat();
   setupReadingTools();
+  setupSampleTabs();
   $("#chartForm").addEventListener("submit", submit);
   preloadSample();
 })();
