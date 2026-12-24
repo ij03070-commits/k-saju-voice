@@ -218,11 +218,12 @@ def test_the_popular_reading_habits_reach_every_prompt_that_writes_a_reading():
     assert prompts.POPULAR_READING_NOTE in demo
     assert "Scene before trait" in demo and "A month gets a verb" in demo
     assert "WORTH A SCREENSHOT" in demo.upper()
-    # The written report: its short half-line, inside the 21,600-char ceiling.
+    # The written report: its short half-line, inside the 22,300-char ceiling
+    # (21,600 before the 2026-12-25 language rule added about 580 characters).
     report = prompts.build_report_system()
     assert prompts.POPULAR_REPORT_NOTE in report
     assert "month with a verb" in report
-    assert len(report) <= 21600
+    assert len(report) <= 22300
 
 
 def test_the_popular_note_never_breaks_the_deep_rooms_own_rule():

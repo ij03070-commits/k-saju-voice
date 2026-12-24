@@ -75,7 +75,8 @@ def test_landing_leads_with_the_k_saju_difference(client):
     body = client.get("/").text
     assert "Authentic K-Saju" in body
     assert "Not a static PDF" in body
-    assert "five-minute English voice conversation" in body
+    assert "five-minute voice conversation" in body
+    assert "in your language" in body
     assert "interrupt" in body and "follow-up questions" in body
     assert "No subscription" in body
     assert "$4.99 once" in body

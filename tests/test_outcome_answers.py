@@ -79,7 +79,7 @@ def test_no_chart_lecture_before_the_answer():
 
 def test_every_dodge_is_named_as_forbidden():
     text = flat(prompts.MASTER_INSTRUCTIONS)
-    assert "Never dodge, in either language" in text
+    assert "Never dodge, in any language" in text
     for dodge in DODGES:
         assert dodge in text, dodge
     assert "are sentences this reading never says" in text

@@ -166,9 +166,11 @@ def test_the_prompt_does_not_grow_past_the_model_it_is_spoken_by():
     # names a year). 28,000 holds both cases. The chart block is no longer the
     # largest single block either — the note that makes the answer reason is — so
     # what the cap guards is the same thing it always did: a prompt that keeps
-    # growing on its own.
-    assert len(paid) <= 28000, len(paid)
-    assert len(saju.prompt_context(four)) > len(paid) * 0.20
+    # growing on its own. It moved to 29,200 on 2026-12-25, by the language rule
+    # (answers in every language the seeker speaks, not only English and Korean),
+    # which added about 900 characters; the chart block stays at about 19.5%.
+    assert len(paid) <= 29200, len(paid)
+    assert len(saju.prompt_context(four)) > len(paid) * 0.19
     # A chart without a birth hour has three pillars instead of four and a smaller
     # block; it still carries every layer the four-pillar one does.
     three = chart_of(OWNER)
@@ -337,7 +339,7 @@ def test_the_sharper_report_prompt_still_fits_its_model():
     (one past year per section, never an event) and the 촌철살인 line; the rest of
     the system prompt is unchanged.
     """
-    assert len(prompts.build_report_system()) <= 21600, len(prompts.build_report_system())
+    assert len(prompts.build_report_system()) <= 22300, len(prompts.build_report_system())
 
 
 def test_a_meeting_is_named_only_where_the_chart_puts_it():

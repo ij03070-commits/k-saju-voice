@@ -1,4 +1,4 @@
-"""One reader, two languages: the reading answers in the language it is asked in.
+"""One reader, every language: the reading answers in the language it is asked in.
 
 The owner opened the live service, typed in Korean, and got English back — "한글은
 안되네" — then approved the change: a global service that still opens in English,
@@ -7,6 +7,12 @@ Korean and stays there. The rules were `English only: never answer in Korean`;
 these tests hold the new rule, in every prompt that is spoken or typed, and the
 shape it must keep in Korean: two or three easy sentences, the ordinary Korean a
 reader speaks, the chart's own term and number, never 당신.
+
+On 2026-12-25 the owner widened it ("고처. 그리고 챗도 그렇게 되는거지?"): the same
+rule now holds for every language — Spanish, Portuguese, French, Turkish,
+Indonesian, German, Japanese and any other — in the chat, the voice, the free
+60-second rooms and the written report, which is written in the language the
+reading was held in.
 """
 
 from __future__ import annotations
@@ -89,13 +95,17 @@ def test_the_free_minute_follows_the_seeker_too(birth_payload):
     chart = chart_of(birth_payload)
     demo = flat(prompts.build_demo_instructions(chart))
     assert "Their language is yours: English by default" in demo
-    # Its first line still opens in English, and says when it turns.
+    # Its first line still opens in English, and says when it turns — to Korean,
+    # or to whatever language the seeker actually speaks.
     opening = flat(prompts.build_demo_opening(None, prompts.demo_hook(chart), chart))
-    assert "English, or Korean once they have spoken Korean" in opening
+    assert "English by default — and Korean once they have spoken Korean" in opening
+    assert "Spanish once they speak Spanish" in opening
+    assert "whatever language they use" in opening
     # The two timed cues are self-contained instructions, so they carry it as well.
     cues = prompts.demo_cues(chart)
     for step in ("step2", "step3"):
         assert "Korean if they spoke Korean" in flat(cues[step]), step
+        assert "Spanish if they spoke Spanish" in flat(cues[step]), step
 
 
 def test_the_paid_greeting_opens_in_english_and_hands_the_language_over(birth_payload):
@@ -150,9 +160,92 @@ def test_a_korean_question_goes_to_the_text_model_carrying_the_korean_rule(
     assert turn.json()["reply"].startswith("올해 하반기는")
 
 
-def test_the_intake_tells_the_visitor_they_can_write_in_korean():
+def test_the_intake_tells_the_visitor_they_can_write_in_their_language():
     from pathlib import Path
 
     consult = flat((Path(__file__).resolve().parent.parent / "templates/consult.html")
                    .read_text(encoding="utf-8"))
-    assert "in English, or in Korean if that is how you talk to it" in consult
+    assert "in English by default, and in Korean, Spanish" in consult
+    assert "whichever language you write or speak to it in" in consult
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-25 — the rule widens from two languages to every language
+# ---------------------------------------------------------------------------
+
+WIDENED = ("Spanish", "Portuguese", "French", "Turkish", "Indonesian", "German", "Japanese")
+
+
+def test_the_paid_reading_answers_in_every_language_not_only_two(birth_payload):
+    text = flat(prompts.build_master_instructions(chart_of(birth_payload)))
+    assert "That holds for every language, not only those two" in text
+    for lang in WIDENED:
+        assert lang in text, lang
+    assert "any other language" in text
+    assert "never slip back into English because the chart below is written in English" in text
+    # The hanja and the elements are said the way that language's own reader
+    # says them, glossed in the same breath — never an English aside.
+    assert "with the hanja (辛, 寅, 丁未年)" in text
+    assert "never an English aside" in text
+    # The legal bound and the verdict-first rule are untouched by the widening.
+    assert "Never dodge, in any language" in text
+    assert "never guaranteed, no medical, legal or financial advice" in text
+    assert "the FIRST sentence is the answer" in text
+
+
+def test_the_free_chat_voice_and_continuation_carry_every_language(birth_payload):
+    chart = chart_of(birth_payload)
+    demo_chat = flat(prompts.build_demo_chat_instructions(chart, question="¿voy a cambiar de trabajo?"))
+    assert "in any other language keep the same three beats" in demo_chat
+    assert "answer in the language the visitor wrote in" in demo_chat
+    follow = flat(prompts.build_demo_chat_instructions(chart, question="y en marzo?", follow_up=True))
+    assert "the same weight in the language they wrote in" in follow
+    demo = flat(prompts.build_demo_instructions(chart))
+    assert "Answer in the language they speak or write" in demo
+    assert "Korean, Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese" in demo
+    for opening in (prompts.build_continuation_opening(), prompts.build_resume_opening()):
+        assert "English, Korean, Spanish" in flat(opening)
+        assert "Japanese or any other" in flat(opening)
+    # The length lines say how long a reading in another language is.
+    assert "about 180 to 350 words in it" in flat(prompts.LENGTH_RULE_DEEP)
+    assert "about 70 to 140 words in that language" in flat(prompts.LENGTH_RULE)
+
+
+def test_the_report_is_written_in_the_language_the_reading_was_held_in(birth_payload):
+    system = flat(prompts.build_report_system())
+    assert "in the language the reading was held in" in system
+    for lang in WIDENED + ("Korean",):
+        assert lang in system, lang
+    assert "Keep the section headings and JSON keys exactly as written below in English" in system
+    assert "that language's words for them" in system
+    user = flat(prompts.build_report_prompt(chart_of(birth_payload), "Seeker: ¿me va a ir bien?"))
+    assert "in the language the reading was held in" in user
+    assert "The fixed headings and JSON keys stay exactly in English" in user
+    # The headings the page reads are still the English ones the parser matches.
+    for spec in prompts.REPORT_SECTIONS:
+        if spec.get("heading"):
+            assert spec["heading"] in prompts.REPORT_SYSTEM
+
+
+def test_the_speech_model_speaks_whatever_language_the_seeker_uses():
+    import realtime
+
+    assert "Korean or English — whichever" not in realtime.TTS_INSTRUCTIONS
+    assert "Speak in whichever language the person does" in realtime.TTS_INSTRUCTIONS
+    assert "Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese" in realtime.TTS_INSTRUCTIONS
+    # The one-shot transcriber no longer names Korean alone as the language heard.
+    src = (__import__("pathlib").Path(__file__).resolve().parent.parent / "realtime.py").read_text(encoding="utf-8")
+    assert "whatever language the speaker uses" in src
+
+
+def test_the_site_says_the_reading_comes_in_your_language(client):
+    from pathlib import Path
+
+    body = client.get("/").text
+    assert "Speak, chat and read your report in" in body
+    assert "English, Español, Português, Français, Türkçe, Bahasa Indonesia" in body
+    assert "in your language" in body
+    guide = flat((Path(__file__).resolve().parent.parent / "templates" / "_checkout_guide.html")
+                 .read_text(encoding="utf-8"))
+    assert "In your language." in guide
+    assert "in the language you use" in guide

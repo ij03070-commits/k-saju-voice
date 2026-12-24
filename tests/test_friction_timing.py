@@ -189,7 +189,11 @@ def test_the_chart_is_still_the_largest_calculated_block():
     The long reading's note (prompts.DEEP_NOTE) is instructions for reasoning, no
     facts, and it is larger than the chart block on its own — the chart is still
     about a fifth of the prompt, and the only calculated block of its size.
+
+    The ratio moved from 0.20 to 0.19 on 2026-12-25: the language rule (every
+    language the seeker speaks, not only English and Korean) added about 900
+    characters of rules, and the chart block is now about 19.5% of the prompt.
     """
     chart = chart_of(FULL_BIRTH)
     paid = prompts.build_master_instructions(chart)
-    assert len(saju.prompt_context(chart)) > len(paid) * 0.20
+    assert len(saju.prompt_context(chart)) > len(paid) * 0.19

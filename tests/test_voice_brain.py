@@ -103,7 +103,9 @@ def test_the_prompt_keeps_its_ceiling_and_the_chart_stays_the_largest_block(birt
         demo = prompts.build_demo_instructions(chart)
         assert len(paid) <= prompts.PROMPT_CHAR_CEILING, (concern, len(paid))
         assert len(demo) <= prompts.PROMPT_CHAR_CEILING, (concern, len(demo))
-        assert len(saju.prompt_context(chart)) > len(paid) * 0.20
+        # 0.19 since 2026-12-25: the language rule added about 900 characters of
+        # rules and the chart block is about 19.5% of the prompt.
+        assert len(saju.prompt_context(chart)) > len(paid) * 0.19
 
 
 # ---------------------------------------------------------------------------
