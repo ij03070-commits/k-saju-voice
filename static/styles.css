@@ -6343,3 +6343,10 @@ footer.site .disclaimer { color: var(--muted-2); }
   .mobile-buybar .mb-copy span[data-chart-ready] { display: block; max-width: none; font-size: 8px; line-height: 1.35; }
   body.mb-on.mb-ready:not(.room) .wrap { padding-bottom: 88px; }
 }
+
+/* ---------- The hero's "In your language" line, editorial theme -------------
+   The final theme is paper (#f9f7f3): the dark-stage gold (#e8cfa4) washed out
+   to almost nothing on it, so the sentence reads in the muted ink and the
+   small label in cinnabar, the same accent as the eyebrow beside it. */
+.hero-active .hook-lang { color: var(--muted); font-family: var(--sans); }
+.hero-active .hook-lang b { color: var(--gold); }
