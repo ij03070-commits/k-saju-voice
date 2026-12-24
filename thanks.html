@@ -1,3 +1,4 @@
+{% from "_checkout_guide.html" import checkout_langs -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -97,6 +98,7 @@
       <p class="tn-text">On the next screen, enter your <b>birth date</b>, <b>birth time</b> (optional) and
         <b>birthplace city / time zone</b>. Your Four Pillars are drawn from them, and your five-minute
         reading opens right away.</p>
+      {{ checkout_langs() }}
     </div>
     {% endif %}
 
@@ -177,6 +179,7 @@
       <div class="tn-eyebrow">Step 2 of 2 · Your birth details</div>
       <p class="tn-text">When your private screen opens, enter your <b>birth date</b>, <b>birth time</b>
         (optional) and <b>birthplace city / time zone</b>. That is all we need for your chart.</p>
+      {{ checkout_langs() }}
     </div>
     <div class="prep">
       <span class="prep-dot" aria-hidden="true"></span>
@@ -194,6 +197,7 @@
 
   <footer class="site site-mini">{% include "_legal.html" %}</footer>
 </div>
+<script src="/static/checkout-lang.js?v={{ asset_v }}" defer></script>
 <script>
 (function () {
   var root = document.getElementById('thanksRoot');
