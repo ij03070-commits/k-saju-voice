@@ -622,10 +622,10 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
             "<p>Both charts are free and stay free — four pillars each, five elements, Ten Gods "
             "and ten-year luck pillars, no email and no card. The five minutes are the part a "
             "calculator cannot do: a warm Korean reader takes the two charts and says how you "
-            "meet — where you feed each other and where you rub — out loud, in English.</p>"
+            "meet — where you feed each other and where you rub — out loud, in your language.</p>"
         )
         items = (f"<li>Your {minutes}-minute reading of the two of you — live voice or chat</li>",
-                 "<li>Your written report of both charts, with the 2027 months you share</li>",
+                 "<li>Your written report of both charts, in your language, with the 2027 months you share</li>",
                  "<li>A 2027 부적 (charm) cut for each of you</li>",
                  "<li>One payment, no subscription, no signup before the free charts</li>")
     else:
@@ -633,10 +633,10 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
             "<p>The chart itself is free and stays free — four pillars, five elements, Ten Gods "
             "and your ten-year luck pillars, no email and no card. The five minutes are the part "
             "a calculator cannot do: a warm Korean reader takes the same chart and says what it "
-            "means for you, out loud, in English, and you can interrupt and ask.</p>"
+            "means for you, out loud, in your language, and you can interrupt and ask.</p>"
         )
         items = (f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>",
-                 "<li>Your written 2027 report, on screen and emailed</li>",
+                 "<li>Your written 2027 report, in your language, on screen and emailed</li>",
                  "<li>Your 2027 부적 (charm) cut to your own chart</li>",
                  "<li>One payment, no subscription, no signup before the free chart</li>")
     return (
@@ -692,7 +692,7 @@ def _page(path: str, *, title: str, description: str, kicker: str, h1: str, lead
 
 HUB_RELATED = [
     ("/bazi-calculator", "Free BaZi calculator",
-     "The four pillars, five elements, Ten Gods and ten-year luck — free, in English."),
+     "The four pillars, five elements, Ten Gods and ten-year luck — free, in plain words."),
     ("/bazi-compatibility", "BaZi compatibility",
      "Two charts read against each other: day masters, branches and the 2027 months you share."),
     ("/2027-fire-goat-bazi", "2027 Fire Goat (丁未)",
@@ -734,7 +734,7 @@ def _calculator_page() -> dict[str, Any]:
         "then the visitor is alone with a page of characters and no sentence that answers "
         "\"so what does this mean for me?\"</p>"
         "<p>This page does not pretend the chart is the reading. It gives you the chart, "
-        "clearly, in English, with the Ten Gods named — and then it offers the part a "
+        "clearly, in plain words, with the Ten Gods named — and then it offers the part a "
         "calculator cannot do: a reader who takes that exact chart and talks it through "
         "with you for five minutes.</p>"
         "<h2>How the chart is calculated</h2>"
@@ -778,7 +778,7 @@ def _calculator_page() -> dict[str, Any]:
         "saju is read from the Korean lunar calendar and Korean solar-term practice, and "
         "the same birth date can land in a different month pillar than a Chinese calculator "
         "would give it. \"K-Saju\" means the chart is built the Korean way and read by a "
-        "Korean reader — in English.</p>"
+        "Korean reader — in your language.</p>"
         "<h2>What $4.99 adds to the free chart</h2>"
         "<p>The free chart tells you what you are made of. The five minutes tell you what "
         "it means this year: the month 2027 leans on, the month it opens, the one thing to "
@@ -794,12 +794,12 @@ def _calculator_page() -> dict[str, Any]:
         title="Free BaZi Calculator (Four Pillars of Destiny) — Aligned with the KASI Almanac",
         description=(
             "Free BaZi calculator: four pillars, five elements, Ten Gods and 10-year luck "
-            "pillars in English, no signup — then a 5-minute live reading of your chart, $4.99."
+            "pillars in plain words, no signup — then a 5-minute live reading of your chart, $4.99."
         ),
         kicker="BaZi · Four Pillars of Destiny · Korean Saju",
         h1="Free BaZi calculator — a chart you can actually read",
         lead=(
-            "Enter one birth date and get the eight characters in English: the four pillars, "
+            "Enter one birth date and get the eight characters in plain words: the four pillars, "
             "the five elements, the Ten Gods, your ten-year luck pillars and the 2027 year "
             "ahead. Free, no signup, no card — calculated on the same engine as the paid "
             "reading, with solar terms placed to the minute and an optional true solar time "
@@ -827,7 +827,7 @@ def _calculator_page() -> dict[str, Any]:
              "BaZi is the Chinese name for the eight characters; saju is the Korean reading of "
              "the same four pillars. The calendar and the interpretive tradition differ — this "
              "chart uses the Korean lunar calendar and Korean solar-term practice, and the "
-             "reading is Korean saju read aloud in English."),
+             "reading is Korean saju read aloud in your language — English by default."),
             ("Is the chart really free?",
              "Yes — the four pillars, element balance, Ten Gods and ten-year luck pillars cost "
              "nothing and need no email. The five-minute live reading, the written 2027 "
@@ -918,8 +918,8 @@ def _compatibility_page() -> dict[str, Any]:
         h1="BaZi compatibility: what two charts say about a couple",
         lead=(
             "Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, "
-            "what each supplies the other, and the 2027 months you share. Free, in English, "
-            "no signup — then five minutes live."
+            "what each supplies the other, and the 2027 months you share. Free, no signup — "
+            "then five minutes live in your language."
         ),
         fine="Two free charts, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
@@ -1021,7 +1021,7 @@ def _year_page() -> dict[str, Any]:
         title="2027 Fire Goat (丁未) BaZi Forecast — Month-by-Month Turning Points",
         description=(
             "2027 Fire Goat (丁未) BaZi guide: what the pillar means, when the year starts, and "
-            "all 12 months with their solar-term dates — free, in English, no signup."
+            "all 12 months with their solar-term dates — free, no signup."
         ),
         kicker="2027 丁未 · Fire Goat · Month by month",
         h1="2027, the Fire Goat year (丁未): the twelve months and where they turn",
@@ -1039,7 +1039,7 @@ def _year_page() -> dict[str, Any]:
              "lunar new year. The saju year turns with the sun, so a January 2027 birth still "
              "belongs to the 2026 丙午 Fire Horse year."),
             ("Is 2027 the Year of the Goat or the Sheep?",
-             "Both names are used in English for 未. The Chinese zodiac says Goat or Sheep; "
+             "English uses both names for 未. The Chinese zodiac says Goat or Sheep; "
              "Korean saju says 양 (yang), the sheep. It is the eighth branch, Yin Earth, and "
              "the month of late summer."),
             ("Is a Fire Goat year good or bad?",
@@ -1107,7 +1107,7 @@ def _hub_page() -> dict[str, Any]:
         title="Day Master in BaZi — The 10 Types (Jia to Gui) and What 2027 Brings Each",
         description=(
             "Your BaZi day master is one of ten stems, Jia to Gui. Find yours, see how each type "
-            "loves and works, and what the 2027 Fire Goat adds — free chart, in English."
+            "loves and works, and what the 2027 Fire Goat adds — free chart, no signup."
         ),
         kicker="BaZi · 日干 · The ten day masters",
         h1="Your day master: the one character the whole chart turns on",
@@ -1136,7 +1136,7 @@ def _hub_page() -> dict[str, Any]:
              "starting point you can check against your own experience."),
             ("What does 2027 bring each day master?",
              "The table above names both Ten Gods 丁未 forms for each stem, and every guide "
-             "explains its own in plain English. The personal part — which month of 2027 "
+             "explains its own in plain words. The personal part — which month of 2027 "
              "presses or opens — needs the whole chart."),
         ],
         related=HUB_RELATED,
