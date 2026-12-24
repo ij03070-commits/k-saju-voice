@@ -156,6 +156,11 @@
 
     {% include "_chart_reading.html" %}
 
+    {# The same 2027 teaser the home chart opens with: one calculated line about
+       this chart, then the four-part plan under blur. The guide script fills it
+       from the preview reply (solo charts only; a pair keeps its own seal). #}
+    {% include "_teaser_2027.html" %}
+
     <div class="result-kicker" id="chartKicker">Your K-Saju · four pillars</div>
     <div class="chart-grid" id="chartPillars"></div>
     <p class="dm-line" id="chartDayMaster"></p>
@@ -164,3 +169,20 @@
     <div id="chartElements"></div>
   </div>
 </section>
+
+{# The phone bar the home page has had since the editorial redesign: hidden
+   until the visitor's own chart is drawn, then it keeps the free 60-second
+   chat and the $4.99 reading within thumb reach however far the card scrolls.
+   The free chat is a button, not a link: the room address is built by the
+   script from the birth details at the press (never written in the HTML). #}
+<div class="mobile-buybar guide-buybar" id="guideBuybar"
+     aria-label="The free 60-second chat and the full reading">
+  <div class="mb-copy"><b>{{ price }}</b><span>One-time · {{ minutes }}-minute reading · 2027 report · 부적 · 7-day money-back</span></div>
+  <button type="button" class="btn btn-ghost btn-sm" id="gbFree">Free 60s</button>
+  {% if checkout_url %}
+  <a class="btn btn-gold btn-sm" href="{{ checkout_url }}" data-track="checkout"
+     target="_blank" rel="noopener" id="gbBuy">Unlock full reading</a>
+  {% else %}
+  <a class="btn btn-gold btn-sm" href="/#pricing" id="gbBuy">See pricing</a>
+  {% endif %}
+</div>
