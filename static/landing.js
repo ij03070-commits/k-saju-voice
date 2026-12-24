@@ -437,6 +437,22 @@
   function isoFromDateText(raw) {
     const text = String(raw || "").trim();
     if (!text) return "";
+    // A date written month-first (05/18/1992) or day-first where the month cannot
+    // be 18 (18/05/1992): the visitor's own way of writing it, read before the
+    // eight digits are assumed to be a year-first string.
+    const named = /^(\d{1,2})[-./ ](\d{1,2})[-./ ](\d{4})$/.exec(text);
+    if (named) {
+      let month = Number(named[1]);
+      let day = Number(named[2]);
+      if (month > 12 && day <= 12) {
+        const swap = month;
+        month = day;
+        day = swap;
+      }
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return `${named[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+    }
     const digits = text.replace(/\D/g, "");
     if (digits.length === 8) {
       return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;

@@ -20,6 +20,22 @@
   function isoFromDateText(raw) {
     const text = String(raw || "").trim();
     if (!text) return "";
+    // A date written month-first (05/18/1992) or day-first where the month cannot
+    // be 18 (18/05/1992): the visitor's own way of writing it, read before the
+    // eight digits are assumed to be a year-first string.
+    const named = /^(\d{1,2})[-./ ](\d{1,2})[-./ ](\d{4})$/.exec(text);
+    if (named) {
+      let month = Number(named[1]);
+      let day = Number(named[2]);
+      if (month > 12 && day <= 12) {
+        const swap = month;
+        month = day;
+        day = swap;
+      }
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return `${named[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+    }
     const digits = text.replace(/\D/g, "");
     if (digits.length === 8) {
       return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
@@ -958,6 +974,23 @@
         window.location.href = freeChatHref(lastBirth, lastPartner);
       });
     }
+    /* The phone bar's free chat is the same door. The bar only rises once the
+       visitor's own chart is drawn, so lastBirth is set by the time it is tapped. */
+    const barFree = $("#gbFree");
+    if (barFree) {
+      barFree.addEventListener("click", () => {
+        if (free) free.click();
+      });
+    }
+  }
+
+  /* The phone bar is raised once the chart is drawn: before that the first
+     screen belongs to the date field and the free chart button. */
+  function showBuybar() {
+    const bar = $("#guideBuybar");
+    if (!bar) return;
+    bar.classList.add("mb-shown");
+    document.body.classList.add("mb-on");
   }
 
   /* ---------- the chart below the card: pillars, day master, elements -------- */
@@ -1157,6 +1190,37 @@
         readingBox.hidden = true;
       }
     }
+
+    /* The 2027 teaser: one calculated line about this chart, then the four-part
+       plan under blur — the same block the home chart opens with. A pair keeps
+       its own single seal above, so the solo teaser is hidden for a pair. */
+    const teaser = data.teaser || null;
+    const teaserBox = $("#chartTeaser");
+    if (teaserBox) {
+      if (!pair && teaser && teaser.headline) {
+        const head = $("#teaserHead");
+        if (head) head.textContent = teaser.headline;
+        const line = $("#teaserLine");
+        if (line) {
+          line.textContent = teaser.detail || "";
+          line.hidden = !teaser.detail;
+        }
+        const bodies = {};
+        (teaser.sections || []).forEach((section) => {
+          if (section && section.key) bodies[section.key] = (section.lines || []).join(" ");
+        });
+        teaserBox.querySelectorAll("[data-teaser]").forEach((node) => {
+          node.textContent = bodies[node.dataset.teaser] || "";
+        });
+        teaserBox.hidden = false;
+      } else {
+        teaserBox.hidden = true;
+      }
+    }
+
+    /* The chart is drawn: the phone bar rises, so the $4.99 reading and the
+       free 60-second chat stay one thumb away however far the card scrolls. */
+    showBuybar();
 
     /* On the couple page the bridge speaks for two: the room opens with both
        charts. The copy is swapped here, after the shared leaf has rendered. */
