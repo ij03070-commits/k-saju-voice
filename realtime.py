@@ -81,7 +81,9 @@ TTS_INSTRUCTIONS = os.getenv(
     "conversational phrases, small natural breaths between thoughts, a soft pause before the one "
     "line that matters. Let your voice warm and brighten on the sentence that gives relief, and "
     "settle lower on a warning. Never rush, never lilt like a newsreader or an advertisement, never "
-    "a whisper, never robotic. Korean or English — whichever the person speaks.",
+    "a whisper, never robotic. Speak in whichever language the person does — Korean, English, "
+    "Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese or any other — warm and "
+    "natural, never robotic.",
 )
 # A spoken answer is two or three sentences; the ceiling only stops a runaway.
 TTS_MAX_CHARS = int(os.getenv("OPENAI_TTS_MAX_CHARS", "1600"))
@@ -135,7 +137,7 @@ class RealtimeError(RuntimeError):
 # to the next sentence, while letting a normal 40-character first sentence start
 # playing sooner — the first audio begins while the answer is still being written.
 SPEECH_PART_MIN_CHARS = int(os.getenv("OPENAI_TTS_PART_MIN_CHARS", "14"))
-# What ends a sentence in the two languages the masters speak.
+# What ends a sentence in every language the masters speak.
 _TERMINALS = ".!?。！？…"
 # Marks that belong to the sentence they close: "He said \"go.\""
 _CLOSERS = "\"'”’)]}"
@@ -517,8 +519,10 @@ async def transcribe_audio(audio: bytes, filename: str = "turn.webm",
     fields = {
         "model": TRANSCRIBE_MODEL,
         # Names the room's own words before the recording starts, so 목/화/일간
-        # and the readers' names do not come back as English guesses.
-        "prompt": "Korean saju reading. 사주, 일간, 격국, 용신, 대운, 세운, 목, 화, 토, 금, 수, "
+        # and the readers' names do not come back as English guesses — and the
+        # speaker's own language is transcribed as spoken, not forced to English.
+        "prompt": "Korean saju reading in whatever language the speaker uses — transcribe their "
+                  "own words in their own language. 사주, 일간, 격국, 용신, 대운, 세운, 목, 화, 토, 금, 수, "
                   "정재, 편관, 신금, 경금.",
     }
     files = {"file": (filename, audio, content_type or "audio/webm")}
