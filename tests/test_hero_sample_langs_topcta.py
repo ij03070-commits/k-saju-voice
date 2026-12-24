@@ -15,8 +15,9 @@ Three conversion changes landed together on 2026-12-24:
 3. On /bazi-calculator and /bazi-compatibility a compact one-line CTA —
    ``Unlock full 2027 reading · $4.99 →`` — sits right under the Day Master
    badge of the reading card (and under the couple's title line on the pair
-   page), on the first screen once the chart is drawn. The phone bar and the
-   lower #crUnlock / #compatUnlock stay as they were.
+   page), on the first screen once the chart is drawn. The home chart answer
+   carries the same door since 2026-12-24 22:30 (solo card and pair card). The
+   phone bar and the lower #crUnlock / #compatUnlock stay as they were.
 """
 
 from __future__ import annotations
@@ -308,10 +309,20 @@ def test_the_compatibility_result_has_the_compact_cta_under_the_couple_title(cli
     assert "cardTopCta.hidden = pair;" in js
 
 
-def test_the_top_cta_is_only_on_the_two_guide_pages(client):
+def test_the_top_cta_is_on_the_home_answer_and_the_two_guide_pages(client, app_module,
+                                                                  monkeypatch):
+    """The compact $4.99 door sits under the Day Master on home too (solo and pair)."""
+    _checkout(monkeypatch, app_module)
     home = client.get("/").text
-    assert 'id="guideTopCta"' not in home
-    assert 'id="compatTopCta"' not in home
+    assert home.count('id="guideTopCta"') == 1
+    card = home[home.index('id="chartReading"'):home.index('id="chartTeaser"')]
+    assert card.index('id="crBadge"') < card.index('id="guideTopCta"') < card.index('id="crVerdict"')
+    anchor = card[card.index('id="guideTopCta"') - 120:card.index("</a>", card.index('id="guideTopCta"'))]
+    assert TOP_CTA in anchor and 'data-track="checkout"' in anchor
+    # The pair card on home gets the same door under the couple's title line.
+    pair = home[home.index('id="chartCompat"'):home.index('id="chartPillars"')]
+    assert pair.index('id="compatOne"') < pair.index('id="compatTopCta"') < pair.index('id="compatPillars"')
+    assert home.count('id="compatTopCta"') == 1
     other = client.get("/2027-fire-goat-bazi").text
     assert 'id="guideTopCta"' not in other and 'id="chartReading"' not in other
     css = client.get("/static/styles.css").text
