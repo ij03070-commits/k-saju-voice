@@ -1,4 +1,4 @@
-{% from "_checkout_guide.html" import checkout_guide -%}
+{% from "_checkout_guide.html" import checkout_guide, checkout_langs -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -243,6 +243,7 @@
         <p class="is-text"><b>Enter your birth date</b> and <b>birth time</b> (optional) below, and your
           <b>birthplace city / time zone</b> under <b>Optional details</b> at the bottom of this form.
           That is all we need: your chart is drawn from these, and your {{ session_minutes }}-minute reading opens right away.</p>
+        {{ checkout_langs() }}
       </div>
       <p class="sub" id="intakeSub">{{ reader.name }} reads from your calculated chart, so these details need to be
         right. You'll be speaking with an AI reader — in English, or in Korean if that is how you talk
@@ -985,5 +986,6 @@
 <script src="/static/talisman.js?v={{ asset_v }}"></script>
 <script src="/static/track.js?v={{ asset_v }}"></script>
 <script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
+<script src="/static/checkout-lang.js?v={{ asset_v }}" defer></script>
 </body>
 </html>

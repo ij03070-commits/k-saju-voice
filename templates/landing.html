@@ -1,4 +1,41 @@
 {% from "_checkout_guide.html" import checkout_guide -%}
+{# One real sample chart in the first screen, before any birth date is typed:
+   the same 1992-05-18 London engine chart the showcase below reads, cut down to
+   four pillars, Day Master, the five-element bars and the one 2027 line. Shown
+   twice — top of the right column on a wide screen, right under the CTA row on
+   a phone — and both copies are the same markup. Every number is the engine's. #}
+{% macro hero_sample_card(sample) -%}
+{% if sample %}
+{% set maxc = sample.elements|map(attribute='count')|max %}
+<figure class="smp-card" aria-label="A real sample chart, 18 May 1992, London">
+  <figcaption class="smp-top">
+    <span class="smp-kicker">{{ sample.short_label }}</span>
+    <span class="smp-chip">Sample chart</span>
+  </figcaption>
+  <div class="smp-pillars">
+    {% for p in sample.pillars %}
+    <span class="smp-pillar{{ ' is-dm' if p.dm else '' }}{{ ' is-none' if not p.hanja else '' }}">
+      <em>{{ p.role }}</em>
+      {% if p.hanja %}<b>{{ p.hanja }}</b><i>{{ p.roman }}</i>{% else %}<b>?</b><i>no hour</i>{% endif %}
+    </span>
+    {% endfor %}
+  </div>
+  <p class="smp-dm"><b>{{ sample.day_master.hanja }}</b> {{ sample.day_master.roman }} · {{ sample.day_master.label }} Day Master <span>· {{ sample.day_master.image }}</span></p>
+  <div class="smp-elements" aria-label="Five element balance of the sample chart">
+    {% for e in sample.elements %}
+    <span class="smp-el smp-el-{{ e.name|lower }}{{ ' is-zero' if not e.count else '' }}">
+      <span class="smp-track"><i style="height: {{ ((e.count / maxc) * 100)|round|int if maxc and e.count else 0 }}%"></i></span>
+      <em>{{ e.hanja }} <b>{{ e.count }}</b></em>
+      <small>{{ e.name }}</small>
+    </span>
+    {% endfor %}
+  </div>
+  <p class="smp-missing"><b>{{ sample.missing }}</b> is 0 of {{ sample.counts_total }} characters: the element this chart fills first.</p>
+  <p class="smp-2027"><span>2027</span> {{ sample.opening.animal }} month ({{ sample.opening.span|replace(' 2027', '') }}) opens a door · {{ sample.pacing.animal }} month ({{ sample.pacing.span|replace(' 2027', '') }}) asks the most.</p>
+  <button type="button" class="smp-try" data-try-sample>Open this sample chart →</button>
+</figure>
+{% endif %}
+{%- endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -153,7 +190,11 @@
         <div class="form-msg" id="hookMsg" role="status"></div>
         <div class="hook-price">{% if launch_offer %}<span class="launch-badge">{{ price }} Launch Special</span>
           <s class="price-was">{{ list_price }}</s> for {% else %}{{ price }} one-time for {% endif %}the whole set · no subscription{% if not launch_offer %} · instant access{% endif %}</div>
-        <a class="hook-sample-link" href="#report-sample">See what {{ price }} actually gets you: a real sample ↓</a>
+        <div class="hook-sample-row">
+          <button type="button" class="hook-try" id="trySampleBtn" data-try-sample>Try a sample chart →</button>
+          <a class="hook-sample-link" href="#report-sample">See what {{ price }} actually gets you: a real sample ↓</a>
+        </div>
+        <div class="hero-smp hero-smp-inline">{{ hero_sample_card(sample) }}</div>
 
         <details class="hook-more">
           <summary>Optional — birth time, gender, what to open first</summary>
@@ -222,7 +263,8 @@
       <p class="hook-legal" id="hookLegal">AI saju, not medical/legal/financial advice.</p>
     </div>
 
-    <aside class="hook-aside" aria-label="What the free 60-second chat shows, and what the five minutes add">
+    <aside class="hook-aside" aria-label="A real sample chart, and what the free 60-second chat shows">
+      <div class="hero-smp hero-smp-aside">{{ hero_sample_card(sample) }}</div>
       <div class="hook-aside-card">
         <b class="hook-aside-head">Your chart, and 60 seconds of free chat</b>
         <ol class="hook-aside-list">
@@ -1037,7 +1079,8 @@
              visitor's chart on the funnel and does not spend their rate limit. -->
         <div class="sample-banner" id="sampleBanner" hidden>
           <span class="sample-tag">Sample chart</span>
-          <span class="sample-copy">A sample, drawn on load — your own is opened by the button above, in the free 60-second chat.</span>
+          <span class="sample-copy">A sample, drawn on load — the 1992-05-18 London chart, not yours. Your own opens by the button above, in the free 60-second chat.</span>
+          <a class="sample-own" id="sampleOwn" href="#hookDob">Enter your own birth date ↑</a>
         </div>
         <!-- The visitor's own chart, if this box is ever filled with it rather
              than with the sample: the 2027 line first, the plan under blur under
@@ -1707,5 +1750,6 @@
 <script src="/static/landing.js?v={{ asset_v }}"></script>
 <script src="/static/track.js?v={{ asset_v }}"></script>
 <script src="/static/checkout-feedback.js?v={{ asset_v }}"></script>
+<script src="/static/checkout-lang.js?v={{ asset_v }}" defer></script>
 </body>
 </html>

@@ -14,6 +14,19 @@
           <h3 class="cr-archetype" id="crArchetype"></h3>
           <p class="cr-tag" id="crTag"></p>
           <span class="cr-badge" id="crBadge"></span>
+          {% if guide_top_cta %}
+          {# On the two guide pages only: the $4.99 door sits right under the Day
+             Master badge, on the first screen the moment the chart is drawn,
+             while the bridge's own door and the phone bar stay as they are. #}
+          <div class="guide-topcta-wrap" id="crTopCta">
+            {% if checkout_url %}
+            <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
+            {% else %}
+            <a class="guide-topcta" id="guideTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
+            {% endif %}
+          </div>
+          {% endif %}
           <p class="cr-verdict" id="crVerdict"></p>
 
           <!-- The chart's own five-element counts, one band: the missing

@@ -106,6 +106,12 @@
       <div class="hook-eyebrow">The two of you, read together</div>
       <p class="hook-head" id="compatDay"></p>
       <p class="hook-detail" id="compatOne"></p>
+      {% if checkout_url %}
+      <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="{{ checkout_url }}"
+         data-track="checkout" target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
+      {% else %}
+      <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
+      {% endif %}
       <div class="compat-pillars-head">
         <span class="compat-pillars-title">Their four pillars</span>
         <span class="compat-pillars-sub" id="compatPillarsSub"></span>
@@ -154,6 +160,7 @@
     </div>
     {% endif %}
 
+    {% set guide_top_cta = true %}
     {% include "_chart_reading.html" %}
 
     {# The same 2027 teaser the home chart opens with: one calculated line about

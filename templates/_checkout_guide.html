@@ -24,6 +24,20 @@
    (#demoChatCard). Every line here is something the product already does; no
    new promise. #}
 
+{% macro checkout_langs() -%}
+<p class="cg-langs" data-cg-langs>
+  <span class="cg-lang-bar" role="group" aria-label="One-line checkout note in Spanish, French and Portuguese">
+    <span class="cg-lang-lbl">ES · FR · PT</span>
+    <button type="button" class="cg-lang-tab" data-cg-lang="es" lang="es" aria-pressed="false">Español</button>
+    <button type="button" class="cg-lang-tab" data-cg-lang="fr" lang="fr" aria-pressed="false">Français</button>
+    <button type="button" class="cg-lang-tab" data-cg-lang="pt" lang="pt" aria-pressed="false">Português</button>
+  </span>
+  <span class="cg-lang-line" data-cg-line="es" lang="es" hidden>En Gumroad solo pones tu correo y el pago (año = año de vencimiento de la tarjeta, no tu nacimiento). Tu fecha de nacimiento la ingresas al volver a ksajuvoice.com (30 s). Garantía de devolución de 7 días.</span>
+  <span class="cg-lang-line" data-cg-line="fr" lang="fr" hidden>Sur Gumroad, entrez seulement votre e-mail et le paiement (l'année = expiration de la carte, pas votre naissance). Vous entrez votre date de naissance au retour sur ksajuvoice.com (30 s). Garantie satisfait ou remboursé 7 jours.</span>
+  <span class="cg-lang-line" data-cg-line="pt" lang="pt" hidden>No Gumroad você coloca apenas e-mail e pagamento (ano = validade do cartão, não seu nascimento). Sua data de nascimento entra ao voltar para ksajuvoice.com (30 s). Garantia de reembolso de 7 dias.</span>
+</p>
+{%- endmacro %}
+
 {% macro checkout_guide(kind='reading', price_label='$4.99') -%}
 <div class="checkout-guide" data-guide="{{ kind }}" role="note" aria-label="How checkout works">
   <p class="cg-head">
@@ -62,5 +76,6 @@
     <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>No account, no subscription.</b> One payment of {{ price_label }}, nothing renews, no auto-renewal.</span></li>
     <li class="cg-item"><span class="cg-tick" aria-hidden="true">✓</span><span class="cg-text"><b>7-day money-back guarantee.</b> If it isn't for you, reply to your receipt within 7 days for a full refund.</span></li>
   </ul>
+  {{ checkout_langs() }}
 </div>
 {%- endmacro %}
