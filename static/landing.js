@@ -2615,10 +2615,36 @@
       if (kicker) kicker.textContent = "A sample chart · four pillars";
       const result = $("#chartResult");
       if (result) result.classList.add("show");
+      setBuyBarChartState("sample");
       return;
     }
 
+    setBuyBarChartState(compat && partnerChart ? "pair" : "solo");
     jumpToResult();
+  }
+
+  /* The phone bar's subtitle. Before a chart is drawn the bar promises the free
+   * chart first; once the visitor's own chart (solo or as a couple) is drawn it
+   * says so instead. The sample and every state before a chart keep the promise,
+   * so the bar can never tell a visitor a chart of theirs is ready when it is
+   * the 1992-05-18 sample. Texts arrive from the template with {{ price }}. */
+  const BUY_BAR_PROMISE = (() => {
+    const span = document.querySelector(".mobile-buybar .mb-copy span");
+    return span ? span.textContent : "";
+  })();
+  function setBuyBarChartState(state) {
+    const bar = $(".mobile-buybar");
+    if (!bar) return;
+    const span = bar.querySelector(".mb-copy span");
+    if (!span || !BUY_BAR_PROMISE) return;
+    let text = BUY_BAR_PROMISE;
+    if (state === "solo") text = bar.dataset.readySolo || BUY_BAR_PROMISE;
+    else if (state === "pair") text = bar.dataset.readyPair || BUY_BAR_PROMISE;
+    span.textContent = text;
+    const ready = state === "solo" || state === "pair";
+    if (ready) span.dataset.chartReady = state;
+    else delete span.dataset.chartReady;
+    document.body.classList.toggle("mb-ready", ready);
   }
 
   /* ---------- the first screen's free 60 seconds ----------

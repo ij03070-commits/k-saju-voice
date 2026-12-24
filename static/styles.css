@@ -6307,3 +6307,29 @@ footer.site .disclaimer { color: var(--muted-2); }
 .cg-lang-line[hidden] { display: none; }
 .cg-langs.is-on .cg-lang-line { font-weight: 500; }
 .intake-step .cg-langs, .thanks-next .cg-langs { margin-top: 8px; padding-top: 8px; }
+
+/* ---------- Guide tool pages: the submit button inside the first phone screen --
+   /bazi-calculator and /bazi-compatibility are search landing pages whose one
+   job is the free chart. On a 390x844 phone the compatibility form's second
+   date pushed the submit button to the fold edge (vTop 844), so the top of
+   these two pages is set tighter on a phone only: the same copy and fields,
+   smaller top spacing and type. The 1440px layout is unchanged. */
+@media (max-width: 640px) {
+  .seo-tool-page .topbar { padding: 12px 0 10px; }
+  .seo-tool-page .seo-crumbs { margin-top: 8px; }
+  .seo-tool-page .seo-doc .eyebrow {
+    margin-bottom: 8px; font-size: 9px; letter-spacing: 0.08em; gap: 8px;
+  }
+  .seo-tool-page .seo-doc h1 { font-size: 28px; margin: 8px 0 10px; }
+  .seo-tool-page .seo-lead { font-size: 15px; line-height: 1.6; }
+  .seo-tool-page .seo-hookline { font-size: 15.5px; line-height: 1.4; margin: 12px 0 0; }
+  .seo-tool-page .guide-tool { margin-top: 14px; padding: 14px 14px 12px; }
+  .seo-tool-page .guide-tool .guide-calc-form .field { margin-bottom: 9px; }
+  .seo-tool-page .field label.lbl { margin-bottom: 4px; }
+  .seo-tool-page .guide-tool .guide-calc-form .optional-fields { margin: 2px 0 10px; }
+  .seo-tool-page .optional-fields summary { padding: 9px 2px; }
+}
+@media (max-width: 760px) {
+  .mobile-buybar .mb-copy span[data-chart-ready] { display: block; max-width: none; font-size: 8px; line-height: 1.35; }
+  body.mb-on.mb-ready:not(.room) .wrap { padding-bottom: 88px; }
+}
