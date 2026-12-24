@@ -455,13 +455,43 @@
     }
     const digits = text.replace(/\D/g, "");
     if (digits.length === 8) {
-      return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+      return isoFromDigits(digits);
     }
     const parts = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(text);
     if (parts) {
       return `${parts[1]}-${parts[2].padStart(2, "0")}-${parts[3].padStart(2, "0")}`;
     }
     return "";
+  }
+
+  /* A date typed on a phone keypad: the number pad has no hyphen, so eight
+   * digits is the usual shape. Read year-first (19900515) when that is a real
+   * birth year, then month-first (05181992, how a US visitor types it), then
+   * day-first (18051992). Anything outside 1900-2050 falls back to the
+   * year-first string, so the form's own year message still explains it. */
+  function isoFromDigits(digits) {
+    const candidates = [
+      `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`,
+      `${digits.slice(4, 8)}-${digits.slice(0, 2)}-${digits.slice(2, 4)}`,
+      `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`
+    ];
+    for (let i = 0; i < candidates.length; i += 1) {
+      const parts = dateParts(candidates[i]);
+      if (parts && parts.year >= 1900 && parts.year <= 2050) return candidates[i];
+    }
+    return candidates[0];
+  }
+
+  /* Eight digits: write the date out the moment the last digit lands, so the
+   * visitor watches 05181992 become 1992-05-18 before the tap. A date that
+   * already carries separators is normalised the same way once it is whole. */
+  function snapTypedDate(field) {
+    if (!field) return;
+    const raw = field.value || "";
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length !== 8) return;
+    const iso = isoFromDigits(digits);
+    if (iso !== raw && dateParts(iso)) field.value = iso;
   }
 
   function dateParts(iso) {
@@ -488,6 +518,7 @@
     text.addEventListener("input", () => {
       const cleaned = text.value.replace(/[^\d./ -]/g, "").slice(0, 10);
       if (cleaned !== text.value) text.value = cleaned;
+      snapTypedDate(text);
       syncNative();
     });
     text.addEventListener("blur", () => {
@@ -805,6 +836,7 @@
       field.addEventListener("input", () => {
         const cleaned = field.value.replace(/[^\d./ -]/g, "").slice(0, 10);
         if (cleaned !== field.value) field.value = cleaned;
+        snapTypedDate(field);
         const iso = isoFromDateText(field.value);
         if (native && iso && dateParts(iso)) native.value = iso;
         mirrorDateToChart(iso);
@@ -875,6 +907,7 @@
       partnerField.addEventListener("input", () => {
         const cleaned = partnerField.value.replace(/[^\d./ -]/g, "").slice(0, 10);
         if (cleaned !== partnerField.value) partnerField.value = cleaned;
+        snapTypedDate(partnerField);
         const iso = isoFromDateText(partnerField.value);
         if (partnerNative && iso && dateParts(iso)) partnerNative.value = iso;
         if (iso && dateParts(iso)) saveBirth(carriedBirth(), hookConcern(), hookGender(), iso);
@@ -1175,6 +1208,7 @@
         if (digits.length > 4) shaped = digits.slice(0, 4) + "-" + digits.slice(4);
         if (digits.length > 6) shaped = shaped.slice(0, 7) + "-" + digits.slice(6);
         dateText.value = shaped;
+        snapTypedDate(dateText);
         const iso = partnerIso();
         if (dateNative && dateParts(iso)) dateNative.value = iso;
         showPartnerConversion();
