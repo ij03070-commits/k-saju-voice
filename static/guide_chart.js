@@ -1190,6 +1190,10 @@
         readingBox.hidden = true;
       }
     }
+    /* One top door, not two: a pair already has its own compact CTA under the
+       couple title line, so the reading card's copy stays quiet for a pair. */
+    const cardTopCta = $("#crTopCta");
+    if (cardTopCta) cardTopCta.hidden = pair;
 
     /* The 2027 teaser: one calculated line about this chart, then the four-part
        plan under blur — the same block the home chart opens with. A pair keeps

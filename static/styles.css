@@ -6204,3 +6204,106 @@ footer.site .disclaimer { color: var(--muted-2); }
 }
 .thanks-next .tn-text { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
 .thanks-next .tn-text b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Hero sample card: one real chart before any date is typed ----- */
+/* The 1992-05-18 London sample the showcase below already uses, compact enough
+   to sit in the hero: four pillars, Day Master, the five-element bars and the
+   one 2027 turning-month line. On a wide screen it opens the right column; on
+   a phone it sits right under the CTA row and the sample button. */
+.hero-smp-inline { display: block; }
+.hero-smp-aside { display: none; }
+@media (min-width: 901px) {
+  .hero-smp-inline { display: none; }
+  .hero-smp-aside { display: block; margin: 0 0 26px; padding: 0 0 26px; border-bottom: 1px solid var(--hair); }
+}
+.smp-card {
+  margin: 0; border: 1px solid var(--hair); background: #ffffff; padding: 14px 10px 13px;
+  display: grid; gap: 10px; text-align: left;
+}
+.smp-top { display: flex; align-items: center; justify-content: space-between; gap: 4px 4px; flex-wrap: wrap; }
+.smp-kicker { font-family: var(--mono); font-size: 8px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted-2); }
+.smp-chip { font-family: var(--mono); font-size: 7.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--gold-hair); padding: 2px 4px; white-space: nowrap; }
+.smp-pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); }
+.smp-pillar { background: #ffffff; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px 6px; text-align: center; min-width: 0; }
+.smp-pillar em { font-style: normal; font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); }
+.smp-pillar b { font-family: var(--hanja); font-weight: 400; font-size: 21px; line-height: 1.15; color: var(--ink); }
+.smp-pillar i { font-style: normal; font-family: var(--mono); font-size: 8px; letter-spacing: 0.02em; color: var(--muted-2); white-space: nowrap; }
+.smp-pillar.is-dm { background: var(--ink); }
+.smp-pillar.is-dm b { color: #ffffff; }
+.smp-pillar.is-dm em, .smp-pillar.is-dm i { color: rgba(255, 255, 255, 0.62); }
+.smp-pillar.is-none b { font-family: var(--sans); font-size: 13px; color: var(--muted); line-height: 1.5; }
+.smp-dm { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.smp-dm b { font-family: var(--hanja); font-weight: 400; font-size: 17px; color: var(--gold); vertical-align: -1px; }
+.smp-dm span { color: var(--muted-2); }
+.smp-elements { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; align-items: end; }
+.smp-el { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.smp-track { display: flex; align-items: flex-end; width: 100%; height: 30px; border-bottom: 1px solid var(--hair); }
+.smp-track i { display: block; width: 100%; min-height: 2px; background: var(--ink); }
+.smp-el-wood .smp-track i { background: #4d6b58; }
+.smp-el-fire .smp-track i { background: var(--gold); }
+.smp-el-earth .smp-track i { background: #a37b3e; }
+.smp-el-metal .smp-track i { background: #6e6e67; }
+.smp-el-water .smp-track i { background: #36527a; }
+.smp-el em { font-style: normal; font-family: var(--mono); font-size: 9px; letter-spacing: 0.02em; color: var(--muted-2); }
+.smp-el em b { color: var(--ink); font-weight: 600; }
+.smp-el small { font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
+.smp-el.is-zero .smp-track { border-bottom-color: var(--gold); }
+.smp-el.is-zero .smp-track i { display: none; }
+.smp-el.is-zero em b { color: var(--gold); }
+.smp-el.is-zero small { color: var(--gold); }
+.smp-missing { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.smp-missing b { color: var(--gold); font-weight: 600; }
+.smp-2027 { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink); }
+.smp-2027 span { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; color: var(--gold); margin-right: 4px; }
+.smp-try {
+  width: 100%; border: 1px solid rgba(17, 17, 17, 0.30); background: transparent; color: var(--ink);
+  border-radius: 2px; font-family: var(--sans); font-size: 12px; font-weight: 600;
+  letter-spacing: 0.01em; padding: 9px 12px; cursor: pointer;
+}
+.smp-try:hover { border-color: var(--ink); background: var(--ink); color: #ffffff; }
+
+/* The sample row right under the gold button: one tap on a phone, inside the fold. */
+.hook-sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 4px; }
+.hook-try {
+  flex: 0 0 auto; border: 1px solid rgba(17, 17, 17, 0.34); background: transparent; color: var(--ink);
+  border-radius: 2px; font-family: var(--sans); font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.01em; padding: 9px 14px; cursor: pointer;
+}
+.hook-try:hover { border-color: var(--ink); background: var(--ink); color: #ffffff; }
+.hook-sample-row .hook-sample-link { margin: 0; }
+
+/* The way back from the sample to the visitor's own date, inside the banner. */
+.sample-own {
+  display: inline-block; font-family: var(--sans); font-size: 12px; font-weight: 600; color: var(--ink);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.sample-own:hover { color: var(--gold); }
+
+/* ---------- Guide result top CTA: one compact line under the Day Master --- */
+/* /bazi-calculator and /bazi-compatibility only: right under the Day Master
+   badge of the reading card (and the couple's title line on the pair page),
+   so the $4.99 door is on the first screen the moment the chart is drawn. */
+.guide-topcta {
+  display: block; width: 100%; margin: 12px 0 6px; padding: 12px 14px;
+  background: var(--ink); color: #ffffff; border: 1px solid var(--ink); border-radius: 2px;
+  font-family: var(--sans); font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em;
+  line-height: 1.3; text-align: center; text-decoration: none;
+}
+.guide-topcta:hover { background: var(--gold); border-color: var(--gold); color: #ffffff; }
+.guide-topcta-compat { margin: 14px 0 4px; }
+
+/* ---------- ES · FR · PT one-line checkout note --------------------------- */
+.cg-langs { margin: 9px 0 0; padding-top: 9px; border-top: 1px solid var(--hair-2); }
+.cg-lang-bar { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+.cg-lang-lbl { font-family: var(--mono); font-size: 9px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); }
+.cg-lang-tab {
+  border: 0; border-bottom: 1px solid transparent; background: none; padding: 1px 0; cursor: pointer;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted-2);
+}
+.cg-lang-tab:hover { color: var(--ink); }
+.cg-lang-tab[aria-pressed="true"] { color: var(--gold); border-bottom-color: var(--gold); }
+.cg-lang-line { display: block; margin: 7px 0 0; font-size: 12px; line-height: 1.55; color: var(--ink); }
+.cg-lang-line[hidden] { display: none; }
+.cg-langs.is-on .cg-lang-line { font-weight: 500; }
+.intake-step .cg-langs, .thanks-next .cg-langs { margin-top: 8px; padding-top: 8px; }

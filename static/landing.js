@@ -2737,15 +2737,17 @@
   }
 
   /* One sample chart, drawn when the page opens, so the first screen a visitor
-   * scrolls past is never an empty result box. It carries sample: true, so the
+   * scrolls past is never an empty result box. The same 1992-05-18 London
+   * chart the hero card and the showcase read. It carries sample: true, so the
    * server does not count it on the funnel and does not spend the visitor's
    * chart rate limit; the banner says whose chart it is not. */
   const SAMPLE_BIRTH = {
-    calendar: "solar", year: 1994, month: 8, day: 21, leap: false,
-    time_known: true, hour: 19, minute: 20, gender: "unspecified",
-    tz_offset: 9, concern: "general"
+    calendar: "solar", year: 1992, month: 5, day: 18, leap: false,
+    time_known: false, hour: null, minute: 0, gender: "unspecified",
+    tz_offset: 1, concern: "new_year", birth_place: "London"
   };
   let chartAsked = false;
+  let sampleData = null;
 
   /* The phone bar carries the price, so it waits until the first screen is gone.
    * A cold visitor meets the free chart first; someone who has read that far and
@@ -2766,20 +2768,62 @@
     check();
   }
 
+  async function fetchSample() {
+    if (sampleData) return sampleData;
+    const response = await fetch("/api/chart-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sample: true, birth: SAMPLE_BIRTH })
+    });
+    if (!response.ok) throw new Error("sample");
+    sampleData = await response.json();
+    return sampleData;
+  }
+
   async function preloadSample() {
     if (chartAsked || !$("#chartResult") || !$("#chartForm")) return;
     try {
-      const response = await fetch("/api/chart-preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sample: true, birth: SAMPLE_BIRTH })
-      });
-      if (!response.ok || chartAsked) return;
-      const data = await response.json();
+      const data = await fetchSample();
       if (chartAsked) return;         // their own chart won the race
       render(data, { sample: true });
     } catch (error) {
       /* A sample is a nicety. The form above works without it. */
+    }
+  }
+
+  /* One tap from the first screen: the hero sample card's own 1992-05-18 London
+   * chart is drawn into the result with sample: true (never counted on the
+   * funnel, never spending the visitor's rate limit) and the page scrolls to
+   * it. Their own date replaces it the moment they submit one; the banner
+   * carries the way back to the date field. */
+  async function openSample() {
+    if (!$("#chartResult")) return;
+    try {
+      const data = await fetchSample();
+      render(data, { sample: true });
+      jumpToResult();
+    } catch (error) {
+      /* A sample is a nicety. The form above works without it. */
+    }
+  }
+
+  function setupSampleTry() {
+    document.addEventListener("click", (event) => {
+      const node = event.target;
+      if (!node || !node.closest || !node.closest("[data-try-sample]")) return;
+      event.preventDefault();
+      openSample();
+    });
+    const own = $("#sampleOwn");
+    if (own) {
+      own.addEventListener("click", (event) => {
+        const dob = $("#hookDob");
+        if (!dob) return;
+        event.preventDefault();
+        const y = window.scrollY + dob.getBoundingClientRect().top - 84;
+        try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { /* older browser */ }
+        try { dob.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+      });
     }
   }
 
@@ -2880,6 +2924,7 @@
   setupHeroFreeChat();
   setupReadingTools();
   setupSampleTabs();
+  setupSampleTry();
   $("#chartForm").addEventListener("submit", submit);
   preloadSample();
 })();
