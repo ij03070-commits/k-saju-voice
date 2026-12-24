@@ -1072,6 +1072,7 @@
              quote carries Copy / Save Card (canvas PNG) / Share, and the
              bridge under the moves opens the 60-second chat with the same
              birth details — or the $4.99 full reading. -->
+        {% set guide_top_cta = true %}
         {% include "_chart_reading.html" %}
         <!-- A first visitor should never meet an empty box: one sample chart is
              drawn on load, marked as a sample, and replaced the moment they enter
@@ -1099,6 +1100,12 @@
           <div class="hook-eyebrow">The two of you, read together</div>
           <p class="hook-head" id="compatDay"></p>
           <p class="hook-detail" id="compatOne"></p>
+          {% if checkout_url %}
+          <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="{{ checkout_url }}"
+             data-track="checkout" target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
+          {% else %}
+          <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="#pricing">Unlock full 2027 reading · {{ price }} →</a>
+          {% endif %}
 
           <div class="compat-pillars-head">
             <span class="compat-pillars-title">Their four pillars</span>
