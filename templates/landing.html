@@ -1743,7 +1743,9 @@
   </footer>
 </div>
 
-<div class="mobile-buybar" aria-label="The free 60-second chat and the full reading">
+<div class="mobile-buybar" aria-label="The free 60-second chat and the full reading"
+     data-ready-solo="Your 2027 chart is ready · {{ price }} one-time · 7-day refund"
+     data-ready-pair="Your couple chart is ready · {{ price }} one-time · 7-day refund">
   <div class="mb-copy"><b>{{ price }}{% if launch_offer %} <s class="mb-was">{{ list_price }}</s>{% endif %}</b><span>Free 2027 chart first · {% if launch_offer %}Launch Special · {% endif %}AI guide · once · 7-day money-back</span></div>
   <a class="btn btn-ghost btn-sm" href="#chart" id="mbFree">Free 60s</a>
   {% if checkout_url %}

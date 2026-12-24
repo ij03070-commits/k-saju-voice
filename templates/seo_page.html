@@ -33,7 +33,7 @@
 <link rel="dns-prefetch" href="https://assets.gumroad.com">
 <link rel="preconnect" href="https://assets.gumroad.com">
 </head>
-<body>
+<body{% if page.tool %} class="seo-tool-page seo-tool-{{ page.tool }}"{% endif %}>
 <div class="wrap">
 
   <header class="topbar">
