@@ -219,3 +219,65 @@ def test_the_guide_tool_styles_are_served(client):
     for rule in (".seo-hookline", ".guide-tool", ".guide-tool-fine", ".guide-result",
                  ".compat-talisman-row", ".seo-cta-quiet"):
         assert rule in styles, rule
+
+
+# ---------------------------------------------------------------------------
+# The 2027 teaser and the phone bar: the guide result converts like the home one
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("path", TOOL_PAGES)
+def test_both_tool_pages_carry_the_2027_teaser_after_the_reading_card(client, path):
+    body = body_of(client, path)
+    for node in ("chartTeaser", "teaserHead", "teaserLine", "teaserPlan", "teaserUnlock"):
+        assert f'id="{node}"' in body, (path, node)
+    for key in ("turning", "money", "love", "charm"):
+        assert f'data-teaser="{key}"' in body, (path, key)
+    # The teaser is the same block the home chart opens with, after the card.
+    assert body.index('id="chartReading"') < body.index('id="chartTeaser"')
+    assert body.index('id="chartTeaser"') < body.index('id="chartKicker"')
+    assert "Locked 2027 Action Plan &amp; Monthly Timing" in body
+    assert "/static/teaser.css" in body
+
+
+@pytest.mark.parametrize("path", TOOL_PAGES)
+def test_both_tool_pages_carry_the_phone_bar_with_both_doors(client, app_module, monkeypatch,
+                                                            path):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://pay.ksajuvoice.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+    body = body_of(client, path)
+    assert 'class="mobile-buybar guide-buybar"' in body
+    assert 'id="guideBuybar"' in body
+    bar = body[body.index('id="guideBuybar"'):]
+    bar = bar[:bar.index("</div>") + 600]
+    assert 'id="gbFree"' in bar and "Free 60s" in bar
+    assert 'id="gbBuy"' in bar and 'data-track="checkout"' in bar
+    assert "https://pay.ksajuvoice.com/l/k-saju-voice" in bar
+    assert "7-day money-back" in body[body.index('id="guideBuybar"'):body.index('id="guideBuybar"') + 600]
+    # The bar is quiet until the chart is drawn: no mb-shown in the HTML.
+    assert "mb-shown" not in body
+
+
+@pytest.mark.parametrize("path", OTHER_GUIDES)
+def test_the_other_guides_have_no_teaser_bar_or_teaser_styles(client, path):
+    body = body_of(client, path)
+    assert 'id="guideBuybar"' not in body
+    assert 'id="chartTeaser"' not in body
+    assert "/static/teaser.css" not in body
+
+
+def test_the_guide_script_fills_the_teaser_and_raises_the_phone_bar(client):
+    js = client.get("/static/guide_chart.js").text
+    for token in ("data.teaser", "chartTeaser", "teaserHead", "teaserLine", "data-teaser",
+                  "guideBuybar", "showBuybar()", '"mb-shown"', '"mb-on"', "#gbFree"):
+        assert token in js, token
+    # A pair keeps its own single seal: the solo teaser is hidden for a pair.
+    assert "!pair && teaser && teaser.headline" in js
+
+
+def test_both_scripts_read_month_first_and_day_first_dates(client):
+    """05/18/1992 and 18/05/1992 both draw the same chart as 1992-05-18."""
+    for asset in ("/static/landing.js", "/static/guide_chart.js"):
+        js = client.get(asset).text
+        assert "const named = /^(\\d{1,2})[-./ ](\\d{1,2})[-./ ](\\d{4})$/.exec(text);" in js, asset
+        assert "if (month > 12 && day <= 12)" in js, asset
