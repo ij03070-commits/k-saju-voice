@@ -249,3 +249,18 @@ def test_the_site_says_the_reading_comes_in_your_language(client):
                  .read_text(encoding="utf-8"))
     assert "In your language." in guide
     assert "in the language you use" in guide
+
+
+def test_the_legal_pages_and_report_footer_say_your_language(client):
+    import re
+    from pathlib import Path
+
+    for path in ("/privacy", "/terms"):
+        body = client.get(path).text
+        assert "in your language" in body, path
+        assert "English by default" in body, path
+        assert not re.search(r"\bin English\b", body), path
+    report_tpl = (Path(__file__).resolve().parent.parent / "templates" / "report.html")
+    text = report_tpl.read_text(encoding="utf-8")
+    assert "Four Pillars of Destiny, read in your language" in text
+    assert "read in English" not in text

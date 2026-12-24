@@ -195,6 +195,33 @@ def test_every_guide_carries_valid_structured_data(client, path):
 
 
 @pytest.mark.parametrize("path", ALL_PATHS)
+def test_every_guide_carries_the_in_your_language_line(client, path):
+    """A visitor from a Quora or search answer sees the multilingual reading first."""
+    body = page_body(client, path)
+    assert 'class="seo-lang"' in body, path
+    assert "In your language" in body, path
+    assert "English, Español, Português, Français, Türkçe, Bahasa Indonesia" in body, path
+    # The line sits under the guide's lead, before the chart tool on the two tool pages.
+    if 'class="guide-tool"' in body:
+        assert body.index('class="seo-lang"') < body.index('class="guide-tool"'), path
+
+
+@pytest.mark.parametrize("path", ALL_PATHS)
+def test_no_guide_says_the_reading_is_english_only(client, path):
+    """The site copy says 'in your language', never 'read in English' alone."""
+    body = page_body(client, path)
+    for old in ("Free, in English", "out loud, in English", "read aloud in English",
+                "read in English", "in English, no signup", "in English.</p>",
+                "in plain English"):
+        assert old not in body, (path, old)
+    # "in English" survives only in the multilingual list (English, Español, ...):
+    # the guide's own line and the checkout guide's "In your language" item.
+    rest = re.sub(r'<p class="seo-lang">.*?</p>', "", body, flags=re.S)
+    rest = re.sub(r'<li class="cg-item">.*?</li>', "", rest, flags=re.S)
+    assert not re.search(r"\bin English\b", rest, re.I), path
+
+
+@pytest.mark.parametrize("path", ALL_PATHS)
 def test_the_guides_keep_the_personal_2027_month_sealed(client, path):
     """The year is public; the month a person breathes in is what is sold."""
     body = client.get(path).text

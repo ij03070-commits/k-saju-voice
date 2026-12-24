@@ -51,8 +51,8 @@ def test_the_compatibility_lead_is_the_short_version(client):
     body = client.get("/bazi-compatibility").text
     lead = flat(body[body.index('class="seo-lead"'):body.index('class="seo-hookline"')])
     assert ("Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, "
-            "what each supplies the other, and the 2027 months you share. Free, in English, "
-            "no signup — then five minutes live.") in lead
+            "what each supplies the other, and the 2027 months you share. Free, no signup — "
+            "then five minutes live in your language.") in lead
     # The hookline the guide-chart test pins is unchanged.
     assert "Your Hanji reading card + Day Master seal + 2027 guide — free in seconds." in body
 
