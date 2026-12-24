@@ -917,10 +917,9 @@ def _compatibility_page() -> dict[str, Any]:
         kicker="BaZi · Couple compatibility · Korean Saju",
         h1="BaZi compatibility: what two charts say about a couple",
         lead=(
-            "Two birth dates, two Four Pillars charts, and the parts a Korean reader actually "
-            "compares: the day masters, the spouse palaces, what each chart supplies the other, "
-            "and the 2027 months you share. Free, in English, no signup — then five minutes "
-            "live with a reader who reads the two of you together."
+            "Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, "
+            "what each supplies the other, and the 2027 months you share. Free, in English, "
+            "no signup — then five minutes live."
         ),
         fine="Two free charts, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
