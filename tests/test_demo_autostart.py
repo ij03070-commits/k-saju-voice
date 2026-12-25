@@ -79,7 +79,7 @@ def test_the_free_room_without_a_date_is_sent_to_the_chart_form(client, app_modu
     """
     issued = client.get("/demo-room", params={"mode": "chat"}, follow_redirects=False)
     assert issued.status_code == 302
-    assert issued.headers["location"] == "/?from=demo#chart"
+    assert issued.headers["location"] == "/?from=demo#hook"
     page = client.get(issued.headers["location"]).text
     assert "dob=" not in issued.headers["location"]
     assert 'id="hookDob"' in page
@@ -99,7 +99,7 @@ def test_datelss_demo_hits_cannot_burn_the_daily_cap(client, app_module):
     for _ in range(6):
         hit = client.get("/demo", follow_redirects=False)
         assert hit.status_code == 302
-        assert hit.headers["location"] == "/?from=demo#chart"
+        assert hit.headers["location"] == "/?from=demo#hook"
     assert app_module.store.demo_hits_today("testclient") == (0, 0)
     dated = client.get("/demo?mode=chat&dob=1990-05-14", follow_redirects=False)
     assert dated.status_code == 303

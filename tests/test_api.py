@@ -724,7 +724,7 @@ def test_the_demo_link_opens_the_free_chat_preview(client, app_module):
     # sent to the first screen's date field.
     bare = client.get("/demo", follow_redirects=False)
     assert bare.status_code == 302
-    assert bare.headers["location"] == "/?from=demo#chart"
+    assert bare.headers["location"] == "/?from=demo#hook"
     assert app_module.store.count_today("demo") == before
     # A dated door issues a demo session and hands it to the room in chat mode.
     response = client.get("/demo?mode=chat&dob=1990-05-14", follow_redirects=False)

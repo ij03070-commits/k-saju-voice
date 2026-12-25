@@ -192,10 +192,19 @@ def test_the_quiet_door_without_a_date_does_not_spend_the_free_preview(client):
     carry = carry[:carry.index("\n  function ", 10)]
     assert "if (!date)" in carry
     assert "event.preventDefault();" in carry
-    assert 'const dob = $("#hookDob");' in carry
-    assert "dob.getBoundingClientRect().top - 84" in carry
-    assert 'window.scrollTo({ top: Math.max(0, y), behavior: "smooth" })' in carry
-    assert "your free 60-second chat opens right after" in carry
+    # The date prompt is one shared helper now, so the door answers a tap with
+    # visible ink, a marked field and the field in view.
+    assert "askForDate(\"Enter your date of birth — your free 60-second chat opens right after.\");" in carry
+    ask = script[script.index("function askForDateAt("):]
+    assert 'msg.className = "form-msg bad";' in ask
+    assert 'field.setAttribute("aria-invalid", "true");' in ask
+    assert "window.scrollY + box.top - 84" in ask
+    assert 'window.scrollTo({ top: Math.max(0, y), behavior: "auto" })' in ask
+    assert "field.focus({ preventScroll: true })" in ask
+    # It picks the field on screen: the first screen's, else the chart form's.
+    assert 'return askForDateAt(text, chart, $("#chartMsg"));' in script
+    assert "const chartFirst = chart && onScreen(chart) && !onScreen(hook);" in script
+    assert "distance(hook) <= distance(chart)" in script
     # The calculator lower down is a date source too, not only the first field.
     birth = script[script.index("function carriedBirth()"):]
     birth = birth[:birth.index("\n  function ", 10)]
