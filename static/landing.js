@@ -707,27 +707,72 @@
     return saved && saved.gender ? saved.gender : "";
   }
 
+  /* How a door says "this needs the date first": the line in readable ink,
+   * the field it is about marked and focused, and the field brought into view
+   * if the visitor was reading further down the page. The same line is used by
+   * the gold button's empty submit and by every free-chat door without a date —
+   * none of them may answer a tap with silence. */
+  function askForDateAt(text, field, msg) {
+    if (!field) return;
+    if (msg) {
+      msg.className = "form-msg bad";
+      msg.textContent = text;
+    }
+    field.setAttribute("aria-invalid", "true");
+    try {
+      const box = field.getBoundingClientRect();
+      const view = window.innerHeight || 0;
+      // The date field is the landmark: it lands 84px under the top edge, so the
+      // field, the button and this line all sit on one phone screen and above
+      // the sticky price bar at the bottom.
+      if (box.top < 84 || box.top > view - 160) {
+        const y = window.scrollY + box.top - 84;
+        window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+      }
+    } catch (e) { /* older browser */ }
+    try { field.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+  }
+
+  /* The date field nearest the visitor: the one on screen, or the closer of
+   * the two — the first screen's while they are in the hero (even under the
+   * reel), the chart form's beside its own card and result — so a door points
+   * at the field beside it rather than sending a phone across the page. */
+  function askForDate(text) {
+    const hook = $("#hookDob");
+    const chart = $("#birthDate");
+    const view = window.innerHeight || 0;
+    const onScreen = (el) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < view;
+    };
+    const distance = (el) => {
+      if (!el) return Infinity;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0) return -r.bottom;
+      return r.top > view ? r.top - view : 0;
+    };
+    const chartFirst = chart && onScreen(chart) && !onScreen(hook);
+    const hookCloser = !chart || !chartFirst && distance(hook) <= distance(chart);
+    if (hookCloser) return askForDateAt(text, hook, $("#hookMsg"));
+    return askForDateAt(text, chart, $("#chartMsg"));
+  }
+
   function prefillCheckRoom() {
     const msg = $("#hookMsg");
     const field = $("#hookDob");
     const iso = isoFromDateText(field ? field.value : "");
     const parts = iso ? dateParts(iso) : null;
     if (!parts) {
-      if (msg) {
-        msg.className = "form-msg bad";
-        msg.textContent = "Enter your date of birth as YYYY-MM-DD — e.g. 1988-05-14.";
-      }
-      if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
+      askForDateAt("Add your date of birth — e.g. 1988-05-14 — then tap this button again.", field, msg);
       return null;
     }
     if (parts.year < 1900 || parts.year > 2050) {
-      if (msg) {
-        msg.className = "form-msg bad";
-        msg.textContent = "Please use a birth year between 1900 and 2050.";
-      }
+      askForDateAt("Please use a birth year between 1900 and 2050.", field, msg);
       return null;
     }
     field.value = iso;
+    if (field) field.removeAttribute("aria-invalid");
     return iso;
   }
 
@@ -836,6 +881,7 @@
       field.addEventListener("input", () => {
         const cleaned = field.value.replace(/[^\d./ -]/g, "").slice(0, 10);
         if (cleaned !== field.value) field.value = cleaned;
+        field.removeAttribute("aria-invalid");
         snapTypedDate(field);
         const iso = isoFromDateText(field.value);
         if (native && iso && dateParts(iso)) native.value = iso;
@@ -851,7 +897,10 @@
       });
     }
     if (native && field) {
-      native.addEventListener("change", () => { if (native.value) field.value = native.value; });
+      native.addEventListener("change", () => {
+        if (native.value) field.value = native.value;
+        if (field.value) field.removeAttribute("aria-invalid");
+      });
     }
 
     document.querySelectorAll(".hook-topic[data-concern]").forEach((button) => {
@@ -907,6 +956,7 @@
       partnerField.addEventListener("input", () => {
         const cleaned = partnerField.value.replace(/[^\d./ -]/g, "").slice(0, 10);
         if (cleaned !== partnerField.value) partnerField.value = cleaned;
+        partnerField.removeAttribute("aria-invalid");
         snapTypedDate(partnerField);
         const iso = isoFromDateText(partnerField.value);
         if (partnerNative && iso && dateParts(iso)) partnerNative.value = iso;
@@ -1031,21 +1081,7 @@
         // Point at the date field instead, so the preview is kept for the tap
         // that actually has a chart to open.
         event.preventDefault();
-        const dob = $("#hookDob");
-        const msg = $("#hookMsg");
-        if (msg) {
-          msg.className = "form-msg";
-          msg.textContent = "Enter your date of birth — your free 60-second chat opens right after.";
-        }
-        if (dob && window.scrollTo) {
-          // The date field is the landmark: it lands 84px under the top edge, so
-          // the field, the button and this line all sit on one phone screen and
-          // above the sticky price bar at the bottom (centring the tall form
-          // clipped the field; centring the field put the line under the bar).
-          const y = window.scrollY + dob.getBoundingClientRect().top - 84;
-          try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { /* older browser */ }
-        }
-        if (dob) { try { dob.focus({ preventScroll: true }); } catch (e) { /* a nicety */ } }
+        askForDate("Enter your date of birth — your free 60-second chat opens right after.");
         return;
       }
       try {
@@ -2929,7 +2965,10 @@
     const chartIso = isoFromDateText(($("#birthDate") || {}).value || "");
     if (chartIso && dateParts(chartIso)) {
       openRoomFrom(formState(), partnerFormState());
+      return;
     }
+    // No date yet: the door answers with the date prompt, never with silence.
+    askForDate("Enter your date of birth — your free 60-second chat opens right after.");
   }
 
   function setupHeroFreeChat() {

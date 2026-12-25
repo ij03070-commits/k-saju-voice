@@ -2259,9 +2259,9 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .hero-active .hook-trust { color: #c3b9a8; }
 .hero-active .hook-trust span::before { color: #e8cfa4; }
 .hero-active .hook-legal { color: #9c9182; }
-.hero-active .form-msg.bad { color: #ff9b83; }
-.hero-active .form-msg.good { color: #9ad6a8; }
-.hero-active .hook-form .form-msg { color: #f0d9ab; }
+.hero-active .form-msg.bad { color: var(--bad); }
+.hero-active .form-msg.good { color: var(--good); }
+.hero-active .hook-form .form-msg { color: var(--muted); }
 
 /* the five elements, as a modern row of marks rather than a folk diagram */
 .hook-elements {
@@ -5736,6 +5736,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow
 .hero-active .hook-trust { color: var(--muted-2); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 10px; gap: 4px 16px; }
 .hero-active .hook-trust span::before { content: ""; display: inline-block; width: 4px; height: 4px; background: var(--gold); margin-right: 8px; vertical-align: 2px; }
 .hero-active .hook-legal { color: var(--muted-2); font-size: 10.5px; margin: 10px 0 0; }
+
+/* The first screen's reply when the date is missing: cinnabar ink on the paper,
+ * never the old night-theme cream that vanished into the background. */
+.hero-active .hook-form .form-msg.bad { color: var(--bad); font-weight: 600; }
+.hero-active .hook-form .form-msg.good { color: var(--good); }
+.hero-active .date-input input[aria-invalid="true"],
+.hero-active .date-input input[aria-invalid="true"]:focus {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+  background: #fff8f4;
+}
 
 .hero-active .hook-gift {
   border: 0;
