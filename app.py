@@ -2187,10 +2187,11 @@ async def demo(request: Request, background: BackgroundTasks, reader: str = "", 
         # It is counted apart (anonymous, day and count only), and it mints NO
         # session and spends NO free preview — otherwise bots alone would eat the
         # day's 100 free minutes before a real visitor arrived. Send it to the
-        # first screen's date field instead, which is where a person types one.
+        # first screen's date field instead (`#hook` is the hero form the gold
+        # button belongs to), which is where a person types one.
         background.add_task(_note, request, analytics.DEMO_NO_DATE, "/demo-room")
-        log.info("Demo door %s opened without a birth date — sent to the chart form", ip)
-        return RedirectResponse("/?from=demo#chart", status_code=302)
+        log.info("Demo door %s opened without a birth date — sent to the first screen's date field", ip)
+        return RedirectResponse("/?from=demo#hook", status_code=302)
 
     # A burst of taps in one hour: still a page, never the raw 429 a browser
     # would show as a broken site. The hourly window sits above the two caps,
