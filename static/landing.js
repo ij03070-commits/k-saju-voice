@@ -2456,16 +2456,19 @@
         });
       });
     });
-    /* The bridge's free chat: the same birth details that drew this chart, in
-       the same link the other free doors build — never typed a second time. */
-    const free = $("#crFreeChat");
-    if (free) {
-      free.addEventListener("click", () => {
-        if (!lastBirth) return;
-        countFreeChat();
-        window.location.href = freeChatHref(lastBirth, lastPartner);
-      });
-    }
+    /* The card's free 60-second chat: the bridge's door, the one under the top
+       $4.99 button and the pair card's under its own — the same birth details
+       that drew this chart, in the same link the other free doors build —
+       never typed a second time. */
+    const openCardFreeChat = () => {
+      if (!lastBirth) return;
+      countFreeChat();
+      window.location.href = freeChatHref(lastBirth, lastPartner);
+    };
+    ["#crFreeChat", "#guideTopFreeChat", "#compatTopFreeChat"].forEach((sel) => {
+      const door = $(sel);
+      if (door) door.addEventListener("click", openCardFreeChat);
+    });
   }
 
   function render(data, options) {
@@ -2976,6 +2979,11 @@
     if (door) door.addEventListener("click", openFreeFromPage);
     const barFree = $("#mbFree");
     if (barFree) barFree.addEventListener("click", openFreeFromPage);
+    /* The sample banner's free chat: a sample is not the visitor's chart, so
+       the reading card and its top door stay hidden — this one asks for the
+       date first (or opens the room with the date already typed). */
+    const sampleFree = $("#sampleFreeChat");
+    if (sampleFree) sampleFree.addEventListener("click", openFreeFromPage);
   }
 
   /* "See what $4.99 actually gets you": the three sample panels are all in the

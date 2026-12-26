@@ -995,21 +995,25 @@
         });
       });
     });
-    /* The bridge's free chat: the same birth details that drew this chart (and
-       the partner's, when two dates were given) — never typed a second time. */
-    const free = $("#crFreeChat");
-    if (free) {
-      free.addEventListener("click", () => {
-        if (!lastBirth) return;
-        countFreeChat();
-        window.location.href = freeChatHref(lastBirth, lastPartner);
-      });
-    }
+    /* The card's free 60-second chat: the bridge's door, the one under the top
+       $4.99 button and the couple card's under its own — the same birth details
+       that drew this chart (and the partner's, when two dates were given) —
+       never typed a second time. */
+    const openCardFreeChat = () => {
+      if (!lastBirth) return;
+      countFreeChat();
+      window.location.href = freeChatHref(lastBirth, lastPartner);
+    };
+    ["#crFreeChat", "#guideTopFreeChat", "#compatTopFreeChat"].forEach((sel) => {
+      const door = $(sel);
+      if (door) door.addEventListener("click", openCardFreeChat);
+    });
     /* The phone bar's free chat is the same door. The bar only rises once the
        visitor's own chart is drawn, so lastBirth is set by the time it is tapped. */
     const barFree = $("#gbFree");
     if (barFree) {
       barFree.addEventListener("click", () => {
+        const free = $("#crFreeChat");
         if (free) free.click();
       });
     }

@@ -6312,6 +6312,21 @@ footer.site .disclaimer { color: var(--muted-2); }
 }
 .guide-topcta:hover { background: var(--gold); border-color: var(--gold); color: #ffffff; }
 .guide-topcta-compat { margin: 14px 0 4px; }
+/* The free 60-second chat, right under the top $4.99 door: a quiet outline so
+   the paid button stays the one that catches the eye, on the same first screen
+   the chart opens on. Also in the sample banner, where the reading card (and so
+   its top door) is hidden. */
+.guide-topfree {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 44px; margin: 0; padding: 10px 14px;
+  background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 2px;
+  font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: 0.01em;
+  line-height: 1.3; text-align: center; cursor: pointer;
+  -webkit-tap-highlight-color: rgba(138, 95, 36, 0.15);
+}
+.guide-topfree:hover { background: var(--ink); color: #ffffff; }
+.guide-topfree-compat { margin: 0 0 10px; }
+.sample-banner .guide-topfree { margin: 2px 0 0; }
 
 /* ---------- ES · FR · PT one-line checkout note --------------------------- */
 .cg-langs { margin: 9px 0 0; padding-top: 9px; border-top: 1px solid var(--hair-2); }
