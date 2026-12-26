@@ -25,6 +25,12 @@
             {% else %}
             <a class="guide-topcta" id="guideTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
             {% endif %}
+            {# The free 60-second chat, right under the paid door, on the same
+               first screen the chart opens on — a quiet outline so the $4.99
+               button keeps the eye. The page script builds its /demo link from
+               the birth details that drew this chart (never in the HTML). #}
+            <button type="button" class="guide-topfree" id="guideTopFreeChat"
+                    data-track="demo-chat">Start my free 60-second chat →</button>
           </div>
           {% endif %}
           <p class="cr-verdict" id="crVerdict"></p>

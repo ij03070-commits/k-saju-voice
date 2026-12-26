@@ -1084,6 +1084,10 @@
           <span class="sample-tag">Sample chart</span>
           <span class="sample-copy">A sample, drawn on load — the 1992-05-18 London chart, not yours. Your own opens by the button above, in the free 60-second chat.</span>
           <a class="sample-own" id="sampleOwn" href="#hookDob">Enter your own birth date ↑</a>
+          {# A sample is not their chart, so the reading card stays hidden; the
+             free 60-second chat still gets its own door on this first screen.
+             With a date typed it opens the room; without one it asks for the date. #}
+          <button type="button" class="guide-topfree sample-free" id="sampleFreeChat">Start my free 60-second chat →</button>
         </div>
         <!-- The visitor's own chart, if this box is ever filled with it rather
              than with the sample: the 2027 line first, the plan under blur under
@@ -1108,6 +1112,8 @@
           {% else %}
           <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="#pricing">Unlock full 2027 reading · {{ price }} →</a>
           {% endif %}
+          <button type="button" class="guide-topfree guide-topfree-compat" id="compatTopFreeChat"
+                  data-track="demo-chat">Start my free 60-second chat →</button>
 
           <div class="compat-pillars-head">
             <span class="compat-pillars-title">Their four pillars</span>
