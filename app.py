@@ -1349,6 +1349,10 @@ def _guide_page(request: Request, background: BackgroundTasks, path: str) -> HTM
         # The two tool pages draw the free chart in place: the same checkout door
         # the home chart uses (other guides never render it).
         "checkout_url": direct_checkout(resolve_checkout()["url"]),
+        # The two tool pages show the same 1992-05-18 London sample chart the
+        # home hero carries, under the form: proof of what a chart is before a
+        # date is typed. Other guides do not render it (no tool, no sample).
+        "sample": showcase.sample_showcase() if page.get("tool") else None,
         "page": page,
         "commit": COMMIT,
     })

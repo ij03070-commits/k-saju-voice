@@ -102,6 +102,14 @@ MESSAGE_LIMIT_PER_HOUR = 120
 # Substrings that mean "a machine, not a reader". Deliberately broad: an
 # undercount from a stripped user agent is cheaper than counting crawlers and
 # chat previews as visitors, and a human browser always sends one of the rest.
+#
+# Quora is named by its two crawlers, never by the bare word: Quora is the
+# site's largest arrival source, and a reader who taps a link inside the Quora
+# app arrives in its in-app browser, whose user agent is
+# `Quora 8.4.30 rv:3230 env:prod (iPhone14,7; iOS 18.0.1; en_IN) AppleWebKit…`
+# (Android: `Quora 3.2.30 rv:2609.0 env:prod wv:129.0.6668.100 (…; Android OS 14)`).
+# The bare marker `quora` filed every one of those people as a bot until 12-27.
+# Quora's own fetchers still say Quora-Bot/1.0 or Quora Link Preview/1.0.
 _BOT_MARKERS = (
     "bot", "crawl", "spider", "slurp", "scrap", "archiver", "preview", "fetch",
     "monitor", "uptime", "pingdom", "lighthouse", "headless", "phantom",
@@ -109,7 +117,8 @@ _BOT_MARKERS = (
     "java/", "okhttp", "axios", "node-fetch", "libwww", "guzzle",
     "powershell", "winhttp", "playwright", "puppeteer", "selenium", "webdriver",
     "scrapy", "facebookexternalhit", "whatsapp", "telegram", "discord", "slack",
-    "skype", "embedly", "pinterest", "reddit", "quora", "linkedin", "twitter",
+    "skype", "embedly", "pinterest", "reddit", "quora-bot", "quora link preview",
+    "linkedin", "twitter",
     "xing", "ahrefs", "semrush", "mj12", "dotbot", "dataforseo", "zgrab",
     "masscan", "nmap", "nuclei", "censys", "netcraft", "expanse", "shodan",
     "google-inspectiontool", "googleother", "adsbot", "mediapartners",
