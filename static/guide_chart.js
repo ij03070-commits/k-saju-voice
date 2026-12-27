@@ -1271,6 +1271,10 @@
       if (chatSub) chatSub.textContent = "Couple chat · no signup · no card";
       if (bridgeEyebrow) bridgeEyebrow.textContent = "Both charts are drawn — now ask them anything";
     }
+    /* Their own chart has been drawn: the sample card under the form has done
+       its job and steps out, so the result the page scrolls to is theirs alone. */
+    const sampleCard = document.querySelector(".guide-smp");
+    if (sampleCard) sampleCard.hidden = true;
     lastBirth = birth;
     lastPartner = partner || null;
   }

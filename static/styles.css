@@ -6351,19 +6351,25 @@ footer.site .disclaimer { color: var(--muted-2); }
    these two pages is set tighter on a phone only: the same copy and fields,
    smaller top spacing and type. The 1440px layout is unchanged. */
 @media (max-width: 640px) {
-  .seo-tool-page .topbar { padding: 12px 0 10px; }
-  .seo-tool-page .seo-crumbs { margin-top: 8px; }
+  .seo-tool-page .topbar { padding: 8px 0 8px; }
+  .seo-tool-page .seo-crumbs { margin-top: 4px; }
   .seo-tool-page .seo-doc .eyebrow {
     margin-bottom: 8px; font-size: 9px; letter-spacing: 0.08em; gap: 8px;
   }
-  .seo-tool-page .seo-doc h1 { font-size: 28px; margin: 8px 0 10px; }
-  .seo-tool-page .seo-lead { font-size: 15px; line-height: 1.6; }
-  .seo-tool-page .seo-hookline { font-size: 15.5px; line-height: 1.4; margin: 12px 0 0; }
-  .seo-tool-page .guide-tool { margin-top: 14px; padding: 14px 14px 12px; }
-  .seo-tool-page .guide-tool .guide-calc-form .field { margin-bottom: 9px; }
-  .seo-tool-page .field label.lbl { margin-bottom: 4px; }
-  .seo-tool-page .guide-tool .guide-calc-form .optional-fields { margin: 2px 0 10px; }
-  .seo-tool-page .optional-fields summary { padding: 9px 2px; }
+  .seo-tool-page .seo-doc h1 { font-size: 28px; margin: 6px 0 8px; }
+  /* The lead is cut to three lines on a phone only: the full sentence stays in
+     the HTML for search and for a wider screen. At 360x640 and 375x667 its six
+     lines pushed the gold submit button below the first screen again (12-27). */
+  .seo-tool-page .seo-lead {
+    font-size: 15px; line-height: 1.6; display: -webkit-box;
+    -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .seo-tool-page .seo-hookline { font-size: 15.5px; line-height: 1.4; margin: 6px 0 0; }
+  .seo-tool-page .guide-tool { margin-top: 8px; padding: 10px 14px 12px; }
+  .seo-tool-page .guide-tool .guide-calc-form .field { margin-bottom: 5px; }
+  .seo-tool-page .field label.lbl { margin-bottom: 2px; }
+  .seo-tool-page .guide-tool .guide-calc-form .optional-fields { margin: 0 0 6px; }
+  .seo-tool-page .optional-fields summary { padding: 5px 2px; }
 }
 @media (max-width: 760px) {
   .mobile-buybar .mb-copy span[data-chart-ready] { display: block; max-width: none; font-size: 8px; line-height: 1.35; }
@@ -6389,5 +6395,18 @@ footer.site .disclaimer { color: var(--muted-2); }
   text-transform: uppercase; }
 @media (max-width: 640px) {
   .seo-lang { font-size: 12px; margin: -10px 0 14px; }
-  .seo-tool-page .seo-lang { font-size: 11.5px; line-height: 1.45; margin: -10px 0 10px; }
+  .seo-tool-page .seo-lang { font-size: 11px; line-height: 1.4; margin: -8px 0 8px; }
 }
+
+/* ---------- The guide tool pages' sample chart ------------------------------
+   /bazi-calculator and /bazi-compatibility are where a Quora or search answer
+   lands, and until 12-27 the result box stayed empty until a date was typed:
+   104 tool-page views on 12-27 opened 0 charts. Under the form both pages now
+   carry the same real 1992-05-18 London engine chart the home hero shows —
+   four pillars, Day Master, the five-element bars, the 2027 line — marked as a
+   sample, so a visitor sees what a chart is before typing anything. The card
+   sits after the button, so it never moves the submit button off the first
+   screen; the visitor's own chart replaces the empty result box on submit. */
+.guide-smp { margin: 14px 0 0; }
+.guide-smp[hidden] { display: none; }
+.guide-smp-note { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted-2); }
