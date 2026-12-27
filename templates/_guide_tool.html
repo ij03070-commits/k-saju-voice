@@ -6,6 +6,43 @@
    and the checkout door already on the page. Expects `page`, `price`,
    `minutes`, `checkout_url` and the couple-talisman link. #}
 {% from "_checkout_guide.html" import checkout_guide %}
+{# The same real 1992-05-18 London engine chart the home hero card shows, under
+   the form: a visitor who has not typed a date yet still sees what a K-Saju
+   chart is — four pillars, Day Master, the five-element bars and the 2027
+   line — with no typing and no request. It says plainly that it is a sample,
+   and the visitor's own chart replaces it the moment they submit a date. #}
+{% macro guide_sample_card(sample) -%}
+{% if sample %}
+{% set maxc = sample.elements|map(attribute='count')|max %}
+<figure class="smp-card guide-smp" aria-label="A real sample chart, 18 May 1992, London — not yours">
+  <figcaption class="smp-top">
+    <span class="smp-kicker">{{ sample.short_label }}</span>
+    <span class="smp-chip">Sample chart · not yours</span>
+  </figcaption>
+  <div class="smp-pillars">
+    {% for p in sample.pillars %}
+    <span class="smp-pillar{{ ' is-dm' if p.dm else '' }}{{ ' is-none' if not p.hanja else '' }}">
+      <em>{{ p.role }}</em>
+      {% if p.hanja %}<b>{{ p.hanja }}</b><i>{{ p.roman }}</i>{% else %}<b>?</b><i>no hour</i>{% endif %}
+    </span>
+    {% endfor %}
+  </div>
+  <p class="smp-dm"><b>{{ sample.day_master.hanja }}</b> {{ sample.day_master.roman }} · {{ sample.day_master.label }} Day Master <span>· {{ sample.day_master.image }}</span></p>
+  <div class="smp-elements" aria-label="Five element balance of the sample chart">
+    {% for e in sample.elements %}
+    <span class="smp-el smp-el-{{ e.name|lower }}{{ ' is-zero' if not e.count else '' }}">
+      <span class="smp-track"><i style="height: {{ ((e.count / maxc) * 100)|round|int if maxc and e.count else 0 }}%"></i></span>
+      <em>{{ e.hanja }} <b>{{ e.count }}</b></em>
+      <small>{{ e.name }}</small>
+    </span>
+    {% endfor %}
+  </div>
+  <p class="smp-missing"><b>{{ sample.missing }}</b> is 0 of {{ sample.counts_total }} characters: the element this chart fills first.</p>
+  <p class="smp-2027"><span>2027</span> {{ sample.opening.animal }} month ({{ sample.opening.span|replace(' 2027', '') }}) opens a door · {{ sample.pacing.animal }} month ({{ sample.pacing.span|replace(' 2027', '') }}) asks the most.</p>
+  <p class="guide-smp-note">A sample, not yours — enter your date above and your own chart takes this place.</p>
+</figure>
+{% endif %}
+{%- endmacro %}
 <section class="guide-tool" id="guideTool" data-tool="{{ page.tool }}" aria-label="Free BaZi chart">
   <form class="calc-form guide-calc-form" id="chartForm" novalidate>
     <div class="field">
@@ -99,6 +136,7 @@
     <span class="form-msg" id="chartMsg" role="status" aria-live="polite"></span>
     <p class="guide-tool-fine">Free, no signup, no card · {{ price }} only if you want the {{ minutes }}-minute live reading · 7-day money-back guarantee</p>
   </form>
+  {{ guide_sample_card(sample) }}
 
   <div class="chart-result guide-result" id="chartResult">
     {% if page.tool == "compatibility" %}
