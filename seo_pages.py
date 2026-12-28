@@ -31,6 +31,16 @@ import saju
 FREE_CTA = "/#chart"
 PAID_CTA = "/#pricing"
 COUPLE_CTA = "/?mode=couple#chart"
+# Where a guide page's chart buttons go: the one-field tool page. The guide
+# reader has a date in hand; the home page's chart card (/#chart) asks seven
+# questions 17,000px down a 1.6MB page, while /bazi-calculator is one date
+# (everything else folded) with the one-tap sample right under it, and the
+# same free reading card, 60-second chat and $4.99 doors.
+CHART_TOOL_CTA = "/bazi-calculator"
+# A guide's topbar "Start a 60-second free chat": the home hero in its
+# free-chat mode (from=demo), which asks for one date and opens the typed
+# 60-second room straight away — the label's promise, not another chart card.
+FREE_CHAT_ENTRY = "/?from=demo#hook"
 
 
 def _ten_god(day_stem: str, other_stem: str) -> dict[str, str]:
@@ -684,7 +694,8 @@ def _page(path: str, *, title: str, description: str, kicker: str, h1: str, lead
         "related": related,
         "crumb": crumb,
         "cta": {"href": cta[0], "label": cta[1]} if cta else
-               {"href": FREE_CTA, "label": "See my free BaZi chart"},
+               {"href": CHART_TOOL_CTA, "label": "See my free BaZi chart"},
+        "chat_href": FREE_CHAT_ENTRY,
         "offer_cta": ("See my free chart first" if not cta else cta[1].replace("Get", "Open")
                       .replace("See", "Open")),
     }
@@ -847,6 +858,9 @@ def _calculator_page() -> dict[str, Any]:
              "The blade that 2027 tempers with a Direct Officer year."),
         ],
         crumb="BaZi calculator",
+        # The tool page is home for this chart: "Prefer the full page?" still
+        # points at the home page's chart card (/#chart), not back at itself.
+        cta=(FREE_CTA, "See my free BaZi chart"),
         tool="calculator",
         hookline=("Your Hanji reading card + Day Master seal + 2027 guide — free in seconds. "
                   "Enter one birth date below."),
