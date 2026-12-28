@@ -95,11 +95,15 @@ def test_the_tool_page_topbar_chat_is_a_real_door(client):
         assert "/demo?" not in bar, path
 
 
-def test_the_other_guides_keep_their_topbar_link_to_the_home_chart(client):
+def test_the_other_guides_topbar_chat_link_opens_the_free_chat_hero(client):
     for path in OTHER_GUIDES:
         bar = _topbar(client.get(path).text)
         assert "topFreeChat" not in bar, path
-        assert 'href="/#chart">Start a 60-second free chat</a>' in bar, path
+        # The label promised a chat; the link is now the hero's free-chat mode
+        # (from=demo), which asks for one date and opens the typed 60-second room.
+        assert 'href="/?from=demo#hook">Start a 60-second free chat</a>' in bar, path
+        assert 'href="/#chart">Start a 60-second free chat</a>' not in bar, path
+        assert "/demo?" not in bar, path
 
 
 def test_the_guide_script_wires_the_topbar_door():

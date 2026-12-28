@@ -102,7 +102,11 @@ def test_both_tool_pages_offer_the_one_tap_sample_before_typing(client):
     for path in TOOL_PAGES:
         body = client.get(path).text
         assert body.count('id="guideSampleOpen"') == 1, path
-        assert "Try a sample chart →" in body, path
+        # The couple page's sample button says couple; a pair reading follows.
+        if path == "/bazi-compatibility":
+            assert "Try a sample couple →" in body, path
+        else:
+            assert "Try a sample chart →" in body, path
         # After the gold submit button and before the sample card it draws.
         i_btn = body.index('id="chartBtn"')
         i_try = body.index('id="guideSampleOpen"')

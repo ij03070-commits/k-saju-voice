@@ -192,8 +192,10 @@ def test_the_other_guides_stay_guides_without_the_tool(client, path):
     assert 'id="guideTool"' not in body
     assert 'id="chartReading"' not in body
     assert "guide_chart.js" not in body
-    # Their one gold CTA still sends the visitor to the home chart.
-    assert 'href="/#chart"' in body
+    # Their one gold CTA opens the one-field tool page (/bazi-calculator),
+    # not the home page's seven-field chart card 17,000px down.
+    assert 'href="/bazi-calculator"' in body
+    assert 'href="/#chart"' not in body
 
 
 @pytest.mark.parametrize("path", TOOL_PAGES)

@@ -72,7 +72,10 @@ def test_every_guide_is_a_page_of_its_own(client, path):
     # The words a search brought them for are on the page, not only in the title.
     assert "BaZi" in body or "bazi" in body, path
     # The free chart is always one press away, and the price is the real one.
-    assert 'href="/#chart"' in body or 'href="/?mode=couple#chart"' in body, path
+    # (Guide pages open the one-field /bazi-calculator; the tool pages keep
+    # the full home-page chart card as their "prefer the full page" offer.)
+    assert ('href="/bazi-calculator"' in body or 'href="/#chart"' in body
+            or 'href="/?mode=couple#chart"' in body), path
     assert "$4.99" in body, path
 
 
