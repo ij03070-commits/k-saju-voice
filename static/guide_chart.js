@@ -187,6 +187,36 @@
     return active ? active.dataset.concern : "new_year";
   }
 
+  /* The question shelf links here with ?concern=love, ?concern=new_year or
+   * ?concern=wealth. The focus chip inside the optional fold is selected before
+   * the first date is typed, and the card that carried the visitor is marked
+   * so the choice is visible even while that fold is closed. */
+  const QUERY_CONCERNS = ["new_year", "general", "love", "career", "wealth", "health"];
+
+  function syncConcernShelf(concern) {
+    document.querySelectorAll(".concern-card[data-concern-card]").forEach((card) => {
+      const on = !!concern && card.dataset.concernCard === concern;
+      card.classList.toggle("is-active", on);
+      if (on) card.setAttribute("aria-current", "true");
+      else card.removeAttribute("aria-current");
+    });
+  }
+
+  function applyQueryConcern() {
+    let concern = "";
+    try { concern = new URLSearchParams(window.location.search).get("concern") || ""; } catch (e) { /* old browser */ }
+    if (QUERY_CONCERNS.indexOf(concern) < 0) return;
+    document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
+      chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern)));
+    syncConcernShelf(concern);
+    const active = document.querySelector(".chip[data-concern][aria-pressed='true']");
+    const summary = document.querySelector(".guide-more > summary");
+    if (summary && active) {
+      summary.textContent = "Optional — birth time, calendar, gender, birth city · focus: "
+        + active.textContent.trim();
+    }
+  }
+
   function setupChips() {
     const cals = Array.from(document.querySelectorAll(".chip[data-gcal]"));
     if (cals.length) {
@@ -205,7 +235,11 @@
     const genders = Array.from(document.querySelectorAll(".chip[data-gender]"));
     if (genders.length) wireChoice(genders, true);
     const concerns = Array.from(document.querySelectorAll(".chip[data-concern]"));
-    if (concerns.length) wireChoice(concerns, false);
+    if (concerns.length) {
+      wireChoice(concerns, false);
+      concerns.forEach((chip) => chip.addEventListener("click", () =>
+        syncConcernShelf(chip.getAttribute("aria-pressed") === "true" ? chip.dataset.concern : "")));
+    }
   }
 
   function guideTool() {
@@ -1559,6 +1593,7 @@
     wireDatePair("#partnerDate", "#partnerDateNative");
     setupChips();
     restore();
+    applyQueryConcern();
     setupReadingTools();
     const form = $("#chartForm");
     if (form) form.addEventListener("submit", submit);

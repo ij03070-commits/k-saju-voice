@@ -944,6 +944,8 @@
       syncChartPair(true);
       const pairFields = $("#hookPartner");
       if (pairFields) pairFields.hidden = false;
+      const pairFold = form.querySelector(".hook-more");
+      if (pairFold) pairFold.open = true;
       syncHookPairChrome(true);
     }
 
