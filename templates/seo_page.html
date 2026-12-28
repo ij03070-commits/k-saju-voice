@@ -1,3 +1,4 @@
+{% from "_concern_shelf.html" import concern_shelf %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -69,6 +70,7 @@
       English, Español, Português, Français, Türkçe, Bahasa Indonesia, 日本語, 繁體中文 &amp; more.</p>
     {% if page.hookline %}<p class="seo-hookline">{{ page.hookline }}</p>{% endif %}
     {% if page.tool %}
+    {{ concern_shelf('paper') }}
     {% include "_guide_tool.html" %}
     <div class="seo-cta-row seo-cta-quiet">
       <a class="btn btn-ghost" href="{{ page.cta.href }}">Prefer the full page? {{ page.cta.label }} →</a>

@@ -1,0 +1,39 @@
+{# The first-screen question shelf: four human worries, one tap each. Every card
+   lands on the one-field chart tool with that reading focus already selected
+   (`?concern=…`), so a visitor from a Quora answer is not handed an empty
+   "calculator" form. No competitor names, no signup, no forced email. #}
+{% macro concern_shelf(theme="paper") -%}
+<section class="concern-shelf{{ ' concern-shelf-dark' if theme == 'dark' else ' concern-shelf-paper' }}"
+         aria-labelledby="concernShelfTitle">
+  <div class="concern-shelf-head">
+    <span class="concern-shelf-kicker" id="concernShelfTitle">Start with what's on your mind</span>
+    <span class="concern-shelf-hint">Tap one · sets your focus</span>
+  </div>
+  <div class="concern-shelf-grid" role="list">
+    <a class="concern-card" href="/bazi-compatibility?concern=love#guideTool"
+       data-concern-card="love" data-concern-slot="love" role="listitem">
+      <span class="concern-card-icon" aria-hidden="true">💘</span>
+      <span class="concern-card-copy"><b>Love &amp; Ex Timing</b>
+        <span>Will they come back? See your 2027 love window</span></span>
+    </a>
+    <a class="concern-card" href="/bazi-calculator?concern=new_year#guideTool"
+       data-concern-card="new_year" data-concern-slot="2027" role="listitem">
+      <span class="concern-card-icon" aria-hidden="true">📅</span>
+      <span class="concern-card-copy"><b>2027 Go / Wait / Hold</b>
+        <span>Which months to push, wait out, or protect</span></span>
+    </a>
+    <a class="concern-card" href="/bazi-compatibility?concern=love#guideTool"
+       data-concern-card="love" data-concern-slot="marriage" role="listitem">
+      <span class="concern-card-icon" aria-hidden="true">💍</span>
+      <span class="concern-card-copy"><b>Marriage &amp; Compatibility</b>
+        <span>Read two charts side by side — free preview</span></span>
+    </a>
+    <a class="concern-card" href="/bazi-calculator?concern=wealth#guideTool"
+       data-concern-card="wealth" data-concern-slot="career" role="listitem">
+      <span class="concern-card-icon" aria-hidden="true">💰</span>
+      <span class="concern-card-copy"><b>Career &amp; Wealth Turn</b>
+        <span>Where effort pays off and where money leaks</span></span>
+    </a>
+  </div>
+</section>
+{%- endmacro %}
