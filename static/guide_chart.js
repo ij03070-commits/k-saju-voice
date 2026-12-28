@@ -1487,7 +1487,16 @@
     time_known: false, hour: null, minute: 0, gender: "unspecified",
     tz_offset: 1, concern: "new_year", birth_place: "London"
   };
+  /* The couple page's sample: the same 1992-05-18 London chart on one side,
+     a fictional 1991-09-14 Seoul chart on the other, so "Try a sample couple →"
+     shows the pair reading a couple page promises — the same /api/chart-preview
+     reply a real two-date submit draws, with sample: true (never counted). */
+  const SAMPLE_PARTNER = {
+    dob: "1991-09-14", calendar: "solar", leap: false,
+    birth_time: "", gender: "unspecified", name: "", birth_place: "Seoul"
+  };
   let sampleData = null;
+  let sampleCoupleData = null;
 
   async function fetchSample() {
     if (sampleData) return sampleData;
@@ -1501,20 +1510,37 @@
     return sampleData;
   }
 
+  async function fetchSampleCouple() {
+    if (sampleCoupleData) return sampleCoupleData;
+    const response = await fetch("/api/chart-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sample: true, birth: SAMPLE_BIRTH, partner: SAMPLE_PARTNER })
+    });
+    if (!response.ok) throw new Error("sample");
+    sampleCoupleData = await response.json();
+    return sampleCoupleData;
+  }
+
   async function openGuideSample() {
     const result = $("#chartResult");
     if (!result) return;
     const msg = $("#chartMsg");
+    const couple = isCompatPage();
     try {
-      const data = await fetchSample();
+      const data = couple ? await fetchSampleCouple() : await fetchSample();
       render(data, null);
       /* Whose chart this is, said on the page: the same 1992-05-18 London
          chart the card above names — never counted as the visitor's own. */
       const kicker = $("#chartKicker");
-      if (kicker) kicker.textContent = "Sample chart · 1992-05-18 London · not yours";
+      if (kicker) {
+        if (couple) kicker.textContent = "Sample couple · 1992-05-18 London + 1991-09-14 Seoul · not yours";
+        else kicker.textContent = "Sample chart · 1992-05-18 London · not yours";
+      }
       if (msg) {
         msg.className = "form-msg";
-        msg.textContent = "This is a sample chart (18 May 1992, London) — not yours. Enter your date above and your own chart takes its place.";
+        if (couple) msg.textContent = "This is a sample couple (18 May 1992, London + 14 Sep 1991, Seoul) — not yours. Enter your two dates above and your own charts take their place.";
+        else msg.textContent = "This is a sample chart (18 May 1992, London) — not yours. Enter your date above and your own chart takes its place.";
       }
       jumpToResult();
     } catch (error) {
