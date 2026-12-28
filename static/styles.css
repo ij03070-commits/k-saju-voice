@@ -6421,3 +6421,17 @@ footer.site .disclaimer { color: var(--muted-2); }
   box-shadow: 0 0 0 1px var(--bad);
   background: #fff8f4;
 }
+
+/* ---------- "Try a sample chart" before any date is typed -------------------
+   A Quora reader on /bazi-calculator or /bazi-compatibility can see the full
+   reading card before giving a birthday: one tap draws the same 1992-05-18
+   London sample chart the home page opens with (sample: true — never counted
+   on the funnel, never spending the chart rate limit). It sits between the
+   form's fine print and the sample card, so the submit button stays where it
+   is in the first screen. */
+.guide-sample-row { display: flex; margin: 10px 0 0; }
+.guide-sample-row .guide-try { padding: 8px 13px; font-size: 12px; }
+@media (max-width: 640px) {
+  .guide-sample-row { margin: 8px 0 0; }
+  .guide-sample-row .guide-try { width: 100%; padding: 10px 12px; font-size: 12.5px; }
+}

@@ -40,6 +40,12 @@
     if (digits.length === 8) {
       return isoFromDigits(digits);
     }
+    // Six or seven digits: the zero was left off the month or the day
+    // (5181992 is 5/18/1992 on a number pad, 591992 is 5/9/1992).
+    const short = (digits.length === 6 || digits.length === 7) ? isoFromShortDigits(digits) : "";
+    if (short) {
+      return short;
+    }
     const parts = /^(\d{4})[-./ ](\d{1,2})[-./ ](\d{1,2})$/.exec(text);
     if (parts) {
       return `${parts[1]}-${parts[2].padStart(2, "0")}-${parts[3].padStart(2, "0")}`;
@@ -65,15 +71,57 @@
     return candidates[0];
   }
 
-  /* Eight digits: write the date out the moment the last digit lands, so the
-   * visitor watches 05181992 become 1992-05-18 before the tap. A date that
-   * already carries separators is normalised the same way once it is whole. */
+  /* Six or seven digits: a number pad has no slash, and a visitor who writes
+   * 5/18/1992 or 12/5/1992 leaves out the zero (5181992, 1251992), while
+   * 5/9/1992 gives 591992. The year is the last four digits. Month and day
+   * are read month-first, the way a slashed date is read: two-digit month
+   * before one-digit month (12/5 before 5/18), day-first only when no
+   * month-first reading is a date (18/5/1992 gives 1851992). A string that
+   * opens like a year-first eight-digit date still being typed (1992-05-1…)
+   * is left to the eight-digit parser. */
+  function isoFromShortDigits(digits) {
+    const lead = Number(digits.slice(0, 4));
+    const month = Number(digits.slice(4, 6));
+    if (lead >= 1900 && lead <= 2050 && month >= 1 && month <= 12) {
+      if (digits.length === 6) return "";
+      if ("0123".indexOf(digits.charAt(6)) >= 0) return "";
+    }
+    let candidates;
+    if (digits.length === 7) {
+      const year = digits.slice(3, 7);
+      candidates = [
+        `${year}-${digits.slice(0, 2)}-0${digits.slice(2, 3)}`,
+        `${year}-0${digits.slice(0, 1)}-${digits.slice(1, 3)}`,
+        `${year}-0${digits.slice(2, 3)}-${digits.slice(0, 2)}`,
+        `${year}-${digits.slice(1, 3)}-0${digits.slice(0, 1)}`
+      ];
+    } else {
+      const year = digits.slice(2, 6);
+      candidates = [
+        `${year}-0${digits.slice(0, 1)}-0${digits.slice(1, 2)}`,
+        `${year}-0${digits.slice(1, 2)}-0${digits.slice(0, 1)}`
+      ];
+    }
+    for (let i = 0; i < candidates.length; i += 1) {
+      const parts = dateParts(candidates[i]);
+      if (parts && parts.year >= 1900 && parts.year <= 2050) return candidates[i];
+    }
+    return "";
+  }
+
+  /* A date typed on the keypad: write it out the moment it is whole, so the
+   * visitor watches 05181992 become 1992-05-18 before the tap — and a seven
+   * digit date with the zero left off (5181992, 1251992) the same. Six digits
+   * wait for the blur: 111919 can still be the start of an eight-digit date.
+   * A date that already carries separators is normalised the same way once
+   * it is whole. */
   function snapTypedDate(field) {
     if (!field) return;
     const raw = field.value || "";
     const digits = raw.replace(/\D/g, "");
-    if (digits.length !== 8) return;
-    const iso = isoFromDigits(digits);
+    if (digits.length !== 8 && digits.length !== 7) return;
+    const iso = digits.length === 8 ? isoFromDigits(digits) : isoFromShortDigits(digits);
+    if (!iso) return;
     if (iso !== raw && dateParts(iso)) field.value = iso;
   }
 
@@ -1000,8 +1048,23 @@
        $4.99 button and the couple card's under its own — the same birth details
        that drew this chart (and the partner's, when two dates were given) —
        never typed a second time. */
+    /* Without a birth of their own — a sample chart opened before any date was
+       typed — the door answers with the date prompt instead of silence. */
+    const askBirthForChat = () => {
+      const field = $("#birthDate");
+      const msg = $("#chartMsg");
+      if (field) {
+        field.setAttribute("aria-invalid", "true");
+        try { field.scrollIntoView({ block: "center" }); } catch (e) { /* older browser */ }
+        try { field.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+      }
+      if (msg) {
+        msg.className = "form-msg bad";
+        msg.textContent = "Enter your birth date first — your free 60-second chat opens right after.";
+      }
+    };
     const openCardFreeChat = () => {
-      if (!lastBirth) return;
+      if (!lastBirth) { askBirthForChat(); return; }
       countFreeChat();
       window.location.href = freeChatHref(lastBirth, lastPartner);
     };
@@ -1391,6 +1454,10 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.detail || "Could not draw that chart — check the date and try again.");
       render(data, birth, partner);
+      /* A sample opened before the date named itself in the kicker at the foot
+         of the result; the visitor's own chart (or the pair's) takes it back. */
+      const kicker = $("#chartKicker");
+      if (kicker && !partner) kicker.textContent = "Your K-Saju · four pillars";
       jumpToResult();
       if (msg) {
         msg.className = "form-msg";
@@ -1407,6 +1474,57 @@
     if (button) button.disabled = false;
   }
 
+  /* ---------- a sample reading before any date is typed ---------- */
+
+  /* The same 1992-05-18 London chart the home hero card and the sample card
+   * under the form show. It carries sample: true, so the server does not count
+   * it on the funnel and does not spend the visitor's chart rate limit. One
+   * tap draws the full reading card — verdict, hits, elements, 2027 moves and
+   * the $4.99 door — for a reader who has not typed a birthday yet; the
+   * free-chat doors still ask for their own date because no birth was set. */
+  const SAMPLE_BIRTH = {
+    calendar: "solar", year: 1992, month: 5, day: 18, leap: false,
+    time_known: false, hour: null, minute: 0, gender: "unspecified",
+    tz_offset: 1, concern: "new_year", birth_place: "London"
+  };
+  let sampleData = null;
+
+  async function fetchSample() {
+    if (sampleData) return sampleData;
+    const response = await fetch("/api/chart-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sample: true, birth: SAMPLE_BIRTH })
+    });
+    if (!response.ok) throw new Error("sample");
+    sampleData = await response.json();
+    return sampleData;
+  }
+
+  async function openGuideSample() {
+    const result = $("#chartResult");
+    if (!result) return;
+    const msg = $("#chartMsg");
+    try {
+      const data = await fetchSample();
+      render(data, null);
+      /* Whose chart this is, said on the page: the same 1992-05-18 London
+         chart the card above names — never counted as the visitor's own. */
+      const kicker = $("#chartKicker");
+      if (kicker) kicker.textContent = "Sample chart · 1992-05-18 London · not yours";
+      if (msg) {
+        msg.className = "form-msg";
+        msg.textContent = "This is a sample chart (18 May 1992, London) — not yours. Enter your date above and your own chart takes its place.";
+      }
+      jumpToResult();
+    } catch (error) {
+      if (msg) {
+        msg.className = "form-msg bad";
+        msg.textContent = "Could not open the sample chart just now — enter your date above for your own chart.";
+      }
+    }
+  }
+
   /* ---------- boot ---------- */
 
   function init() {
@@ -1418,6 +1536,8 @@
     setupReadingTools();
     const form = $("#chartForm");
     if (form) form.addEventListener("submit", submit);
+    const sampleBtn = $("#guideSampleOpen");
+    if (sampleBtn) sampleBtn.addEventListener("click", openGuideSample);
   }
 
   if (document.readyState === "loading") {
