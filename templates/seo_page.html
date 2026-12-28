@@ -48,7 +48,10 @@
          points at the date field — never a trip to the home page's chart card. #}
       <button type="button" class="btn btn-ghost btn-sm" id="topFreeChat" data-track="demo-chat">Start a 60-second free chat</button>
       {% else %}
-      <a class="btn btn-ghost btn-sm" href="{{ page.cta.href }}">Start a 60-second free chat</a>
+      {# A guide page has no date field of its own: the chat door is the home hero's
+         free-chat mode, which asks for one date and opens the 60-second typed room.
+         It used to point at /#chart, the home chart card the label never promised. #}
+      <a class="btn btn-ghost btn-sm" href="{{ page.chat_href }}">Start a 60-second free chat</a>
       {% endif %}
     </nav>
   </header>

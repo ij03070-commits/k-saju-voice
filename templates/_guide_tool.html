@@ -15,7 +15,7 @@
 {% if sample %}
 {% set maxc = sample.elements|map(attribute='count')|max %}
 <div class="guide-sample-row">
-  <button type="button" class="hook-try guide-try" id="guideSampleOpen">Try a sample chart →</button>
+  <button type="button" class="hook-try guide-try" id="guideSampleOpen">{% if page.tool == "compatibility" %}Try a sample couple →{% else %}Try a sample chart →{% endif %}</button>
 </div>
 <figure class="smp-card guide-smp" aria-label="A real sample chart, 18 May 1992, London — not yours">
   <figcaption class="smp-top">
