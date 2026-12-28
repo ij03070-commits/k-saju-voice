@@ -116,9 +116,9 @@ _BOT_MARKERS = (
     "python", "curl", "wget", "httpie", "httpx", "aiohttp", "go-http-client",
     "java/", "okhttp", "axios", "node-fetch", "libwww", "guzzle",
     "powershell", "winhttp", "playwright", "puppeteer", "selenium", "webdriver",
-    "scrapy", "facebookexternalhit", "whatsapp", "telegram", "discord", "slack",
-    "skype", "embedly", "pinterest", "reddit", "quora-bot", "quora link preview",
-    "linkedin", "twitter",
+    "scrapy", "facebookexternalhit", "embedly",
+    "quora-bot", "quora link preview",
+    "twitterbot", "telegrambot", "redditbot", "linkedinbot", "slackbot", "discordbot",
     "xing", "ahrefs", "semrush", "mj12", "dotbot", "dataforseo", "zgrab",
     "masscan", "nmap", "nuclei", "censys", "netcraft", "expanse", "shodan",
     "google-inspectiontool", "googleother", "adsbot", "mediapartners",
@@ -133,7 +133,20 @@ def is_bot(user_agent: str) -> bool:
     if not ua:
         # A browser always identifies itself; no user agent at all is a script.
         return True
-    return any(marker in ua for marker in _BOT_MARKERS)
+    if any(marker in ua for marker in _BOT_MARKERS):
+        return True
+    # WhatsApp's link preview fetcher is a bare `WhatsApp/2.19.81 A` with no
+    # browser engine. The WhatsApp in-app browser on Android is a WebView:
+    # `Mozilla/5.0 (Linux; Android …) … Chrome/… Mobile Safari/… WhatsApp/2.23`.
+    # It was filed as a bot by the bare word `whatsapp` until 12-28, along with
+    # the other in-app browsers (Twitter/X, Telegram, Reddit, Pinterest,
+    # LinkedIn, Discord, Slack) that share a word with their link-preview bot.
+    # Those bots still say `bot` (`Twitterbot`, `TelegramBot`, `LinkedInBot`,
+    # `Slackbot-LinkExpanding`, `Discordbot`, `Pinterest/0.2 …/bot.html`) or
+    # `preview` (`SkypeUriPreview`); a reader inside the app is a person.
+    if "whatsapp" in ua and "mozilla" not in ua:
+        return True
+    return False
 
 
 def note(user_agent: str, name: str, path: str = "", internal: bool = False) -> bool:
