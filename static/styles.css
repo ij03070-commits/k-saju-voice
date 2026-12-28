@@ -6410,3 +6410,14 @@ footer.site .disclaimer { color: var(--muted-2); }
 .guide-smp { margin: 14px 0 0; }
 .guide-smp[hidden] { display: none; }
 .guide-smp-note { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted-2); }
+
+/* ---------- The guide tool pages' date field when a door answers without one ---
+   The topbar's 60-second chat door on /bazi-calculator and /bazi-compatibility
+   marks the date field it is waiting on in the same cinnabar ink the home hero
+   uses for its own empty-date reply (12-28). */
+.seo-tool-page .date-input input[aria-invalid="true"],
+.seo-tool-page .date-input input[aria-invalid="true"]:focus {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+  background: #fff8f4;
+}

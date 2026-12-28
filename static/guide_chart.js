@@ -101,6 +101,7 @@
     text.addEventListener("input", () => {
       const cleaned = text.value.replace(/[^\d./ -]/g, "").slice(0, 10);
       if (cleaned !== text.value) text.value = cleaned;
+      text.removeAttribute("aria-invalid");
       snapTypedDate(text);
       syncNative();
     });
@@ -1015,6 +1016,37 @@
       barFree.addEventListener("click", () => {
         const free = $("#crFreeChat");
         if (free) free.click();
+      });
+    }
+    /* The topbar's "Start a 60-second free chat" on the two tool pages: it used
+       to be a link to the home page's chart card (/#chart, /?mode=couple#chart),
+       so the door that promised a chat sent a desktop reader to a different
+       page's form. It is the free-chat door now — with a chart already drawn or
+       a date just typed it opens the dated room the card's door opens; with no
+       usable date it marks the field and says what to do instead of going
+       silent. */
+    const topFree = $("#topFreeChat");
+    if (topFree) {
+      topFree.addEventListener("click", () => {
+        if (lastBirth) { openCardFreeChat(); return; }
+        const birth = readBirth();
+        if (birth && birth.year >= 1900 && birth.year <= 2050) {
+          const partner = isCompatPage() ? readPartner() : null;
+          countFreeChat();
+          window.location.href = freeChatHref(birth, partner);
+          return;
+        }
+        const field = $("#birthDate");
+        const msg = $("#chartMsg");
+        if (field) {
+          field.setAttribute("aria-invalid", "true");
+          try { field.scrollIntoView({ block: "center" }); } catch (e) { /* older browser */ }
+          try { field.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+        }
+        if (msg) {
+          msg.className = "form-msg bad";
+          msg.textContent = "Enter your birth date first — your free 60-second chat opens right after.";
+        }
       });
     }
   }

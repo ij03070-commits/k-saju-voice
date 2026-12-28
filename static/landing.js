@@ -820,6 +820,28 @@
     const native = $("#hookDobNative");
     const hookTimeEl = $("#hookBirthTime");
 
+    // A visitor sent here from a free-chat link without a birth date (`/demo` or
+    // the older `/demo-room` redirect to `/?from=demo#hook`): they tapped "free
+    // 60-second chat" and the room needs a date first. Say so on this screen and
+    // let the gold button open the room itself, instead of sending them to the
+    // chart card further down the page.
+    let fromDemo = false;
+    try { fromDemo = new URLSearchParams(window.location.search).get("from") === "demo"; } catch (e) { /* old browser */ }
+    if (fromDemo) {
+      const cta = $("#hookCta");
+      if (cta) {
+        if (cta.dataset.soloMain) cta.dataset.soloMain = "Start my free 60-second chat →";
+        if (cta.dataset.pairMain) cta.dataset.pairMain = "Start our free 60-second chat →";
+        const main = cta.querySelector(".hook-cta-main");
+        if (main && cta.dataset.soloMain) main.textContent = cta.dataset.soloMain;
+      }
+      const notice = $("#hookMsg");
+      if (notice) {
+        notice.className = "form-msg";
+        notice.textContent = "Your free 60-second chat is one date away — enter your birth date and tap the button to open the room.";
+      }
+    }
+
     // A remembered date is offered back, so a returning visitor only taps.
     if (field && !field.value) {
       const saved = rememberedBirth();
@@ -1012,6 +1034,12 @@
       saveBirth(iso, concern, hookGender(), partner);
       const birth = hookBirthState(iso, extras);
       if (!birth) return;
+      if (fromDemo) {
+        // Came in through a free-chat link: the room opens with the date just
+        // typed — the same door the chart card's free chat opens.
+        openRoomFrom(birth, partner ? hookPartnerState(partner) : null);
+        return;
+      }
       // Mirror the answers into the chart calculator below (so its sample and the
       // silent doors stay on the same chart), then go straight to the dated room.
       // The gold button never waits on that form's own submit again.
