@@ -6510,7 +6510,7 @@ footer.site .disclaimer { color: var(--muted-2); }
 .concern-shelf-paper .concern-card-copy span { font-size: 11px; }
 
 .hook-value-anchor { max-width: 42em; font-size: 11.5px; line-height: 1.45; }
-.hero-active .hook-value-anchor { color: #c3b9a8; }
+.hero-active .hook-value-anchor { color: var(--muted); }
 .guide-value-anchor { font-size: 11.5px; line-height: 1.5; color: var(--muted-2); }
 
 @media (max-width: 640px) {
