@@ -3168,7 +3168,8 @@ def test_the_first_screen_prices_the_minute_and_the_reading(client):
     hook = body[body.index('class="hook"'):body.index('id="readerReel"')]
     flat = " ".join(hook.split())
     # One real price, said honestly: no struck-through anchor that never existed.
-    assert "$4.99 one-time for the whole set · no subscription · instant access" in flat
+    # The value anchor sits under the gold button, never above the date.
+    assert "No $30–$60 report walls · no forced signup · no subscription — $4.99 one-time (7-day money-back guarantee)" in flat
     assert "Launch Special" not in hook and "price-was" not in hook
     assert "no subscription" in hook
     assert "AI saju, not medical/legal/financial advice." in hook

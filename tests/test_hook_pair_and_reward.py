@@ -28,17 +28,21 @@ def flat(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
-    """One date, one question — and the second person is the first thing the
-    form offers, before either date, so a couple sees itself at once."""
+    """Four question cards come before the form; the pair stays one tap away.
+
+    The shelf opens the dedicated compatibility tool with `?concern=love`, and
+    the home form keeps its own solo/couple choice in the optional fold so the
+    date and gold button stay on the first phone screen.
+    """
     body = client.get("/").text
     form = slice_between(body, 'id="hookForm"', "</form>")
     assert 'data-hookfor="pair"' in form and "💘 Couple Compatibility" in form
     assert 'data-hookfor="solo"' in form and "For Me (Solo)" in form
-    # The choice stands above both dates, not buried under them.
-    assert form.index('class="hook-for"') < form.index('id="hookDob"')
-    # Their date opens under the person's own two fields, so the minute that
-    # starts here is a pair.
-    assert 'id="hookPartnerDob"' in form and 'id="hookPartner"' in form
+    # The pair still opens its own second date inside the same form, in the fold.
+    assert form.index('id="hookDob"') < form.index('class="hook-more"')
+    assert form.index('class="hook-more"') < form.index('class="hook-for"')
+    assert form.index('class="hook-for"') < form.index('id="hookPartnerDob"')
+    assert 'id="hookPartner"' in form
     assert 'hidden' in form[form.index('id="hookPartner"'):form.index('id="hookPartner"') + 60]
     sub = flat(slice_between(body, 'class="lead hook-sub"', "</p>"))
     assert "KASI-verified Korean Saju" in sub
@@ -76,7 +80,7 @@ def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     assert "Full Saju Summary" in text
     # ...and the first screen no longer prices "all three parts" as a bundle.
     assert "all three parts" not in body
-    assert "the whole set · no subscription" in flat(body)
+    assert "No $30–$60 report walls · no forced signup · no subscription" in flat(body)
     # The three-item tower under the phone line is gone; the gift block below
     # the button names the reading and the charm, two items and no third.
     reward = flat(slice_between(hook, 'class="hook-gift-copy"', "</form>"))
@@ -89,7 +93,7 @@ def test_the_price_is_not_asked_for_before_the_date(client):
     body = client.get("/").text
     hook = slice_between(body, 'class="hook" id="hook"', 'class="hook-aside"')
     assert hook.index('id="hookDob"') < hook.index('id="hookCta"')
-    assert hook.index('id="hookCta"') < hook.index('class="hook-price"')
+    assert hook.index('id="hookCta"') < hook.index('class="hook-price hook-value-anchor"')
     # Above the form, the promise carries no price at all.
     before_form = slice_between(hook, 'class="lead hook-sub"', 'id="hookForm"')
     assert "$4.99" not in before_form
