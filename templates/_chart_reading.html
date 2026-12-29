@@ -19,6 +19,27 @@
              Master badge, on the first screen the moment the chart is drawn,
              while the bridge's own door and the phone bar stay as they are. #}
           <div class="guide-topcta-wrap" id="crTopCta">
+            {# The sealed hook (12-29): the one concrete fact the engine keeps under
+               seal for THIS chart — its 2027 Watch-Out Month — named right above
+               the $4.99 door, so the price has something specific behind it on the
+               first screen. Filled from data.lock_hooks by the page script; a pair
+               keeps its own seal in the couple card, and on the home page the
+               sample hides the whole reading card. #}
+            <div class="lock-card guide-sealhook" id="crSealHook" hidden>
+              <div class="lock-top">
+                <span class="lock-seal" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+                  </svg>
+                </span>
+                <span class="lock-title" id="crSealHookTitle"></span>
+                <span class="lock-badge" id="crSealHookBadge" aria-label="sealed">████ 2027</span>
+              </div>
+              <p class="lock-body guide-sealhook-body" id="crSealHookBody"></p>
+              <p class="lock-note" id="crSealHookNote"></p>
+            </div>
             {% if checkout_url %}
             <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
                target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
@@ -31,6 +52,12 @@
                the birth details that drew this chart (never in the HTML). #}
             <button type="button" class="guide-topfree" id="guideTopFreeChat"
                     data-track="demo-chat">Start my free 60-second chat →</button>
+            {# What the $4.99 opens and its terms, on the same first screen as the
+               door (12-29): one-time, no account, no subscription, 7-day refund. #}
+            <p class="guide-topcta-terms">
+              <span class="guide-terms-what">5-min live voice or chat · written 2027 report · your 부적</span>
+              <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
+            </p>
           </div>
           {% endif %}
           <p class="cr-verdict" id="crVerdict"></p>
