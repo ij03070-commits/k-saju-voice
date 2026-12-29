@@ -6552,7 +6552,7 @@ footer.site .disclaimer { color: var(--muted-2); }
   font-family: var(--sans); font-size: 11px; line-height: 1.45; color: var(--muted-2);
   text-align: center;
 }
-.guide-topcta-terms span { display: block; }
+.guide-topcta-terms span { display: block; word-break: keep-all; }
 .guide-topcta-terms .guide-terms-what { color: var(--muted); }
 .guide-topcta-terms-compat { text-align: left; margin: 0 0 8px; }
 
