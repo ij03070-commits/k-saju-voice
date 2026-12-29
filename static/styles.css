@@ -6570,4 +6570,8 @@ footer.site .disclaimer { color: var(--muted-2); }
     display: -webkit-box; -webkit-box-orient: vertical;
     -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
+  /* The fine print above the sample tap wraps to three lines in the live Inter
+     face (47px); at 10.5px it is two lines, and the tap ends at y829 on live. */
+  .seo-tool-page .guide-value-anchor { font-size: 10.5px; line-height: 1.4; margin-top: 7px; }
+  .seo-tool-page .guide-sample-row { margin-top: 5px; }
 }
