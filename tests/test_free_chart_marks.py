@@ -187,11 +187,14 @@ def test_the_new_marks_carry_no_calendar_date(client):
 
 
 def test_the_three_seals_are_still_the_three_seals(client):
-    """The open marks did not pay for themselves with the lock."""
-    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    """The open marks did not pay for themselves with the lock — the sample chart
+    keeps the three seals; the visitor's own free cut (12-29) sends none."""
+    data = client.post("/api/chart-preview", json={"sample": True, "birth": MINA}).json()
     assert [hook["key"] for hook in data["lock_hooks"]] == ["watch", "breakthrough", "charm"]
     assert all(hook["badge"] == "████ 2027" for hook in data["lock_hooks"])
     assert data["chart"]["plain"]["curiosity"]["sealed"] is True
+    own = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    assert own["lock_hooks"] == []
 
 
 # ---------------------------------------------------------------------------

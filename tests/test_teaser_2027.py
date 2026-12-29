@@ -58,34 +58,31 @@ def start_demo(client, app_module, monkeypatch, payload=None):
 # The line: calculated, personal, and never a promise
 # ---------------------------------------------------------------------------
 
-def test_the_free_chart_reply_carries_the_2027_teaser(client):
+def test_the_free_chart_reply_carries_one_decisive_month_and_no_plan(client):
+    """The 12-29 free cut: the free chart reply names ONE 2027 month (its label
+    and a one-line why) and no longer carries the four-section plan, the paywall
+    lines or the older teaser — those stay in the room's own teaser."""
     data = client.post("/api/chart-preview", json={"birth": MINA}).json()
-    teaser = data["teaser"]
-    master = data["chart"]["day_master"]
-    thin = (data["chart"]["missing_elements"] or [data["chart"]["weakest_element"]])[0]
-
-    assert "2027" in teaser["headline"] and "丁未" in teaser["headline"]
-    assert master["hanja"] in teaser["headline"]
-    assert master["roman"] in teaser["headline"]
-    assert master["element"] in teaser["headline"]
-    assert thin in teaser["headline"]
-    # The year leads with Fire; the line says so from the engine's own pillar.
-    assert saju.sewoon(2027, data["chart"])["stem_element"] in teaser["headline"]
-
-    # The second line names the season window and the month, and the ten god.
-    assert teaser["season"] in teaser["detail"]
-    assert saju.sewoon(2027, data["chart"])["ten_god"]["english"] in teaser["detail"]
-
-    assert [section["key"] for section in teaser["sections"]] == SECTION_KEYS
-    assert [section["title"] for section in teaser["sections"]] == SECTION_TITLES
-    for section in teaser["sections"]:
-        assert section["lines"], section["key"]
+    month = data["reading"]["month"]
+    chart = data["chart"]
+    assert data.get("teaser") is None
+    assert month["label"] and month["line"]
+    assert "2027" in month["label"]
+    assert saju.sewoon(2027, chart)["ten_god"]["english"] in month["line"]
+    notes = saju.pattern_notes(chart, 2027)
+    window = notes["opening"] or notes["pacing"]
+    if window and month["season"]:
+        assert window["animal"] in month["label"] and window["hanja"] in month["label"]
+    assert not ISO_DATE.search(month["label"] + " " + month["line"])
+    assert "sections" not in data["reading"] and "paywall" not in data["reading"]
 
 
 def test_the_line_names_the_month_the_engine_found(client):
-    """The teaser is checkable against the chart drawn above it."""
+    """The free month is checkable against the chart drawn above it."""
+    import teaser2027
+
     data = client.post("/api/chart-preview", json={"birth": MINA}).json()
-    teaser = data["teaser"]
+    teaser = teaser2027.teaser_hook(data["chart"])
     notes = saju.pattern_notes(data["chart"], 2027)
     window = notes["opening"] or notes["pacing"]
     if window:
@@ -95,14 +92,20 @@ def test_the_line_names_the_month_the_engine_found(client):
     for section in teaser["sections"]:
         for line in section["lines"]:
             assert not ISO_DATE.search(line), line
+    month = data["reading"]["month"]
+    if window and month["season"]:
+        assert window["animal"] in month["label"] and window["hanja"] in month["label"]
 
 
-def test_the_teaser_opens_nothing_and_sells_no_fear(client):
+def test_the_teaser_opens_nothing_and_sells_no_fear():
+    import teaser2027
+
     payloads = (MINA, dict(MINA, time_known=False),
                 dict(MINA, year=1973, month=2, day=14, hour=3, minute=50,
                      gender="male", concern="career"))
     for payload in payloads:
-        teaser = client.post("/api/chart-preview", json={"birth": payload}).json()["teaser"]
+        chart = saju.build_chart(saju.BirthInput.from_dict(payload))
+        teaser = teaser2027.teaser_hook(chart)
         text = teaser_text(teaser)
         assert not ISO_DATE.search(text), payload
         assert "→" not in text
@@ -233,12 +236,15 @@ def test_the_room_draws_the_teaser_from_the_reply_and_only_for_a_solo_free_chart
     assert "body.room-teaser" in styles and "overflow-y: auto" in styles
 
 
-def test_the_landing_page_holds_the_same_block_for_a_visitor_chart(client):
+def test_the_landing_page_swaps_the_plan_for_four_locked_preview_rows(client):
+    """The free page no longer carries the blurred four-section plan: the locked
+    rows in the reveal name what the $4.99 opens (12 months, love, wealth, 부적)."""
     body = client.get("/").text
-    assert 'id="chartTeaser"' in body
-    assert 'id="teaserUnlock"' in body
+    assert 'id="chartTeaser"' not in body
+    assert 'id="teaserUnlock"' not in body
+    locked = body[body.index('id="crLocked"'):body.index('id="crBridge"')]
+    for key in ("months", "love", "wealth", "talisman"):
+        assert f'data-lock="{key}"' in locked, key
     script = client.get("/static/landing.js").text
-    assert "data.teaser" in script
-    # A sample chart is never given the visitor's line, and never the plan.
-    assert "!sample && solo && teaser" in script
     assert "teaserBox.hidden = true" in script
+    assert "chartTeaser" in script

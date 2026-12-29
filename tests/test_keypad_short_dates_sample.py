@@ -143,8 +143,9 @@ def test_the_guide_script_draws_the_sample_with_sample_true():
 def test_a_free_chat_door_on_a_sample_asks_for_the_date_not_silence():
     js = (ROOT / "static" / "guide_chart.js").read_text(encoding="utf-8")
     block = js[js.index("const askBirthForChat = () => {"):js.index("const openCardFreeChat = () => {")]
-    assert 'field.setAttribute("aria-invalid", "true");' in block
-    assert "Enter your birth date first — your free 60-second chat opens right after." in block
+    assert "dateSheet.open({" in block and 'mode: "chat"' in block
+    assert "Pick your birth date to open your free 60-second chat." in block
+    assert "window.location.href = freeChatHref(birth, partner);" in block
     open_block = js[js.index("const openCardFreeChat = () => {"):]
     open_block = open_block[:open_block.index("};", open_block.index("window.location.href"))]
     assert "if (!lastBirth) { askBirthForChat(); return; }" in open_block
@@ -174,7 +175,7 @@ def test_the_sample_request_never_counts_a_chart_preview(client, app_module):
                             "concern": "new_year", "birth_place": "London"}})
     assert reply.status_code == 200
     data = reply.json()
-    assert data["reading"]["verdict"]
+    assert data["reading"]["core_line"]
     assert data["teaser"] and data["teaser"]["headline"]
     with sqlite3.connect(app_module.store.DB_PATH) as conn:
         rows = conn.execute("SELECT path, count FROM events WHERE name = 'chart_preview'").fetchall()

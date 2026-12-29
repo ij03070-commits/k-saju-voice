@@ -49,8 +49,14 @@ def _card(body: str) -> str:
 # The engine lines
 # ---------------------------------------------------------------------------
 
+def _teaser_of(payload):
+    import saju
+    import teaser2027
+    return teaser2027.teaser_hook(saju.build_chart(saju.BirthInput.from_dict(payload)))
+
+
 def test_the_paywall_carries_three_lines_from_the_same_chart(client):
-    teaser = client.post("/api/chart-preview", json={"birth": MINA}).json()["teaser"]
+    teaser = _teaser_of(MINA)
     paywall = teaser["paywall"]
     assert [item["key"] for item in paywall] == ["turning", "money", "caution"]
     assert [item["tag"] for item in paywall] == ["Key 2027 month", "Wealth & career", "Love & caution"]
@@ -73,7 +79,7 @@ def test_the_caution_line_is_the_month_that_asks_the_most(client, app_module):
     import saju
     chart = saju.build_chart(saju.BirthInput.from_dict(MINA))
     notes = saju.pattern_notes(chart, 2027)
-    teaser = client.post("/api/chart-preview", json={"birth": MINA}).json()["teaser"]
+    teaser = _teaser_of(MINA)
     caution = next(item for item in teaser["paywall"] if item["key"] == "caution")
     pacing = notes.get("pacing")
     if pacing:
@@ -89,7 +95,7 @@ def test_no_paywall_line_has_a_date_or_a_fear_word(client):
                 dict(MINA, year=1973, month=2, day=14, hour=3, minute=50,
                      gender="male", concern="career"))
     for payload in payloads:
-        teaser = client.post("/api/chart-preview", json={"birth": payload}).json()["teaser"]
+        teaser = _teaser_of(payload)
         text = " ".join(item["line"] for item in teaser["paywall"])
         assert not ISO_DATE.search(text), payload
         for word in FEAR_WORDS:
@@ -97,8 +103,8 @@ def test_no_paywall_line_has_a_date_or_a_fear_word(client):
 
 
 def test_the_same_chart_gets_the_same_paywall_twice(client):
-    first = client.post("/api/chart-preview", json={"birth": MINA}).json()["teaser"]
-    second = client.post("/api/chart-preview", json={"birth": MINA}).json()["teaser"]
+    first = _teaser_of(MINA)
+    second = _teaser_of(MINA)
     assert first["paywall"] == second["paywall"]
 
 

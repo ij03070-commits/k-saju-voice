@@ -157,7 +157,7 @@ def test_a_couple_sample_request_returns_the_pair_and_counts_nothing(client, app
     assert data["teaser"] is None
     assert data["lock_hooks"] and data["lock_hooks"][0]["key"] == "pair"
     # Same pair the couple page draws: both pillars, the couple title line.
-    assert data["reading"]["verdict"]
+    assert data["reading"]["core_line"]
     with sqlite3.connect(app_module.store.DB_PATH) as conn:
         rows = conn.execute("SELECT path, count FROM events WHERE name = 'chart_preview'").fetchall()
     assert rows == []

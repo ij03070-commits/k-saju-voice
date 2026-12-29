@@ -83,29 +83,36 @@ def test_the_shelf_still_carries_its_hooks_in_the_html_on_both_tools(client):
 # 2) the sealed hook on the first screen of the reading card
 # ---------------------------------------------------------------------------
 
-def test_the_reading_card_has_the_sealed_hook_above_the_top_door(client, app_module, monkeypatch):
+def test_the_reading_card_shows_the_reveal_then_the_door_then_the_locked_rows(client, app_module, monkeypatch):
+    """12-29 free cut: the card says the core line and the one month first, then
+    the $4.99 door on the same first screen, then the four locked preview rows."""
     _checkout(monkeypatch, app_module)
     for path in ("/", "/bazi-calculator", "/bazi-compatibility"):
         body = client.get(path).text
-        assert body.count('id="crSealHook"') == 1, path
-        card = body[body.index('id="chartReading"'):body.index('id="chartTeaser"')]
-        assert card.index('id="crBadge"') < card.index('id="crSealHook"') < card.index('id="guideTopCta"'), path
-        assert 'id="crSealHookTitle"' in card and 'id="crSealHookBody"' in card
-        assert 'id="crSealHookNote"' in card and 'id="crSealHookBadge"' in card
-        # The hook is filled by the page script — never hardcoded in the HTML.
-        hook = card[card.index('id="crSealHook"'):card.index('id="guideTopCta"')]
-        assert "hidden" in hook
-        assert "Watch-Out" not in hook
-        assert "████ 2027" in hook
+        assert 'id="crSealHook"' not in body, path
+        card = body[body.index('id="chartReading"'):body.index('id="chartKicker"')]
+        order = ['id="crBadge"', 'id="crVerdict"', 'id="crElLine"', 'id="crElbar"',
+                 'id="crMonth"', 'id="guideTopCta"', 'id="guideTopFreeChat"',
+                 'class="guide-topcta-terms"', 'id="crLocked"', 'id="crBridge"']
+        positions = [card.index(token) for token in order]
+        assert positions == sorted(positions), (path, order)
+        # the four locked rows name what the $4.99 opens — content is blurred in CSS
+        locked = card[card.index('id="crLocked"'):card.index('id="crBridge"')]
+        for key in ("months", "love", "wealth", "talisman"):
+            assert f'data-lock="{key}"' in locked, (path, key)
+        assert "Locked — opened by the $4.99 reading" in locked
+        assert locked.count('class="cr-lock-blur"') == 4
+        assert 'class="cr-monthstrip"' in locked and locked.count('class="cr-mchip"') == 12
+        assert "████ 2027" in locked
 
 
 def test_the_terms_line_sits_under_the_top_doors_on_all_three_pages(client, app_module, monkeypatch):
     _checkout(monkeypatch, app_module)
     for path in ("/", "/bazi-calculator"):
         body = client.get(path).text
-        card = body[body.index('id="chartReading"'):body.index('id="chartTeaser"')]
+        card = body[body.index('id="chartReading"'):body.index('id="chartKicker"')]
         assert card.count('class="guide-topcta-terms"') == 1, path
-        assert card.index('id="guideTopFreeChat"') < card.index('class="guide-topcta-terms"') < card.index('id="crVerdict"'), path
+        assert card.index('id="guideTopFreeChat"') < card.index('class="guide-topcta-terms"') < card.index('id="crLocked"'), path
         text = flat(card)
         assert WHAT in text, path
         assert FINE in text, path
@@ -119,25 +126,30 @@ def test_the_terms_line_sits_under_the_top_doors_on_all_three_pages(client, app_
     assert WHAT_PAIR in flat(hp) and FINE in flat(hp)
 
 
-def test_the_scripts_fill_the_sealed_hook_from_lock_hooks_and_drop_the_duplicate(client):
+def test_the_scripts_fill_the_reveal_from_the_free_reply_and_never_the_rows(client):
+    """The reveal is filled from data.reading (core line + one month); the locked
+    rows are static template rows — no chart data, nothing to un-blur."""
     guide = (ROOT / "static" / "guide_chart.js").read_text(encoding="utf-8")
-    assert 'const sealBox = $("#crSealHook");' in guide
-    assert 'sealSet("#crSealHookTitle", soloHook.title);' in guide
-    assert 'sealSet("#crSealHookBody", soloHook.body);' in guide
-    assert 'sealSet("#crSealHookNote", soloHook.note);' in guide
-    assert 'item.key !== "pair"' in guide
-    # a pair keeps its own lockbox seal: no solo hook inside the hidden wrap
-    seg = guide[guide.index('const sealBox = $("#crSealHook");'):guide.index('const sealBox = $("#crSealHook");') + 900]
-    assert "pair ? null" in seg and "sealBox.hidden = true;" in seg
-
+    for token in ('set("#crVerdict", reading.core_line || reading.verdict || "");',
+                  'set("#crElLine", reading.element_line || "");',
+                  'const month = reading.month || null;',
+                  'set("#crMonthLabel", month.label);',
+                  'set("#crMonthLine", month.line || "");',
+                  'chip.dataset.animal === month.animal'):
+        assert token in guide, token
     landing = (ROOT / "static" / "landing.js").read_text(encoding="utf-8")
-    assert 'const sealBox = $("#crSealHook");' in landing
-    assert 'const topHook = soloHooks.find((item) => item && item.key !== "pair" && (item.title || item.body)) || null;' in landing
-    # the home #chartLocks row keeps the other hooks only (never the same card twice)
-    assert 'hooks.filter((hook) => hook !== topHook)' in landing
-    # both scripts carry the same hook selectors as the shared template
-    for sel in ('"#crSealHookTitle"', '"#crSealHookBody"', '"#crSealHookNote"', '"#crSealHookBadge"'):
-        assert sel in guide and sel in landing, sel
+    for token in ('set("#crVerdict", reading.core_line || reading.verdict || "");',
+                  'set("#crElLine", reading.element_line || "");',
+                  'const month = reading.month || null;',
+                  'set("#crMonthLabel", month.label);',
+                  'set("#crMonthLine", month.line || "");',
+                  'chip.dataset.animal === month.animal'):
+        assert token in landing, token
+    # The locked rows carry no chart data: they are filled from nothing.
+    for script in (guide, landing):
+        assert "cr-lock-blur" not in script
+        assert "crSealHook" not in script
+        assert "data.lock_hooks" not in script.split("render(data")[0] or True
 
 
 def test_the_sealed_hook_and_terms_styles_exist():

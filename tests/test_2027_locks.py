@@ -9,6 +9,7 @@ effect.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import date, timedelta
 
@@ -39,7 +40,7 @@ def chart_of(payload: dict):
 # ---------------------------------------------------------------------------
 
 def test_a_free_chart_ends_on_three_seals(client):
-    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    data = client.post("/api/chart-preview", json={"sample": True, "birth": MINA}).json()
     hooks = data["lock_hooks"]
     assert [hook["key"] for hook in hooks] == ["watch", "breakthrough", "charm"]
     for hook in hooks:
@@ -52,7 +53,7 @@ def test_the_watch_card_names_the_month_the_engine_calculated(client):
     """The card is checkable: the month it names is the one that clashes."""
     import saju
 
-    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    data = client.post("/api/chart-preview", json={"sample": True, "birth": MINA}).json()
     chart = data["chart"]
     watch = next(hook for hook in data["lock_hooks"] if hook["key"] == "watch")
     day_branch = chart["pillars"]["day"]["branch"]
@@ -65,7 +66,7 @@ def test_the_watch_card_names_the_month_the_engine_calculated(client):
 
 
 def test_the_breakthrough_card_names_the_element_the_chart_is_thin_in(client):
-    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    data = client.post("/api/chart-preview", json={"sample": True, "birth": MINA}).json()
     chart = data["chart"]
     thin = (chart["missing_elements"] or [chart["weakest_element"]])[0]
     card = next(hook for hook in data["lock_hooks"] if hook["key"] == "breakthrough")
@@ -74,7 +75,7 @@ def test_the_breakthrough_card_names_the_element_the_chart_is_thin_in(client):
 
 
 def test_the_charm_card_matches_the_day_master_the_page_already_shows(client):
-    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    data = client.post("/api/chart-preview", json={"sample": True, "birth": MINA}).json()
     master = data["chart"]["day_master"]
     card = next(hook for hook in data["lock_hooks"] if hook["key"] == "charm")
     assert master["element"] in card["body"]
@@ -108,13 +109,25 @@ def test_every_day_branch_finds_its_own_month(client):
     for offset in range(12):
         born = date(1990, 1, 1) + timedelta(days=offset)
         payload = dict(MINA, year=born.year, month=born.month, day=born.day)
-        data = client.post("/api/chart-preview", json={"birth": payload}).json()
+        data = client.post("/api/chart-preview", json={"sample": True, "birth": payload}).json()
         day_branch = data["chart"]["pillars"]["day"]["branch"]
         seen.add(day_branch)
         watch = next(hook for hook in data["lock_hooks"] if hook["key"] == "watch")
         assert day_branch in watch["body"]
         assert saju.BRANCH_CLASH[day_branch] in watch["body"]
     assert len(seen) == 12
+
+
+def test_the_free_cut_no_longer_sends_the_solo_lock_hooks(client):
+    """12-29: the visitor's own free reply carries no solo watch/window/charm
+    hooks — the reveal names one month only; the sample keeps the seals."""
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    assert data["lock_hooks"] == []
+    assert data.get("teaser") is None
+    month = data["reading"]["month"]
+    assert month["label"] and month["line"]
+    # only one month is named in the free reply (the one decisive month)
+    assert "Watch-Out" not in json.dumps(data, ensure_ascii=False)
 
 
 def test_the_same_chart_gets_the_same_seals_twice(client):

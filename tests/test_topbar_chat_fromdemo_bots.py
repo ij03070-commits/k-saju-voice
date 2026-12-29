@@ -116,9 +116,10 @@ def test_the_guide_script_wires_the_topbar_door():
     assert "countFreeChat();" in block
     assert "window.location.href = freeChatHref(birth, partner);" in block
     assert "birth.year >= 1900 && birth.year <= 2050" in block
-    # No usable date: point at the field and say so — never silence.
-    assert 'field.setAttribute("aria-invalid", "true");' in block
-    assert "Enter your birth date first — your free 60-second chat opens right after." in block
+    # No usable date: the shared one-tap date sheet opens — never silence.
+    assert "askBirthForChat();" in block
+    sheet = js[js.index("const askBirthForChat = () => {"):js.index("const openCardFreeChat = () => {")]
+    assert "dateSheet.open({" in sheet and 'mode: "chat"' in sheet
     # Typing again clears the mark.
     pair = js[js.index("function wireDatePair("):]
     pair = pair[:pair.index("function wireChoice(")]

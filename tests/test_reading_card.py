@@ -52,25 +52,62 @@ def all_text(reading: dict) -> str:
 # The engine: what the card says
 # ---------------------------------------------------------------------------
 
-def test_the_free_chart_reply_carries_the_reading_card(client):
+def test_the_free_chart_reply_carries_the_free_reveal(client):
+    """The 12-29 free cut: the free chart reply carries the core line (Day
+    Master + strongest / missing element) and one decisive 2027 month — not the
+    three hits, the screenshot line, the year take or the two moves."""
     data = client.post("/api/chart-preview", json={"birth": MINA}).json()
-    reading = data["reading"]
-    assert SAMPLE_KEYS <= set(reading)
-    assert reading["archetype"].isupper()
-    # The verdict opens on the Day Master's own sentence.
-    master = data["chart"]["day_master"]
-    assert reading["badge"].startswith(master["hanja"])
-    assert reading["verdict"].startswith(reading_card.VERDICT[master["stem"]])
-    # Three quick hits, each labelled and written.
-    assert [hit["label"] for hit in reading["hits"]] == [
+    reveal = data["reading"]
+    chart = data["chart"]
+    master = chart["day_master"]
+    for key in ("eyebrow", "archetype", "archetype_tag", "badge", "core_line",
+                "element_line", "strongest", "elements", "month"):
+        assert key in reveal, key
+    # Everything the older full card gave away is no longer in the free reply.
+    for gone in ("hits", "one_liner", "one_liner_label", "year", "moves",
+                 "moves_label", "moves_note", "verdict"):
+        assert gone not in reveal, gone
+    assert reveal["archetype"].isupper()
+    assert reveal["badge"].startswith(master["hanja"])
+    assert reveal["core_line"] == reading_card.VERDICT[master["stem"]]
+    # Day Master + the strongest and the missing element, in one line.
+    strong = reveal["strongest"]
+    assert strong["name"] == chart["dominant_element"]
+    assert str(strong["percent"]) in reveal["element_line"]
+    assert strong["name"] in reveal["element_line"]
+    if chart["missing_elements"]:
+        missing = reveal["missing"]
+        assert missing["name"] == chart["missing_elements"][0]
+        assert "Missing" in reveal["element_line"] and missing["name"] in reveal["element_line"]
+        assert missing["count"] == 0
+    else:
+        assert reveal["missing"] is None
+        assert "Thinnest" in reveal["element_line"]
+    # The one 2027 month: a label and a one-line why, no calendar date.
+    month = reveal["month"]
+    assert month["label"] and month["line"]
+    assert "2027" in month["label"]
+    assert not ISO_DATE.search(month["label"] + " " + month["line"])
+    # The five-element band and the seal are the chart's own arithmetic.
+    assert reveal["seal"] == master["hanja"]
+    assert reveal["element"] == master["element"]
+    assert [row["name"] for row in reveal["elements"]] == list(saju.ELEMENTS)
+    assert sum(row["count"] for row in reveal["elements"]) == reveal["characters"]
+
+
+def test_the_engineering_full_card_is_still_built_from_the_same_chart(client):
+    data = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    full = reading_card.build_reading(data["chart"])
+    assert SAMPLE_KEYS <= set(full)
+    assert full["archetype"] == data["reading"]["archetype"]
+    assert full["badge"] == data["reading"]["badge"]
+    assert [hit["label"] for hit in full["hits"]] == [
         "How you think", "How you love", "Your blind spot"]
-    for hit in reading["hits"]:
-        assert len(hit["text"]) > 30
-    # One screenshot line, the year in one sentence, and the 2027 moves.
-    assert reading["one_liner"].endswith(".")
-    assert "2027" in reading["year"]["label"] and reading["year"]["take"]
-    assert [move["tone"] for move in reading["moves"]][0] == "pace"
-    for move in reading["moves"]:
+    assert len(full["hits"]) == 3
+    assert full["one_liner"].endswith(".")
+    assert "2027" in full["year"]["label"] and full["year"]["take"]
+    assert [move["tone"] for move in full["moves"]][0] == "pace"
+    for move in full["moves"]:
         assert move["tag"] in ("Pace", "Move")
         assert "2027" in move["when"] and "month" in move["when"]
         assert move["do"] and move["dont"]
@@ -109,39 +146,51 @@ def test_every_day_branch_gets_its_own_love_line():
 def test_the_blind_spot_is_about_the_element_the_chart_lacks(client):
     data = client.post("/api/chart-preview", json={"birth": MINA}).json()
     chart = data["chart"]
-    reading = data["reading"]
-    blind = reading["hits"][2]["text"]
+    full = reading_card.build_reading(chart)
+    blind = full["hits"][2]["text"]
     # The verdict's twist names the missing element; the blind spot answers the
     # thinnest of the rest, so one card never says the same thing twice.
     assert blind in reading_card.BLIND.values()
-    assert blind == reading_card.BLIND[reading["thin_element"]]
+    assert blind == reading_card.BLIND[full["thin_element"]]
     if chart["missing_elements"]:
-        assert reading["thin_element"] != chart["missing_elements"][0]
+        assert full["thin_element"] != chart["missing_elements"][0]
+        # The free reveal names the missing element itself, never the blind spot.
+        assert data["reading"]["missing"]["name"] == chart["missing_elements"][0]
     # The verdict's twist is the chart's own figure — the count it was read from.
-    assert any(word in reading["verdict"] for word in ("0 of your", "fills", "chart"))
+    assert any(word in full["verdict"] for word in ("0 of your", "fills", "chart"))
 
 
 def test_the_moves_name_the_months_the_engine_found_and_seal_their_dates(client):
     data = client.post("/api/chart-preview", json={"birth": MINA}).json()
     chart = data["chart"]
     notes = saju.pattern_notes(chart, 2027)
-    moves = {move["tone"]: move for move in data["reading"]["moves"]}
+    full = reading_card.build_reading(chart)
+    moves = {move["tone"]: move for move in full["moves"]}
     if notes["pacing"]:
         assert notes["pacing"]["animal"] in moves["pace"]["when"]
     if notes["opening"]:
         assert notes["opening"]["animal"] in moves["go"]["when"]
-    for move in data["reading"]["moves"]:
+    for move in full["moves"]:
         assert not ISO_DATE.search(move["when"] + " " + move["do"] + " " + move["dont"])
         assert "\u2192" not in move["when"]
 
 
 def test_no_reading_line_sells_fear_or_carries_a_date(client):
     for payload in (MINA, NO_TIME, OWNER):
-        reading = client.post("/api/chart-preview", json={"birth": payload}).json()["reading"]
-        text = all_text(reading)
+        data = client.post("/api/chart-preview", json={"birth": payload}).json()
+        reveal = data["reading"]
+        text = " ".join(str(reveal.get(k) or "") for k in ("archetype", "archetype_tag",
+                                                           "core_line", "element_line"))
+        text += " " + " ".join(str((reveal.get("month") or {}).get(k) or "")
+                               for k in ("label", "line"))
         assert not ISO_DATE.search(text), payload
         for word in FEAR_WORDS:
             assert word not in text.lower(), (payload, word)
+        full = reading_card.build_reading(data["chart"])
+        engine_text = all_text(full)
+        assert not ISO_DATE.search(engine_text), payload
+        for word in FEAR_WORDS:
+            assert word not in engine_text.lower(), (payload, word)
 
 
 def test_the_same_chart_gets_the_same_reading_twice(client):
@@ -150,45 +199,53 @@ def test_the_same_chart_gets_the_same_reading_twice(client):
     assert first == second
 
 
-def test_a_chart_without_a_birth_time_still_gets_the_full_card(client):
-    reading = client.post("/api/chart-preview", json={"birth": NO_TIME}).json()["reading"]
-    assert reading["verdict"] and reading["one_liner"]
-    assert len(reading["hits"]) == 3
-    assert reading["moves"]
+def test_a_chart_without_a_birth_time_still_gets_the_reveal(client):
+    data = client.post("/api/chart-preview", json={"birth": NO_TIME}).json()
+    reveal = data["reading"]
+    assert reveal["core_line"] and reveal["element_line"]
+    assert reveal["month"] and reveal["month"]["label"]
+    full = reading_card.build_reading(data["chart"])
+    assert full["verdict"] and full["one_liner"] and len(full["hits"]) == 3 and full["moves"]
 
 
 def test_the_samples_reading_is_the_same_shared_arithmetic(client):
-    """``sample`` only skips the funnel count — the card is the same calculation."""
-    first = client.post("/api/chart-preview",
-                        json={"sample": True, "birth": MINA}).json()["reading"]
-    second = client.post("/api/chart-preview", json={"birth": MINA}).json()["reading"]
-    assert first == second
+    """``sample`` only skips the funnel count — the reveal is the same chart's;
+    the sample also keeps the seals and the four-section plan as its shop window."""
+    sample = client.post("/api/chart-preview",
+                         json={"sample": True, "birth": MINA}).json()
+    own = client.post("/api/chart-preview", json={"birth": MINA}).json()
+    assert sample["reading"] == own["reading"]
+    assert sample["teaser"] and sample["teaser"]["sections"]
+    assert [h["key"] for h in sample["lock_hooks"]] == ["watch", "breakthrough", "charm"]
 
 
-# ---------------------------------------------------------------------------
-# The page: the card opens the result
-# ---------------------------------------------------------------------------
-
-def test_the_landing_page_carries_the_reader_card_markup(client):
+def test_the_landing_page_carries_the_free_reveal_markup(client):
     body = client.get("/").text
     assert 'id="chartReading"' in body
-    for node in ("crEyebrow", "crBadge", "crArchetype", "crVerdict", "crHits",
-                 "crLine", "crYear", "crMoves"):
+    for node in ("crEyebrow", "crBadge", "crArchetype", "crVerdict", "crElLine",
+                 "crElbar", "crMonth", "crMonthLabel", "crMonthLine", "crLocked",
+                 "crFreeChat", "crUnlock", "crBridge"):
         assert f'id="{node}"' in body, node
-    # The card sits at the top of the result, before the 2027 teaser.
+    # The older card's public blocks are gone from the free page.
+    for gone in ("crHits", "crLine", "crTools", "crYear", "crMoves"):
+        assert f'id="{gone}"' not in body, gone
+    # The card sits at the top of the result, before the four pillars.
     assert body.index('id="chartResult"') < body.index('id="chartReading"') < body.index(
-        'id="teaserHead"')
+        'id="chartPillars"')
 
 
 def test_the_page_draws_the_card_from_the_reply_and_hides_it_for_a_sample(client):
     script = client.get("/static/landing.js").text
     assert "drawReading" in script and "data.reading" in script
     assert "readingBox.hidden = true" in script
-    # A sample chart or a pair never gets the solo reading.
-    assert "!sample && !(compat && partnerChart)" in script
+    # A sample chart or a pair never gets the solo reveal.
+    assert "const solo = !sample && !(data.compatibility && data.partner_chart)" in script
+    assert "if (solo && data.reading && (data.reading.core_line || data.reading.verdict))" in script
+    assert 'set("#crVerdict", reading.core_line || reading.verdict || "")' in script
+    assert 'set("#crElLine", reading.element_line || "")' in script
     styles = client.get("/static/styles.css").text
-    for rule in (".chart-reading", ".cr-verdict", ".cr-hits", ".cr-line",
-                 ".cr-move", ".cr-move-go", ".cr-do", ".cr-dont"):
+    for rule in (".chart-reading", ".cr-verdict", ".cr-elline", ".cr-month",
+                 ".cr-locked", ".cr-lock-row", ".cr-lock-blur", ".cr-monthstrip"):
         assert rule in styles, rule
 
 
@@ -265,21 +322,17 @@ def test_every_element_has_a_seal_and_a_band_field(client):
         assert sum(row["count"] for row in reading["elements"]) == reading["characters"]
 
 
-def test_the_reader_card_markup_is_a_printed_leaf_with_tools_and_bridge(client):
+def test_the_reader_card_markup_is_a_printed_leaf_with_locked_rows_and_bridge(client):
     body = client.get("/").text
-    for node in ("crSeal", "crElbar", "crTools", "crCopy", "crSave", "crShare", "crFmt",
-                 "crToolStatus", "crFreeChat", "crUnlock", "crBridge"):
+    for node in ("crSeal", "crElbar", "crFreeChat", "crUnlock", "crBridge",
+                 "crMonth", "crLocked"):
         assert f'id="{node}"' in body, node
-    for fmt in ("post", "story", "square"):
-        assert f'data-fmt="{fmt}"' in body, fmt
     # the leaf itself: corner marks and the seal
     for cls in ("cr-corner-tl", "cr-corner-tr", "cr-corner-bl", "cr-corner-br"):
         assert cls in body, cls
     card = body[body.index('id="chartReading"'):body.index('id="sampleBanner"')]
-    # the share line sits with the quote it shares
-    assert card.index('id="crLine"') < card.index('id="crCopy"') < card.index('id="crToolStatus"')
-    # the bridge is under the 2027 moves: free chat first, the $4.99 set second
-    assert card.index('id="crMovesWrap"') < card.index('id="crFreeChat"') < card.index('id="crUnlock"')
+    # the bridge is under the locked rows: free chat first, the $4.99 set second
+    assert card.index('id="crLocked"') < card.index('id="crFreeChat"') < card.index('id="crUnlock"')
     assert "Ask about your 2027 turning point — 60s free" in card
     assert "7-day money-back guarantee" in card
     assert 'id="crUnlock"' in card and 'href="#pricing"' in card

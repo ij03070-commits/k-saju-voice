@@ -43,8 +43,15 @@ def test_the_empty_date_button_marks_the_field_and_says_what_to_do(client):
     assert "function askForDateAt(text, field, msg)" in js
     prefill = js[js.index("function prefillCheckRoom()"):]
     prefill = prefill[:prefill.index("\n  function ", 10)]
-    assert 'askForDateAt("Add your date of birth — e.g. 1988-05-14 — then tap this button again.", field, msg);' in prefill
+    assert 'askForDateAt("Pick your birth date to see your free 2027 chart.", field, msg);' in prefill
     assert 'askForDateAt("Please use a birth year between 1900 and 2050.", field, msg);' in prefill
+    # The empty submit opens the one-tap date sheet (year / month / day) and
+    # continues the same door once a date is picked.
+    ask = js[js.index("function askForDateAt("):]
+    ask = ask[:ask.index("\n  function ", 10)]
+    assert "dateSheet.open({" in ask and 'mode: "chart"' in ask
+    assert "form.requestSubmit()" in ask
+    assert 'msg.className = "form-msg";' in ask
     # Typing the date (or picking it from the calendar) clears the mark.
     hook = js[js.index("function setupHook()"):]
     assert 'field.removeAttribute("aria-invalid");' in hook
@@ -55,15 +62,16 @@ def test_no_free_chat_door_answers_a_tap_with_silence(client):
     js = client.get("/static/landing.js").text
     door = js[js.index("function setupDemoBirthCarry()"):]
     door = door[:door.index("\n  function ", 10)]
-    assert f'askForDate("Enter your date of birth — your free 60-second chat opens right after.");' in door
+    assert 'askForDate("Pick your birth date to open your free 60-second chat.");' in door
     free = js[js.index("function openFreeFromPage(event)"):]
     free = free[:free.index("\n  function ", 10)]
-    # With a date it opens the room; without one it asks for the date.
+    # With a date it opens the room; without one it opens the date sheet.
     assert "openRoomFrom(birth, pairDob" in free
     assert "openRoomFrom(formState(), partnerFormState());" in free
-    assert f'askForDate("Enter your date of birth — your free 60-second chat opens right after.");' in free
+    assert 'askForDate("Pick your birth date to open your free 60-second chat.");' in free
     # It never returns early on a missing date without saying anything.
     assert "  function askForDate(text)" in js
+    assert "dateSheet.open({" in js[js.index("  function askForDate(text)"):]
 
 
 def test_a_date_less_demo_hit_lands_on_the_first_screen_form(client):

@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOP_FREE = "Start my free 60-second chat →"
-TOP_CTA = "Unlock full 2027 reading · $4.99 →"
+TOP_CTA = "Unlock the rest of 2027 · $4.99 →"
 
 
 def _checkout(monkeypatch, app_module):
@@ -46,7 +46,7 @@ def test_home_reading_card_puts_the_free_chat_right_under_the_top_cta(client, ap
     # The paid door first, then its closing tag, then the free door, then the verdict.
     paid_end = card.index("</a>", card.index('id="guideTopCta"')) + len("</a>")
     assert paid_end < card.index('id="guideTopFreeChat"')
-    assert card.index('id="guideTopFreeChat"') < card.index('id="crVerdict"')
+    assert card.index('id="guideTopCta"') < card.index('id="guideTopFreeChat"') < card.index('class="guide-topcta-terms"') < card.index('id="crLocked"')
     block = card[card.index('id="guideTopFreeChat"') - 140:card.index("</button>",
                                                                      card.index('id="guideTopFreeChat"'))]
     assert '<button type="button" class="guide-topfree" id="guideTopFreeChat"' in block
@@ -66,7 +66,7 @@ def test_both_guide_pages_carry_the_same_top_free_chat(client, app_module, monke
         card = body[body.index('id="chartReading"'):]
         assert card.count('id="guideTopFreeChat"') == 1, path
         paid_end = card.index("</a>", card.index('id="guideTopCta"')) + len("</a>")
-        assert paid_end < card.index('id="guideTopFreeChat"') < card.index('id="crVerdict"'), path
+        assert paid_end < card.index('id="guideTopFreeChat"') < card.index('id="crLocked"'), path
         block = card[card.index('id="guideTopFreeChat"') - 140:card.index("</button>",
                                                                          card.index('id="guideTopFreeChat"'))]
         assert TOP_FREE in block and 'data-track="demo-chat"' in block, path

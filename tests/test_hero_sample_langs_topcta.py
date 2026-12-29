@@ -13,7 +13,7 @@ Three conversion changes landed together on 2026-12-24:
    language es / fr / pt opens on its own line. The English two-step leaf is
    untouched.
 3. On /bazi-calculator and /bazi-compatibility a compact one-line CTA —
-   ``Unlock full 2027 reading · $4.99 →`` — sits right under the Day Master
+   ``Unlock the rest of 2027 · $4.99 →`` — sits right under the Day Master
    badge of the reading card (and under the couple's title line on the pair
    page), on the first screen once the chart is drawn. The home chart answer
    carries the same door since 2026-12-24 22:30 (solo card and pair card). The
@@ -41,6 +41,7 @@ PT = ("No Gumroad você coloca apenas e-mail e pagamento (ano = validade do cart
       "nascimento). Sua data de nascimento entra ao voltar para ksajuvoice.com (30 s). "
       "Garantia de reembolso de 7 dias.")
 TOP_CTA = "Unlock full 2027 reading · $4.99 →"
+SOLO_CTA = "Unlock the rest of 2027 · $4.99 →"
 
 
 def flat(markup: str) -> str:
@@ -270,12 +271,12 @@ def test_the_calculator_result_has_the_compact_cta_under_the_day_master(client, 
                                                                       monkeypatch):
     _checkout(monkeypatch, app_module)
     body = client.get("/bazi-calculator").text
-    card = body[body.index('id="chartReading"'):body.index('id="chartTeaser"')]
+    card = body[body.index('id="chartReading"'):body.index('id="chartKicker"')]
     assert 'id="crBadge"' in card and 'id="guideTopCta"' in card
     # Right under the Day Master badge, before the verdict.
-    assert card.index('id="crBadge"') < card.index('id="guideTopCta"') < card.index('id="crVerdict"')
+    assert card.index('id="crBadge"') < card.index('id="crVerdict"') < card.index('id="crElLine"') < card.index('id="crMonth"') < card.index('id="guideTopCta"') < card.index('id="crLocked"')
     anchor = card[card.index('id="guideTopCta"') - 120:card.index("</a>", card.index('id="guideTopCta"'))]
-    assert TOP_CTA in anchor
+    assert SOLO_CTA in anchor
     assert 'data-track="checkout"' in anchor
     assert 'target="_blank"' in anchor and 'rel="noopener"' in anchor
     assert "https://pay.ksajuvoice.com/l/k-saju-voice?wanted=true" in anchor
@@ -301,7 +302,7 @@ def test_the_compatibility_result_has_the_compact_cta_under_the_couple_title(cli
     assert 'target="_blank"' in block and 'rel="noopener"' in block
     assert "https://pay.ksajuvoice.com/l/k-saju-voice?wanted=true" in block
     # The solo result on the same page keeps its own top CTA (hidden by the script for a pair).
-    card = body[body.index('id="chartReading"'):body.index('id="chartTeaser"')]
+    card = body[body.index('id="chartReading"'):body.index('id="chartKicker"')]
     assert 'id="guideTopCta"' in card
     assert 'id="compatUnlock"' in pair and 'id="guideBuybar"' in body
     js = client.get("/static/guide_chart.js").text
@@ -315,10 +316,10 @@ def test_the_top_cta_is_on_the_home_answer_and_the_two_guide_pages(client, app_m
     _checkout(monkeypatch, app_module)
     home = client.get("/").text
     assert home.count('id="guideTopCta"') == 1
-    card = home[home.index('id="chartReading"'):home.index('id="chartTeaser"')]
-    assert card.index('id="crBadge"') < card.index('id="guideTopCta"') < card.index('id="crVerdict"')
+    card = home[home.index('id="chartReading"'):home.index('id="chartKicker"')]
+    assert card.index('id="crBadge"') < card.index('id="crVerdict"') < card.index('id="crElLine"') < card.index('id="crMonth"') < card.index('id="guideTopCta"') < card.index('id="crLocked"')
     anchor = card[card.index('id="guideTopCta"') - 120:card.index("</a>", card.index('id="guideTopCta"'))]
-    assert TOP_CTA in anchor and 'data-track="checkout"' in anchor
+    assert SOLO_CTA in anchor and 'data-track="checkout"' in anchor
     # The pair card on home gets the same door under the couple's title line.
     pair = home[home.index('id="chartCompat"'):home.index('id="chartPillars"')]
     assert pair.index('id="compatOne"') < pair.index('id="compatTopCta"') < pair.index('id="compatPillars"')

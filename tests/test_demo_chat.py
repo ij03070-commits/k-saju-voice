@@ -194,17 +194,24 @@ def test_the_quiet_door_without_a_date_does_not_spend_the_free_preview(client):
     assert "event.preventDefault();" in carry
     # The date prompt is one shared helper now, so the door answers a tap with
     # visible ink, a marked field and the field in view.
-    assert "askForDate(\"Enter your date of birth — your free 60-second chat opens right after.\");" in carry
+    assert 'askForDate("Pick your birth date to open your free 60-second chat.");' in carry
+    # The date prompt is now the one-tap date sheet: three selects, no error line.
     ask = script[script.index("function askForDateAt("):]
-    assert 'msg.className = "form-msg bad";' in ask
-    assert 'field.setAttribute("aria-invalid", "true");' in ask
-    assert "window.scrollY + box.top - 84" in ask
-    assert 'window.scrollTo({ top: Math.max(0, y), behavior: "auto" })' in ask
-    assert "field.focus({ preventScroll: true })" in ask
+    assert "dateSheet.open({" in ask
+    assert 'msg.className = "form-msg";' in ask
+    assert 'mode: "chart"' in ask
+    assert "form.requestSubmit()" in ask
     # It picks the field on screen: the first screen's, else the chart form's.
-    assert 'return askForDateAt(text, chart, $("#chartMsg"));' in script
     assert "const chartFirst = chart && onScreen(chart) && !onScreen(hook);" in script
     assert "distance(hook) <= distance(chart)" in script
+    assert 'const msg = hookCloser ? $("#hookMsg") : $("#chartMsg");' in script
+    assert 'mode: "chat"' in script
+    # The sheet itself is built once (year / month / day selects) and never
+    # ships a /demo link.
+    sheet = script[script.index("const dateSheet = (() => {"):]
+    for token in ('root.id = "ksDateSheet"', 'id="ksSheetYear"', 'id="ksSheetMonth"',
+                  'id="ksSheetDay"', 'id="ksSheetGo"', "syncDays", "confirmSheet"):
+        assert token in sheet, token
     # The calculator lower down is a date source too, not only the first field.
     birth = script[script.index("function carriedBirth()"):]
     birth = birth[:birth.index("\n  function ", 10)]

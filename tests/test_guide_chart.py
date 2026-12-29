@@ -26,9 +26,9 @@ import pytest
 TOOL_PAGES = ["/bazi-calculator", "/bazi-compatibility"]
 OTHER_GUIDES = ["/2027-fire-goat-bazi", "/day-master", "/day-master/jia-wood"]
 
-CARD_IDS = ("chartReading", "crSeal", "crElbar", "crHits", "crLine", "crTools", "crCopy",
-            "crSave", "crShare", "crFmt", "crToolStatus", "crYear", "crMoves", "crBridge",
-            "crFreeChat", "crUnlock", "crCopyTxt", "crSaveTxt", "crArchetype", "crVerdict")
+CARD_IDS = ("chartReading", "crSeal", "crElbar", "crElLine", "crMonth", "crMonthLabel",
+            "crMonthLine", "crLocked", "crBridge", "crFreeChat", "crUnlock",
+            "crArchetype", "crVerdict", "guideTopCta", "guideTopFreeChat")
 
 
 def body_of(client, path: str) -> str:
@@ -54,11 +54,18 @@ def test_both_tool_pages_carry_the_chart_form_and_the_reading_card(client, path)
     # The form sits above the result, and the card opens the result.
     assert body.index('id="chartForm"') < body.index('id="chartResult"')
     assert body.index('id="chartResult"') < body.index('id="chartReading"')
-    # The card's citation tools and its two doors are all on the page.
-    for token in ("Copy", "Save Card", "4:5 Post", "9:16 Story", "1:1 Square",
-                  "Ask about your 2027 turning point — 60s free",
-                  "Unlock the full reading", "7-day money-back guarantee"):
+    # The free reveal's two doors, its locked rows and the terms are on the page.
+    for token in ("Ask about your 2027 turning point — 60s free",
+                  "Unlock the full reading", "7-day money-back guarantee",
+                  "Your one decisive 2027 month",
+                  "2027 month by month — Go / Wait / Hold",
+                  "Love · reunion · marriage timing",
+                  "Wealth &amp; career transition",
+                  "lock screen"):
         assert token in body, (path, token)
+    # The older card's public tools are gone from the guide pages too.
+    for gone in ('id="crHits"', 'id="crTools"', 'id="crLine"', 'id="crYear"', 'id="crMoves"'):
+        assert gone not in body, (path, gone)
 
 
 @pytest.mark.parametrize("path", TOOL_PAGES)
@@ -69,8 +76,6 @@ def test_the_card_on_the_guide_pages_is_the_home_pages_leaf(client, path):
     for node in CARD_IDS:
         assert f'id="{node}"' in home, node
         assert f'id="{node}"' in guide, (path, node)
-    for fmt in ("post", "story", "square"):
-        assert f'data-fmt="{fmt}"' in guide, (path, fmt)
     for cls in ("cr-corner-tl", "cr-corner-tr", "cr-corner-bl", "cr-corner-br"):
         assert cls in guide, (path, cls)
 
@@ -172,7 +177,8 @@ def test_the_guide_chart_script_draws_the_same_card_and_builds_both_doors(client
                   "link.download = filename", '"Copied!"', "navigator.share",
                   "box.dataset.element", "partner_dob", "partner_birth_time", "birth_time",
                   'params.set("mode", "chat")', 'data.reading', "chartReading",
-                  "renderPartnerChart", "renderCompatLock", "compatDay", "compatOne"):
+                  "renderPartnerChart", "renderCompatLock", "compatDay", "compatOne",
+                  "const dateSheet", "dateSheet.open({"):
         assert token in js, token
     for element in ("Wood", "Fire", "Earth", "Metal", "Water"):
         assert f"{element}: {{ hanja:" in js, element
@@ -228,17 +234,23 @@ def test_the_guide_tool_styles_are_served(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("path", TOOL_PAGES)
-def test_both_tool_pages_carry_the_2027_teaser_after_the_reading_card(client, path):
+def test_both_tool_pages_carry_the_locked_preview_rows_after_the_reading_card(client, path):
+    """12-29: the blurred four-section plan is gone; the card's four locked rows
+    name what the $4.99 opens, and the four pillars sit under the card."""
     body = body_of(client, path)
-    for node in ("chartTeaser", "teaserHead", "teaserLine", "teaserPlan", "teaserUnlock"):
+    for node in ("crLocked", "crMonth", "crBridge"):
         assert f'id="{node}"' in body, (path, node)
-    for key in ("turning", "money", "love", "charm"):
-        assert f'data-teaser="{key}"' in body, (path, key)
-    # The teaser is the same block the home chart opens with, after the card.
-    assert body.index('id="chartReading"') < body.index('id="chartTeaser"')
-    assert body.index('id="chartTeaser"') < body.index('id="chartKicker"')
-    assert "Locked 2027 Action Plan &amp; Monthly Timing" in body
-    assert "/static/teaser.css" in body
+    for key in ("months", "love", "wealth", "talisman"):
+        assert f'data-lock="{key}"' in body, (path, key)
+    assert 'id="chartTeaser"' not in body
+    assert "Locked 2027 Action Plan &amp; Monthly Timing" not in body
+    card = body[body.index('id="chartReading"'):]
+    assert card.index('id="crLocked"') < card.index('id="chartKicker"')
+    assert 'id="crMonth"' in card and 'id="crLocked"' in card
+    # The blur is the lock: blurred sentences, unselectable, no pointer events.
+    styles = client.get("/static/styles.css").text
+    rule = styles[styles.index(".cr-lock-blur {"):styles.index(".cr-lock-blur {") + 500]
+    assert "filter: blur(4.2px)" in rule and "user-select: none" in rule and "pointer-events: none" in rule
 
 
 @pytest.mark.parametrize("path", TOOL_PAGES)
@@ -268,13 +280,16 @@ def test_the_other_guides_have_no_teaser_bar_or_teaser_styles(client, path):
     assert "/static/teaser.css" not in body
 
 
-def test_the_guide_script_fills_the_teaser_and_raises_the_phone_bar(client):
+def test_the_guide_script_fills_the_reveal_and_raises_the_phone_bar(client):
     js = client.get("/static/guide_chart.js").text
-    for token in ("data.teaser", "chartTeaser", "teaserHead", "teaserLine", "data-teaser",
-                  "guideBuybar", "showBuybar()", '"mb-shown"', '"mb-on"', "#gbFree"):
+    for token in ("drawReading", "reading.month", "reading.element_line", "chartTeaser",
+                  "guideBuybar", "showBuybar()", '"mb-shown"', '"mb-on"', "#gbFree",
+                  "const dateSheet", "dateSheet.open({", 'mode: "chat"', 'mode: "chart"'):
         assert token in js, token
-    # A pair keeps its own single seal: the solo teaser is hidden for a pair.
-    assert "!pair && teaser && teaser.headline" in js
+    # The teaser block is hidden for every chart (12-29 free cut) and a pair
+    # never draws the solo reveal.
+    assert "teaserBox.hidden = true" in js
+    assert "if (!pair && data.reading && (data.reading.core_line || data.reading.verdict))" in js
 
 
 def test_both_scripts_read_month_first_and_day_first_dates(client):
