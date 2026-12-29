@@ -18,11 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 CARDS = [
     ("Love &amp; Ex Timing", "Will they come back? See your 2027 love window",
-     "/bazi-compatibility?concern=love#guideTool"),
+     "/bazi-compatibility?concern=love&amp;card=ex#guideTool"),
     ("2027 Go / Wait / Hold", "Which months to push, wait out, or protect",
      "/bazi-calculator?concern=new_year#guideTool"),
     ("Marriage &amp; Compatibility", "Read two charts side by side — free preview",
-     "/bazi-compatibility?concern=love#guideTool"),
+     "/bazi-compatibility?concern=love&amp;card=marriage#guideTool"),
     ("Career &amp; Wealth Turn", "Where effort pays off and where money leaks",
      "/bazi-calculator?concern=wealth#guideTool"),
 ]
