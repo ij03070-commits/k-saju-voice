@@ -364,3 +364,36 @@ def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]
         "elements": elements,
         "month": None,
     }
+
+
+def build_pair_reveal(compat: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The couple's free reveal (12-29 evening): core line + one month, nothing more.
+
+    The same cut the solo card got in the afternoon, for two charts: free shows
+    only (1) the pair's core line — the two Day Masters and how they meet, the
+    engine's own couple line (``day_line``) under the two archetypes — and
+    (2) the ONE decisive 2027 month the page fills from
+    ``teaser2027.pair_free_month``. The one-line insight, the spouse-palace
+    knot, the facts and the harmony figure are not sent: what the $4.99 reading
+    opens sits behind the four locked preview rows on the page.
+    """
+    people = compat.get("people") or {}
+    a = people.get("a") or {}
+    b = people.get("b") or {}
+    dm_a, dm_b = a.get("day_master") or {}, b.get("day_master") or {}
+    name_a, tag_a = ARCHETYPE.get(dm_a.get("stem") or "", ("THE DAY MASTER", "carries their own weather"))
+    name_b, tag_b = ARCHETYPE.get(dm_b.get("stem") or "", ("THE DAY MASTER", "carries their own weather"))
+    badge_a = f"{dm_a.get('hanja', '')} {dm_a.get('roman', '')}".strip()
+    badge_b = f"{dm_b.get('hanja', '')} {dm_b.get('roman', '')}".strip()
+    el_a = f"{dm_a.get('yin_yang', '')} {dm_a.get('element', '')}".strip()
+    el_b = f"{dm_b.get('yin_yang', '')} {dm_b.get('element', '')}".strip()
+    return {
+        "eyebrow": f"The two of you \u00b7 free {year} reveal",
+        "archetype": f"{name_a} \u00d7 {name_b}",
+        "archetype_tag": f"{tag_a} \u00d7 {tag_b}",
+        "badge": f"{badge_a} \u00d7 {badge_b} \u00b7 {el_a} \u00d7 {el_b}".strip(),
+        "core_line": compat.get("day_line") or "",
+        "element": dm_a.get("element") or "",
+        "seal": dm_a.get("hanja") or "",
+        "month": None,
+    }

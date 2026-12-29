@@ -5691,6 +5691,7 @@ def compatible_months(chart_a: dict[str, Any], chart_b: dict[str, Any],
         a_score, b_score = _month_favour(month_a), _month_favour(month_b)
         item = {
             "hanja": month_a["hanja"], "korean": month_a["korean"], "animal": month_a["animal"],
+            "season": month_a["season"],
             "starts": month_a["starts"], "ends": month_a["ends"],
             "jeol": month_a["jeol"], "jeol_english": month_a["jeol_english"],
             "score_a": a_score, "score_b": b_score,

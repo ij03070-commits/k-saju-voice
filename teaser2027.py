@@ -115,6 +115,45 @@ def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     }
 
 
+def pair_free_month(compat: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The one 2027 month the couple's free reveal gives away — its name and a one-line why.
+
+    The 12-29 evening free cut for two, the same rule as ``free_month`` for one
+    chart: the free card gives ONE month — the window both charts meet, the
+    month that opens a door for both at once (``best``), or the one that asks
+    the most of both (``hardest``) when no month opens for both. Named by its
+    animal, hanja and season, never a calendar date. The other window, the other
+    eleven months and both date spans stay behind the $4.99 reading.
+    """
+    months = compat.get("months") or {}
+    best, hardest = months.get("best"), months.get("hardest")
+    window = best or hardest
+    season = SEASON_WORD.get((window or {}).get("season") or "", "")
+    if window and season:
+        label = f"{season} {year} · the {window['animal']} ({window['hanja']}) month"
+    elif window:
+        label = f"{year} · the {window['animal']} ({window['hanja']}) month"
+    else:
+        label = f"{year} · the two calendars side by side"
+    if best:
+        line = ("The one 2027 month that opens a door for both of you at once — everything "
+                "neither of you has said out loud lands in the right order.")
+    elif hardest:
+        line = ("The one 2027 month that asks the most of both of you — the same nerve gets "
+                "touched in both charts at once. Pace it, do not fear it.")
+    else:
+        line = ("No single 2027 month meets both charts at once — the year is read month by "
+                "month for each of you.")
+    return {
+        "label": label,
+        "line": line,
+        "season": season,
+        "animal": (window or {}).get("animal") or "",
+        "hanja": (window or {}).get("hanja") or "",
+        "kind": "opening" if best else ("pacing" if hardest else ""),
+    }
+
+
 def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """The 2027 teaser: one or two calculated lines, and the plan kept under blur.
 

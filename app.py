@@ -442,7 +442,7 @@ def sealed_pair_months(months: dict[str, Any]) -> dict[str, Any]:
     sits in the response source is not sealed at all, which is why this is done on
     the way out rather than left to the page.
     """
-    keep = ("hanja", "korean", "animal", "jeol", "jeol_english", "score_a", "score_b")
+    keep = ("hanja", "korean", "animal", "season", "jeol", "jeol_english", "score_a", "score_b")
 
     def one(item: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
         return {key: item[key] for key in keep if key in item} if item else None
@@ -2787,23 +2787,25 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
                                 if not partner_chart else None)
     compat = compatibility_for(chart, partner_chart)
     if compat:
-        # A two-person chart: the free calculator shows the pair's chemistry and
-        # the calculated 2027 windows both charts meet, drawn from the engine.
+        # A two-person chart, cut the same way as the solo reveal (12-29 evening,
+        # the free cut the solo card got in the afternoon): free shows ONLY the
+        # pair's core line (the two Day Masters and how they meet) and ONE
+        # decisive 2027 month — the window both charts share, named by its
+        # animal and season, never a date. The second window, the spouse-palace
+        # knot, the twelve months each and the harmony figure sit behind the
+        # $4.99 reading; the pair seal that named both Day branches no longer
+        # travels, and neither do the fact lines or the one-line insight.
         data["partner"] = partner_birth_dict
         data["partner_chart"] = partner_chart
-        # A pair is one seal, not three: the month that presses on both charts
-        # and the month that opens for both, with the dates kept back.
-        data["lock_hooks"] = [saju.pair_lock_hook(compat)]
-        # The pair's card names its two windows and seals them, so the copy of the
-        # months that travels with the free response is sealed the same way. The
-        # paid room and the report recompute the months from the stored charts, so
-        # nothing paid is lost by sealing this one.
+        data["pair_reading"] = reading_card.build_pair_reveal(compat)
+        data["pair_reading"]["month"] = teaser2027.pair_free_month(compat)
+        data["lock_hooks"] = []
+        # The sealed months still travel for the free page's checks (what, never
+        # when: the branch, animal and season only — no dates, no readings).
         data["compatibility"] = {
-            **compat,
+            "year": compat.get("year"),
+            "day_line": compat.get("day_line") or "",
             "months": sealed_pair_months(compat.get("months") or {}),
-            # The fact lines are written with the months' dates for the paid screens;
-            # on the free response they carry the seal in the dates' place.
-            "facts": [saju.seal_dates(fact) for fact in (compat.get("facts") or [])],
         }
     # The one-more-thing card names the months and keeps their dates; the public
     # copy of it is passed through the seal once more, so no future phrasing inside
