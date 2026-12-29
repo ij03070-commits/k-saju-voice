@@ -1851,33 +1851,6 @@
    * the engine calculated (no month, no date in this page), then the three things
    * it holds, then the one door. The month line follows the engine — where no
    * 2027 month meets both charts, it says so rather than promising one. */
-  function renderCompatLock(seal, months) {
-    const badge = $("#compatLockBadge");
-    const body = $("#compatSealBody");
-    const note = $("#compatSealNote");
-    if (badge) {
-      if (seal && seal.badge) { badge.textContent = seal.badge; badge.hidden = false; }
-      else badge.hidden = true;
-    }
-    if (body) {
-      if (seal && seal.body) { body.textContent = seal.body; body.hidden = false; }
-      else { body.textContent = ""; body.hidden = true; }
-    }
-    if (note) {
-      if (seal && seal.note) { note.textContent = seal.note; note.hidden = false; }
-      else { note.textContent = ""; note.hidden = true; }
-    }
-    const named = !!(months && (months.best || months.hardest));
-    const title = $("#compatLockMonthsTitle");
-    const text = $("#compatLockMonthsText");
-    if (title) title.textContent = named ? "The exact 2027 months" : "Each chart's 2027 months";
-    if (text) {
-      text.textContent = named
-        ? "— which one presses on both charts, which one opens a door for both"
-        : "— read side by side, month by month, each chart on its own weather";
-    }
-  }
-
   /* The hidden stems of all four branches, one line each: the pillar, its
    * branch, and every character inside it with its ten god. */
   function renderHiddenStems(table, chart) {
@@ -2107,6 +2080,40 @@
       if (month && month.label) {
         set("#crMonthLabel", month.label);
         set("#crMonthLine", month.line || "");
+        monthBox.hidden = false;
+      } else {
+        monthBox.hidden = true;
+      }
+    }
+    box.querySelectorAll(".cr-mchip").forEach((chip) => {
+      chip.classList.toggle("is-free", !!(month && month.animal && chip.dataset.animal === month.animal));
+    });
+    box.hidden = false;
+    revealReading(box);
+  }
+
+  /* The couple's free reveal (12-29 evening): the same cut for two charts —
+   * the core line (the two Day Masters and how they meet) and the ONE decisive
+   * 2027 month the two charts share. The one-line insight, the spouse-palace
+   * knot and the harmony figure are no longer sent; what the $4.99 opens is the
+   * four locked preview rows already in the template (blurred, no chart data). */
+  function drawPairReading(pair) {
+    const box = $("#chartCompat");
+    if (!box || !pair) return;
+    box.dataset.element = String(pair.element || "").toLowerCase();
+    const set = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
+    set("#compatEyebrow", pair.eyebrow || "The two of you \u00b7 free 2027 reveal");
+    set("#compatSeal", pair.seal || "");
+    set("#compatBadge", pair.badge || "");
+    set("#compatArchetype", pair.archetype || "");
+    set("#compatTag", pair.archetype_tag || "");
+    set("#compatDay", pair.core_line || "");
+    const monthBox = $("#compatMonth");
+    const month = pair.month || null;
+    if (monthBox) {
+      if (month && month.label) {
+        set("#compatMonthLabel", month.label);
+        set("#compatMonthLine", month.line || "");
         monthBox.hidden = false;
       } else {
         monthBox.hidden = true;
@@ -2611,7 +2618,7 @@
       countFreeChat();
       window.location.href = freeChatHref(lastBirth, lastPartner);
     };
-    ["#crFreeChat", "#guideTopFreeChat", "#compatTopFreeChat"].forEach((sel) => {
+    ["#crFreeChat", "#compatFreeChat", "#guideTopFreeChat", "#compatTopFreeChat"].forEach((sel) => {
       const door = $(sel);
       if (door) door.addEventListener("click", openCardFreeChat);
     });
@@ -2686,14 +2693,13 @@
     const hooks = Array.isArray(data.lock_hooks) ? data.lock_hooks : [];
     const pairSeal = compat ? hooks.find((hook) => hook && hook.key === "pair") : null;
     if (compat && partnerChart) {
-      /* Free: both charts and two lines of chemistry — what they came for.
-       * Locked: the facts, the harmony figure and the 2027 windows, all of it in
-       * the paid reading. A fact list printed here would answer the question the
-       * five minutes sell. */
-      $("#compatDay").textContent = compat.day_line || "";
-      $("#compatOne").textContent = compat.one_line || "";
+      /* The 12-29 evening free cut for two: the pair's own reveal card — the
+       * core line and ONE decisive 2027 month, the $4.99 door + free chat +
+       * terms on the first screen, four locked preview rows, the bridge — with
+       * their four pillars at the foot. The insight, the facts and the harmony
+       * figure stay in the paid reading. */
+      drawPairReading(data.pair_reading);
       drawPartnerChart(partnerChart);
-      renderCompatLock(pairSeal, compat.months || {});
       $("#chartCompat").hidden = false;
       /* The pair card sits at the very top, so the kicker below it introduces
        * only the seeker's own chart — never "your K-Saju" over the pair's card. */
@@ -2784,7 +2790,7 @@
      * day-master line, jeol chip, focus line, element bars, astro layers, luck
      * pillars, 2027 hook, curiosity, seals, charm and the long offer — is hidden
      * for the solo result. The sample chart keeps all of it (the shop window). */
-    if (solo) {
+    if (!sample) {
       ["#chartDayMaster", "#chartJeol", "#chartFocus", "#chartElements", "#chartAstro",
        "#chartLuck", "#chartHook", "#chartCuriosity", "#chartLocks", "#chartTalisman",
        ".chart-offer", "#chartNote", "#chartTst"].forEach((sel) => {

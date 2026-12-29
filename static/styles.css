@@ -5235,6 +5235,28 @@ html.ks-autostart #intake { display: none; }
   .cr-mchip b { font-size: 12.5px; }
 }
 
+/* ---------- The pair card: the same free cut for two (12-29 evening) --------
+   #chartCompat is now the same Hanji reveal card as #chartReading — core line,
+   one decisive 2027 month, $4.99 door + free chat + terms, four locked preview
+   rows, bridge with one checkout guide — with the partner's four pillars at the
+   foot. The pair's two archetypes make a longer headline and badge than one
+   Day Master, so those two sizes are tuned down to keep the $4.99 door and its
+   terms inside the first 390x844 screen. */
+.cr-compat .cr-archetype { font-size: clamp(21px, 3vw, 30px); margin: 12px 0 2px; }
+.cr-compat .cr-tag { margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; }
+.cr-compat .cr-badge { white-space: normal; line-height: 1.35; }
+.cr-compat .cr-verdict { font-size: clamp(16.5px, 1.85vw, 19px); line-height: 1.42; margin: 11px 0 12px; }
+.cr-compat .cr-month { margin-top: 2px; margin-bottom: 14px; }
+.cr-compat .compat-pillars-head { margin-top: 4px; }
+.compat-talisman-fine {
+  margin: 8px 0 0; font-family: var(--edit); font-size: 11.5px; line-height: 1.5;
+  color: var(--muted-2); text-wrap: pretty;
+}
+@media (max-width: 720px) {
+  .cr-compat .cr-archetype { font-size: 23px; }
+  .cr-compat .cr-verdict { font-size: 16px; }
+}
+
 /* ---------- The one-tap birth-date sheet (12-29) ---------------------------
    A start button pressed with no date opens this sheet instead of answering
    with an error line: year / month / day selects, one tap each, then the same

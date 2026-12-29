@@ -588,6 +588,40 @@
     revealReading(box);
   }
 
+  /* The couple's free reveal (12-29 evening): the same cut for two charts —
+   * the core line (the two Day Masters and how they meet) and the ONE decisive
+   * 2027 month the two charts share. The one-line insight, the spouse-palace
+   * knot and the harmony figure are no longer sent; what the $4.99 opens is the
+   * four locked preview rows already in the template (blurred, no chart data). */
+  function drawPairReading(pair) {
+    const box = $("#chartCompat");
+    if (!box || !pair) return;
+    box.dataset.element = String(pair.element || "").toLowerCase();
+    const set = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
+    set("#compatEyebrow", pair.eyebrow || "The two of you \u00b7 free 2027 reveal");
+    set("#compatSeal", pair.seal || "");
+    set("#compatBadge", pair.badge || "");
+    set("#compatArchetype", pair.archetype || "");
+    set("#compatTag", pair.archetype_tag || "");
+    set("#compatDay", pair.core_line || "");
+    const monthBox = $("#compatMonth");
+    const month = pair.month || null;
+    if (monthBox) {
+      if (month && month.label) {
+        set("#compatMonthLabel", month.label);
+        set("#compatMonthLine", month.line || "");
+        monthBox.hidden = false;
+      } else {
+        monthBox.hidden = true;
+      }
+    }
+    box.querySelectorAll(".cr-mchip").forEach((chip) => {
+      chip.classList.toggle("is-free", !!(month && month.animal && chip.dataset.animal === month.animal));
+    });
+    box.hidden = false;
+    revealReading(box);
+  }
+
   /* ---------- Copy · Share · Save Card -------------------------------------- */
 
   function readingShareText(withUrl) {
@@ -1151,7 +1185,7 @@
       countFreeChat();
       window.location.href = freeChatHref(lastBirth, lastPartner);
     };
-    ["#crFreeChat", "#guideTopFreeChat", "#compatTopFreeChat"].forEach((sel) => {
+    ["#crFreeChat", "#compatFreeChat", "#guideTopFreeChat", "#compatTopFreeChat"].forEach((sel) => {
       const door = $(sel);
       if (door) door.addEventListener("click", openCardFreeChat);
     });
@@ -1289,24 +1323,6 @@
     }
   }
 
-  function renderCompatLock(seal, months) {
-    const badge = $("#compatLockBadge");
-    const body = $("#compatSealBody");
-    const note = $("#compatSealNote");
-    if (badge) {
-      if (seal && seal.badge) { badge.textContent = seal.badge; badge.hidden = false; }
-      else badge.hidden = true;
-    }
-    if (body) {
-      if (seal && seal.body) { body.textContent = seal.body; body.hidden = false; }
-      else { body.textContent = ""; body.hidden = true; }
-    }
-    if (note) {
-      if (seal && seal.note) { note.textContent = seal.note; note.hidden = false; }
-      else { note.textContent = ""; note.hidden = true; }
-    }
-  }
-
   function renderElements(chart) {
     const host = $("#chartElements");
     if (!host || !chart) return;
@@ -1367,14 +1383,8 @@
     const pair = !!(compat && partnerChart);
     if (compatBox) {
       if (pair) {
-        const dayLineEl = $("#compatDay");
-        const oneLineEl = $("#compatOne");
-        if (dayLineEl) dayLineEl.textContent = compat.day_line || "";
-        if (oneLineEl) oneLineEl.textContent = compat.one_line || "";
+        drawPairReading(data.pair_reading);
         renderPartnerChart(partnerChart);
-        const pairSeal = (Array.isArray(data.lock_hooks) ? data.lock_hooks : [])
-          .find((hook) => hook && hook.key === "pair") || null;
-        renderCompatLock(pairSeal, compat.months || {});
         compatBox.hidden = false;
         if (kicker) kicker.textContent = "Your four pillars";
       } else {
@@ -1403,29 +1413,16 @@
     const teaserBox = $("#chartTeaser");
     if (teaserBox) teaserBox.hidden = true;
 
-    /* The 12-29 free cut: a solo result stands on the reveal card and its four
-       pillars only — the day-master line, jeol chip, focus line and the element
-       bars below the card stand down. */
-    if (!pair) {
-      ["#chartDayMaster", "#chartJeol", "#chartFocus", "#chartElements"].forEach((sel) => {
-        document.querySelectorAll(sel).forEach((node) => { node.hidden = true; });
-      });
-    }
+    /* The 12-29 free cut: a result (one chart or a pair) stands on its reveal
+       card and the four pillars only — the day-master line, jeol chip, focus
+       line and the element bars below the card stand down. */
+    ["#chartDayMaster", "#chartJeol", "#chartFocus", "#chartElements"].forEach((sel) => {
+      document.querySelectorAll(sel).forEach((node) => { node.hidden = true; });
+    });
 
     /* The chart is drawn: the phone bar rises, so the $4.99 reading and the
        free 60-second chat stay one thumb away however far the card scrolls. */
     showBuybar();
-
-    /* On the couple page the bridge speaks for two: the room opens with both
-       charts. The copy is swapped here, after the shared leaf has rendered. */
-    if (pair) {
-      const chatTitle = document.querySelector("#crFreeChat b");
-      const chatSub = document.querySelector("#crFreeChat small");
-      const bridgeEyebrow = document.querySelector("#crBridge .cr-bridge-eyebrow");
-      if (chatTitle) chatTitle.textContent = "Ask about the two of you — 60s free";
-      if (chatSub) chatSub.textContent = "Couple chat · no signup · no card";
-      if (bridgeEyebrow) bridgeEyebrow.textContent = "Both charts are drawn — now ask them anything";
-    }
     /* Their own chart has been drawn: the sample card under the form has done
        its job and steps out, so the result the page scrolls to is theirs alone. */
     const sampleCard = document.querySelector(".guide-smp");
