@@ -2772,13 +2772,19 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # a date, so the seal on the 2027 calendar stays where it was.
         "ten_gods": saju.pillar_ten_gods(chart),
         **chart_detail(chart),
-        # The short reading the visitor meets first: the Day Master's verdict, three
-        # quick hits (how you think, how you love, your blind spot), one line to
-        # screenshot, and the two 2027 moves with a do and a don't. Pure arithmetic
-        # from the chart above — no model call, no cost, no calendar date.
-        "reading": reading_card.build_reading(chart),
-        "lock_hooks": saju.lock_hooks(chart), "teaser": (teaser2027.teaser_hook(chart) if not partner_chart else None),
+        # The free cut (12-29): the chart reply carries only the core line (the
+        # Day Master and the strongest / missing element) and — filled just below —
+        # the one decisive 2027 month. The three hits, the screenshot line, the two
+        # moves and the blurred action plan no longer travel to the free page: the
+        # 12-month Go/Wait/Hold, love, the career turn and the charm sit behind the
+        # $4.99 door. The sample chart (never the visitor's own) gets the same
+        # reveal, and keeps the seals and the four-section plan as its shop window.
+        "reading": reading_card.build_free_reveal(chart),
+        "lock_hooks": saju.lock_hooks(chart) if sample else [],
+        "teaser": (teaser2027.teaser_hook(chart) if (sample and not partner_chart) else None),
     }
+    data["reading"]["month"] = (teaser2027.free_month(chart)
+                                if not partner_chart else None)
     compat = compatibility_for(chart, partner_chart)
     if compat:
         # A two-person chart: the free calculator shows the pair's chemistry and

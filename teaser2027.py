@@ -72,6 +72,49 @@ def _teaser_window(months: list[dict[str, Any]], opening: Optional[dict[str, Any
                 months[0] if months else None)
 
 
+def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The one 2027 month the free reveal gives away — its name and a one-line why.
+
+    The 12-29 free cut: the free chart now says only the core line (Day Master and
+    the strongest / missing element, from ``reading_card.build_free_reveal``) and
+    THIS month — the single window the year opens or asks to pace for this chart,
+    the same month ``teaser_hook`` calls ``window``. No calendar date is in it, and
+    the other eleven months, love, money and the charm stay behind the $4.99 door.
+    """
+    dm = chart["day_master"]
+    s = sewoon(year, chart)
+    god = s["ten_god"]
+    thin = _teaser_thin(chart)
+    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
+    months = sewoon_months(year, chart) if day_branch else []
+    notes = pattern_notes(chart, year)
+    opening, pacing = notes["opening"], notes["pacing"]
+    carry = next((month for month in months
+                  if thin and thin in (STEM_ELEMENT[month["stem"]],
+                                       BRANCH_ELEMENT[month["branch"]])), None)
+    window = _teaser_window(months, opening, pacing, carry, year)
+    season = SEASON_WORD.get((window or {}).get("season") or "", "")
+    if window and season:
+        label = f"{season} {year} · the {window['animal']} ({window['hanja']}) month"
+    elif window:
+        label = f"{year} · the {window['animal']} ({window['hanja']}) month"
+    else:
+        label = f"{year} · read by element"
+    if window:
+        line = (f"Money and relationships move here — {s['stem']} {s['stem_element']} "
+                f"reaches your {dm['roman']} as {god['english']} ({god['korean']}).")
+    else:
+        line = (f"{s['stem']} reaches your {dm['roman']} as {god['english']} ({god['korean']}), "
+                "and the year is read by balance rather than by a month.")
+    return {
+        "label": label,
+        "line": line,
+        "season": season,
+        "animal": (window or {}).get("animal") or "",
+        "hanja": (window or {}).get("hanja") or "",
+    }
+
+
 def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """The 2027 teaser: one or two calculated lines, and the plan kept under blur.
 

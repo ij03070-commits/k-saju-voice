@@ -305,3 +305,62 @@ def build_reading(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         "seal": dm.get("hanja") or "",
         "elements": elements,
     }
+
+
+def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
+    """The free cut (2026-12-29): one core line and the elements, nothing more.
+
+    The owner's call — free shows only (1) the core temperament in one line (the
+    Day Master and the strongest / missing element) and (2) the one decisive 2027
+    month the page fills from ``teaser2027.free_month``. The three hits, the
+    screenshot line, the two moves and the year sentence are no longer sent: the
+    12-month Go/Wait/Hold, love timing, the career turn and the charm sit behind
+    the $4.99 door. Pure arithmetic on the chart, no model call, no date.
+    """
+    dm = chart.get("day_master") or {}
+    stem = dm.get("stem") or ""
+    element = dm.get("element") or ""
+    counts = chart.get("elements") or {}
+    total = sum(counts.values()) or 1
+    percents = chart.get("element_percent") or {}
+    name, tag = ARCHETYPE.get(stem, ("THE DAY MASTER", "carries their own weather"))
+    dominant = chart.get("dominant_element") or ""
+    missing = chart.get("missing_elements") or []
+    thin = missing[0] if missing else (chart.get("weakest_element") or "")
+    strong_pct = round(float(percents.get(dominant, 0) or 0))
+    strong_count = int(counts.get(dominant, 0) or 0)
+    thin_count = int(counts.get(thin, 0) or 0)
+    strong_hanja = saju.ELEMENT_HANJA.get(dominant, "")
+    thin_hanja = saju.ELEMENT_HANJA.get(thin, "")
+    if missing:
+        tail = f"Missing: {thin_hanja} {thin} (0 of {total})".strip()
+    else:
+        tail = f"Thinnest: {thin_hanja} {thin} ({thin_count} of {total})".strip()
+    element_line = f"Strongest: {strong_hanja} {dominant} ({strong_pct}%) \u00b7 {tail}".strip()
+    elements = [
+        {
+            "name": element_name,
+            "hanja": saju.ELEMENT_HANJA.get(element_name, ""),
+            "count": int(counts.get(element_name, 0) or 0),
+            "percent": float(percents.get(element_name, 0.0) or 0.0),
+        }
+        for element_name in saju.ELEMENTS
+    ]
+    return {
+        "eyebrow": f"Your free {year} reveal",
+        "archetype": name,
+        "archetype_tag": tag,
+        "badge": f"{dm.get('hanja', '')} {dm.get('roman', '')} \u00b7 {dm.get('yin_yang', '')} {element}".strip(),
+        "core_line": VERDICT.get(stem, "You carry your own weather, and it has kept you upright."),
+        "element_line": element_line,
+        "strongest": {"name": dominant, "hanja": strong_hanja, "percent": strong_pct,
+                      "count": strong_count},
+        "missing": ({"name": thin, "hanja": thin_hanja, "count": thin_count,
+                     "total": total} if missing else None),
+        "thin_element": thin,
+        "characters": total,
+        "element": element,
+        "seal": dm.get("hanja") or "",
+        "elements": elements,
+        "month": None,
+    }
