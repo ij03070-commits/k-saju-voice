@@ -105,10 +105,17 @@ def test_the_calculator_page_keeps_its_guide_sections(client):
 def test_the_compatibility_page_carries_the_partner_date_and_the_couple_block(client):
     body = body_of(client, "/bazi-compatibility")
     for node in ("partnerDate", "partnerDateNative", "partnerTime", "partnerField",
-                 "chartCompat", "compatDay", "compatOne", "compatPillars", "compatPillarsSub",
-                 "compatDayMaster", "compatLockbox", "compatUnlock", "compatLockBadge",
-                 "compatSealBody", "compatSealNote", "compatTalisman"):
+                 "chartCompat", "compatSeal", "compatEyebrow", "compatArchetype", "compatTag",
+                 "compatBadge", "compatDay", "compatMonth", "compatMonthLabel", "compatMonthLine",
+                 "compatTopCta", "compatTopFreeChat", "compatLocked", "compatBridge",
+                 "compatFreeChat", "compatUnlock", "compatPillars", "compatPillarsSub",
+                 "compatDayMaster", "compatTalisman"):
         assert f'id="{node}"' in body, node
+    # The 12-29 evening free cut: the pair card is the same Hanji reveal card as
+    # the solo one — no one-line insight, no old lockbox or pair seal body.
+    for gone in ("compatOne", "compatLockbox", "compatLockBadge", "compatSealBody",
+                 "compatSealNote"):
+        assert f'id="{gone}"' not in body, gone
     # The couple's own door at $7.99 sits under the couple block, tracked as a charm.
     block = body[body.index('id="chartCompat"'):body.index('id="chartReading"')]
     assert "Unlock the two of you — $4.99 →" in block
@@ -177,8 +184,8 @@ def test_the_guide_chart_script_draws_the_same_card_and_builds_both_doors(client
                   "link.download = filename", '"Copied!"', "navigator.share",
                   "box.dataset.element", "partner_dob", "partner_birth_time", "birth_time",
                   'params.set("mode", "chat")', 'data.reading', "chartReading",
-                  "renderPartnerChart", "renderCompatLock", "compatDay", "compatOne",
-                  "const dateSheet", "dateSheet.open({"):
+                  "renderPartnerChart", "drawPairReading", "compatDay", "compatMonth",
+                  "data.pair_reading", "const dateSheet", "dateSheet.open({"):
         assert token in js, token
     for element in ("Wood", "Fire", "Earth", "Metal", "Water"):
         assert f"{element}: {{ hanja:" in js, element

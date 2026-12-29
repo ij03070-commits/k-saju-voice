@@ -152,10 +152,13 @@ def test_a_couple_sample_request_returns_the_pair_and_counts_nothing(client, app
     data = reply.json()
     assert data["partner_chart"]["day_master"]["roman"] == "Ding"
     assert data["compatibility"]["day_line"]
-    assert data["compatibility"]["one_line"]
+    # The couple sample draws the same free reveal as a real pair: the core line
+    # and ONE decisive 2027 month; the one-line insight and the pair seal are gone.
+    assert data["pair_reading"]["core_line"] == data["compatibility"]["day_line"]
+    assert data["pair_reading"]["month"] and data["pair_reading"]["month"]["label"]
     assert data["compatibility"]["months"]
     assert data["teaser"] is None
-    assert data["lock_hooks"] and data["lock_hooks"][0]["key"] == "pair"
+    assert data["lock_hooks"] == []
     # Same pair the couple page draws: both pillars, the couple title line.
     assert data["reading"]["core_line"]
     with sqlite3.connect(app_module.store.DB_PATH) as conn:

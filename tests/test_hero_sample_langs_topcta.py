@@ -293,9 +293,10 @@ def test_the_compatibility_result_has_the_compact_cta_under_the_couple_title(cli
     _checkout(monkeypatch, app_module)
     body = client.get("/bazi-compatibility").text
     pair = body[body.index('id="chartCompat"'):body.index('id="chartReading"')]
-    assert 'id="compatOne"' in pair and 'id="compatTopCta"' in pair
-    assert pair.index('id="compatOne"') < pair.index('id="compatTopCta"')
-    assert pair.index('id="compatTopCta"') < pair.index('id="compatPillars"')
+    assert 'id="compatDay"' in pair and 'id="compatTopCta"' in pair
+    assert pair.index('id="compatDay"') < pair.index('id="compatMonth"') < pair.index('id="compatTopCta"')
+    assert pair.index('id="compatTopCta"') < pair.index('id="compatLocked"') < pair.index('id="compatBridge"')
+    assert pair.index('id="compatBridge"') < pair.index('id="compatPillars"')
     block = pair[pair.index('id="compatTopCta"') - 120:pair.index("</a>", pair.index('id="compatTopCta"'))]
     assert TOP_CTA in block
     assert 'data-track="checkout"' in block
@@ -322,7 +323,7 @@ def test_the_top_cta_is_on_the_home_answer_and_the_two_guide_pages(client, app_m
     assert SOLO_CTA in anchor and 'data-track="checkout"' in anchor
     # The pair card on home gets the same door under the couple's title line.
     pair = home[home.index('id="chartCompat"'):home.index('id="chartPillars"')]
-    assert pair.index('id="compatOne"') < pair.index('id="compatTopCta"') < pair.index('id="compatPillars"')
+    assert pair.index('id="compatMonth"') < pair.index('id="compatTopCta"') < pair.index('id="compatPillars"')
     assert home.count('id="compatTopCta"') == 1
     other = client.get("/2027-fire-goat-bazi").text
     assert 'id="guideTopCta"' not in other and 'id="chartReading"' not in other

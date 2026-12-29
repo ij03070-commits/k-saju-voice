@@ -168,9 +168,13 @@ def test_the_compatibility_page_has_guides_for_the_couple_card_and_the_799_charm
     couple = _guide_under(body, 'id="compatUnlock"')
     assert 'data-guide="reading_couple"' in couple
     assert "$4.99" in couple
-    charm = _guide_under(body, 'id="compatTalisman"')
-    assert 'data-guide="couple_talisman"' in charm
-    assert "$7.99" in charm and "for both charms" in charm
+    # The 12-29 evening free cut: one checkout guide on the pair card (the
+    # couple reading). The $7.99 couple charm row keeps its own one-line fine
+    # print instead of a second 500px guide under its button.
+    charm = body[body.index('id="compatTalisman"'):]
+    charm = charm[:charm.index("</div>")]
+    assert "Couple talisman set (2 charms)" in charm and "$7.99" in charm
+    assert "for both charms" in charm and "7-day money-back guarantee" in charm
     own = _guide_under(body, 'id="crUnlock"')
     assert 'data-guide="reading"' in own
 

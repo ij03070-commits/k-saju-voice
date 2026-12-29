@@ -95,13 +95,20 @@ def test_the_free_reply_is_the_same_twice(client):
     assert first == second
 
 
-def test_a_pair_gets_no_solo_month_and_keeps_its_own_seal(client):
+def test_a_pair_gets_no_solo_month_and_its_own_pair_reveal(client):
     partner = dict(MINA, year=1992, month=11, day=3, gender="male")
     data = client.post("/api/chart-preview", json={"birth": MINA, "partner": partner}).json()
     assert data["teaser"] is None
     assert data["reading"]["month"] is None
-    assert data["lock_hooks"] and data["lock_hooks"][0]["key"] == "pair"
+    # The pair gets its own reveal (core line + ONE 2027 month); the solo seals
+    # and the old pair seal do not travel (12-29 evening free cut for two).
+    pair = data["pair_reading"]
+    assert pair["core_line"] == data["compatibility"]["day_line"]
+    assert pair["month"] and "2027" in pair["month"]["label"]
+    assert not ISO_DATE.search(pair["month"]["label"] + " " + pair["month"]["line"])
+    assert data["lock_hooks"] == []
     assert data["compatibility"]
+    assert "one_line" not in data["compatibility"]
 
 
 def test_the_sample_keeps_the_shop_window_card(client):

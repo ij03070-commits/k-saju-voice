@@ -140,34 +140,45 @@ def test_the_same_chart_gets_the_same_seals_twice(client):
 # A pair: one seal, and both charts in it
 # ---------------------------------------------------------------------------
 
-def test_a_pair_gets_one_seal_with_both_day_branches(client):
+def test_a_pair_gets_no_seal_and_its_own_reveal(client):
+    """The 12-29 evening free cut for two: the pair seal no longer travels (it
+    named both Day branches and promised the two windows). The pair's free
+    reply carries its own reveal instead — the core line (the two Day Masters
+    and how they meet) and ONE decisive 2027 month."""
     data = client.post("/api/chart-preview", json={"birth": MINA, "partner": PARTNER}).json()
-    hooks = data["lock_hooks"]
-    assert len(hooks) == 1 and hooks[0]["key"] == "pair"
-    pair = hooks[0]
-    assert "Friction Month" in pair["title"] and "Peak" in pair["title"]
-    for branch in (data["chart"]["pillars"]["day"]["branch"],
-                   data["partner_chart"]["pillars"]["day"]["branch"]):
-        assert branch in pair["body"]
-    assert not re.search(r"\d{4}-\d{2}-\d{2}", card_text(pair))
+    assert data["lock_hooks"] == []
+    pair = data["pair_reading"]
+    assert pair["core_line"] == data["compatibility"]["day_line"]
+    assert pair["archetype"] and pair["badge"] and pair["eyebrow"]
+    month = pair["month"]
+    assert month["label"] and month["line"]
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", month["label"] + " " + month["line"])
+    # The second window, the facts and the one-line insight do not travel.
+    assert "one_line" not in data["compatibility"]
+    assert "facts" not in data["compatibility"]
+    assert "line" not in data["compatibility"]
 
 
-def test_the_pair_seal_says_what_the_engine_found(client):
-    """Both windows, one window or none: the card follows the calculation."""
+def test_the_pair_month_is_the_engine_window_and_never_a_date(client):
+    """Both windows, one window or none: the free month follows the calculation."""
     import saju
 
     data = client.post("/api/chart-preview", json={"birth": MINA, "partner": PARTNER}).json()
     compat = data["compatibility"]
-    pair = data["lock_hooks"][0]
     best, hardest = compat["months"]["best"], compat["months"]["hardest"]
-    if best and hardest:
-        assert "one presses on both" in pair["body"] or "presses on both charts" in pair["body"]
-        assert "opens a door" in pair["body"]
-    elif best or hardest:
-        assert "opens a door" in pair["body"] or "presses on both" in pair["body"]
+    month = data["pair_reading"]["month"]
+    window = best or hardest
+    if window:
+        assert month["animal"] == window["animal"]
+        assert month["hanja"] in month["label"]
+        assert month["kind"] == ("opening" if best else "pacing")
+        if best:
+            assert "opens a door for both" in month["line"]
+        else:
+            assert "asks the most of both" in month["line"]
     else:
-        assert pair["badge"] == ""            # nothing sealed, nothing promised
-    # The months are still in the payload for the paid screens; the card never names them.
+        assert month["kind"] == "" and "side by side" in month["label"]
+    # The months are still in the payload for the paid screens; the reveal never dates them.
     assert saju.compatible_months(data["chart"], data["partner_chart"])["year"] == 2027
 
 

@@ -468,13 +468,14 @@ def test_the_free_pair_card_draws_their_pillars_and_locks_the_detail(client):
     assert 'id="compatPillars"' in page
     assert "Their four pillars" in page
     assert 'id="compatDayMaster"' in page
-    # The chemistry is free: the two lines the engine wrote for the pair.
-    assert 'id="compatDay"' in page and 'id="compatOne"' in page
-    # The detail is paid: one lock, three lines, one door with the price on it.
-    assert "Locked in the 5-min reading" in page
+    # Free (12-29 evening cut for two): the core line and ONE decisive 2027 month.
+    assert 'id="compatDay"' in page and 'id="compatMonth"' in page
+    assert 'id="compatOne"' not in page
+    # The detail is paid: four locked preview rows, one door with the price on it.
+    assert "Locked — opened by the $4.99 reading" in page
     assert 'id="compatUnlock"' in page and "$4.99" in page
-    for line in ("Deep Five-Element clash", "What each of you carries",
-                 "The exact 2027 months"):
+    for line in ("Both 2027 calendars", "Marriage &amp; reunion timing",
+                 "The knot the two of you keep repeating", "Your 2027"):
         assert line in page, line
 
 
@@ -502,8 +503,11 @@ def test_the_paid_facts_and_the_harmony_figure_stay_off_the_free_page(client):
     script = client.get("/static/landing.js").text
     assert "compat.facts" not in script and "compatibility.facts" not in script
     assert "compat.harmony" not in script
-    # The one free line is kept: day chemistry and the one flow of the bond.
-    assert "compat.day_line" in script and "compat.one_line" in script
+    # The one free line is the pair's core line (day_line), sent as
+    # pair_reading.core_line; the one-line insight no longer travels or is drawn.
+    assert "compat.one_line" not in script and "compat.one_line" not in client.get("/static/guide_chart.js").text
+    assert "data.pair_reading" in script
+    assert 'set("#compatDay", pair.core_line || "");' in script
 
 
 def test_a_pair_is_one_seal_not_a_second_row(client):
