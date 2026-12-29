@@ -555,6 +555,119 @@
     return { year, month, day };
   }
 
+  /* ---------- the one-tap birth-date sheet (12-29) ---------------------------
+   * A start button pressed with no birth date used to answer with an error line
+   * and a focused text field — on a phone a numeric keypad and a format to get
+   * right. Now that press opens this sheet instead: three selects (year, month,
+   * day), one tap each, and the same gold button continues the door the visitor
+   * actually pressed — draw the free chart, or open the 60-second chat. Built
+   * here once; the markup never ships a /demo link. */
+  const dateSheet = (() => {
+    let root = null, yearEl = null, monthEl = null, dayEl = null, msgEl = null, goEl = null;
+    let pending = null;
+    const pad2 = (n) => String(n).padStart(2, "0");
+
+    function build() {
+      if (root) return root;
+      root = document.createElement("div");
+      root.className = "ks-sheet";
+      root.id = "ksDateSheet";
+      root.hidden = true;
+      root.innerHTML =
+        '<div class="ks-sheet-card" role="dialog" aria-modal="true" aria-labelledby="ksSheetTitle">' +
+        '<button type="button" class="ks-sheet-x" id="ksSheetClose" aria-label="Close">\u00d7</button>' +
+        '<p class="ks-sheet-kicker">ONE TAP \u00b7 YOUR DATE OF BIRTH</p>' +
+        '<h3 class="ks-sheet-title" id="ksSheetTitle">Pick your birth date \u2014 it is the only thing your chart needs</h3>' +
+        '<div class="ks-sheet-fields">' +
+        '<label class="ks-sheet-field">Year<select id="ksSheetYear" aria-label="Birth year"></select></label>' +
+        '<label class="ks-sheet-field">Month<select id="ksSheetMonth" aria-label="Birth month"></select></label>' +
+        '<label class="ks-sheet-field">Day<select id="ksSheetDay" aria-label="Birth day"></select></label>' +
+        '</div>' +
+        '<p class="ks-sheet-msg" id="ksSheetMsg" role="status"></p>' +
+        '<button type="button" class="btn btn-gold ks-sheet-go" id="ksSheetGo">See my free 2027 chart \u2192</button>' +
+        '</div>';
+      document.body.appendChild(root);
+      yearEl = root.querySelector("#ksSheetYear");
+      monthEl = root.querySelector("#ksSheetMonth");
+      dayEl = root.querySelector("#ksSheetDay");
+      msgEl = root.querySelector("#ksSheetMsg");
+      goEl = root.querySelector("#ksSheetGo");
+      let years = '<option value="">Year</option>';
+      for (let y = 2014; y >= 1926; y -= 1) years += '<option value="' + y + '">' + y + '</option>';
+      yearEl.innerHTML = years;
+      let months = '<option value="">Month</option>';
+      for (let m = 1; m <= 12; m += 1) months += '<option value="' + m + '">' + m + '</option>';
+      monthEl.innerHTML = months;
+      syncDays();
+      const close = () => { root.hidden = true; pending = null; };
+      root.querySelector("#ksSheetClose").addEventListener("click", close);
+      root.addEventListener("click", (event) => { if (event.target === root) close(); });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && root && !root.hidden) close();
+      });
+      yearEl.addEventListener("change", syncDays);
+      monthEl.addEventListener("change", syncDays);
+      [yearEl, monthEl, dayEl].forEach((sel) => sel.addEventListener("change", syncGo));
+      goEl.addEventListener("click", confirmSheet);
+      return root;
+    }
+
+    function daysInMonth(y, m) {
+      if (!m) return 31;
+      return new Date(y || 2000, m, 0).getDate();
+    }
+
+    function syncDays() {
+      const keep = dayEl.value;
+      const count = daysInMonth(Number(yearEl.value) || 0, Number(monthEl.value) || 0);
+      let html = '<option value="">Day</option>';
+      for (let d = 1; d <= count; d += 1) html += '<option value="' + d + '">' + d + '</option>';
+      dayEl.innerHTML = html;
+      if (keep && Number(keep) <= count) dayEl.value = keep;
+      syncGo();
+    }
+
+    function chosen() {
+      const y = Number(yearEl.value), m = Number(monthEl.value), d = Number(dayEl.value);
+      if (!y || !m || !d) return "";
+      if (y < 1900 || y > 2050) return "";
+      return y + "-" + pad2(m) + "-" + pad2(d);
+    }
+
+    function syncGo() {
+      if (goEl) goEl.disabled = !chosen();
+      if (msgEl && !(pending && pending.message)) msgEl.textContent = "";
+    }
+
+    function confirmSheet() {
+      const iso = chosen();
+      if (!iso || !pending) return;
+      const act = pending.after;
+      root.hidden = true;
+      pending = null;
+      try { act(iso); } catch (e) { /* the door takes it from here */ }
+    }
+
+    function open(opts) {
+      build();
+      pending = opts || {};
+      yearEl.value = ""; monthEl.value = ""; dayEl.value = "";
+      syncDays();
+      if (goEl) goEl.textContent = pending.mode === "chat"
+        ? "Start my free 60-second chat \u2192" : "See my free 2027 chart \u2192";
+      const title = root.querySelector("#ksSheetTitle");
+      if (title) title.textContent = pending.mode === "chat"
+        ? "Pick your birth date \u2014 then your free 60-second chat opens"
+        : "Pick your birth date \u2014 it is the only thing your chart needs";
+      if (msgEl) msgEl.textContent = pending.message || "";
+      root.hidden = false;
+      try { yearEl.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+    }
+
+    function close() { if (root) { root.hidden = true; pending = null; } }
+    return { open, close };
+  })();
+
   function setupDateField() {
     const text = $("#birthDate");
     const native = $("#birthDateNative");
@@ -755,30 +868,32 @@
     return saved && saved.gender ? saved.gender : "";
   }
 
-  /* How a door says "this needs the date first": the line in readable ink,
-   * the field it is about marked and focused, and the field brought into view
-   * if the visitor was reading further down the page. The same line is used by
-   * the gold button's empty submit and by every free-chat door without a date —
-   * none of them may answer a tap with silence. */
+  /* A door pressed with no birth date no longer answers with an error line and
+   * a focused text field: it opens the one-tap date sheet (year / month / day
+   * selects) and then continues the very same door with the date just picked.
+   * askForDateAt is the chart door (the gold button's empty submit); askForDate
+   * is every free-chat door — either way the visitor is one tap from the chart
+   * or the room, never sent back to hunt for a field. */
   function askForDateAt(text, field, msg) {
-    if (!field) return;
     if (msg) {
-      msg.className = "form-msg bad";
+      msg.className = "form-msg";
       msg.textContent = text;
     }
-    field.setAttribute("aria-invalid", "true");
-    try {
-      const box = field.getBoundingClientRect();
-      const view = window.innerHeight || 0;
-      // The date field is the landmark: it lands 84px under the top edge, so the
-      // field, the button and this line all sit on one phone screen and above
-      // the sticky price bar at the bottom.
-      if (box.top < 84 || box.top > view - 160) {
-        const y = window.scrollY + box.top - 84;
-        window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+    dateSheet.open({
+      mode: "chart",
+      message: text,
+      after: (iso) => {
+        if (field) { field.value = iso; field.removeAttribute("aria-invalid"); }
+        const native = field && field.id === "hookDob" ? $("#hookDobNative") : $("#birthDateNative");
+        if (native) native.value = iso;
+        mirrorDateToChart(iso);
+        const form = field && field.id === "hookDob" ? $("#hookForm") : $("#chartForm");
+        if (form) {
+          try { form.requestSubmit(); }
+          catch (e) { form.dispatchEvent(new Event("submit", { cancelable: true })); }
+        }
       }
-    } catch (e) { /* older browser */ }
-    try { field.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+    });
   }
 
   /* The date field nearest the visitor: the one on screen, or the closer of
@@ -802,8 +917,29 @@
     };
     const chartFirst = chart && onScreen(chart) && !onScreen(hook);
     const hookCloser = !chart || !chartFirst && distance(hook) <= distance(chart);
-    if (hookCloser) return askForDateAt(text, hook, $("#hookMsg"));
-    return askForDateAt(text, chart, $("#chartMsg"));
+    const msg = hookCloser ? $("#hookMsg") : $("#chartMsg");
+    if (msg) {
+      msg.className = "form-msg";
+      msg.textContent = text;
+    }
+    dateSheet.open({
+      mode: "chat",
+      message: text,
+      after: (iso) => {
+        if (hookCloser) {
+          if (hook) { hook.value = iso; hook.removeAttribute("aria-invalid"); }
+          const native = $("#hookDobNative");
+          if (native) native.value = iso;
+          mirrorDateToChart(iso);
+        } else {
+          if (chart) { chart.value = iso; chart.removeAttribute("aria-invalid"); }
+          const native = $("#birthDateNative");
+          if (native) native.value = iso;
+          if (hook) hook.value = iso;
+        }
+        openFreeFromPage({ preventDefault() {} });
+      }
+    });
   }
 
   function prefillCheckRoom() {
@@ -812,7 +948,7 @@
     const iso = isoFromDateText(field ? field.value : "");
     const parts = iso ? dateParts(iso) : null;
     if (!parts) {
-      askForDateAt("Add your date of birth — e.g. 1988-05-14 — then tap this button again.", field, msg);
+      askForDateAt("Pick your birth date to see your free 2027 chart.", field, msg);
       return null;
     }
     if (parts.year < 1900 || parts.year > 2050) {
@@ -887,6 +1023,11 @@
       if (notice) {
         notice.className = "form-msg";
         notice.textContent = "Your free 60-second chat is one date away — enter your birth date and tap the button to open the room.";
+      }
+      // They tapped a free-chat link and landed with no date: open the one-tap
+      // date sheet straight away (never a dead-end notice on an empty screen).
+      if (!carriedBirth()) {
+        window.setTimeout(() => askForDate("Pick your birth date to open your free 60-second chat."), 450);
       }
     }
 
@@ -1159,7 +1300,7 @@
         // Point at the date field instead, so the preview is kept for the tap
         // that actually has a chart to open.
         event.preventDefault();
-        askForDate("Enter your date of birth — your free 60-second chat opens right after.");
+        askForDate("Pick your birth date to open your free 60-second chat.");
         return;
       }
       try {
@@ -1929,8 +2070,8 @@
    * miss on purpose; the CSS drops the animation under prefers-reduced-motion. */
   function revealReading(box) {
     const blocks = box.querySelectorAll(
-      ".cr-head, .cr-archetype, .cr-tag, .cr-badge, .cr-verdict, .cr-elbar, .cr-hits, " +
-      ".cr-line-label, .cr-line, .cr-tools, .cr-fmt, .cr-tool-status, .cr-year, .cr-moves-wrap, .cr-bridge");
+      ".cr-head, .cr-archetype, .cr-tag, .cr-badge, .cr-verdict, .cr-elline, .cr-elbar, " +
+      ".cr-month, .guide-topcta-wrap, .cr-locked, .cr-bridge");
     box.classList.remove("cr-in");
     blocks.forEach((el, index) => {
       if (el.hidden) { el.classList.remove("cr-stagger"); el.style.removeProperty("--cr-i"); return; }
@@ -1941,112 +2082,39 @@
     box.classList.add("cr-in");
   }
 
+  /* The free reveal (12-29): the core line (Day Master + strongest / missing
+   * element) and the one decisive 2027 month. The three hits, the screenshot
+   * line, the year sentence and the two moves are no longer sent for a
+   * visitor's own chart; what the $4.99 opens is the four locked preview rows
+   * already in the template (blurred, no chart data in the markup). */
   function drawReading(reading) {
     const box = $("#chartReading");
     if (!box || !reading) return;
     lastReading = reading;
     box.dataset.element = String(reading.element || "").toLowerCase();
     const set = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
-    set("#crEyebrow", reading.eyebrow || "Your reading · the short version");
+    set("#crEyebrow", reading.eyebrow || "Your free 2027 reveal");
     set("#crSeal", reading.seal || "");
     set("#crBadge", reading.badge || "");
     set("#crArchetype", reading.archetype || "");
     set("#crTag", reading.archetype_tag || "");
-    set("#crVerdict", reading.verdict || "");
-    const hits = $("#crHits");
-    if (hits) {
-      hits.textContent = "";
-      (reading.hits || []).forEach((hit, index) => {
-        if (!hit || !hit.text) return;
-        const item = document.createElement("div");
-        item.className = "cr-hit";
-        const top = document.createElement("div");
-        top.className = "cr-hit-top";
-        const icon = document.createElement("span");
-        icon.className = "cr-hit-ic";
-        icon.setAttribute("aria-hidden", "true");
-        icon.innerHTML = HIT_ICONS[index] || HIT_ICONS[0];
-        const label = document.createElement("b");
-        label.textContent = hit.label || "";
-        top.appendChild(icon);
-        top.appendChild(label);
-        const text = document.createElement("p");
-        text.textContent = hit.text;
-        item.appendChild(top);
-        item.appendChild(text);
-        hits.appendChild(item);
-      });
-    }
+    set("#crVerdict", reading.core_line || reading.verdict || "");
+    set("#crElLine", reading.element_line || "");
     drawElementBalance(reading);
-    set("#crLineLabel", reading.one_liner_label || "");
-    set("#crLine", reading.one_liner || "");
-    const lineBox = $("#crLine");
-    if (lineBox) lineBox.hidden = !reading.one_liner;
-    const lineLabel = $("#crLineLabel");
-    if (lineLabel) lineLabel.hidden = !reading.one_liner;
-    const tools = $("#crTools");
-    if (tools) tools.hidden = !reading.one_liner;
-    const fmt = $("#crFmt");
-    if (fmt) fmt.hidden = !reading.one_liner;
-    const copyLabel = $("#crCopyTxt");
-    if (copyLabel) copyLabel.textContent = "Copy";
-    const copyBtn = $("#crCopy");
-    if (copyBtn) copyBtn.classList.remove("is-done");
-    const saveLabel = $("#crSaveTxt");
-    if (saveLabel) saveLabel.textContent = "Save Card";
-    const saveBtn = $("#crSave");
-    if (saveBtn) saveBtn.classList.remove("is-done");
-    setToolStatus(toolHint);
-    const yearBox = $("#crYear");
-    const year = reading.year || {};
-    if (yearBox) {
-      set("#crYearLabel", year.label || "");
-      set("#crYearTake", year.take || "");
-      yearBox.hidden = !(year.label && year.take);
+    const monthBox = $("#crMonth");
+    const month = reading.month || null;
+    if (monthBox) {
+      if (month && month.label) {
+        set("#crMonthLabel", month.label);
+        set("#crMonthLine", month.line || "");
+        monthBox.hidden = false;
+      } else {
+        monthBox.hidden = true;
+      }
     }
-    const moves = $("#crMoves");
-    const movesWrap = $("#crMovesWrap");
-    set("#crMovesLabel", reading.moves_label || "");
-    set("#crMovesNote", reading.moves_note || "");
-    if (moves) {
-      moves.textContent = "";
-      (reading.moves || []).forEach((move) => {
-        if (!move) return;
-        const li = document.createElement("li");
-        li.className = "cr-move cr-move-" + (move.tone === "go" ? "go" : "pace");
-        const head = document.createElement("div");
-        head.className = "cr-move-head";
-        const tag = document.createElement("span");
-        tag.className = "cr-move-tag";
-        tag.textContent = move.tag || "";
-        const when = document.createElement("span");
-        when.className = "cr-move-when";
-        when.textContent = move.when || "";
-        head.appendChild(tag);
-        head.appendChild(when);
-        if (move.brings) {
-          const brings = document.createElement("span");
-          brings.className = "cr-move-brings";
-          brings.textContent = "brings " + move.brings;
-          head.appendChild(brings);
-        }
-        li.appendChild(head);
-        const act = (cls, word, text) => {
-          if (!text) return;
-          const p = document.createElement("p");
-          p.className = "cr-move-act " + cls;
-          const b = document.createElement("b");
-          b.textContent = word;
-          p.appendChild(b);
-          p.appendChild(document.createTextNode(" " + text));
-          li.appendChild(p);
-        };
-        act("cr-do", "Do", move.do);
-        act("cr-dont", "Don't", move.dont);
-        moves.appendChild(li);
-      });
-    }
-    if (movesWrap) movesWrap.hidden = !(reading.moves && reading.moves.length);
+    box.querySelectorAll(".cr-mchip").forEach((chip) => {
+      chip.classList.toggle("is-free", !!(month && month.animal && chip.dataset.animal === month.animal));
+    });
     box.hidden = false;
     revealReading(box);
   }
@@ -2552,6 +2620,10 @@
   function render(data, options) {
     const sample = !!(options && options.sample);
     const chart = data.chart;
+    /* The visitor's own solo chart is the 12-29 free cut: core line + one
+     * decisive month in #chartReading, then the four pillars. The sample chart
+     * (the shop window) and a pair keep their fuller result. */
+    const solo = !sample && !(data.compatibility && data.partner_chart);
     const plain = chart.plain || {};
     const plainPillars = plain.pillars || {};
     const plainElements = plain.elements || {};
@@ -2601,33 +2673,11 @@
       $("#chartHook").hidden = false;
     }
 
-    /* The 2027 teaser: one calculated line about this chart, then the plan under
-     * blur. It belongs to the visitor's own chart and to no one else's, so the
-     * sample chart — and a pair, whose own card opens the result — never shows
-     * it. A chart drawn here fills it from the same reply that drew the chart. */
-    const teaser = data.teaser || null;
+    /* The four-section blurred 2027 plan is no longer part of the free page
+     * (12-29): the free reveal names ONE month (#crMonth) and the rest of the
+     * year sits behind the $4.99 door as the locked preview rows. */
     const teaserBox = $("#chartTeaser");
-    if (teaserBox) {
-      const solo = !(data.compatibility && data.partner_chart);
-      if (!sample && solo && teaser && teaser.headline) {
-        $("#teaserHead").textContent = teaser.headline;
-        const line = $("#teaserLine");
-        if (line) {
-          line.textContent = teaser.detail || "";
-          line.hidden = !teaser.detail;
-        }
-        const bodies = {};
-        (teaser.sections || []).forEach((section) => {
-          if (section && section.key) bodies[section.key] = (section.lines || []).join(" ");
-        });
-        teaserBox.querySelectorAll("[data-teaser]").forEach((node) => {
-          node.textContent = bodies[node.dataset.teaser] || "";
-        });
-        teaserBox.hidden = false;
-      } else {
-        teaserBox.hidden = true;
-      }
-    }
+    if (teaserBox) teaserBox.hidden = true;
 
     const compat = data.compatibility;
     const partnerChart = data.partner_chart;
@@ -2658,65 +2708,49 @@
      * pair's own card stands first). */
     const readingBox = $("#chartReading");
     if (readingBox) {
-      if (!sample && !(compat && partnerChart) && data.reading && data.reading.verdict) {
+      if (solo && data.reading && (data.reading.core_line || data.reading.verdict)) {
         drawReading(data.reading);
       } else {
         readingBox.hidden = true;
       }
     }
 
-    /* The sealed hook at the top of the reading card (12-29): the first solo
-     * watch hook (2027 Watch-Out Month) now sits above the $4.99 door on the
-     * first screen; the #chartLocks row below keeps the other two, so the same
-     * card is not read twice. A pair and a sample never show it. */
-    const soloHooks = (sample || (compat && partnerChart)) ? [] : hooks;
-    const topHook = soloHooks.find((item) => item && item.key !== "pair" && (item.title || item.body)) || null;
-    const sealBox = $("#crSealHook");
-    if (sealBox) {
-      if (topHook) {
-        const sealSet = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
-        sealSet("#crSealHookTitle", topHook.title);
-        sealSet("#crSealHookBadge", topHook.badge || "████ 2027");
-        sealSet("#crSealHookBody", topHook.body);
-        sealSet("#crSealHookNote", topHook.note);
-        const sealNote = $("#crSealHookNote");
-        if (sealNote) sealNote.hidden = !topHook.note;
-        sealBox.hidden = false;
-      } else {
-        sealBox.hidden = true;
+    /* The single sealed watch hook is no longer drawn on the free card: the
+     * locked preview rows say what the $4.99 opens. The sample keeps its seals. */
+    const topHook = null;
+
+    if (!solo) {
+      showLockedCharm(sample ? null : data.talisman_preview);
+      if (sample) {
+        const charm = $("#chartTalisman");
+        if (charm) charm.hidden = true;
       }
-    }
+      renderLocks(pairSeal ? hooks.filter((hook) => hook && hook.key !== "pair") : hooks);
+      renderAstro(data);
 
-    showLockedCharm(sample ? null : data.talisman_preview);
-    if (sample) {
-      const charm = $("#chartTalisman");
-      if (charm) charm.hidden = true;
-    }
-    renderLocks(pairSeal ? hooks.filter((hook) => hook && hook.key !== "pair") : hooks.filter((hook) => hook !== topHook));
-    renderAstro(data);
+      const elements = $("#chartElements");
+      elements.innerHTML = "";
+      Object.keys(chart.elements).forEach((name) => {
+        const count = chart.elements[name];
+        const percent = chart.element_percent[name];
+        const say = plainElements[name];
+        const row = document.createElement("div");
+        row.className = "elem-row";
+        row.innerHTML = `<span class="elem-name"${say ? ` title="${say.line || ""}"` : ""}>${name}` +
+          `${say ? `<small>${say.short}</small>` : ""}</span>
+          <span class="elem-bar"><i class="${ELEMENT_CLASS[name]}" style="width:${Math.max(percent, 2)}%"></i></span>
+          <span class="elem-val">${count} · ${percent}%</span>`;
+        elements.appendChild(row);
+      });
 
-    const elements = $("#chartElements");
-    elements.innerHTML = "";
-    Object.keys(chart.elements).forEach((name) => {
-      const count = chart.elements[name];
-      const percent = chart.element_percent[name];
-      const say = plainElements[name];
-      const row = document.createElement("div");
-      row.className = "elem-row";
-      row.innerHTML = `<span class="elem-name"${say ? ` title="${say.line || ""}"` : ""}>${name}` +
-        `${say ? `<small>${say.short}</small>` : ""}</span>
-        <span class="elem-bar"><i class="${ELEMENT_CLASS[name]}" style="width:${Math.max(percent, 2)}%"></i></span>
-        <span class="elem-val">${count} · ${percent}%</span>`;
-      elements.appendChild(row);
-    });
-
-    /* The one question the chart leaves them with, and the door it opens. */
-    const curiosity = plain.curiosity || {};
-    if (curiosity.question && curiosity.line) {
-      $("#curiosityQuestion").textContent = curiosity.question;
-      $("#curiosityLine").textContent = curiosity.line;
-      renderCuriosityLock(curiosity);
-      $("#chartCuriosity").hidden = false;
+      /* The one question the chart leaves them with, and the door it opens. */
+      const curiosity = plain.curiosity || {};
+      if (curiosity.question && curiosity.line) {
+        $("#curiosityQuestion").textContent = curiosity.question;
+        $("#curiosityLine").textContent = curiosity.line;
+        renderCuriosityLock(curiosity);
+        $("#chartCuriosity").hidden = false;
+      }
     }
 
     const notes = [];
@@ -2743,7 +2777,20 @@
       }
     }
 
-    renderLuck(data.luck_pillars);
+    if (!solo) renderLuck(data.luck_pillars);
+
+    /* The 12-29 free cut: a visitor's own solo chart stands on the reveal card
+     * and its four pillars only. Everything the older result carried below —
+     * day-master line, jeol chip, focus line, element bars, astro layers, luck
+     * pillars, 2027 hook, curiosity, seals, charm and the long offer — is hidden
+     * for the solo result. The sample chart keeps all of it (the shop window). */
+    if (solo) {
+      ["#chartDayMaster", "#chartJeol", "#chartFocus", "#chartElements", "#chartAstro",
+       "#chartLuck", "#chartHook", "#chartCuriosity", "#chartLocks", "#chartTalisman",
+       ".chart-offer", "#chartNote", "#chartTst"].forEach((sel) => {
+        document.querySelectorAll(sel).forEach((node) => { node.hidden = true; });
+      });
+    }
 
     /* A sample chart is drawn in place, never as the visitor's own: the banner
      * says so and the page does not jump down to a chart they did not ask for. */
@@ -2844,8 +2891,24 @@
     const button = $("#chartBtn");
     const birth = formState();
     if (!birth) {
-      msg.className = "form-msg bad";
-      msg.textContent = "Please enter your date of birth as YYYY-MM-DD — e.g. 1988-05-14.";
+      if (msg) { msg.className = "form-msg"; msg.textContent = "Pick your birth date to see your free 2027 chart."; }
+      dateSheet.open({
+        mode: "chart",
+        message: "Pick your birth date to see your free 2027 chart.",
+        after: (iso) => {
+          const field = $("#birthDate");
+          if (field) { field.value = iso; field.removeAttribute("aria-invalid"); }
+          const native = $("#birthDateNative");
+          if (native) native.value = iso;
+          const hook = $("#hookDob");
+          if (hook && !hook.value) hook.value = iso;
+          const form = $("#chartForm");
+          if (form) {
+            try { form.requestSubmit(); }
+            catch (e) { form.dispatchEvent(new Event("submit", { cancelable: true })); }
+          }
+        }
+      });
       return;
     }
     if (birth.year < 1900 || birth.year > 2050) {
@@ -3071,7 +3134,7 @@
       return;
     }
     // No date yet: the door answers with the date prompt, never with silence.
-    askForDate("Enter your date of birth — your free 60-second chat opens right after.");
+    askForDate("Pick your birth date to open your free 60-second chat.");
   }
 
   function setupHeroFreeChat() {

@@ -5151,6 +5151,138 @@ html.ks-autostart #intake { display: none; }
 .cr-bridge-fine b { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .cr-nowrap { white-space: nowrap; }
 
+/* ---------- The 12-29 free cut ---------------------------------------------
+   The free reveal says two things: the core line (the Day Master badge and the
+   verdict, then the element line and the five-element band) and the one
+   decisive 2027 month. Under them, four locked preview rows name what the
+   $4.99 opens — blurred shapes, and no chart data in the markup. */
+.cr-elline {
+  font-family: var(--edit); font-size: 12.5px; line-height: 1.5; letter-spacing: .01em;
+  color: var(--cr-accent); margin: 0 0 10px; font-variant-numeric: tabular-nums;
+}
+.cr-month {
+  margin: 2px 0 16px; padding: 12px 14px 13px;
+  border: 1px solid var(--cr-accent-line); border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.8), var(--cr-accent-soft));
+}
+.cr-month[hidden] { display: none; }
+.cr-month-kicker {
+  display: block; font-family: var(--edit); font-size: 9px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--cr-accent); margin-bottom: 5px;
+}
+.cr-month-label {
+  display: block; font-family: var(--disp); font-weight: 600;
+  font-size: clamp(20px, 2.4vw, 24px); line-height: 1.14; letter-spacing: .01em; color: var(--text);
+}
+.cr-month-line {
+  margin: 5px 0 0; font-family: var(--edit); font-size: 13.5px; line-height: 1.5;
+  color: var(--muted); text-wrap: pretty;
+}
+.cr-locked { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
+.cr-locked-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+.cr-locked-title {
+  flex: 1 1 auto; font-family: var(--edit); font-size: 10px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--muted);
+}
+.cr-lock-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cr-lock-row {
+  padding: 9px 12px 10px; border: 1px solid var(--hair-2); border-radius: 2px;
+  background: rgba(156, 47, 32, 0.028);
+}
+.cr-lock-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cr-lock-name { font-family: var(--disp); font-weight: 600; font-size: 16px; line-height: 1.2; color: var(--text); }
+.cr-lock-tag {
+  flex: 0 0 auto; font-family: var(--edit); font-size: 8.5px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted-2); border: 1px solid var(--hair-2);
+  padding: 1px 5px; border-radius: 1px; white-space: nowrap;
+}
+.cr-lock-blur {
+  margin: 5px 0 0; font-family: var(--edit); font-size: 13px; line-height: 1.5;
+  color: var(--muted); filter: blur(4.2px); -webkit-filter: blur(4.2px);
+  user-select: none; -webkit-user-select: none; pointer-events: none;
+}
+.cr-monthstrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 8px 0 2px; }
+.cr-mchip {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
+  padding: 4px 1px 3px; border: 1px solid var(--hair-2); border-radius: 2px;
+  background: rgba(255, 253, 248, 0.6);
+}
+.cr-mchip b { font-family: var(--hanja); font-size: 12px; font-weight: 600; line-height: 1; color: var(--text); }
+.cr-mchip i {
+  font-style: normal; font-family: var(--edit); font-size: 6.5px; letter-spacing: 0;
+  text-transform: uppercase; color: var(--muted-2); max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cr-mtag {
+  font-style: normal; font-family: var(--sans); font-size: 8px; font-weight: 700;
+  letter-spacing: .02em; color: var(--cinnabar);
+  filter: blur(2.4px); -webkit-filter: blur(2.4px);
+}
+.cr-mchip.is-free { border-color: var(--cr-accent-line); background: var(--cr-accent-soft); }
+.cr-mchip.is-free b { color: var(--cr-accent); }
+.cr-locked-note {
+  margin: 9px 0 0; font-family: var(--edit); font-size: 11.5px; line-height: 1.45;
+  color: var(--muted-2); text-wrap: pretty;
+}
+@media (max-width: 720px) {
+  .cr-elline { font-size: 12px; }
+  .cr-month { padding: 10px 12px 11px; margin-bottom: 14px; }
+  .cr-month-label { font-size: 20px; }
+  .cr-month-line { font-size: 13px; }
+  .cr-lock-name { font-size: 15px; }
+  .cr-lock-row { padding: 8px 10px 9px; }
+  .cr-mchip i { display: none; }
+  .cr-mchip b { font-size: 12.5px; }
+}
+
+/* ---------- The one-tap birth-date sheet (12-29) ---------------------------
+   A start button pressed with no date opens this sheet instead of answering
+   with an error line: year / month / day selects, one tap each, then the same
+   door continues. Phone: a bottom sheet; desktop: a small centred dialog. */
+.ks-sheet {
+  position: fixed; inset: 0; z-index: 6000;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(20, 15, 8, 0.46);
+}
+.ks-sheet[hidden] { display: none; }
+.ks-sheet-card {
+  position: relative; width: 100%; max-width: 460px;
+  background: linear-gradient(180deg, #fffdf8, #f8f1e4);
+  border: 1px solid var(--gold-hair); border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -20px 54px -18px rgba(20, 14, 6, 0.45);
+}
+.ks-sheet-x {
+  position: absolute; top: 6px; right: 8px; width: 40px; height: 40px;
+  border: 0; background: transparent; font-size: 26px; line-height: 1; color: var(--muted); cursor: pointer;
+}
+.ks-sheet-kicker {
+  margin: 0 0 4px; font-family: var(--edit); font-size: 9px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--gold);
+}
+.ks-sheet-title {
+  margin: 0 30px 10px 0; font-family: var(--disp); font-weight: 600; font-size: 21px;
+  line-height: 1.18; color: var(--text); text-wrap: balance;
+}
+.ks-sheet-fields { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin: 0 0 6px; }
+.ks-sheet-field {
+  display: flex; flex-direction: column; gap: 4px; font-family: var(--edit);
+  font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2);
+}
+.ks-sheet-field select {
+  height: 46px; padding: 0 8px; border: 1px solid var(--line); border-radius: 3px;
+  background: #fffdf8; color: var(--text); font-family: var(--sans); font-size: 16px;
+}
+.ks-sheet-field select:focus { outline: 2px solid var(--gold-2); outline-offset: 1px; }
+.ks-sheet-msg { min-height: 16px; margin: 4px 0 0; font-family: var(--sans); font-size: 12px; line-height: 1.4; color: var(--muted); }
+.ks-sheet-go { width: 100%; min-height: 48px; margin-top: 6px; justify-content: center; }
+.ks-sheet-go:disabled { opacity: .45; cursor: not-allowed; }
+@media (min-width: 641px) {
+  .ks-sheet { align-items: center; padding: 20px; }
+  .ks-sheet-card { border-radius: 10px; border-bottom: 1px solid var(--gold-hair); padding: 22px 22px 18px; }
+}
+
 /* The card arriving: a quiet stagger, each block lifting a few pixels into
    place. Motion is decoration — it turns off when the reader asks it to. */
 @keyframes cr-rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
