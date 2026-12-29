@@ -330,6 +330,62 @@
     }
   }
 
+  /* The two compatibility cards share ?concern=love, so the question itself
+   * rides along: ?card=ex (Love & Ex Timing) or ?card=marriage (Marriage &
+   * Compatibility). Only the tapped card stays marked, and the couple page's
+   * heading, hookline, partner label and button speak that question. The ex
+   * question can be read from one date alone (the partner field is optional),
+   * so the label says so instead of making a second date look required. */
+  const QUERY_CARDS = ["ex", "marriage"];
+  const CARD_ARRIVAL = {
+    ex: {
+      h1: "Love & Ex Timing: will they come back in 2027?",
+      lead: "Your date of birth is enough to begin; add theirs if you have it. Two Four Pillars charts: the day masters, the spouse palaces, and the 2027 months you share. Free, no signup.",
+      hookline: "Enter your birth date — and theirs if you have it — to see your 2027 love window. Free, no signup.",
+      partner: "Their date of birth (optional)",
+      button: "See my free 2027 love chart →"
+    },
+    marriage: {
+      h1: "Marriage & Compatibility: two charts, side by side",
+      hookline: "Enter both birth dates — how your two charts meet, what each supplies the other, and the 2027 month you share. Free, no signup.",
+      partner: "Partner's date of birth",
+      button: "See our free couple chart →"
+    }
+  };
+
+  function applyQueryCard() {
+    let card = "";
+    try { card = new URLSearchParams(window.location.search).get("card") || ""; } catch (e) { /* old browser */ }
+    if (QUERY_CARDS.indexOf(card) < 0) return;
+    document.querySelectorAll(".concern-card[data-card]").forEach((el) => {
+      const on = el.dataset.card === card;
+      el.classList.toggle("is-active", on);
+      if (on) el.setAttribute("aria-current", "true");
+      else el.removeAttribute("aria-current");
+    });
+    /* Both cards are the love question — if the URL came without a concern,
+       the focus chip is still set to it. */
+    let concern = "";
+    try { concern = new URLSearchParams(window.location.search).get("concern") || ""; } catch (e) { /* old browser */ }
+    if (QUERY_CONCERNS.indexOf(concern) < 0) {
+      document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
+        chip.setAttribute("aria-pressed", String(chip.dataset.concern === "love")));
+    }
+    if (!isCompatPage()) return;
+    const copy = CARD_ARRIVAL[card];
+    if (!copy) return;
+    const h1 = document.querySelector(".seo-doc h1");
+    if (h1) h1.textContent = copy.h1;
+    const lead = document.querySelector(".seo-lead");
+    if (lead && copy.lead) lead.textContent = copy.lead;
+    const hook = document.querySelector(".seo-hookline");
+    if (hook) hook.textContent = copy.hookline;
+    const plabel = document.querySelector('label[for="partnerDate"]');
+    if (plabel) plabel.textContent = copy.partner;
+    const btn = $("#chartBtn");
+    if (btn) btn.textContent = copy.button;
+  }
+
   function setupChips() {
     const cals = Array.from(document.querySelectorAll(".chip[data-gcal]"));
     if (cals.length) {
@@ -1630,6 +1686,7 @@
     setupChips();
     restore();
     applyQueryConcern();
+    applyQueryCard();
     setupReadingTools();
     const form = $("#chartForm");
     if (form) form.addEventListener("submit", submit);
