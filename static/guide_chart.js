@@ -1359,6 +1359,30 @@
     const cardTopCta = $("#crTopCta");
     if (cardTopCta) cardTopCta.hidden = pair;
 
+    /* The sealed hook on the first screen (12-29): the first solo watch hook
+       (2027 Watch-Out Month) of data.lock_hooks — a fact the engine already
+       calculated for this chart, its dates still sealed — sits right above the
+       $4.99 door. Solo only: a pair keeps its own seal in the couple card above
+       and the whole top wrap is hidden for a pair. */
+    const sealBox = $("#crSealHook");
+    if (sealBox) {
+      const soloHook = pair ? null
+        : ((Array.isArray(data.lock_hooks) ? data.lock_hooks : [])
+            .find((item) => item && item.key !== "pair" && (item.title || item.body)) || null);
+      if (soloHook) {
+        const sealSet = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
+        sealSet("#crSealHookTitle", soloHook.title);
+        sealSet("#crSealHookBadge", soloHook.badge || "████ 2027");
+        sealSet("#crSealHookBody", soloHook.body);
+        sealSet("#crSealHookNote", soloHook.note);
+        const sealNote = $("#crSealHookNote");
+        if (sealNote) sealNote.hidden = !soloHook.note;
+        sealBox.hidden = false;
+      } else {
+        sealBox.hidden = true;
+      }
+    }
+
     /* The 2027 teaser: one calculated line about this chart, then the four-part
        plan under blur — the same block the home chart opens with. A pair keeps
        its own single seal above, so the solo teaser is hidden for a pair. */

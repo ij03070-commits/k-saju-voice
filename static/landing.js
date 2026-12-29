@@ -2665,12 +2665,34 @@
       }
     }
 
+    /* The sealed hook at the top of the reading card (12-29): the first solo
+     * watch hook (2027 Watch-Out Month) now sits above the $4.99 door on the
+     * first screen; the #chartLocks row below keeps the other two, so the same
+     * card is not read twice. A pair and a sample never show it. */
+    const soloHooks = (sample || (compat && partnerChart)) ? [] : hooks;
+    const topHook = soloHooks.find((item) => item && item.key !== "pair" && (item.title || item.body)) || null;
+    const sealBox = $("#crSealHook");
+    if (sealBox) {
+      if (topHook) {
+        const sealSet = (id, text) => { const n = $(id); if (n) n.textContent = text || ""; };
+        sealSet("#crSealHookTitle", topHook.title);
+        sealSet("#crSealHookBadge", topHook.badge || "████ 2027");
+        sealSet("#crSealHookBody", topHook.body);
+        sealSet("#crSealHookNote", topHook.note);
+        const sealNote = $("#crSealHookNote");
+        if (sealNote) sealNote.hidden = !topHook.note;
+        sealBox.hidden = false;
+      } else {
+        sealBox.hidden = true;
+      }
+    }
+
     showLockedCharm(sample ? null : data.talisman_preview);
     if (sample) {
       const charm = $("#chartTalisman");
       if (charm) charm.hidden = true;
     }
-    renderLocks(pairSeal ? hooks.filter((hook) => hook && hook.key !== "pair") : hooks);
+    renderLocks(pairSeal ? hooks.filter((hook) => hook && hook.key !== "pair") : hooks.filter((hook) => hook !== topHook));
     renderAstro(data);
 
     const elements = $("#chartElements");

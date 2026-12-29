@@ -6529,3 +6529,45 @@ footer.site .disclaimer { color: var(--muted-2); }
   .concern-shelf-paper .concern-card-copy span { font-size: 10px; line-height: 1.3; }
   .hook-value-anchor, .guide-value-anchor { font-size: 11px; line-height: 1.42; }
 }
+
+/* ---------- The result's first-screen sealed hook + the $4.99 terms (12-29) ----
+   A visitor who draws a chart lands on the reading card: archetype, Day Master
+   badge, then the $4.99 door. On the home page the one concrete thing still
+   sealed for this chart (its 2027 Watch-Out Month, a watch hook from
+   data.lock_hooks) sat ~24,000px down in #chartLocks and on the two tool pages
+   it was not drawn at all; the terms of the $4.99 (one-time, no account, no
+   subscription, 7-day money-back) only appeared screens further down. The hook
+   card and the two-line terms now sit in #crTopCta on the same first screen as
+   the door. No date is in the hook — the badge is the promise, as in #chartLocks. */
+.guide-sealhook { margin: 12px 0 2px; padding: 10px 13px 9px; gap: 4px; }
+.guide-sealhook .lock-title { font-size: 14px; line-height: 1.3; }
+.guide-sealhook .lock-badge { font-size: 10px; padding: 2px 8px; }
+.guide-sealhook-body {
+  display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.guide-sealhook .lock-note { font-size: 11px; line-height: 1.4; }
+.guide-topcta-terms {
+  margin: 8px 0 0; padding: 0;
+  font-family: var(--sans); font-size: 11px; line-height: 1.45; color: var(--muted-2);
+  text-align: center;
+}
+.guide-topcta-terms span { display: block; }
+.guide-topcta-terms .guide-terms-what { color: var(--muted); }
+.guide-topcta-terms-compat { text-align: left; margin: 0 0 8px; }
+
+/* ---------- Tool pages on a phone: the sample tap back inside the first screen --
+   /bazi-compatibility at 390x844: the 4-card shelf (163px) plus the hookline's 3
+   lines pushed "Try a sample couple →" to y880-916, below the fold. On the two
+   tool pages only, the phone shelf drops the one-line card description (the bold
+   title stays; the sentence is still in the HTML) and the hookline is cut to two
+   lines, so the sample tap sits inside the 844px screen with the gold button. */
+@media (max-width: 640px) {
+  .seo-tool-page .concern-shelf-paper .concern-shelf-head { margin-bottom: 4px; }
+  .seo-tool-page .concern-shelf-paper .concern-card { padding: 6px 8px; align-items: center; }
+  .seo-tool-page .concern-shelf-paper .concern-card-copy span { display: none; }
+  .seo-tool-page .seo-hookline {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  }
+}
