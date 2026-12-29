@@ -60,6 +60,9 @@ def test_tool_page_phone_shelf_and_hookline_are_compacted_in_css():
     media = css[css.index("@media (max-width: 640px) {\n  .seo-tool-page .concern-shelf-paper .concern-shelf-head"):]
     assert ".seo-tool-page .seo-hookline {" in media[:900]
     assert ".concern-shelf-paper .concern-card-copy span { display: none; }" in media[:900]
+    # The fine print above the sample tap is two lines in the live Inter face.
+    assert ".seo-tool-page .guide-value-anchor { font-size: 10.5px; line-height: 1.4; margin-top: 7px; }" in media[:1400]
+    assert ".seo-tool-page .guide-sample-row { margin-top: 5px; }" in media[:1400]
 
 
 def test_the_shelf_still_carries_its_hooks_in_the_html_on_both_tools(client):
