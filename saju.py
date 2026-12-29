@@ -2365,49 +2365,6 @@ def lock_hooks(chart: dict[str, Any], year: int = 2027) -> list[dict[str, str]]:
             _charm_seal(chart, year)]
 
 
-def pair_lock_hook(compat: dict[str, Any], year: int = 2027) -> dict[str, str]:
-    """The pair's one seal: the month that presses on both charts, the month that opens.
-
-    Both windows are already calculated in ``compatible_months``; the card names the
-    two Day branches and keeps the month and its dates for the five minutes.
-    """
-    people = compat.get("people") or {}
-    day_a = (people.get("a") or {}).get("day_branch") or ""
-    day_b = (people.get("b") or {}).get("day_branch") or ""
-    months = compat.get("months") or {}
-    best, hardest = months.get("best"), months.get("hardest")
-    title = f"{year} Friction Month vs. Marriage/Bond Peak"
-    if best and hardest:
-        body = (f"Two months of {year} set the weather between you, and they ask for opposite "
-                f"things. One presses on both charts in the same weeks — the argument you two keep "
-                f"having gets loud enough to finally name what it is really about, and that is the "
-                f"month to pace, not to win. The other opens a door for both of you at once, and "
-                f"everything neither of you has said out loud lands in the right order. Your Day "
-                f"branches {day_a} and {day_b} stand in the middle of both.")
-        note = "Which is which, with both date windows, is named in your five minutes."
-        return _seal("pair", title, body, note)
-    if best:
-        body = (f"One month of {year} opens a door for both charts in the same weeks — the window "
-                f"where what neither of you has said out loud finally lands easily, and the two of "
-                f"you move forward without anyone pushing. No month presses on both of you at once "
-                f"this year, so the year is gentler than most; the window where both Day branches, "
-                f"{day_a} and {day_b}, are answered together is still exactly one.")
-        note = "The month, and the ten days it runs, are named in your five minutes."
-        return _seal("pair", title, body, note)
-    if hardest:
-        body = (f"One month of {year} presses on both charts in the same weeks — the same nerve gets "
-                f"touched in both of you at once, and the way you pace it is what the rest of the "
-                f"year is built on. No month opens for both at once this year, so the year is read "
-                f"one chart at a time; the month that asks for care, with Day branches {day_a} and "
-                f"{day_b} both in it, is still exactly one.")
-        note = "The month, and the ten days either side, are named in your five minutes."
-        return _seal("pair", title, body, note)
-    body = (f"No month of {year} meets both charts the same way — nothing opens or presses on the "
-            f"two of you in the same weeks, so the year is read month by month for each of you. "
-            f"Your Day branches {day_a} and {day_b} are read side by side in your five minutes.")
-    note = "The two calendars, side by side, are in your five minutes."
-    return _seal("pair", title, body, note, badge="")
-
 
 def plain_chart(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """Everything the screens say beside the chart terms, in one block."""
