@@ -307,6 +307,16 @@ def build_reading(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     }
 
 
+# The focus a visitor chose (shelf card / focus chip) prefixes the free-reveal
+# eyebrow: "Your free 2027 love reveal". Other concerns keep the plain eyebrow.
+CONCERN_REVEAL_WORD: dict[str, str] = {
+    "love": "love ",
+    "career": "career ",
+    "wealth": "wealth ",
+    "health": "health ",
+}
+
+
 def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """The free cut (2026-12-29): one core line and the elements, nothing more.
 
@@ -346,8 +356,13 @@ def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]
         }
         for element_name in saju.ELEMENTS
     ]
+    # The eyebrow speaks the focus the visitor chose (the question shelf card
+    # sets concern=love / wealth / career / health before the first date is
+    # typed); the rest of the free reveal is the same one line + one month.
+    concern = (chart.get("input") or {}).get("concern") or "general"
+    eyebrow = f"Your free {year} {CONCERN_REVEAL_WORD.get(concern, '')}reveal".replace("  ", " ")
     return {
-        "eyebrow": f"Your free {year} reveal",
+        "eyebrow": eyebrow,
         "archetype": name,
         "archetype_tag": tag,
         "badge": f"{dm.get('hanja', '')} {dm.get('roman', '')} \u00b7 {dm.get('yin_yang', '')} {element}".strip(),

@@ -72,6 +72,18 @@ def _teaser_window(months: list[dict[str, Any]], opening: Optional[dict[str, Any
                 months[0] if months else None)
 
 
+# The concern the visitor chose (shelf card / focus chip) leads the one free
+# month line in its own words. The month itself is the same engine window.
+CONCERN_MONTH_LEAD = {
+    "new_year": "Money and relationships move here",
+    "general": "Money and relationships move here",
+    "love": "Relationships move here",
+    "career": "Work moves here",
+    "wealth": "Money moves here",
+    "health": "Your energy moves here",
+}
+
+
 def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     """The one 2027 month the free reveal gives away — its name and a one-line why.
 
@@ -100,8 +112,14 @@ def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         label = f"{year} · the {window['animal']} ({window['hanja']}) month"
     else:
         label = f"{year} · read by element"
+    # The monthly reminder opens in the words of the question the visitor came
+    # with (the shelf card sets ?concern=love / wealth / career / health before
+    # the first date is typed). Same one month, same one line — only the lead
+    # clause speaks to the focus that was chosen.
+    lead = CONCERN_MONTH_LEAD.get((chart.get("input") or {}).get("concern") or "",
+                                  CONCERN_MONTH_LEAD["general"])
     if window:
-        line = (f"Money and relationships move here — {s['stem']} {s['stem_element']} "
+        line = (f"{lead} — {s['stem']} {s['stem_element']} "
                 f"reaches your {dm['roman']} as {god['english']} ({god['korean']}).")
     else:
         line = (f"{s['stem']} reaches your {dm['roman']} as {god['english']} ({god['korean']}), "
