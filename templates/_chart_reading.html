@@ -1,6 +1,14 @@
-{# The Hanji reading card — shared by the landing page (#chartResult) and the
+{# The Hanji free-reveal card — shared by the landing page (#chartResult) and the
    guide pages (/bazi-calculator, /bazi-compatibility) through _guide_tool.html.
-   Expects `checkout_url` and `price` in the template context. #}
+   Expects `checkout_url` and `price` in the template context.
+
+   The 12-29 free cut: free shows ONLY (1) the core temperament in one line (the
+   Day Master and the strongest / missing element) and (2) the one decisive 2027
+   month with its one-line why. Everything else — the 12-month Go/Wait/Hold
+   calendar, love / reunion / marriage timing, the wealth & career turn and the
+   2027 부적 lock screen — is drawn below as four LOCKED preview rows under a
+   blur (unselectable, no chart data in the markup), with the $4.99 one-time
+   door on the same first screen. #}
 {% from "_checkout_guide.html" import checkout_guide %}
         <div class="chart-reading" id="chartReading" data-element="" hidden>
           <span class="cr-corner cr-corner-tl" aria-hidden="true"></span>
@@ -9,114 +17,113 @@
           <span class="cr-corner cr-corner-br" aria-hidden="true"></span>
           <span class="cr-seal" id="crSeal" aria-hidden="true"></span>
           <div class="cr-head">
-            <span class="cr-eyebrow" id="crEyebrow">Your reading · the short version</span>
+            <span class="cr-eyebrow" id="crEyebrow">Your free 2027 reveal</span>
           </div>
           <h3 class="cr-archetype" id="crArchetype"></h3>
           <p class="cr-tag" id="crTag"></p>
           <span class="cr-badge" id="crBadge"></span>
+
+          <!-- ① the core temperament, one line: the Day Master's verdict. -->
+          <p class="cr-verdict" id="crVerdict"></p>
+          <!-- ① continued: Day Master + the strongest and the missing element. -->
+          <p class="cr-elline" id="crElLine"></p>
+          <div class="cr-elbar" id="crElbar" hidden></div>
+
+          <!-- ② the one decisive 2027 month: its name and a one-line why. Filled
+               from data.reading.month (teaser2027.free_month) — never a date. -->
+          <div class="cr-month" id="crMonth" hidden>
+            <span class="cr-month-kicker">Your one decisive 2027 month</span>
+            <b class="cr-month-label" id="crMonthLabel"></b>
+            <p class="cr-month-line" id="crMonthLine"></p>
+          </div>
+
           {% if guide_top_cta %}
-          {# On the two guide pages only: the $4.99 door sits right under the Day
-             Master badge, on the first screen the moment the chart is drawn,
-             while the bridge's own door and the phone bar stay as they are. #}
           <div class="guide-topcta-wrap" id="crTopCta">
-            {# The sealed hook (12-29): the one concrete fact the engine keeps under
-               seal for THIS chart — its 2027 Watch-Out Month — named right above
-               the $4.99 door, so the price has something specific behind it on the
-               first screen. Filled from data.lock_hooks by the page script; a pair
-               keeps its own seal in the couple card, and on the home page the
-               sample hides the whole reading card. #}
-            <div class="lock-card guide-sealhook" id="crSealHook" hidden>
-              <div class="lock-top">
-                <span class="lock-seal" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                       stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
-                    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
-                  </svg>
-                </span>
-                <span class="lock-title" id="crSealHookTitle"></span>
-                <span class="lock-badge" id="crSealHookBadge" aria-label="sealed">████ 2027</span>
-              </div>
-              <p class="lock-body guide-sealhook-body" id="crSealHookBody"></p>
-              <p class="lock-note" id="crSealHookNote"></p>
-            </div>
             {% if checkout_url %}
             <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
-               target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
+               target="_blank" rel="noopener">Unlock the rest of 2027 · {{ price }} →</a>
             {% else %}
-            <a class="guide-topcta" id="guideTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
+            <a class="guide-topcta" id="guideTopCta" href="/#pricing">Unlock the rest of 2027 · {{ price }} →</a>
             {% endif %}
-            {# The free 60-second chat, right under the paid door, on the same
-               first screen the chart opens on — a quiet outline so the $4.99
-               button keeps the eye. The page script builds its /demo link from
-               the birth details that drew this chart (never in the HTML). #}
+            {# The free 60-second chat, right under the paid door — a quiet outline
+               so the $4.99 button keeps the eye. The page script builds its /demo
+               link from the birth details that drew this chart (never in the HTML). #}
             <button type="button" class="guide-topfree" id="guideTopFreeChat"
                     data-track="demo-chat">Start my free 60-second chat →</button>
-            {# What the $4.99 opens and its terms, on the same first screen as the
-               door (12-29): one-time, no account, no subscription, 7-day refund. #}
+            {# What the $4.99 opens and its terms, on the same first screen. #}
             <p class="guide-topcta-terms">
               <span class="guide-terms-what">5-min voice or chat · written 2027 report · your 부적</span>
               <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
             </p>
           </div>
           {% endif %}
-          <p class="cr-verdict" id="crVerdict"></p>
 
-          <!-- The chart's own five-element counts, one band: the missing
-               element is the gap in the band, the Day Master's column carries
-               a rule. Drawn by the page script (landing.js or guide_chart.js) from reading.elements. -->
-          <div class="cr-elbar" id="crElbar" hidden></div>
-
-          <div class="cr-hits" id="crHits"></div>
-
-          <p class="cr-line-label" id="crLineLabel"></p>
-          <blockquote class="cr-line" id="crLine"></blockquote>
-
-          <!-- The screenshot line, handed over: Copy (the line + the link),
-               Save Card (a high-res PNG drawn here in canvas — post 4:5,
-               story 9:16 or square 1:1, no server, no image host), and the
-               phone's own Share sheet where the browser has one. -->
-          <div class="cr-tools" id="crTools">
-            <button type="button" class="cr-tool" id="crCopy" aria-label="Copy this line with the K-Saju link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
-              <span id="crCopyTxt">Copy</span>
-            </button>
-            <button type="button" class="cr-tool cr-tool-main" id="crSave" aria-label="Save your reading card as a PNG image">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>
-              <span id="crSaveTxt">Save Card</span>
-            </button>
-            <button type="button" class="cr-tool" id="crShare" hidden aria-label="Share your reading">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="M8 7l4-3.5L16 7"/><path d="M5.5 12v7.5h13V12"/></svg>
-              <span>Share</span>
-            </button>
+          <!-- The paywall, drawn as four locked preview rows. Each row names what
+               the $4.99 opens; its sentence is a blurred shape (filter: blur), not
+               the visitor's answer — the answer is not in the free payload at all.
+               The 12-month strip carries the calendar's own twelve animals (public:
+               2027 丁未), with every Go / Wait / Hold word blurred. -->
+          <div class="cr-locked" id="crLocked" aria-label="Locked — opened by the $4.99 reading">
+            <div class="cr-locked-head">
+              <span class="lock-seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+                </svg>
+              </span>
+              <span class="cr-locked-title">Locked — opened by the {{ price }} reading</span>
+              <span class="lock-badge" aria-label="sealed">████ 2027</span>
+            </div>
+            <ol class="cr-lock-rows">
+              <li class="cr-lock-row" data-lock="months">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">2027 month by month — Go / Wait / Hold</span>
+                  <span class="cr-lock-tag">12 months</span>
+                </div>
+                <div class="cr-monthstrip" aria-hidden="true">
+                  <span class="cr-mchip" data-animal="Tiger"><b>寅</b><i>Tiger</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Rabbit"><b>卯</b><i>Rabbit</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Dragon"><b>辰</b><i>Dragon</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Snake"><b>巳</b><i>Snake</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Horse"><b>午</b><i>Horse</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Goat"><b>未</b><i>Goat</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Monkey"><b>申</b><i>Monkey</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Rooster"><b>酉</b><i>Rooster</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Dog"><b>戌</b><i>Dog</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Pig"><b>亥</b><i>Pig</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Rat"><b>子</b><i>Rat</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Ox"><b>丑</b><i>Ox</i><em class="cr-mtag">Wait</em></span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">Which of the twelve months to push, which to hold and which to protect — the window your chart opens and the stretch it asks you to pace.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="love">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Love · reunion · marriage timing</span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">When a conversation finally lands, when an old door stays shut, and the month that asks for patience — read against your Day branch.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="wealth">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Wealth &amp; career transition</span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">The month a document, a move or a first meeting lands — and where the money quietly leaks before you notice.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="talisman">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Your 2027 <span class="hanja-inline">부적</span> — lock screen</span>
+                  <span class="cr-lock-tag">9:16</span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">Your own 9:16 lock-screen charm, washed in your Day Master's element and sealed with the one wish line for your 2027.</p>
+              </li>
+            </ol>
+            <p class="cr-locked-note">One payment opens the 5-minute live reading, the written 2027 report and your own 부적 together.</p>
           </div>
-          <div class="cr-fmt" id="crFmt" role="group" aria-label="Card size for the saved image">
-            <span class="cr-fmt-lbl">Card</span>
-            <button type="button" class="cr-fmt-btn" data-fmt="post" aria-pressed="true">4:5 Post</button>
-            <button type="button" class="cr-fmt-btn" data-fmt="story" aria-pressed="false">9:16 Story</button>
-            <button type="button" class="cr-fmt-btn" data-fmt="square" aria-pressed="false">1:1 Square</button>
-          </div>
-          <p class="cr-tool-status" id="crToolStatus" role="status" aria-live="polite">Copy the line — or save this reading as a card for your story.</p>
 
-          <div class="cr-year" id="crYear" hidden>
-            <span class="cr-year-label" id="crYearLabel"></span>
-            <span class="cr-year-take" id="crYearTake"></span>
-          </div>
-          <div class="cr-moves-wrap" id="crMovesWrap">
-            <div class="cr-moves-label" id="crMovesLabel"></div>
-            <ul class="cr-moves" id="crMoves"></ul>
-            <p class="cr-moves-note" id="crMovesNote"></p>
-          </div>
-
-          <!-- The bridge: the chart is drawn, so the next step is one tap.
-               The free 60-second chat is opened by the page script with the very
-               birth details that drew this chart (date, hour, city, gender,
-               calendar, focus, partner) — no form a second time, and no room
-               address in the HTML for a crawler to follow. The $4.99 set is
-               the quieter second door, with the 7-day guarantee in its line. -->
+          <!-- The bridge: the chart is drawn, so the next step is one tap. The
+               free 60-second chat opens with the very birth details that drew
+               this chart; the $4.99 set is the quieter second door here, with
+               the 7-day guarantee in its line. -->
           <div class="cr-bridge" id="crBridge">
             <div class="cr-rule" aria-hidden="true"><span></span></div>
             <p class="cr-bridge-eyebrow">Your chart is drawn — now ask it anything</p>
