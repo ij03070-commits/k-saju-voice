@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = ("final sale", "no refunds", "was $7.99", "launch special",
              "1분 무료 체험", "1-minute free", "guaranteed accuracy", "guaranteed future")
 COMPETITORS = ("용용사주", "themyeong", "k-mudang", "kmudang")
-WHAT = "5-min live voice or chat · written 2027 report · your 부적"
-WHAT_PAIR = "5-min live voice or chat for two · written 2027 report · your 부적"
+WHAT = "5-min voice or chat · written 2027 report · your 부적"
+WHAT_PAIR = "5-min voice or chat for two · written 2027 report · your 부적"
 FINE = "One-time $4.99 · no account · no subscription · 7-day money-back guarantee"
 
 
@@ -143,7 +143,7 @@ def test_the_scripts_fill_the_sealed_hook_from_lock_hooks_and_drop_the_duplicate
 def test_the_sealed_hook_and_terms_styles_exist():
     css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
     for rule in (".guide-sealhook {", ".guide-sealhook-body {", ".guide-topcta-terms {",
-                 ".guide-topcta-terms span { display: block; }", ".guide-topcta-terms-compat {",
+                 ".guide-topcta-terms span { display: block; word-break: keep-all; }", ".guide-topcta-terms-compat {",
                  ".guide-sealhook .lock-note {"):
         assert rule in css, rule
     hook = css[css.index(".guide-sealhook-body {"):css.index(".guide-sealhook-body {") + 200]
