@@ -114,7 +114,7 @@ def test_the_new_showcase_copy_has_no_em_dash_and_no_personal_details(client):
 def test_the_first_screen_hook_is_new_and_one_tap_from_the_proof(client):
     body = client.get("/").text
     h1 = body[body.index("<h1"):body.index("</h1>")]
-    assert "Your 2027 has two turning-point months" in h1
+    assert "Your 2027 has one turning-point month" in h1
     assert "—" not in h1
     assert 'href="#report-sample"' in body
     assert body.index('href="#report-sample"') < body.index('id="report-sample"')

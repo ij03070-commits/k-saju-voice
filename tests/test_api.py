@@ -3138,8 +3138,8 @@ def test_the_first_screen_asks_for_the_birth_date_before_anything_else(client):
     assert 'id="hookDob"' in body                      # the one field
     assert 'id="hookCta"' in body
     assert "See My Free 2027 Chart →" in body
-    assert "Four Pillars · Five Elements · 2027 months · free, no signup, no card" in body
-    assert "Your 2027 has two turning-point months" in body
+    assert "Four Pillars · Five Elements · your 2027 month · free, no signup, no card" in body
+    assert "Your 2027 has one turning-point month" in body
     assert "the element your" in body and "chart is missing" in body
 
 

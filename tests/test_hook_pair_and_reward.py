@@ -47,7 +47,7 @@ def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
     sub = flat(slice_between(body, 'class="lead hook-sub"', "</p>"))
     assert "KASI-verified Korean Saju" in sub
     assert "True Solar Time (359 cities)" in sub
-    assert "the two 2027 months" in sub
+    assert "your one decisive 2027 month" in sub
     assert "free, no signup" in sub
     # The couple is one line of its own, beside the chip that opens it.
     pair = flat(slice_between(body, 'class="hook-pair-line"', "</p>"))
@@ -62,7 +62,7 @@ def test_the_button_says_couple_when_the_couple_is_chosen(client):
     assert 'data-solo-main="See My Free 2027 Chart →"' in cta
     # Even before the tap, the first screen says the couple is possible.
     assert "Two charts" in flat(cta)
-    assert "Four Pillars · Five Elements · 2027 months" in flat(cta)
+    assert "Four Pillars · Five Elements · your 2027 month" in flat(cta)
     js = (REPO / "static/landing.js").read_text(encoding="utf-8")
     assert "function syncHookCta(pair)" in js
     assert "syncHookCta(pair);" in js          # on the chip tap
