@@ -32,8 +32,18 @@
         month = day;
         day = swap;
       }
+      // Both numbers can be a month (06/07/2003): the visitor's own date order
+      // decides, the same way it does for eight digits. A month above 12 was
+      // already swapped above (21/10/1993); a day that makes no real calendar
+      // date (31/02/1993) is not returned here.
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 12 && month !== day
+          && prefersDayFirst()) {
+        const dmy = `${named[3]}-${String(day).padStart(2, "0")}-${String(month).padStart(2, "0")}`;
+        if (dateParts(dmy)) return dmy;
+      }
       if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-        return `${named[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const iso = `${named[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        if (dateParts(iso)) return iso;
       }
     }
     const digits = text.replace(/\D/g, "");
@@ -55,20 +65,50 @@
 
   /* A date typed on a phone keypad: the number pad has no hyphen, so eight
    * digits is the usual shape. Read year-first (19900515) when that is a real
-   * birth year, then month-first (05181992, how a US visitor types it), then
-   * day-first (18051992). Anything outside 1900-2050 falls back to the
-   * year-first string, so the form's own year message still explains it. */
+   * birth year, then month-first (05181992, how a US visitor types it) and
+   * day-first (18051992). Only a real calendar date counts: dateParts rejects
+   * a month above 12 (a 21st month) and a day the month does not have (30
+   * February). When both the month-first and the day-first reading are real
+   * dates (06072003), the browser language decides — most of the world writes
+   * day before month, en-US writes month first. Anything outside 1900-2050
+   * falls back to the year-first string, so the form's own year message still
+   * explains it. */
   function isoFromDigits(digits) {
     const candidates = [
       `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`,
       `${digits.slice(4, 8)}-${digits.slice(0, 2)}-${digits.slice(2, 4)}`,
       `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`
     ];
-    for (let i = 0; i < candidates.length; i += 1) {
-      const parts = dateParts(candidates[i]);
-      if (parts && parts.year >= 1900 && parts.year <= 2050) return candidates[i];
-    }
+    const real = candidates.map((iso) => {
+      const parts = dateParts(iso);
+      return !!(parts && parts.year >= 1900 && parts.year <= 2050);
+    });
+    if (real[0]) return candidates[0];
+    if (real[1] && real[2]) return prefersDayFirst() ? candidates[2] : candidates[1];
+    if (real[1]) return candidates[1];
+    if (real[2]) return candidates[2];
     return candidates[0];
+  }
+
+  /* Day-first or month-first, from the browser's own language list: the US
+     writes 05/18/1992, most other places write 18/05/1992. Korean, Japanese
+     and Chinese read year-first and never put the month first, so they are
+     not given a day-first preference here. Used only when both readings are
+     real dates — a number above 12 (18051992, 05181992) settles itself. */
+  const MONTH_FIRST_LANGS = ["zh", "ja", "ko"];
+  const MONTH_FIRST_EN = ["us", "ca", "ph"];
+  function prefersDayFirst() {
+    try {
+      const list = (navigator.languages && navigator.languages.length)
+        ? navigator.languages : [navigator.language || ""];
+      const tag = String(list[0] || "").toLowerCase().replace(/_/g, "-");
+      const bits = tag.split("-");
+      const lang = bits[0];
+      if (MONTH_FIRST_LANGS.indexOf(lang) >= 0) return false;
+      if (lang === "en") return bits.length > 1 && MONTH_FIRST_EN.indexOf(bits[1]) < 0;
+      return true;
+    } catch (e) { /* old browser */ }
+    return false;
   }
 
   /* Six or seven digits: a number pad has no slash, and a visitor who writes
@@ -340,16 +380,17 @@
   const CARD_ARRIVAL = {
     ex: {
       h1: "Love & Ex Timing: will they come back in 2027?",
-      lead: "Your date of birth is enough to begin; add theirs if you have it. Two Four Pillars charts: the day masters, the spouse palaces, and the 2027 months you share. Free, no signup.",
+      lead: "Your date of birth is enough to begin; add theirs if you have it. Two Four Pillars charts: the day masters, the spouse palaces, and the one 2027 month you share. Free, no signup.",
       hookline: "Enter your birth date — and theirs if you have it — to see your 2027 love window. Free, no signup.",
       partner: "Their date of birth (optional)",
       button: "See my free 2027 love chart →"
     },
     marriage: {
       h1: "Marriage & Compatibility: two charts, side by side",
-      hookline: "Enter both birth dates — how your two charts meet, what each supplies the other, and the 2027 month you share. Free, no signup.",
-      partner: "Partner's date of birth",
-      button: "See our free couple chart →"
+      lead: "Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, what each supplies the other, and the one 2027 month you share. Free, no signup — then five minutes live in your language.",
+      hookline: "Enter both birth dates — how your two charts meet for marriage, what each supplies the other, and the 2027 month you share. Free, no signup.",
+      partner: "Your partner's date of birth",
+      button: "See our free marriage chart →"
     }
   };
 

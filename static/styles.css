@@ -3177,49 +3177,8 @@ body.room-extended #demoPanel { margin-bottom: 10px; }
 .compat-dm { margin: 0 0 12px; font-size: 13px; line-height: 1.6; }
 .compat-dm .dm-say { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; }
 
-.compat-lockbox {
-  margin-top: 4px; padding: 13px 15px 14px; border-radius: 14px;
-  border: 1px dashed rgba(140, 28, 18, 0.34);
-  background:
-    radial-gradient(240px 120px at 0% 0%, rgba(184, 134, 59, 0.10), transparent 70%),
-    linear-gradient(180deg, #fffdf8, #f8f0e1);
-}
-.compat-lockbox-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.compat-lockbox-title {
-  font-family: var(--serif); font-size: 15.5px; font-weight: 600; color: var(--text);
-  letter-spacing: -0.005em; line-height: 1.25;
-}
-.compat-seal { margin: 9px 0 0; font-size: 12.8px; line-height: 1.52; color: var(--muted); }
-.compat-seal[hidden] { display: none; }
-.compat-seal-note {
-  margin: 4px 0 0; font-size: 11.2px; line-height: 1.45; color: #8c1c12;
-  font-weight: 600; letter-spacing: 0.005em;
-}
-.compat-seal-note[hidden] { display: none; }
-.compat-lockbox-list {
-  margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px;
-  font-size: 12.8px; line-height: 1.45; color: var(--muted);
-}
-.compat-lockbox-list b { color: var(--text); font-weight: 600; }
-.compat-lockbox-cta {
-  display: block; margin-top: 13px; text-align: center; text-decoration: none;
-  padding: 12px 16px; border-radius: 999px; white-space: nowrap;
-  background: linear-gradient(180deg, #e7c784, #c99a45); color: #2b1d06;
-  font-size: 14px; font-weight: 700; letter-spacing: .005em;
-  box-shadow: 0 14px 26px -18px rgba(154, 107, 47, 0.9);
-}
-.compat-lockbox-cta:hover { filter: brightness(1.04); text-decoration: none; }
-.compat-lockbox-fine {
-  margin: 8px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted-2); text-align: center;
-}
 @media (max-width: 560px) {
-  .compat-lockbox { padding: 12px 13px 13px; }
-  .compat-lockbox-title { font-size: 14.5px; }
-  .compat-lockbox-list { font-size: 12.4px; }
   .compat-grid .pillar-card .ch { font-size: 21px; }
-  /* One line on a phone too: the door is read at a glance, not wrapped around
-     the arrow. */
-  .compat-lockbox-cta { font-size: 13.5px; padding: 12px 10px; }
 }
 
 /* The hero sits on night: its two time fields (mine and theirs) are dark too, or
@@ -3854,7 +3813,7 @@ footer.site .disclaimer { color: var(--muted-2); max-width: 54em; }
 /* ---------- 7. Cards become sheet, not web card ------------------------ */
 .card, .form-card, .calc-card, .offer-card, .price-card, .report-card,
 .astro-card, .talisman-tier-card, .reader-card, .roll-card, .report-sheet,
-.rp-sheet, .chart-offer, .compat-lockbox, .tp-lock, .sample-banner,
+.rp-sheet, .chart-offer, .tp-lock, .sample-banner,
 .astro-2027, .reader-selected, .scope-card, .kstrip {
   border-radius: 2px;
   border: 1px solid var(--hair);
@@ -6012,7 +5971,7 @@ section.block { padding: 88px 0; border-top: 1px solid var(--hair); }
 .section-head { margin-bottom: 36px; }
 .card, .form-card, .calc-card, .offer-card, .price-card, .report-card,
 .astro-card, .talisman-tier-card, .reader-card, .roll-card, .report-sheet,
-.rp-sheet, .chart-offer, .compat-lockbox, .tp-lock, .sample-banner,
+.rp-sheet, .chart-offer, .tp-lock, .sample-banner,
 .astro-2027, .reader-selected, .scope-card, .kstrip, .lock-card, .chart-locks .lock-card {
   border-radius: 0;
   border: 1px solid var(--hair);
@@ -6728,4 +6687,75 @@ footer.site .disclaimer { color: var(--muted-2); }
      face (47px); at 10.5px it is two lines, and the tap ends at y829 on live. */
   .seo-tool-page .guide-value-anchor { font-size: 10.5px; line-height: 1.4; margin-top: 7px; }
   .seo-tool-page .guide-sample-row { margin-top: 5px; }
+}
+
+/* ---------- Small, short phones (375x667, 360x640): the first screen holds ----
+   On a 390x844 phone the hero's date field and gold button, and the two chart
+   tools' fields and submit button, already sit inside the first screen. On a
+   375x667 (iPhone SE, small Android) the same stack fell below it: the home
+   gold button at y709-795 and the compatibility submit at y690-740. On short
+   narrow screens only (<=400px wide, <=720px tall) the same copy and the same
+   fields are set tighter — heading, lead, the language line, the question
+   shelf's padding and the form's inner spacing — so the date field and the
+   gold button are both on the first screen at 375x667. Nothing is removed,
+   no font drops below 9.5px, and every tap target stays at least 36px tall. */
+@media (max-width: 400px) and (max-height: 720px) {
+  /* home hero */
+  .hero-active .hook-eyebrow { margin-bottom: 5px; }
+  .hero-active .hook-h1 { font-size: 27px; line-height: 1.04; margin-bottom: 7px; }
+  .hero-active .hook-sub, .hero-active .hook p.hook-sub { font-size: 12.5px; line-height: 1.48; margin-bottom: 7px; }
+  .hook .hook-lang { font-size: 10.5px; line-height: 1.32; margin: -2px 0 6px; }
+  .concern-shelf, .hero-active .concern-shelf, .concern-shelf-paper { margin: 4px 0 6px; }
+  .concern-shelf-head { margin-bottom: 3px; }
+  .concern-card { padding: 5px 7px; gap: 5px; border-radius: 10px; min-height: 34px; }
+  .concern-card-icon { font-size: 12px; }
+  .concern-card-copy b, .concern-shelf-paper .concern-card-copy b { font-size: 11px; line-height: 1.2; }
+  .concern-card-copy span, .concern-shelf-paper .concern-card-copy span { font-size: 9.5px; line-height: 1.25; margin-top: 1px; }
+  .hook-dob .lbl { margin-bottom: 2px; }
+  .hook-dob input[type="text"] { padding: 9px 12px; font-size: 16px; }
+  .hook-form { gap: 6px; }
+  .hook-cta { padding: 9px 14px; }
+  .hook-cta-main { font-size: 16px; }
+  .hook-cta-sub { font-size: 10.5px; }
+
+  /* the "In your language" line: one quiet line on the short screen (the full
+     list stays in the HTML and on every wider/taller screen) */
+  .hook .hook-lang, .seo-tool-page .seo-lang {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
+    overflow: hidden;
+  }
+
+  /* the drawn reading card: the same free cut, set tight enough that the
+     $4.99 door sits above the phone buy-bar (61px) on the first screen */
+  .chart-reading { padding: 12px 14px 14px; }
+  .cr-archetype { font-size: 23px; margin: 8px 0 2px; }
+  .cr-compat .cr-archetype { font-size: 20px; margin: 8px 0 2px; }
+  .cr-tag { font-size: 12.5px; line-height: 1.4; margin-bottom: 8px; }
+  .cr-compat .cr-tag { font-size: 12px; margin-bottom: 6px; }
+  .cr-verdict { font-size: 16.5px; line-height: 1.36; margin: 9px 0 10px; }
+  .cr-compat .cr-verdict { font-size: 14.5px; line-height: 1.4; margin: 8px 0 9px; }
+  .cr-elline { font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
+  .cr-elbar { margin-bottom: 10px; }
+  .cr-month { padding: 8px 10px 9px; margin: 2px 0 9px; }
+  .cr-month-kicker { margin-bottom: 3px; }
+  .cr-month-label { font-size: 18px; }
+  .cr-month-line { font-size: 12.5px; line-height: 1.42; margin-top: 3px; }
+  .guide-topcta { margin: 8px 0 5px; padding: 10px 12px; }
+  .guide-topcta-compat { margin: 8px 0 5px; }
+  .guide-topfree { min-height: 40px; padding: 8px 12px; }
+
+  /* the two chart tools */
+  .seo-tool-page .topbar { padding: 5px 0; }
+  .seo-tool-page .seo-crumbs { margin-top: 1px; }
+  .seo-tool-page .seo-doc .eyebrow { margin-bottom: 4px; }
+  .seo-tool-page .seo-doc h1 { font-size: 23px; line-height: 1.08; margin: 3px 0 4px; }
+  .seo-tool-page .seo-lead { font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; -webkit-line-clamp: 2; line-clamp: 2; }
+  .seo-tool-page .seo-lang { font-size: 10px; line-height: 1.35; margin: -2px 0 4px; }
+  .seo-tool-page .seo-hookline { font-size: 13.5px; line-height: 1.35; margin-top: 4px; }
+  .seo-tool-page .guide-tool { margin-top: 5px; padding: 8px 11px 10px; }
+  .seo-tool-page .field label.lbl { margin-bottom: 1px; }
+  .seo-tool-page .guide-tool .guide-calc-form .field { margin-bottom: 3px; }
+  .seo-tool-page .guide-calc-form .date-input input[type="text"] { padding: 8px 12px; }
+  .seo-tool-page .optional-fields summary { padding: 5px 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seo-tool-page .guide-tool .calc-btn { min-height: 46px; margin-top: 2px; }
 }
