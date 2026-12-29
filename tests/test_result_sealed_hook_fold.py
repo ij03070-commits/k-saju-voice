@@ -1,0 +1,177 @@
+"""The result's first-screen sealed hook + $4.99 terms, and the tool-page fold (12-29).
+
+Two leaks from the 12-29 walk of the live pages:
+
+1. /bazi-compatibility at 390x844: the 4-card concern shelf (163px) plus the
+   three-line hookline pushed "Try a sample couple →" to y880-916, below the
+   first screen. On the two tool pages only, the phone shelf drops the one-line
+   card description (the title stays; the sentence is still in the HTML) and the
+   hookline is cut to two lines, so the sample tap sits inside the 844px screen.
+
+2. A visitor who drew a chart landed on the reading card: archetype, Day Master
+   badge, then the $4.99 door with no concrete locked fact and no terms on that
+   first screen. The first solo watch hook from data.lock_hooks (the 2027
+   Watch-Out Month — a fact the engine calculated for this chart, its dates
+   sealed) now sits right above the door as #crSealHook, and the two-line terms
+   (what the $4.99 opens · one-time · no account · no subscription · 7-day
+   money-back guarantee) sit under the free-chat door as .guide-topcta-terms.
+   On the home page #chartLocks keeps the remaining hooks so the same card is
+   not read twice; a pair keeps its own lockbox seal.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+FORBIDDEN = ("final sale", "no refunds", "was $7.99", "launch special",
+             "1분 무료 체험", "1-minute free", "guaranteed accuracy", "guaranteed future")
+COMPETITORS = ("용용사주", "themyeong", "k-mudang", "kmudang")
+WHAT = "5-min live voice or chat · written 2027 report · your 부적"
+WHAT_PAIR = "5-min live voice or chat for two · written 2027 report · your 부적"
+FINE = "One-time $4.99 · no account · no subscription · 7-day money-back guarantee"
+
+
+def flat(markup: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", markup)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def _checkout(monkeypatch, app_module):
+    monkeypatch.setattr(app_module, "GUMROAD_CHECKOUT_URL",
+                        "https://pay.ksajuvoice.com/l/k-saju-voice")
+    monkeypatch.setattr(app_module, "PAYMENT_PROVIDER", "gumroad")
+
+
+# ---------------------------------------------------------------------------
+# 1) the tool-page phone fold: shelf description hidden, hookline capped
+# ---------------------------------------------------------------------------
+
+def test_tool_page_phone_shelf_and_hookline_are_compacted_in_css():
+    css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+    assert ".seo-tool-page .concern-shelf-paper .concern-card-copy span { display: none; }" in css
+    assert ".seo-tool-page .concern-shelf-paper .concern-card { padding: 6px 8px; align-items: center; }" in css
+    block = css[css.index(".seo-tool-page .seo-hookline {\n    display: -webkit-box;"):]
+    assert "-webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;" in block[:200]
+    # The rule sits in a phone-only media query, and the home shelf is untouched.
+    media = css[css.index("@media (max-width: 640px) {\n  .seo-tool-page .concern-shelf-paper .concern-shelf-head"):]
+    assert ".seo-tool-page .seo-hookline {" in media[:900]
+    assert ".concern-shelf-paper .concern-card-copy span { display: none; }" in media[:900]
+
+
+def test_the_shelf_still_carries_its_hooks_in_the_html_on_both_tools(client):
+    for path in ("/bazi-calculator", "/bazi-compatibility"):
+        body = client.get(path).text
+        shelf = body[body.index('class="concern-shelf'):body.index("</section>", body.index('class="concern-shelf'))]
+        assert shelf.count('class="concern-card"') == 4, path
+        for line in ("Will they come back? See your 2027 love window",
+                     "Which months to push, wait out, or protect",
+                     "Read two charts side by side — free preview",
+                     "Where effort pays off and where money leaks"):
+            assert line in flat(shelf), (path, line)
+        # The home page keeps its full-size cards untouched by the tool rule.
+        assert ".seo-tool-page .concern-shelf" in (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# 2) the sealed hook on the first screen of the reading card
+# ---------------------------------------------------------------------------
+
+def test_the_reading_card_has_the_sealed_hook_above_the_top_door(client, app_module, monkeypatch):
+    _checkout(monkeypatch, app_module)
+    for path in ("/", "/bazi-calculator", "/bazi-compatibility"):
+        body = client.get(path).text
+        assert body.count('id="crSealHook"') == 1, path
+        card = body[body.index('id="chartReading"'):body.index('id="chartTeaser"')]
+        assert card.index('id="crBadge"') < card.index('id="crSealHook"') < card.index('id="guideTopCta"'), path
+        assert 'id="crSealHookTitle"' in card and 'id="crSealHookBody"' in card
+        assert 'id="crSealHookNote"' in card and 'id="crSealHookBadge"' in card
+        # The hook is filled by the page script — never hardcoded in the HTML.
+        hook = card[card.index('id="crSealHook"'):card.index('id="guideTopCta"')]
+        assert "hidden" in hook
+        assert "Watch-Out" not in hook
+        assert "████ 2027" in hook
+
+
+def test_the_terms_line_sits_under_the_top_doors_on_all_three_pages(client, app_module, monkeypatch):
+    _checkout(monkeypatch, app_module)
+    for path in ("/", "/bazi-calculator"):
+        body = client.get(path).text
+        card = body[body.index('id="chartReading"'):body.index('id="chartTeaser"')]
+        assert card.count('class="guide-topcta-terms"') == 1, path
+        assert card.index('id="guideTopFreeChat"') < card.index('class="guide-topcta-terms"') < card.index('id="crVerdict"'), path
+        text = flat(card)
+        assert WHAT in text, path
+        assert FINE in text, path
+    compat = client.get("/bazi-compatibility").text
+    pair = compat[compat.index('id="chartCompat"'):compat.index('id="chartReading"')]
+    assert pair.count('class="guide-topcta-terms guide-topcta-terms-compat"') == 1
+    assert pair.index('id="compatTopFreeChat"') < pair.index('class="guide-topcta-terms') < pair.index('id="compatPillars"')
+    assert WHAT_PAIR in flat(pair) and FINE in flat(pair)
+    home = client.get("/").text
+    hp = home[home.index('id="chartCompat"'):home.index('id="chartPillars"')]
+    assert WHAT_PAIR in flat(hp) and FINE in flat(hp)
+
+
+def test_the_scripts_fill_the_sealed_hook_from_lock_hooks_and_drop_the_duplicate(client):
+    guide = (ROOT / "static" / "guide_chart.js").read_text(encoding="utf-8")
+    assert 'const sealBox = $("#crSealHook");' in guide
+    assert 'sealSet("#crSealHookTitle", soloHook.title);' in guide
+    assert 'sealSet("#crSealHookBody", soloHook.body);' in guide
+    assert 'sealSet("#crSealHookNote", soloHook.note);' in guide
+    assert 'item.key !== "pair"' in guide
+    # a pair keeps its own lockbox seal: no solo hook inside the hidden wrap
+    seg = guide[guide.index('const sealBox = $("#crSealHook");'):guide.index('const sealBox = $("#crSealHook");') + 900]
+    assert "pair ? null" in seg and "sealBox.hidden = true;" in seg
+
+    landing = (ROOT / "static" / "landing.js").read_text(encoding="utf-8")
+    assert 'const sealBox = $("#crSealHook");' in landing
+    assert 'const topHook = soloHooks.find((item) => item && item.key !== "pair" && (item.title || item.body)) || null;' in landing
+    # the home #chartLocks row keeps the other hooks only (never the same card twice)
+    assert 'hooks.filter((hook) => hook !== topHook)' in landing
+    # both scripts carry the same hook selectors as the shared template
+    for sel in ('"#crSealHookTitle"', '"#crSealHookBody"', '"#crSealHookNote"', '"#crSealHookBadge"'):
+        assert sel in guide and sel in landing, sel
+
+
+def test_the_sealed_hook_and_terms_styles_exist():
+    css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+    for rule in (".guide-sealhook {", ".guide-sealhook-body {", ".guide-topcta-terms {",
+                 ".guide-topcta-terms span { display: block; }", ".guide-topcta-terms-compat {",
+                 ".guide-sealhook .lock-note {"):
+        assert rule in css, rule
+    hook = css[css.index(".guide-sealhook-body {"):css.index(".guide-sealhook-body {") + 200]
+    assert "-webkit-line-clamp: 2" in hook
+
+
+def test_the_new_copy_adds_no_banned_or_competitor_text(client):
+    for path in ("/", "/bazi-calculator", "/bazi-compatibility",
+                 "/2027-fire-goat-bazi", "/day-master/jia-wood"):
+        low = flat(client.get(path).text).lower()
+        for bad in FORBIDDEN:
+            assert bad not in low, (path, bad)
+        for name in COMPETITORS:
+            assert name not in low, (path, name)
+        assert "7-day money-back guarantee" in low, path
+        assert "$4.99" in low, path
+
+
+def test_the_preview_payload_still_carries_the_watch_hook_and_teaser(client):
+    """The sealed hook is the API's own lock_hooks[0]; nothing is invented."""
+    resp = client.post("/api/chart-preview", json={
+        "sample": True,
+        "birth": {"calendar": "solar", "year": 1992, "month": 5, "day": 18, "leap": False,
+                  "time_known": False, "hour": None, "minute": 0, "gender": "unspecified",
+                  "tz_offset": 1, "concern": "new_year", "birth_place": "London"}})
+    assert resp.status_code == 200
+    data = resp.json()
+    hooks = data.get("lock_hooks") or []
+    assert hooks and hooks[0]["key"] != "pair"
+    assert hooks[0]["title"] and hooks[0]["body"] and hooks[0]["note"]
+    assert "████ 2027" in hooks[0]["badge"]
+    # no date is in the hook: the month's calendar stays sealed
+    assert not re.search(r"\b(20\d\d-\d\d-\d\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b",
+                         hooks[0]["body"])
