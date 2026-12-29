@@ -1,0 +1,171 @@
+{# The couple's free-reveal card — shared by the landing page (?mode=couple) and
+   /bazi-compatibility, in the same Hanji card as the solo reveal in
+   _chart_reading.html.
+
+   The 12-29 evening free cut for two (the afternoon cut's rule, applied to the
+   pair card): free shows ONLY (1) the core line — the two Day Masters and how
+   they meet (day_line, under the two archetypes and the pair badge) and (2) the
+   one decisive 2027 month the two charts share, its name and a one-line why.
+   Then the $4.99 door, the free 60-second chat and the terms on the same first
+   screen, then four LOCKED preview rows under a blur (both calendars, marriage
+   & reunion timing, the knot the two of you keep repeating, the 2027 부적 —
+   static shapes, no chart data in the markup) and the bridge with the one
+   checkout guide. Their four pillars follow at the foot of the card. #}
+{% from "_checkout_guide.html" import checkout_guide %}
+{% macro compat_card(checkout_url, price, couple_talisman_url, couple_talisman_price) -%}
+        <div class="chart-reading cr-compat chart-compat" id="chartCompat" hidden>
+          <span class="cr-corner cr-corner-tl" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-tr" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-bl" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-br" aria-hidden="true"></span>
+          <span class="cr-seal" id="compatSeal" aria-hidden="true"></span>
+          <div class="cr-head">
+            <span class="cr-eyebrow" id="compatEyebrow">The two of you · free 2027 reveal</span>
+          </div>
+          <h3 class="cr-archetype" id="compatArchetype"></h3>
+          <p class="cr-tag" id="compatTag"></p>
+          <span class="cr-badge" id="compatBadge"></span>
+
+          <!-- ① the core line: the two Day Masters and how they meet. -->
+          <p class="cr-verdict" id="compatDay"></p>
+
+          <!-- ② the one decisive 2027 month the two charts share: its name and a
+               one-line why. Filled from data.pair_reading.month
+               (teaser2027.pair_free_month) — never a date. -->
+          <div class="cr-month" id="compatMonth" hidden>
+            <span class="cr-month-kicker">Your one decisive 2027 month together</span>
+            <b class="cr-month-label" id="compatMonthLabel"></b>
+            <p class="cr-month-line" id="compatMonthLine"></p>
+          </div>
+
+          <div class="guide-topcta-wrap" id="compatTopWrap">
+            {% if checkout_url %}
+            <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="{{ checkout_url }}"
+               data-track="checkout" target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
+            {% else %}
+            <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
+            {% endif %}
+            <button type="button" class="guide-topfree guide-topfree-compat" id="compatTopFreeChat"
+                    data-track="demo-chat">Start my free 60-second chat →</button>
+            <p class="guide-topcta-terms guide-topcta-terms-compat">
+              <span class="guide-terms-what">5-min voice or chat for two · written 2027 report · your 부적</span>
+              <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
+            </p>
+          </div>
+
+          <!-- The paywall, drawn as four locked preview rows — the same shape as
+               the solo card. Each row names what the $4.99 reading opens; its
+               sentence is a blurred shape, not the visitor's answer. The 12-month
+               strip is the calendar's own twelve animals (public: 2027 丁未). -->
+          <div class="cr-locked" id="compatLocked" aria-label="Locked — opened by the {{ price }} reading">
+            <div class="cr-locked-head">
+              <span class="lock-seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+                </svg>
+              </span>
+              <span class="cr-locked-title">Locked — opened by the {{ price }} reading</span>
+              <span class="lock-badge" aria-label="sealed">████ 2027</span>
+            </div>
+            <ol class="cr-lock-rows">
+              <li class="cr-lock-row" data-lock="months">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Both 2027 calendars — Go / Wait / Hold</span>
+                  <span class="cr-lock-tag">12 months × 2</span>
+                </div>
+                <div class="cr-monthstrip" aria-hidden="true">
+                  <span class="cr-mchip" data-animal="Tiger"><b>寅</b><i>Tiger</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Rabbit"><b>卯</b><i>Rabbit</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Dragon"><b>辰</b><i>Dragon</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Snake"><b>巳</b><i>Snake</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Horse"><b>午</b><i>Horse</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Goat"><b>未</b><i>Goat</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Monkey"><b>申</b><i>Monkey</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Rooster"><b>酉</b><i>Rooster</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Dog"><b>戌</b><i>Dog</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Pig"><b>亥</b><i>Pig</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Rat"><b>子</b><i>Rat</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Ox"><b>丑</b><i>Ox</i><em class="cr-mtag">Wait</em></span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">Which month presses on both charts in the same weeks, which one opens a door for both — and the exact date window of each.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="love">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Marriage &amp; reunion timing</span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">The month a conversation finally lands, the month an old door stays shut, and the window that asks for patience — read against both your spouse palaces.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="clash">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">The knot the two of you keep repeating</span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">The nerve you both land on, the same argument in different words, and what each of you carries for the other in 2027.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="talisman">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Your 2027 <span class="hanja-inline">부적</span> — lock screen</span>
+                  <span class="cr-lock-tag">9:16</span>
+                </div>
+                <p class="cr-lock-blur" aria-hidden="true">Your own 9:16 lock-screen charm, washed in your Day Master's element and sealed with the one wish line for your 2027.</p>
+              </li>
+            </ol>
+            <p class="cr-locked-note">One payment opens the 5-minute couple reading, the written 2027 report and your own 부적 together.</p>
+          </div>
+
+          <!-- The bridge: both charts are drawn, so the next step is one tap. The
+               free 60-second chat opens with the two dates that drew the pair;
+               the $4.99 set is the quieter second door here, with the one
+               checkout guide that explains how paying works. -->
+          <div class="cr-bridge" id="compatBridge">
+            <div class="cr-rule" aria-hidden="true"><span></span></div>
+            <p class="cr-bridge-eyebrow">Both charts are drawn — now ask them anything</p>
+            <button type="button" class="cr-bridge-chat" id="compatFreeChat">
+              <span class="cr-bridge-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4.2A2.5 2.5 0 0 1 4 13.5z"/></svg>
+              </span>
+              <span class="cr-bridge-copy">
+                <b>Ask about the two of you — 60s free</b>
+                <small>Couple chat · no signup · no card</small>
+              </span>
+              <span class="cr-bridge-arrow" aria-hidden="true">→</span>
+            </button>
+            <div class="cr-bridge-or"><span>or unlock the two of you</span></div>
+            {% if checkout_url %}
+            <a class="cr-bridge-buy" id="compatUnlock" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener">
+              <span class="cr-bridge-buy-main">Unlock the two of you — {{ price }} →</span>
+              <span class="cr-bridge-buy-sub">5-min voice or chat for two · written 2027 report · your own <span class="hanja-inline">부적</span></span>
+            </a>
+            {% else %}
+            <a class="cr-bridge-buy" id="compatUnlock" href="/#pricing">
+              <span class="cr-bridge-buy-main">Unlock the two of you — {{ price }} →</span>
+              <span class="cr-bridge-buy-sub">5-min voice or chat for two · written 2027 report · your own <span class="hanja-inline">부적</span></span>
+            </a>
+            {% endif %}
+            {{ checkout_guide('reading_couple', price) }}
+            <p class="cr-bridge-fine"><span>One item per checkout</span> <b>local tax may apply</b></p>
+          </div>
+
+          {% if couple_talisman_url %}
+          <div class="compat-talisman-row">
+            <a class="btn btn-ghost" href="{{ couple_talisman_url }}" data-track="talisman-checkout"
+               target="_blank" rel="noopener" id="compatTalisman">Couple talisman set (2 charms) — {{ couple_talisman_price }} →</a>
+            <p class="compat-talisman-fine">Two 9:16 lock-screen charms, one washed in each of your Day Masters' elements ·
+              one payment of {{ couple_talisman_price }} for both charms · 7-day money-back guarantee</p>
+          </div>
+          {% endif %}
+
+          <!-- The second chart, drawn from the date just entered: the proof that
+               the partner's date became their chart. Their day master is in the
+               pair badge above; the long line stays hidden (the solo cut). -->
+          <div class="compat-pillars-head">
+            <span class="compat-pillars-title">Their four pillars</span>
+            <span class="compat-pillars-sub" id="compatPillarsSub"></span>
+          </div>
+          <div class="chart-grid compat-grid" id="compatPillars"></div>
+          <p class="dm-line compat-dm" id="compatDayMaster" hidden></p>
+        </div>
+{%- endmacro %}

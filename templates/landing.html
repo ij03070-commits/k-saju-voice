@@ -1,5 +1,6 @@
 {% from "_checkout_guide.html" import checkout_guide -%}
 {% from "_concern_shelf.html" import concern_shelf -%}
+{% from "_compat_card.html" import compat_card -%}
 {# One real sample chart in the first screen, before any birth date is typed:
    the same 1992-05-18 London engine chart the showcase below reads, cut down to
    four pillars, Day Master, the five-element bars and the one 2027 line. Shown
@@ -1105,61 +1106,7 @@
              It comes before the kicker on purpose: on a phone the reason the second
              chart was asked for has to be the first thing after submit. Solo mode
              keeps it hidden, so that screen is unchanged. -->
-        <div class="chart-hook chart-compat" id="chartCompat" hidden>
-          <div class="hook-eyebrow">The two of you, read together</div>
-          <p class="hook-head" id="compatDay"></p>
-          <p class="hook-detail" id="compatOne"></p>
-          {% if checkout_url %}
-          <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="{{ checkout_url }}"
-             data-track="checkout" target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
-          {% else %}
-          <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="#pricing">Unlock full 2027 reading · {{ price }} →</a>
-          {% endif %}
-          <button type="button" class="guide-topfree guide-topfree-compat" id="compatTopFreeChat"
-                  data-track="demo-chat">Start my free 60-second chat →</button>
-          <p class="guide-topcta-terms guide-topcta-terms-compat">
-            <span class="guide-terms-what">5-min voice or chat for two · written 2027 report · your 부적</span>
-            <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
-          </p>
-
-          <div class="compat-pillars-head">
-            <span class="compat-pillars-title">Their four pillars</span>
-            <span class="compat-pillars-sub" id="compatPillarsSub"></span>
-          </div>
-          <div class="chart-grid compat-grid" id="compatPillars"></div>
-          <p class="dm-line compat-dm" id="compatDayMaster"></p>
-
-          <div class="compat-lockbox" id="compatLockbox">
-            <div class="compat-lockbox-top">
-              <span class="lock-seal" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
-                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
-                </svg>
-              </span>
-              <span class="compat-lockbox-title">Locked in the 5-min reading</span>
-              <span class="lock-badge" id="compatLockBadge" hidden>████ 2027</span>
-            </div>
-            <p class="compat-seal" id="compatSealBody" hidden></p>
-            <p class="compat-seal-note" id="compatSealNote" hidden></p>
-            <ul class="compat-lockbox-list">
-              <li><b id="compatLockMonthsTitle">The exact 2027 months</b>
-                <span id="compatLockMonthsText">— which one presses on both charts, which one opens a door for both</span></li>
-              <li><b>Deep Five-Element clash &amp; support</b> between your two Day Masters — what each
-                gives the other, and what each quietly drains</li>
-              <li><b>What each of you carries</b> for the other in 2027 — the part one feels
-                and the other cannot name</li>
-            </ul>
-            {% if checkout_url %}
-            <a class="compat-lockbox-cta" href="{{ checkout_url }}" data-track="checkout"
-               target="_blank" rel="noopener" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
-            {% else %}
-            <a class="compat-lockbox-cta" href="#pricing" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
-            {% endif %}
-            {{ checkout_guide('reading_couple', price) }}
-          </div>
-        </div>
+        {{ compat_card(checkout_url, price, couple_talisman_url, couple_talisman_price) }}
         <div class="result-kicker" id="chartKicker">Your K-Saju · four pillars</div>
         <div class="chart-grid" id="chartPillars"></div>
         <p class="dm-line" id="chartDayMaster"></p>

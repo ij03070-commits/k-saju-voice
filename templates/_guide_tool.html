@@ -6,6 +6,7 @@
    and the checkout door already on the page. Expects `page`, `price`,
    `minutes`, `checkout_url` and the couple-talisman link. #}
 {% from "_checkout_guide.html" import checkout_guide %}
+{% from "_compat_card.html" import compat_card %}
 {# The same real 1992-05-18 London engine chart the home hero card shows, under
    the form: a visitor who has not typed a date yet still sees what a K-Saju
    chart is — four pillars, Day Master, the five-element bars and the 2027
@@ -144,68 +145,7 @@
 
   <div class="chart-result guide-result" id="chartResult">
     {% if page.tool == "compatibility" %}
-    <div class="chart-hook chart-compat" id="chartCompat" hidden>
-      <div class="hook-eyebrow">The two of you, read together</div>
-      <p class="hook-head" id="compatDay"></p>
-      <p class="hook-detail" id="compatOne"></p>
-      {% if checkout_url %}
-      <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="{{ checkout_url }}"
-         data-track="checkout" target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
-      {% else %}
-      <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
-      {% endif %}
-      <button type="button" class="guide-topfree guide-topfree-compat" id="compatTopFreeChat"
-              data-track="demo-chat">Start my free 60-second chat →</button>
-      <p class="guide-topcta-terms guide-topcta-terms-compat">
-        <span class="guide-terms-what">5-min voice or chat for two · written 2027 report · your 부적</span>
-        <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
-      </p>
-      <div class="compat-pillars-head">
-        <span class="compat-pillars-title">Their four pillars</span>
-        <span class="compat-pillars-sub" id="compatPillarsSub"></span>
-      </div>
-      <div class="chart-grid compat-grid" id="compatPillars"></div>
-      <p class="dm-line compat-dm" id="compatDayMaster"></p>
-      <div class="compat-lockbox" id="compatLockbox">
-        <div class="compat-lockbox-top">
-          <span class="lock-seal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
-              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
-            </svg>
-          </span>
-          <span class="compat-lockbox-title">Locked in the {{ minutes }}-min reading</span>
-          <span class="lock-badge" id="compatLockBadge" hidden>████ 2027</span>
-        </div>
-        <p class="compat-seal" id="compatSealBody" hidden></p>
-        <p class="compat-seal-note" id="compatSealNote" hidden></p>
-        <ul class="compat-lockbox-list">
-          <li><b>Your own 2027 months</b>
-            <span>— which one presses on your chart, which one lets you breathe</span></li>
-          <li><b>The exact months that press on both of you</b>
-            <span>— and the month that opens a door for both</span></li>
-          <li><b>Deep Five-Element clash &amp; support</b> between your two Day Masters — what each
-            gives the other, and what each quietly drains</li>
-          <li><b>What each of you carries</b> for the other in 2027 — the part one feels
-            and the other cannot name</li>
-        </ul>
-        {% if checkout_url %}
-        <a class="compat-lockbox-cta" href="{{ checkout_url }}" data-track="checkout"
-           target="_blank" rel="noopener" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
-        {% else %}
-        <a class="compat-lockbox-cta" href="/#pricing" id="compatUnlock">Unlock the two of you — {{ price }} →</a>
-        {% endif %}
-        {{ checkout_guide('reading_couple', price) }}
-      </div>
-      {% if couple_talisman_url %}
-      <div class="compat-talisman-row">
-        <a class="btn btn-ghost" href="{{ couple_talisman_url }}" data-track="talisman-checkout"
-           target="_blank" rel="noopener" id="compatTalisman">Couple talisman set (2 charms) — {{ couple_talisman_price }} →</a>
-        {{ checkout_guide('couple_talisman', couple_talisman_price) }}
-      </div>
-      {% endif %}
-    </div>
+    {{ compat_card(checkout_url, price, couple_talisman_url, couple_talisman_price) }}
     {% endif %}
 
     {% set guide_top_cta = true %}
