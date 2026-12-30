@@ -76,6 +76,28 @@ def checkout_route(page: str = "") -> str:
     return CHECKOUT_PAGES.get(token, "/other")
 
 
+# The pages that draw the free chart in place: the home page and the two guide
+# tools. A chart_preview row is filed under the page it was drawn on (from the
+# request's own Referer path) so /stats can say which landing converts; the
+# funnel totals count every chart_preview whatever its path.
+CHART_PAGES = {
+    "/": "/",
+    "/bazi-calculator": "/bazi-calculator",
+    "/bazi-compatibility": "/bazi-compatibility",
+}
+
+
+def chart_route(referer: str = "") -> str:
+    """The page a free chart was drawn on, from the Referer path; else `/`."""
+    if not referer:
+        return "/"
+    try:
+        path = urlsplit(referer).path or "/"
+    except ValueError:
+        return "/"
+    return CHART_PAGES.get(path.rstrip("/") or "/", "/")
+
+
 # Why a step was kept out of the human funnel. Both are still counted — in their
 # own table — so "nobody came" can be told apart from "only machines came".
 KIND_BOT = "bot"            # a crawler, a link preview, a scripted client
@@ -348,6 +370,15 @@ def start_counters(rows: list[dict[str, Any]]) -> dict[str, int]:
     }
 
 
+def landing_views(rows: list[dict[str, Any]]) -> int:
+    """Human views of every page a visitor can land on: the home page and the
+    guide/tool pages (the room /start and the continuation page are not
+    arrivals). `human_views` / `home_views` keep their old meaning — the home
+    page alone — so the tool-page arrivals a Quora link brings are visible here."""
+    return sum(int(row["count"]) for row in rows
+               if row["name"] == VIEW and row.get("path") not in ("/start", "/extend"))
+
+
 def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
     """The funnel in the order a visitor walks it."""
     return {
@@ -426,9 +457,11 @@ def summary(days: int = 7) -> dict[str, Any]:
                    "or visitor id; arrivals keep a short referrer name at most"),
         "today": {**funnel(today_rows),
                   **_traffic_breakdown(today_rows, today_skipped),
+                  "landing_views": landing_views(today_rows),
                   "referrers": referrers(today_rows)},
         "last_days": {"days": days, **funnel(rows),
                       **_traffic_breakdown(rows, skipped),
+                      "landing_views": landing_views(rows),
                       "referrers": referrers(rows)},
     }
 
