@@ -219,7 +219,7 @@ def test_the_free_room_answers_the_year_that_was_asked(wife):
     assert f"— read on {datetime.now(saju.KST).year} " in text
     assert "THE 2026 YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in text
     # The closing window is this year's, and the note says so.
-    assert "calculated 2026 windows" in text
+    assert "ONE decisive 2026 month" in text
     assert f"is {datetime.now(saju.KST).year}: the window in the last beat" in text
 
 

@@ -320,7 +320,7 @@ def test_the_paid_card_waits_hidden_with_the_one_press_checkout(client, checkout
     assert "Unlock Full Saju Reading · $4.99" in flat
     assert "5-minute live chat or voice" in flat
     assert "Full 2027 report" in flat
-    assert "Custom 2027" in flat and "부적" in flat
+    assert "Custom 2027 talisman" in flat and "부적" not in flat
     # One tap to the card form, and the press is counted.
     assert f'href="{GUMROAD}?wanted=true"' in card
     assert 'data-track="checkout"' in card
@@ -530,15 +530,26 @@ def test_the_engine_decides_whether_the_question_asks_about_time():
 
 
 def test_a_timing_question_closes_on_the_calculated_2027_month(birth_payload):
-    """Asked about the year, the last clause is the chart's own window, with its date."""
+    """Asked about the year, the last clause is the chart's ONE decisive month, with its date.
+
+    2026-12-31: the chat named a different month from the free card (the pacing
+    month instead of the card's decisive one). The beat now carries only
+    ``saju.decisive_month`` — the same month the card, the paywall and the paid
+    prompts read — so the visitor cannot see two different "2027 months".
+    """
     chart = chart_of(birth_payload)
     text = prompts.build_demo_chat_instructions(chart, question="When does my money move in 2027?")
     beat = text[text.index("# LAST BEAT"):]
+    month = saju.decisive_month(chart, 2027)
     notes = saju.pattern_notes(chart)
     assert "2027" in beat
-    assert notes["pacing"]["hanja"] in beat              # the month that asks the most
-    assert notes["opening"]["hanja"] in beat             # the month that opens a door
-    assert prompts.human_date(notes["pacing"]["starts"]) in beat
+    assert month["hanja"] in beat                        # the one decisive month
+    assert prompts.human_date(month["starts"]) in beat
+    assert "ONE decisive 2027 month" in beat
+    # The other window (when it is a different month) is never offered as a choice.
+    other = notes["pacing"] if month is notes["opening"] else notes["opening"]
+    if other and other["hanja"] != month["hanja"]:
+        assert other["hanja"] not in beat
     assert "no year at all" not in beat
 
 

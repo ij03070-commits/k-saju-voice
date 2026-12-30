@@ -151,7 +151,7 @@ def test_the_four_locked_preview_rows_and_the_twelve_month_strip(client, path):
     for title in ("2027 month by month — Go / Wait / Hold",
                   "Love · reunion · marriage timing",
                   "Wealth & career transition",
-                  "Your 2027 부적 — lock screen"):
+                  "Your 2027 talisman (bujeok) — lock screen"):
         assert title in text, (path, title)
     # The 12-month strip is the calendar's own twelve animals, public; every
     # Go / Wait / Hold word is under a blur, and no date is in the strip.
@@ -184,7 +184,7 @@ def test_the_door_and_its_terms_are_next_to_the_month(client, path, app_module, 
     assert 'data-track="checkout"' in anchor and 'target="_blank"' in anchor
     assert "https://pay.ksajuvoice.com/l/k-saju-voice?wanted=true" in anchor
     terms = flat(card)
-    assert "5-min voice or chat · written 2027 report · your 부적" in terms
+    assert "5-min voice or chat · written 2027 report · your talisman" in terms
     assert "One-time $4.99 · no account · no subscription · 7-day money-back guarantee" in terms
     # No subscription, no signup, and the $30–$60 market anchor is on the page.
     low = flat(body).lower()

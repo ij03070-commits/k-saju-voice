@@ -280,7 +280,7 @@ def test_the_popular_reading_habits_reach_every_prompt_that_writes_a_reading():
     report = prompts.build_report_system()
     assert prompts.POPULAR_REPORT_NOTE in report
     assert "month with a verb" in report
-    assert len(report) <= 22300
+    assert len(report) <= 22600  # 2026-12-31: English no-Hangul rule (~250)
 
 
 def test_the_popular_note_never_breaks_the_deep_rooms_own_rule():

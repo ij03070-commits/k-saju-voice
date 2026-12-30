@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = ("final sale", "no refunds", "was $7.99", "launch special",
              "1분 무료 체험", "1-minute free", "guaranteed accuracy", "guaranteed future")
 COMPETITORS = ("용용사주", "themyeong", "k-mudang", "kmudang")
-WHAT = "5-min voice or chat · written 2027 report · your 부적"
-WHAT_PAIR = "5-min voice or chat for two · written 2027 report · your 부적"
+WHAT = "5-min voice or chat · written 2027 report · your talisman"
+WHAT_PAIR = "5-min voice or chat for two · written 2027 report · your talisman"
 FINE = "One-time $4.99 · no account · no subscription · 7-day money-back guarantee"
 
 

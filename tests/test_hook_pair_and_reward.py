@@ -135,7 +135,7 @@ def test_the_minute_ends_one_line_before_the_answer(client):
     assert "answered what you asked in your free 60 seconds" in body
     # The finish is named as one set: the sentence, the report and the charm.
     assert "The next five minutes finish it — and you keep all three" in body
-    assert "your written 2027 report and your own 2027 부적" in body
+    assert "your written 2027 report and your own 2027 talisman" in body
 
 
 def test_the_offer_is_written_for_the_concern_and_ends_on_the_charm(client):
@@ -145,6 +145,6 @@ def test_the_offer_is_written_for_the_concern_and_ends_on_the_charm(client):
                    "the month your money line turns is named",
                    "the month your 2027 flow turns is named"):
         assert phrase in js.lower()
-    assert "the 부적 cut for this chart are five warm minutes away" in js
+    assert "the talisman cut for this chart are five warm minutes away" in js
     # A two-person minute ends on the pair and the charm cut from the chart.
-    assert "your 2027 부적 is already cut and waiting" in js
+    assert "your 2027 talisman is already cut and waiting" in js

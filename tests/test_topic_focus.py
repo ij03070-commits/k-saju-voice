@@ -138,10 +138,11 @@ def test_a_question_with_no_subject_gets_the_chart_s_own_three_marks(birth_paylo
     assert "WHOLE CHART" in block
     assert chart["day_master"]["hanja"] in block
     assert chart["weakest_element"] in block
-    # The pacing month is a month of 2027, written as one.
-    notes = saju.pattern_notes(chart)
-    if notes.get("pacing"):
-        assert f"{notes['pacing']['hanja']} month" in block
+    # The ONE decisive month (saju.decisive_month — the same month the free card
+    # names, 2026-12-31) is a month of 2027, written as one.
+    month = saju.decisive_month(chart, 2027)
+    assert month is not None
+    assert f"{month['hanja']} " in block and "decisive month" in block
 
 
 # ---------------------------------------------------------------------------

@@ -165,7 +165,7 @@ def test_the_pair_card_is_the_same_hanji_reveal_card(client, path):
         assert gone not in body, (path, gone)
     # The terms of the $4.99 stay on the first screen, right under the door.
     terms = flat(block)
-    assert "5-min voice or chat for two · written 2027 report · your 부적" in terms
+    assert "5-min voice or chat for two · written 2027 report · your talisman" in terms
     assert "One-time $4.99 · no account · no subscription · 7-day money-back guarantee" in terms
 
 
@@ -177,7 +177,7 @@ def test_the_pair_locked_rows_carry_no_chart_data(client, path):
         assert f'data-lock="{key}"' in locked, (path, key)
     text = flat(locked)
     for title in ("Both 2027 calendars — Go / Wait / Hold", "Marriage & reunion timing",
-                  "The knot the two of you keep repeating", "Your 2027 부적 — lock screen"):
+                  "The knot the two of you keep repeating", "Your 2027 talisman (bujeok) — lock screen"):
         assert title in text, (path, title)
     assert "Locked — opened by the $4.99 reading" in text
     # The 12-month strip is the calendar's own twelve animals, public; no date.

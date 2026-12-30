@@ -523,7 +523,7 @@ def test_demo_room_offers_the_full_reading_when_the_minute_ends(client, app_modu
     assert "the two 2027 date windows your chart opens" in flat.lower()
     # The one payment is sold as the three-part set, not as a longer call.
     assert "Your Full Saju Summary Report" in flat
-    assert "Your Personal 2027 Korean 부적" in flat
+    assert "Your Personal 2027 Korean talisman" in flat
     assert "all three in one $4.99 set" in flat
     assert "data-track=\"checkout\"" in body             # checkout clicks stay counted
     assert "Keep what I already heard" in body

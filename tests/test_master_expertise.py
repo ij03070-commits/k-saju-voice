@@ -16,6 +16,8 @@ to do with it, can be.
 
 from __future__ import annotations
 
+import re
+
 import prompts
 import saju
 
@@ -169,7 +171,9 @@ def test_the_prompt_does_not_grow_past_the_model_it_is_spoken_by():
     # growing on its own. It moved to 29,200 on 2026-12-25, by the language rule
     # (answers in every language the seeker speaks, not only English and Korean),
     # which added about 900 characters; the chart block stays at about 19.5%.
-    assert len(paid) <= 29200, len(paid)
+    # It moved once more on 2026-12-31, by the English-only-term rule (an English
+    # answer carries no Hangul) and the one-decisive-month rule (~1,000 chars).
+    assert len(paid) <= 30600, len(paid)
     assert len(saju.prompt_context(four)) > len(paid) * 0.19
     # A chart without a birth hour has three pillars instead of four and a smaller
     # block; it still carries every layer the four-pillar one does.
@@ -203,7 +207,9 @@ def test_the_chart_written_report_names_its_own_letters():
     table = saju.hidden_stem_table(chart)
     for key in ("year", "month", "day", "hour"):
         assert table[key][0]["stem"] in hidden, key
-        assert table[key][0]["god"]["korean"] in hidden, key
+        # 2026-12-31: the English report names a star in English, no Hangul.
+        assert table[key][0]["god"]["english"] in hidden, key
+        assert table[key][0]["god"]["korean"] not in hidden, key
     stars = bodies["The Stars Your Chart Carries (신살)"]
     for star in saju.symbolic_stars(chart)["stars"]:
         assert star["english"] in stars
@@ -224,7 +230,8 @@ def test_a_chart_without_a_gender_still_gets_its_decade():
               for section in prompts.fallback_report(chart, "")["sections"]}
     decade = bodies["The Ten Years You Are Living (대운)"]
     assert "gate" in decade.lower()          # the chart could not pick one, and says so
-    assert "정인" in decade or "편관" in decade or "편인" in decade
+    assert "Direct Resource" in decade or "Seven Killings" in decade or "Indirect Resource" in decade
+    assert not re.search(r"[\uac00-\ud7a3]", decade)
 
 
 def test_the_report_model_has_room_for_the_three_new_sections():
@@ -339,7 +346,8 @@ def test_the_sharper_report_prompt_still_fits_its_model():
     (one past year per section, never an event) and the 촌철살인 line; the rest of
     the system prompt is unchanged.
     """
-    assert len(prompts.build_report_system()) <= 22300, len(prompts.build_report_system())
+    # 2026-12-31: the English no-Hangul rule added ~250 characters -> 22,600.
+    assert len(prompts.build_report_system()) <= 22600, len(prompts.build_report_system())
 
 
 def test_a_meeting_is_named_only_where_the_chart_puts_it():

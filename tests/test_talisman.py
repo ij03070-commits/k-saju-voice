@@ -177,7 +177,7 @@ def test_the_free_report_hands_over_nothing_and_promises_instead(client, app_mod
     # What the five minutes will make is said, not given.
     promised = flat(page)
     assert "Your 2027 talisman is waiting at the end of the five minutes" in promised
-    assert "부적" in page
+    assert "부적" not in page and "bujeok" in page
 
 
 def test_a_paid_report_without_a_chart_has_no_talisman(client, app_module, birth_payload):

@@ -159,7 +159,7 @@ def test_the_paid_report_page_hands_over_three_parts(client, app_module, monkeyp
 
     # The strip on the report screen names all three.
     assert 'class="set-strip"' in page
-    assert "Full Saju Summary" in page and "Your 2027 부적" in page
+    assert "Full Saju Summary" in page and "Your 2027 talisman (bujeok)" in page
     # Part 1: the conversation, written down.
     assert "Part 1 of 3" in page and "What We Talked About" in page
     assert "I keep hitting the same wall at work" in page
