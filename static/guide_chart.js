@@ -380,6 +380,11 @@
    * that is the "will they come back" question too, so a bare concern=love
    * arrives with the Love & Ex Timing copy and one open date field. */
   const QUERY_CARDS = ["ex", "marriage"];
+  /* The arrival card this URL asked for ("ex" or "marriage"), once
+     applyQueryCard has read the query. The sample button follows it: the Love
+     & Ex Timing arrival promises one date, so its sample is the solo love
+     chart, not a couple. */
+  let arrivalCard = "";
   const CARD_ARRIVAL = {
     ex: {
       h1: "Love & Ex Timing: will they come back in 2027?",
@@ -421,6 +426,7 @@
         chip.setAttribute("aria-pressed", String(chip.dataset.concern === "love")));
     }
     if (!isCompatPage()) return;
+    arrivalCard = card;
     const copy = CARD_ARRIVAL[card];
     if (!copy) return;
     const h1 = document.querySelector(".seo-doc h1");
@@ -436,6 +442,8 @@
     /* Love & Ex Timing is read from one date: drop the second date ("Optional —
        birth time..." fold keeps it) out of the first screen until tapped. */
     if (card !== "marriage") {
+      const sampleBtn = $("#guideSampleOpen");
+      if (sampleBtn) sampleBtn.textContent = "Try a sample love chart →";
       const pfield = $("#partnerField");
       const toggle = $("#partnerToggle");
       if (pfield && toggle) {
@@ -1687,8 +1695,18 @@
     dob: "1991-09-14", calendar: "solar", leap: false,
     birth_time: "", gender: "unspecified", name: "", birth_place: "Seoul"
   };
+  /* The Love & Ex Timing arrival's sample: one date (the same 1992-05-18 London
+     chart) with the love focus, so one tap draws the solo "Your free 2027 love
+     reveal" a one-date submit draws — never a couple the page no longer
+     promises. sample: true keeps it off the funnel. */
+  const SAMPLE_LOVE_BIRTH = {
+    calendar: "solar", year: 1992, month: 5, day: 18, leap: false,
+    time_known: false, hour: null, minute: 0, gender: "unspecified",
+    tz_offset: 1, concern: "love", birth_place: "London"
+  };
   let sampleData = null;
   let sampleCoupleData = null;
+  let sampleLoveData = null;
 
   async function fetchSample() {
     if (sampleData) return sampleData;
@@ -1714,24 +1732,42 @@
     return sampleCoupleData;
   }
 
+  async function fetchSampleLove() {
+    if (sampleLoveData) return sampleLoveData;
+    const response = await fetch("/api/chart-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sample: true, birth: SAMPLE_LOVE_BIRTH })
+    });
+    if (!response.ok) throw new Error("sample");
+    sampleLoveData = await response.json();
+    return sampleLoveData;
+  }
+
   async function openGuideSample() {
     const result = $("#chartResult");
     if (!result) return;
     const msg = $("#chartMsg");
     const couple = isCompatPage();
+    /* The Love & Ex Timing arrival is answered from one date, so its sample is
+       the one-date love reading ("Your free 2027 love reveal"). The marriage
+       and plain couple page keep the sample couple. */
+    const loveSolo = couple && arrivalCard === "ex";
+    const pairSample = couple && !loveSolo;
     try {
-      const data = couple ? await fetchSampleCouple() : await fetchSample();
+      const data = pairSample ? await fetchSampleCouple()
+        : (loveSolo ? await fetchSampleLove() : await fetchSample());
       render(data, null);
       /* Whose chart this is, said on the page: the same 1992-05-18 London
          chart the card above names — never counted as the visitor's own. */
       const kicker = $("#chartKicker");
       if (kicker) {
-        if (couple) kicker.textContent = "Sample couple · 1992-05-18 London + 1991-09-14 Seoul · not yours";
+        if (pairSample) kicker.textContent = "Sample couple · 1992-05-18 London + 1991-09-14 Seoul · not yours";
         else kicker.textContent = "Sample chart · 1992-05-18 London · not yours";
       }
       if (msg) {
         msg.className = "form-msg";
-        if (couple) msg.textContent = "This is a sample couple (18 May 1992, London + 14 Sep 1991, Seoul) — not yours. Enter your two dates above and your own charts take their place.";
+        if (pairSample) msg.textContent = "This is a sample couple (18 May 1992, London + 14 Sep 1991, Seoul) — not yours. Enter your two dates above and your own charts take their place.";
         else msg.textContent = "This is a sample chart (18 May 1992, London) — not yours. Enter your date above and your own chart takes its place.";
       }
       jumpToResult();
