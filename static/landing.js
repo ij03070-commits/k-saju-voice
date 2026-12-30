@@ -1768,7 +1768,7 @@
     if (!root || !preview) return;
     const title = $("#chartTalismanTitle");
     if (title) {
-      title.innerHTML = `Your 2027 <span class="hanja-inline">부적</span> (Day Master: ` +
+      title.innerHTML = `Your 2027 talisman (bujeok) (Day Master: ` +
         `<b>${preview.glyph} ${preview.roman}</b>) is ready`;
     }
     const seal = $("#chartTalismanSeal");
