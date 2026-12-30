@@ -6745,6 +6745,21 @@ footer.site .disclaimer { color: var(--muted-2); }
    span and a short compact span. On every wider/taller screen the full line is
    what shows (below, hidden: none on the compact one); the compact media query
    further down swaps them, so the clamped one-line text is a whole sentence. */
+/* ---------- The home hero's own answer opens beside the hero (12-30 23:30) ----------
+   A date submitted on the home hero used to scroll ~19,000px down to the
+   chart section's #chartResult. landing.js now moves that same box (same id,
+   same Hanji card) up under the gold button, right after #hookMsg, for a hero
+   answer and marks it .cr-near-hero; the chart form below puts it back under
+   itself before its own submit. Only the spacing changes — the free cut, the
+   $4.99 door and the four pillars are the same card. */
+.hook-form > .chart-result.cr-near-hero { margin-top: 2px; }
+.hook-form > .chart-result.cr-near-hero .chart-reading { margin-bottom: 16px; }
+/* Wide screens: once the hero has filled this box it may use the whole left
+   column — the form's 29em was the width of the date field, not of the card. */
+@media (min-width: 901px) {
+  .hero-active .hook-form:has(> .chart-result.cr-near-hero) { max-width: 100%; }
+}
+
 .lang-compact, .opt-compact { display: none; }
 
 @media (max-width: 400px) and (max-height: 720px) {

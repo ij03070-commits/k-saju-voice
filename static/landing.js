@@ -1339,7 +1339,7 @@
       if (cta) cta.disabled = true;
       remember(birth);
       showOwnChart(birth, partner ? hookPartnerState(partner) : null, msg,
-                   function () { if (cta) cta.disabled = false; });
+                   function () { if (cta) cta.disabled = false; }, true);
     });
   }
 
@@ -2994,6 +2994,9 @@
       if (field) { try { field.focus(); } catch (e) { /* focus is a nicety */ } }
       return;
     }
+    /* This form is where the result box belongs: if the hero form carried it
+     * up to the first screen, bring it back under this form first. */
+    restoreResultHome();
     button.disabled = true;
     msg.className = "form-msg";
     msg.textContent = partner ? "Drawing both charts…" : "Drawing your four pillars…";
@@ -3036,7 +3039,7 @@
     return body;
   }
 
-  async function showOwnChart(birth, partner, msg, done) {
+  async function showOwnChart(birth, partner, msg, done, nearHero) {
     const release = typeof done === "function" ? done : function () {};
     chartAsked = true;
     if (msg) {
@@ -3053,6 +3056,12 @@
       if (!response.ok) throw new Error(data.detail || "Could not draw that chart — check the date and try again.");
       lastBirth = birth;
       lastPartner = partner || null;
+      /* The answer to the hero form opens right under its button, not 19,000px
+       * down in the chart section — placed before render() so the card is drawn
+       * where the visitor already is and jumpToResult scrolls only a short way.
+       * The chart form below passes no flag: restoreResultHome() has already
+       * put the box back under its own form for that submit. */
+      if (nearHero) placeResultBesideHero();
       render(data);
       if (msg) {
         msg.className = "form-msg";
@@ -3185,6 +3194,43 @@
     }
   }
 
+  /* ---------- the hero's answer opens beside the hero ----------
+   * On the home page the one #chartResult box sits ~19,000px down inside the
+   * chart section, so a date submitted on the first screen was answered with
+   * a jump to the middle of the page, far from the form just pressed. When
+   * the hero form answers, the same box (same id, same card, same script
+   * bindings — the node itself) is moved up right under the gold button, just
+   * after #hookMsg, and jumpToResult scrolls a short way to it. The chart form
+   * further down still owns the box: its own submit puts it back under itself
+   * before drawing. The sample drawn on load is untouched: it stays where the
+   * page always kept it until a hero answer moves the box. */
+  const resultHome = { parent: null, next: null };
+
+  function rememberResultHome() {
+    const result = $("#chartResult");
+    if (!result || resultHome.parent) return;
+    resultHome.parent = result.parentNode;
+    resultHome.next = result.nextSibling;
+  }
+
+  function placeResultBesideHero() {
+    const result = $("#chartResult");
+    const msg = $("#hookMsg");
+    if (!result || !msg || !resultHome.parent) return;
+    if (result.previousSibling !== msg) {
+      msg.parentNode.insertBefore(result, msg.nextSibling);
+    }
+    result.classList.add("cr-near-hero");
+  }
+
+  function restoreResultHome() {
+    const result = $("#chartResult");
+    if (result) result.classList.remove("cr-near-hero");
+    if (result && resultHome.parent && result.parentNode !== resultHome.parent) {
+      resultHome.parent.insertBefore(result, resultHome.next);
+    }
+  }
+
   /* The quiet doors to the free minute — the hero's ghost button and the phone
    * bar's Free 60s. With a date already typed (on the first screen, or in the
    * calculator below) each one opens the free chat with that chart; with no date
@@ -3265,6 +3311,7 @@
   setupReadingTools();
   setupSampleTabs();
   setupSampleTry();
+  rememberResultHome();
   $("#chartForm").addEventListener("submit", submit);
   preloadSample();
 })();
