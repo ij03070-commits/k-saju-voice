@@ -50,9 +50,11 @@ def test_the_guide_tool_pages_mark_their_tool_on_the_body(client):
 def test_the_compatibility_lead_is_the_short_version(client):
     body = client.get("/bazi-compatibility").text
     lead = flat(body[body.index('class="seo-lead"'):body.index('class="seo-hookline"')])
-    assert ("Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, "
-            "what each supplies the other, and the 2027 months you share. Free, no signup — "
-            "then five minutes live in your language.") in lead
+    # Short enough to end whole inside the two-line phone clamp (375x667 and
+    # 360x640) and the three-line 390x844 clamp: the old 200-character lead was
+    # cut mid-sentence right above the date fields.
+    assert ("Two birth dates: your day masters, the spouse palaces, and the 2027 months "
+            "you share. Free.") in lead
     # The hookline the guide-chart test pins is unchanged.
     assert "Your Hanji reading card + Day Master seal + 2027 guide — free in seconds." in body
 

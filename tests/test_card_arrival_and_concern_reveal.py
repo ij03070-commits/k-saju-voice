@@ -82,7 +82,7 @@ def test_the_guide_script_switches_the_arrival_to_the_tapped_card():
     # The ex question can be read from one date: the partner field says optional.
     ex = js[js.index("  const CARD_ARRIVAL = {"):js.index("  function applyQueryCard()")]
     assert 'partner: "Their date of birth (optional)",' in ex
-    assert "Your date of birth is enough to begin; add theirs if you have it." in ex
+    assert "Your date of birth is enough; add theirs if you have it." in ex
     # Arrival copy is switched on the couple page only.
     body = js[js.index("  function applyQueryCard()"):]
     body = body[:body.index("\n  function ", 10)]

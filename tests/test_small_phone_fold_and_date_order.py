@@ -47,10 +47,16 @@ def test_the_short_phone_media_query_sets_the_first_screen_tighter():
         ".guide-topcta { margin: 8px 0 5px; padding: 10px 12px; }",
     ):
         assert token in block, token
-    # Nothing is hidden on the small screen: the four cards keep their copy.
+    # Nothing is removed from the short screen's copy: the only display:none
+    # rules are the two duplicated lines (the full "In your language" sentence
+    # and the full optional summary), swapped for their short whole-sentence
+    # spans so the one-line clamp no longer cuts a word.
     block_rules = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
     hidden = re.findall(r"([^{}]+)\{[^{}]*display:\s*none", block_rules)
-    assert hidden == [], hidden
+    assert [h.strip() for h in hidden] == [
+        ".hook .hook-lang .lang-full, .seo-tool-page .seo-lang .lang-full",
+        ".seo-tool-page .optional-fields summary .opt-full",
+    ], hidden
     # The 390x844 layout is not touched by this query.
     assert "max-height: 720px" in block
 
@@ -145,7 +151,7 @@ def test_the_marriage_card_carries_its_own_lead_partner_label_and_button():
     marriage = block[block.index("marriage: {"):]
     ex = block[:block.index("marriage: {")]
     assert 'h1: "Marriage & Compatibility: two charts, side by side",' in marriage
-    assert "lead: \"Two birth dates, two Four Pillars charts: your day masters, the spouse palaces" in marriage
+    assert "lead: \"Two birth dates: your day masters, the spouse palaces, and the one 2027 month you share." in marriage
     assert "the one 2027 month you share" in marriage
     assert 'hookline: "Enter both birth dates — how your two charts meet for marriage,' in marriage
     assert "partner: \"Your partner's date of birth\"," in marriage
