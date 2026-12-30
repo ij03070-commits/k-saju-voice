@@ -19,6 +19,15 @@
           <div class="cr-head">
             <span class="cr-eyebrow" id="crEyebrow">Your free 2027 reveal</span>
           </div>
+          <!-- The "Try a sample chart" door on the two tool pages draws this same
+               card for the 1992-05-18 London sample: the bar names the sample at
+               the top of the card and hands back the date field the page just
+               scrolled away from. Every real chart keeps it hidden. -->
+          <div class="cr-sample" id="crSample" hidden>
+            <span class="cr-sample-tag">Sample chart · not yours</span>
+            <span class="cr-sample-text">The 1992-05-18 London chart.</span>
+            <button type="button" class="cr-sample-own" id="crOwnDate">Enter your own birth date ↑</button>
+          </div>
           <h3 class="cr-archetype" id="crArchetype"></h3>
           <p class="cr-tag" id="crTag"></p>
           <span class="cr-badge" id="crBadge"></span>
