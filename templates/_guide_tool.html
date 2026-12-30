@@ -87,8 +87,11 @@
             aria-expanded="false" hidden>+ Add their birth date too (optional)</button>
     {% endif %}
 
+    {# Two summary lines: the full one, and a short one for the compact phone
+       (<=400x720) where the nowrap ellipsis cut the long line mid-word. Both
+       are rewritten when a concern chip is set (guide_chart.js setSummaryFocus). #}
     <details class="optional-fields guide-more">
-      <summary>Optional — birth time, calendar, gender, birth city, focus</summary>
+      <summary><span class="opt-full">Optional — birth time, calendar, gender, birth city, focus</span><span class="opt-compact">Optional — time, city, focus</span></summary>
       <div class="optional-body">
         <div class="row birth-extra">
           <div class="field">
