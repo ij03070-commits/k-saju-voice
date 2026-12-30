@@ -379,6 +379,51 @@ def landing_views(rows: list[dict[str, Any]]) -> int:
                if row["name"] == VIEW and row.get("path") not in ("/start", "/extend"))
 
 
+# The landings /health names one by one — a whitelist of route names only: the
+# home page, the two tool pages, the 2027 guide and the day-master hub. The ten
+# day-master guides share one bucket (`/day-master/*`); any other path is counted
+# only in `other`, never named. No query string, token or visitor input can
+# appear here: the stored path is the server's own route.
+LANDING_PATHS = ("/", "/bazi-calculator", "/bazi-compatibility",
+                 "/2027-fire-goat-bazi", "/day-master")
+DAY_MASTER_BUCKET = "/day-master/*"
+OTHER_PATH = "other"
+PATH_BUCKETS = (*LANDING_PATHS, DAY_MASTER_BUCKET, OTHER_PATH)
+
+
+def path_bucket(path: str = "") -> str:
+    """The whitelisted bucket a route falls in: a known landing, day-master/*, or other."""
+    clean = (path or "/").strip().rstrip("/") or "/"
+    if clean in LANDING_PATHS:
+        return clean
+    if clean.startswith("/day-master/") and len(clean) > len("/day-master/"):
+        return DAY_MASTER_BUCKET
+    return OTHER_PATH
+
+
+def path_breakdown(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Per-landing anonymous counts: human views and free charts, by whitelisted route.
+
+    Views are the same human `view` rows `landing_views` adds up (the room and
+    the continuation page are not arrivals), so the buckets' views sum to
+    `landing_views`. chart_previews are filed under the page that drew them
+    (`chart_route`). Every bucket is always present, zeros included.
+    """
+    out: dict[str, dict[str, int]] = {name: {"views": 0, "chart_previews": 0}
+                                      for name in PATH_BUCKETS}
+    for row in rows:
+        name = row["name"]
+        count = int(row["count"])
+        if name == VIEW:
+            path = row.get("path") or "/"
+            if path in ("/start", "/extend"):
+                continue
+            out[path_bucket(path)]["views"] += count
+        elif name == CHART_PREVIEW:
+            out[path_bucket(row.get("path") or "/")]["chart_previews"] += count
+    return out
+
+
 def funnel(rows: list[dict[str, Any]]) -> dict[str, int]:
     """The funnel in the order a visitor walks it."""
     return {
@@ -458,10 +503,12 @@ def summary(days: int = 7) -> dict[str, Any]:
         "today": {**funnel(today_rows),
                   **_traffic_breakdown(today_rows, today_skipped),
                   "landing_views": landing_views(today_rows),
+                  "paths": path_breakdown(today_rows),
                   "referrers": referrers(today_rows)},
         "last_days": {"days": days, **funnel(rows),
                       **_traffic_breakdown(rows, skipped),
                       "landing_views": landing_views(rows),
+                      "paths": path_breakdown(rows),
                       "referrers": referrers(rows)},
     }
 
