@@ -355,6 +355,24 @@
     });
   }
 
+  /* The optional fold's one-line summary names the focus chip. On a 375x667
+     phone the long line was cut by the ellipsis mid-word ("…birt…"), so the
+     summary now carries two spans — the full line and a short compact one the
+     compact CSS swaps in (2026-12-30 18:00). Both are written together. */
+  function setSummaryFocus(label) {
+    const summary = document.querySelector(".guide-more > summary");
+    if (!summary) return;
+    const full = summary.querySelector(".opt-full");
+    const compact = summary.querySelector(".opt-compact");
+    if (full && compact) {
+      full.textContent = "Optional — birth time, calendar, gender, birth city · focus: " + label;
+      compact.textContent = "Optional — time, city · focus: " + label;
+    } else {
+      summary.textContent = "Optional — birth time, calendar, gender, birth city · focus: "
+        + label;
+    }
+  }
+
   function applyQueryConcern() {
     let concern = "";
     try { concern = new URLSearchParams(window.location.search).get("concern") || ""; } catch (e) { /* old browser */ }
@@ -363,11 +381,31 @@
       chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern)));
     syncConcernShelf(concern);
     const active = document.querySelector(".chip[data-concern][aria-pressed='true']");
-    const summary = document.querySelector(".guide-more > summary");
-    if (summary && active) {
-      summary.textContent = "Optional — birth time, calendar, gender, birth city · focus: "
-        + active.textContent.trim();
-    }
+    if (active) setSummaryFocus(active.textContent.trim());
+  }
+
+  /* On the calculator page the two solo concern cards link back to this same
+     page (?concern=new_year|wealth#guideTool). A tap now sets that focus in
+     place instead of reloading the page: the chip is pressed, the card
+     outlined, the optional summary updated and the date field focused. The
+     two couple cards still open the compatibility page. */
+  function wireShelfInPlace() {
+    const tool = guideTool();
+    if (!tool || tool.dataset.tool !== "calculator") return;
+    document.querySelectorAll(".concern-card[data-concern-card]").forEach((card) => {
+      const concern = card.dataset.concernCard;
+      if (concern !== "new_year" && concern !== "wealth") return;
+      card.addEventListener("click", (event) => {
+        event.preventDefault();
+        document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
+          chip.setAttribute("aria-pressed", String(chip.dataset.concern === concern)));
+        syncConcernShelf(concern);
+        const active = document.querySelector(".chip[data-concern][aria-pressed='true']");
+        if (active) setSummaryFocus(active.textContent.trim());
+        const field = $("#birthDate");
+        if (field) { try { field.focus(); } catch (e) { /* a nicety */ } }
+      });
+    });
   }
 
   /* The two compatibility cards share ?concern=love, so the question itself
@@ -388,15 +426,18 @@
   const CARD_ARRIVAL = {
     ex: {
       h1: "Love & Ex Timing: will they come back in 2027?",
-      lead: "Your date of birth is enough to begin; add theirs if you have it. Your day masters and the one 2027 month you share. Free, no signup.",
+      /* 375x667 cut the old 137-character lead mid-sentence ("…the one 2027
+         month y…"): this one ends whole inside the two-line phone clamp at
+         375 and 360 and the three-line clamp at 390 (measured 12-30 18:00). */
+      lead: "Your date of birth is enough; add theirs if you have it. Your day masters, the one 2027 month you share.",
       hookline: "Enter your birth date — and theirs if you have it — to see your 2027 love window. Free, no signup.",
       partner: "Their date of birth (optional)",
       button: "See my free 2027 love chart →"
     },
     marriage: {
       h1: "Marriage & Compatibility: two charts, side by side",
-      lead: "Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, what each supplies the other, and the one 2027 month you share. Free, no signup — then five minutes live in your language.",
-      hookline: "Enter both birth dates — how your two charts meet for marriage, what each supplies the other, and the 2027 month you share. Free, no signup.",
+      lead: "Two birth dates: your day masters, the spouse palaces, and the one 2027 month you share.",
+      hookline: "Enter both birth dates — how your two charts meet for marriage, and the one 2027 month you share.",
       partner: "Your partner's date of birth",
       button: "See our free marriage chart →"
     }
@@ -1786,6 +1827,7 @@
     wireDatePair("#birthDate", "#birthDateNative");
     wireDatePair("#partnerDate", "#partnerDateNative");
     setupChips();
+    wireShelfInPlace();
     restore();
     applyQueryConcern();
     applyQueryCard();

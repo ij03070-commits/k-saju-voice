@@ -6718,6 +6718,13 @@ footer.site .disclaimer { color: var(--muted-2); }
    shelf's padding and the form's inner spacing — so the date field and the
    gold button are both on the first screen at 375x667. Nothing is removed,
    no font drops below 9.5px, and every tap target stays at least 36px tall. */
+/* ---------- Short complete lines for the compact phone (12-30 18:00) ---------
+   The "In your language" line and the optional fold's summary each carry a full
+   span and a short compact span. On every wider/taller screen the full line is
+   what shows (below, hidden: none on the compact one); the compact media query
+   further down swaps them, so the clamped one-line text is a whole sentence. */
+.lang-compact, .opt-compact { display: none; }
+
 @media (max-width: 400px) and (max-height: 720px) {
   /* home hero */
   .hero-active .hook-eyebrow { margin-bottom: 5px; }
@@ -6737,12 +6744,18 @@ footer.site .disclaimer { color: var(--muted-2); }
   .hook-cta-main { font-size: 16px; }
   .hook-cta-sub { font-size: 10.5px; }
 
-  /* the "In your language" line: one quiet line on the short screen (the full
-     list stays in the HTML and on every wider/taller screen) */
+  /* the "In your language" line: one quiet line on the short screen — the full
+     list stays in the HTML and on every wider/taller screen */
   .hook .hook-lang, .seo-tool-page .seo-lang {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
     overflow: hidden;
   }
+  .hook .hook-lang .lang-full, .seo-tool-page .seo-lang .lang-full { display: none; }
+  .hook .hook-lang .lang-compact, .seo-tool-page .seo-lang .lang-compact { display: inline; }
+  /* the optional fold's summary: the short line ends whole instead of the
+     ellipsis cutting "…birt…" */
+  .seo-tool-page .optional-fields summary .opt-full { display: none; }
+  .seo-tool-page .optional-fields summary .opt-compact { display: inline; font-size: 11px; }
 
   /* the drawn reading card: the same free cut, set tight enough that the
      $4.99 door sits above the phone buy-bar (61px) on the first screen */

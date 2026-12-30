@@ -1166,6 +1166,30 @@
       });
     });
 
+    /* The two solo cards on the hero's question shelf ("2027 Go / Wait / Hold",
+       "Career & Wealth Turn") speak to this form right under them: a tap sets
+       the focus the chart will read and puts the cursor in the date field,
+       instead of unloading the page to the calculator. The two couple cards
+       still open the compatibility page. */
+    const shelfFocus = { new_year: "new_year", wealth: "career" };
+    document.querySelectorAll(".hook .concern-shelf .concern-card[data-concern-card]").forEach((card) => {
+      const concern = shelfFocus[card.dataset.concernCard];
+      if (!concern) return;
+      card.addEventListener("click", (event) => {
+        event.preventDefault();
+        document.querySelectorAll(".hook .concern-shelf .concern-card").forEach((other) => {
+          other.classList.toggle("is-active", other === card);
+          if (other === card) other.setAttribute("aria-current", "true");
+          else other.removeAttribute("aria-current");
+        });
+        document.querySelectorAll(".hook-topic[data-concern]").forEach((button) =>
+          button.setAttribute("aria-pressed", String(button.dataset.concern === concern)));
+        const date = carriedBirth();
+        if (date) saveBirth(date, concern, hookGender(), carriedPartner());
+        if (field) { try { field.focus(); } catch (e) { /* a nicety */ } }
+      });
+    });
+
     // Gender is answered in one tap and kept the same way — it holds no date of
     // its own, so a choice made before the date is remembered with it later.
     document.querySelectorAll(".hook-topic[data-gender]").forEach((button) => {
