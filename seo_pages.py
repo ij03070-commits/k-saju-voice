@@ -809,12 +809,12 @@ def _calculator_page() -> dict[str, Any]:
         ),
         kicker="BaZi · Four Pillars of Destiny · Korean Saju",
         h1="Free BaZi calculator — a chart you can actually read",
+        # The lead is one complete sentence on the shortest phone (375x667, two clamped
+        # lines) and on the 390x844 phone (three lines): the long version was cut
+        # mid-word ("…the T…" at 375, "…and the 2027" at 390) above the date field.
         lead=(
-            "Enter one birth date and get the eight characters in plain words: the four pillars, "
-            "the five elements, the Ten Gods, your ten-year luck pillars and the 2027 year "
-            "ahead. Free, no signup, no card — calculated on the same engine as the paid "
-            "reading, with solar terms placed to the minute and an optional true solar time "
-            "correction by birth city."
+            "One birth date: your four pillars, five elements, Ten Gods and the 2027 year "
+            "ahead — free, no signup."
         ),
         fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
@@ -930,10 +930,11 @@ def _compatibility_page() -> dict[str, Any]:
         ),
         kicker="BaZi · Couple compatibility · Korean Saju",
         h1="BaZi compatibility: what two charts say about a couple",
+        # Two clamped lines on a 375x667 phone and two on 390x844: the old 200-character
+        # lead was cut mid-sentence on both phones right above the date fields.
         lead=(
-            "Two birth dates, two Four Pillars charts: your day masters, the spouse palaces, "
-            "what each supplies the other, and the 2027 months you share. Free, no signup — "
-            "then five minutes live in your language."
+            "Two birth dates: your day masters, the spouse palaces, and the 2027 months "
+            "you share. Free."
         ),
         fine="Two free charts, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
         body=body,
