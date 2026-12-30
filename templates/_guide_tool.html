@@ -80,6 +80,11 @@
         </span>
       </div>
     </div>
+    {# The love/ex arrival is read from one date alone. There the script keeps the
+       second date out of the first screen and opens it from this one tap; the
+       marriage card (card=marriage) leaves the partner field open from the start. #}
+    <button type="button" class="guide-partner-toggle" id="partnerToggle" aria-controls="partnerField"
+            aria-expanded="false" hidden>+ Add their birth date too (optional)</button>
     {% endif %}
 
     <details class="optional-fields guide-more">
