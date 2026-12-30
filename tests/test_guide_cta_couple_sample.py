@@ -131,7 +131,10 @@ def test_the_guide_script_posts_a_couple_sample_with_sample_true():
     # openGuideSample picks the pair only on the compatibility page.
     open_block = js[js.index("async function openGuideSample()"):js.index("/* ---------- boot ---------- */")]
     assert "const couple = isCompatPage();" in open_block
-    assert "const data = couple ? await fetchSampleCouple() : await fetchSample();" in open_block
+    # The marriage/plain couple page keeps the couple sample; the Love & Ex
+    # Timing arrival (card=ex, incl. bare ?concern=love) draws the solo love sample.
+    assert ("const data = pairSample ? await fetchSampleCouple()\n"
+            "        : (loveSolo ? await fetchSampleLove() : await fetchSample());" in open_block)
     assert "render(data, null);" in open_block
     assert ('kicker.textContent = "Sample couple · 1992-05-18 London + 1991-09-14 Seoul · not yours";'
             in open_block)
