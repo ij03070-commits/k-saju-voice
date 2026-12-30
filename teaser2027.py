@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from saju import (FRICTION_SAY, SEAL_BADGE, STEM_ELEMENT, BRANCH_ELEMENT,
-                  _relation_kinds, _sealed_month, pattern_notes, sewoon,
+                  _relation_kinds, _sealed_month, decisive_month, pattern_notes, sewoon,
                   sewoon_months)
 
 # ---------------------------------------------------------------------------
@@ -56,20 +56,13 @@ def _teaser_thin(chart: dict[str, Any]) -> str:
     return ((chart.get("missing_elements") or [chart.get("weakest_element") or ""]) or [""])[0]
 
 
-def _teaser_window(months: list[dict[str, Any]], opening: Optional[dict[str, Any]],
-                   pacing: Optional[dict[str, Any]], carry: Optional[dict[str, Any]],
-                   year: int) -> Optional[dict[str, Any]]:
-    """The one month the headline calls the window: open first, then pace, then supply.
+def _teaser_window(chart: dict[str, Any], year: int = 2027) -> Optional[dict[str, Any]]:
+    """The one month the headline calls the window — ``saju.decisive_month``, the one source.
 
-    An opening month is the door the year leaves unlocked; a pacing month is where
-    the year asks for care. Either is a turning point a visitor can point at, and
-    the month that carries the element the chart lacks is the third honest choice.
+    The free card, the room's paywall teaser and the 60-second chat all name the
+    same month; this wrapper stays so the module's own callers keep one name.
     """
-    chosen = opening or pacing or carry
-    if chosen:
-        return chosen
-    return next((month for month in months if month.get("doubles_the_year")),
-                months[0] if months else None)
+    return decisive_month(chart, year)
 
 
 # The concern the visitor chose (shelf card / focus chip) leads the one free
@@ -96,15 +89,7 @@ def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     dm = chart["day_master"]
     s = sewoon(year, chart)
     god = s["ten_god"]
-    thin = _teaser_thin(chart)
-    day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
-    months = sewoon_months(year, chart) if day_branch else []
-    notes = pattern_notes(chart, year)
-    opening, pacing = notes["opening"], notes["pacing"]
-    carry = next((month for month in months
-                  if thin and thin in (STEM_ELEMENT[month["stem"]],
-                                       BRANCH_ELEMENT[month["branch"]])), None)
-    window = _teaser_window(months, opening, pacing, carry, year)
+    window = _teaser_window(chart, year)
     season = SEASON_WORD.get((window or {}).get("season") or "", "")
     if window and season:
         label = f"{season} {year} · the {window['animal']} ({window['hanja']}) month"
@@ -120,9 +105,9 @@ def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
                                   CONCERN_MONTH_LEAD["general"])
     if window:
         line = (f"{lead} — {s['stem']} {s['stem_element']} "
-                f"reaches your {dm['roman']} as {god['english']} ({god['korean']}).")
+                f"reaches your {dm['roman']} as {god['english']}.")
     else:
-        line = (f"{s['stem']} reaches your {dm['roman']} as {god['english']} ({god['korean']}), "
+        line = (f"{s['stem']} reaches your {dm['roman']} as {god['english']}, "
                 "and the year is read by balance rather than by a month.")
     return {
         "label": label,
@@ -197,7 +182,7 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     carry = next((month for month in months
                   if thin and thin in (STEM_ELEMENT[month["stem"]],
                                        BRANCH_ELEMENT[month["branch"]])), None)
-    window = _teaser_window(months, opening, pacing, carry, year)
+    window = _teaser_window(chart, year)
     season = SEASON_WORD.get((window or {}).get("season") or "", "")
 
     headline = (f"{year} ({s['hanja']} {s['animal']}) is your turning year, "
@@ -207,14 +192,14 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     if window and season:
         detail = (f"{season} {year} is the window \u2014 the {window['animal']} month "
                   f"({window['hanja']}) \u2014 where money and relationships move; {s['stem']} "
-                  f"reaches your {dm['roman']} as {god['english']} ({god['korean']}).")
+                  f"reaches your {dm['roman']} as {god['english']}.")
     elif window:
         detail = (f"The {window['animal']} month ({window['hanja']}) is the window where money "
                   f"and relationships move; {s['stem']} reaches your {dm['roman']} as "
-                  f"{god['english']} ({god['korean']}).")
+                  f"{god['english']}.")
     else:
-        detail = (f"{s['stem']} reaches your {dm['roman']} as {god['english']} "
-                  f"({god['korean']}), and the year is read by balance rather than by a month.")
+        detail = (f"{s['stem']} reaches your {dm['roman']} as {god['english']}, "
+                  "and the year is read by balance rather than by a month.")
 
     year_kinds = _relation_kinds((s.get("branch_relations") or {}).get("day") or [])
     year_verb = RELATION_VERB.get(year_kinds[0]) if year_kinds else ""
@@ -243,7 +228,7 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     supply = (f"the {carry['animal']} month ({SEAL_BADGE}) brings it" if carry
               else "it has to be built, not waited for")
     money = [f"{year}'s {s['stem']} {s['stem_element']} reaches you as {god['english']} "
-             f"({god['korean']}) \u2014 {meaning}.",
+             f"\u2014 {meaning}.",
              f"The work that pays is shaped like {thin}: {supply}."]
 
     # 3. Love and the people closest: the year branch against the Day branch.
@@ -267,7 +252,7 @@ def teaser_hook(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
 
     # 4. The charm: the element it is washed in, and the element it asks for.
     ask = carry or window
-    charm = [f"Your {year} \ubd80\uc801 is washed in {dm['element']}, the aura of your {dm['hanja']} "
+    charm = [f"Your {year} talisman is washed in {dm['element']}, the aura of your {dm['hanja']} "
              f"{dm['roman']} Day Master.",
              (f"Under its seal: one line asking for {thin} in the {ask['animal']} month "
               f"({SEAL_BADGE})." if ask else

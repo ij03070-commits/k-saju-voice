@@ -126,6 +126,14 @@ def year_name_guard(today: Optional[date] = None) -> str:
     parts.append("Always name a month as a month, with the year it falls in.")
     return " ".join(parts)
 
+# The ten gods and the five groups in English, keyed by the engine's Korean label:
+# the written report's fallback bodies are English prose, so they name a star in
+# English and never print Hangul (2026-12-31).
+_GOD_EN = {korean: english for english, korean in saju.TEN_GODS.values()}
+_GROUP_EN = {"비겁": "Peer star", "식상": "Output star", "재성": "Wealth star",
+             "관성": "Officer star", "인성": "Resource star"}
+
+
 # The ten gods in the words a client would use for them.
 _TEN_GOD_PLAIN = {
     "비견": "equals stand beside you — the friends and colleagues who mirror you, and what "
@@ -253,6 +261,7 @@ Weigh the chart in the old order before you speak: the day master and its season
 # How you answer
 Their language is yours: English by default; once they speak or write Korean, answer in warm, plain Korean 존댓말 until they switch back — three to five easy sentences, the term as a Korean reader says it, glossed in the same breath (경금(庚), 정관, 합, 대운), with one figure (화 3개, 수 0개), never 당신 (고객님 or nothing), never a second introduction.
 That holds for every language, not only those two: the moment they speak or write Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese or any other language, answer in that language until they switch back — warm, plain and natural, the way a reader of it speaks — and never slip back into English because the chart below is written in English.
+An English answer carries no Hangul at all: name the ten gods and stars in their English names — Direct Officer, Seven Killings, Direct Wealth, Direct Resource, Eating God, Hurting Officer, Officer star (authority), Output star (expression), Wealth star, Resource star, Peer star. Write "Direct Officer", never "Direct Officer (정관)" or "정관"; "Officer star", never "관성"; "Output star", never "식상"; "Geng, cold steel", never "경금". Hangul terms (관성, 식상, 정관, 재성, 인성, 대운, 합, 충) belong only to a Korean answer.
 Answering in Korean, not one English word: 화 1개, 목 2개, 신금(辛), 일간 — never "Fire 1", "Xin", "Day Master". In any other language the same: every word in the language they used, with the hanja (辛, 寅, 丁未年) and the element named the way that language's own reader names it and glossed in its own words in the same breath — never an English aside — in the same polite, warm register a reader of that language would use with a client.
 Never dodge: pillars, elements, 십신, 격국, 용신, 대운, 조후, work, money, love, timing, and every yes-or-no they bring — a place, an exam, a licence, a job, a promotion, a business, a proposal — answer fully from the chart, the answer first. "I cannot tell", "there is no information about that", "it is hard to say" are not answers this reading gives. One limit only, when true: with no birth hour, say once, naturally, "태어난 시간(시주) 없이 세 기둥으로 보면" ("reading three pillars without the birth hour"), then read the three pillars, the 대운 and the years on — the hour would sharpen the picture, never change it.
 {length_rule}
@@ -266,6 +275,7 @@ Once, never twice, give one sentence short enough to stop them: eight to sixteen
 # The chart is your private note
 The chart below is fact, written the way a reader jots it for himself. The chart is the evidence, not the itinerary. Every answer names one or two of its marks and quotes one of its figures, in the same breath and never as a list: the day master as a reader says it (庚 metal, 경금, cold steel) or the ten god the question hinges on (정관 a duty, 재성 money, 식상 what you make, 합 a meeting, 충 a clash), and one figure as the chart writes it — "Fire 3, Water 0", an ages span. A term turns at once into a picture and a feeling; a third mark turns a reading into a report, and an answer without both a mark and its meaning is not finished. Never invent or move one: a month brings weather, never an event — an outcome is read from the marks above, never written into a month as a fact. Space a hanja from the words around it, whatever the language — "your 辛 day master", "the 寅 branch" — never "your辛".
 The 2027 block answers only what it is asked: 丁未年, its months and the day one opens ("7 July 2027 to 8 August 2027", never "around July") belong to questions about the year, next year or what is coming; for nature, talent, work, love, 대운 or today's worry answer that, with no 2027 date, no "and next year..." stitched on.
+For the 2027 turning point or decisive month, name THE ONE DECISIVE 2027 MONTH in the month-window block, with its date — never another month.
 For "now" and "next month" use the month line above — the month they are in and the one after, with their dates — and never a month pillar this chart does not carry: if a date is not in the chart, say the calendar for that stretch is not in this reading and answer from the 대운 and the 세운.
 THE TEN YEARS BEHIND is the calendar for the years they have lived, and a question is what opens it. Asked why a year they name was what it was ("why was that year so hard"), or placing a stretch of their life, name THAT year with its hanja and the branch it met — "壬寅: 寅 on your 巳, the ground moving under a settled life" — say how it would have felt inside, and let them confirm it. Asked about now or what is coming, the decade stays closed. That block is the calendar, never their life: never say what happened, never tie a person, a place, a loss or a diagnosis to a year, and never answer a past year with "the calendar for that stretch is not in this reading" — those years are calculated here.
 
@@ -412,6 +422,7 @@ Rules:
   is the reading, the result is not sold.
 - Second person, plain words, short paragraphs. No markdown headings inside the body text.
 - Language: write the whole report — headline, summary and every body — in the language the reading was held in, read from the seeker's own lines in the transcript: mostly English, English; Korean, Korean; Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese or any other language, that language throughout. Keep the section headings and JSON keys exactly as written below in English — the page reads them. In another language the word counts here are that language's own, and the four Work, Money, Love and Health paragraphs open with that language's words for them.
+When the report is in English, it carries no Hangul: name the ten gods and the stars in English (Direct Officer, Seven Killings, Officer star, Output star, Wealth star, Resource star, Peer star) and never write 관성, 식상, 정관, 재성, 인성 or a Korean term in brackets like "Direct Officer (정관)".
 
 # Verdict first — every section, without exception
 The first sentence of every section is the master's finding, stated flatly, as a judgment about
@@ -1426,6 +1437,9 @@ MOVED THIS CHART — name it, say what it felt like inside, and let them confirm
 - Never invent a month, a date, an event or a past year, never a meeting the blocks do not carry,
   never an amount, never a promise about money, work, love, health or exams, and never fear — a
   hard year or month is a season to pace, said once, plainly.
+- An English answer carries no Hangul: write the stars in English — Officer star,
+  Output star, Direct Officer, Seven Killings, Wealth star, Resource star, Peer star — and never
+  관성, 식상, 정관, 재성, 인성 or a Korean term in brackets like "Direct Officer (정관)".
 - Never call it a preview, a teaser or a sample, and never compare it with another service.
 - Nothing of practice, blessing, week's move or summary follows the last clause: the answer stops
   where the variable does.
@@ -1525,15 +1539,16 @@ def _demo_last_beat(chart: dict[str, Any], question: str,
     """
     beat = saju.open_variable(chart, question, year=year)
     if beat["kind"] == "timing":
-        pacing = (f"the {notes['pacing']['animal']} month ({notes['pacing']['hanja']}), from "
-                  f"{human_date(notes['pacing']['starts'])}" if notes.get("pacing")
-                  else f"no month of {year} meets their Day branch as a clash")
-        opening = (f"the {notes['opening']['animal']} month ({notes['opening']['hanja']}), from "
-                   f"{human_date(notes['opening']['starts'])}" if notes.get("opening")
-                   else f"no month of {year} meets their Day branch as a combination")
+        # One month, the same one the free card names (saju.decisive_month): the
+        # closing clause never picks between two windows, so the chat, the card
+        # and the paywall cannot disagree (2026-12-31).
+        month = beat.get("month") or saju.decisive_month(chart, year)
+        when = (f"the {month['animal']} month ({month['hanja']}), from {human_date(month['starts'])}"
+                if month else f"no month of {year} meets their Day branch directly")
         return ("The question reaches for the year ahead or a month, so name no subject mark: close on "
-                f"one of these two calculated {year} windows, with its date, and no other month — "
-                f"{pacing}, or {opening} — and say only that it exists and why it matters.")
+                f"the chart's ONE decisive {year} month, with its date, and no other month — "
+                f"{when} — the same month the free card on their screen names. Say only "
+                "that it exists and why it matters.")
     return (f"The question is about {saju.OPEN_TOPIC_NAMES.get(beat['topic'], 'this chart')}, not "
             f"next year: name no {year} month and no {year} timing. Close on this mark of their own "
             f"subject, in one clause — {beat['mark']} — and say why it decides what they asked.")
@@ -2336,7 +2351,8 @@ def _hidden_body(chart: dict[str, Any]) -> str:
         rows = table.get(key) or []
         if not pillar or not rows:
             continue
-        held = ", ".join(f"{row['stem']} ({row['god']['korean']})" for row in rows)
+        held = ", ".join(f"{row['stem']} ({_GOD_EN.get(row['god']['korean'], row['god']['english'])})"
+                         for row in rows)
         said.append(f"the {key} branch {pillar['branch']} holds {held}")
         for row in rows:
             seats.setdefault(row["god"]["korean"], []).append(f"{key} {row['role_korean']}")
@@ -2349,11 +2365,11 @@ def _hidden_body(chart: dict[str, Any]) -> str:
     times = "every branch holds one" if len(where) > 3 else f"it appears {len(where)} times"
     body = ("Under the eight characters there is a second layer, and this is where a chart keeps what "
             "it does not say out loud: " + "; ".join(said) + f". The hidden stem that keeps coming back "
-            f"is {god} — {times} — and it is read this way: {gloss}. "
+            f"is {_GOD_EN.get(god, god)} — {times} — and it is read this way: {gloss}. "
             f"That is the quiet operator in you: the part of the chart that has been doing the work "
-            "while the visible pillars took the credit. Its main stem (본기) is the role you can name; "
-            "the middle one (중기) is the turning point you feel before you can explain it; the last "
-            "(여기) is the habit that outlasts every resolution. None of them is a fault — they are the "
+            "while the visible pillars took the credit. Its main stem is the role you can name; "
+            "the middle one is the turning point you feel before you can explain it; the last "
+            "is the habit that outlasts every resolution. None of them is a fault — they are the "
             "reason your surface and your inside are two different rooms, and why the people who know "
             "you well have always seen more than your résumé does.")
     return body
@@ -2374,7 +2390,7 @@ def _stars_body(chart: dict[str, Any]) -> str:
         lines = []
         for star in data["stars"]:
             where = ", ".join(seats.get(key, key) for key in star["pillars"])
-            lines.append(f"{star['english']} ({star['hanja']} {star['korean']}) sits on your "
+            lines.append(f"{star['english']} ({star['hanja']}) sits on your "
                          f"{' and '.join(star['pillars'])} branch {star['branch']} — {where} — and it reads "
                          f"as {star['meaning']}")
         body = ("A few stars are hung on the branches in the old tables, and yours carries "
@@ -2383,7 +2399,7 @@ def _stars_body(chart: dict[str, Any]) -> str:
                 "they could name it.")
     void = data["void"]
     if void.get("pillars"):
-        body += (f" The {', '.join(void['pillars'])} pillar sits in the void (空亡 공망): what is there "
+        body += (f" The {', '.join(void['pillars'])} pillar sits in the void (空亡): what is there "
                  "is felt less directly than what is elsewhere in the chart — a thing you hold more "
                  "lightly than the people around you, not a thing that is missing from you. It is why "
                  "you can let go of some things others cannot, and why some of your effort has gone "
@@ -2410,6 +2426,7 @@ def _daewoon_body(chart: dict[str, Any]) -> str:
     before = cycles[index - 1] if index > 0 else None
     after = cycles[index + 1] if index + 1 < len(cycles) else None
     god_ko = now["ten_god"]["korean"]
+    god_en = now["ten_god"]["english"]
     meaning = saju.TEN_GOD_MEANING.get(god_ko, "")
     day_branch = (chart["pillars"].get("day") or {}).get("branch") or ""
     relations = saju.branch_relations(now["branch"], day_branch) if day_branch else []
@@ -2427,13 +2444,13 @@ def _daewoon_body(chart: dict[str, Any]) -> str:
     neighbours = ""
     if before:
         neighbours += (f" The decade before it was {before['hanja']} ({before['ages']}), "
-                       f"{before['ten_god']['korean']}, and that is the weather the first part of this "
+                       f"{before['ten_god']['english']}, and that is the weather the first part of this "
                        "life was built in.")
     if after:
         neighbours += (f" The next one opens at {after['ages']} as {after['hanja']} "
-                       f"({after['ten_god']['korean']}) — the door this decade is walking towards.")
-    return (gate + f"You are living inside the decade of {now['hanja']} ({now['korean']}), ages "
-            f"{now['ages']}: its stem is {god_ko} to your day master — {meaning}." + meeting
+                       f"({after['ten_god']['english']}) — the door this decade is walking towards.")
+    return (gate + f"You are living inside the decade of {now['hanja']}, ages "
+            f"{now['ages']}: its stem is {god_en} to your day master — {meaning}." + meeting
             + neighbours
             + " A decade is a long room, not an event: it sets what the years inside it are read "
             "against, and it is why the same month can feel generous in one stretch of a life and "
@@ -2450,7 +2467,7 @@ def _life_body(chart: dict[str, Any]) -> str:
         god_en, god_ko = saju.ten_god(dm["stem"], month["stem"])
         work = (f"Work. Your month pillar is {month['hanja']} ({month['roman']}) — the weather you "
                 f"work in, and in Korean reading the house of the career. Its stem {month['stem']} "
-                f"is {god_en} ({god_ko}) to your day master: {_TEN_GOD_PLAIN.get(god_ko, '')}. "
+                f"is {god_en} to your day master: {_TEN_GOD_PLAIN.get(god_ko, '')}. "
                 "Build the year's work around that grain instead of against it.")
     wealth = saju.CONTROLS.get(dm["element"], "")
     wealth_count = (chart.get("elements") or {}).get(wealth, 0)
@@ -2537,10 +2554,10 @@ def _year_body(chart: dict[str, Any], year: int = 2027) -> str:
         halves += f" The first half of the year, from Ipchun to the end of July, speaks loudest in {_month_sentence(first)}."
     if second:
         halves += f" The second half, from August into January {year + 1}, turns on {_month_sentence(second)}."
-    return (f"{year} is {made['hanja']} ({made['korean']}) — the Fire Goat — and its saju year turns "
+    return (f"{year} is {made['hanja']} — the Fire Goat — and its saju year turns "
             f"at Ipchun on {human_date(f'{year}-02-04')}, 10:46 KST, not on 1 January. Against your "
-            f"{made['day_master']} day master the year stem {made['stem']} is {god['english']} "
-            f"({god['korean']}): {_TEN_GOD_PLAIN.get(god['korean'], god['meaning'])}. The year branch "
+            f"{made['day_master']} day master the year stem {made['stem']} is {god['english']}: "
+            f"{_TEN_GOD_PLAIN.get(god['korean'], god['meaning'])}. The year branch "
             f"{made['branch']} meets your own day branch with {day_text}. The year brings Fire and "
             f"Earth, and your chart holds {support}: where those are thin the year supplies them, "
             f"and where they are already full it asks you to pace yourself.{halves} Read the year as "

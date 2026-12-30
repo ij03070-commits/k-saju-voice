@@ -2105,6 +2105,63 @@ def pattern_notes(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
     }
 
 
+def _decisive_thin(chart: dict[str, Any]) -> str:
+    """The element this chart holds least — missing first, then the thinnest."""
+    return ((chart.get("missing_elements") or [chart.get("weakest_element") or ""]) or [""])[0]
+
+
+def decisive_month(chart: dict[str, Any], year: int = 2027) -> Optional[dict[str, Any]]:
+    """The ONE month of ``year`` this chart calls decisive — the single source of truth.
+
+    Every surface that names a decisive month reads it from here: the free result
+    card (``teaser2027.free_month``), the room's paywall teaser
+    (``teaser2027.teaser_hook``), the free 60-second chat's closing clause
+    (``open_variable`` and ``topic_focus``) and the month-window block every
+    prompt carries (``sewoon_month_context``). One chart, one month, everywhere.
+
+    The pick, in order: the month that meets the Day branch as an opening (a
+    combination or trine — the door the year leaves unlocked); when the chart
+    has none, the month that asks it to pace (clash, harm, punishment); when
+    neither, the month that supplies the element the chart holds least; when even
+    that is absent, a month that doubles the year's own branch, then the year's
+    first month.
+    """
+    day_branch = (chart.get("pillars", {}).get("day") or {}).get("branch") or ""
+    if not day_branch:
+        return None
+    months = sewoon_months(year, chart)
+    if not months:
+        return None
+    notes = pattern_notes(chart, year)
+    thin = _decisive_thin(chart)
+    carry = next((month for month in months
+                  if thin and thin in (STEM_ELEMENT[month["stem"]],
+                                       BRANCH_ELEMENT[month["branch"]])), None)
+    chosen = notes.get("opening") or notes.get("pacing") or carry
+    if chosen:
+        return chosen
+    return next((month for month in months if month.get("doubles_the_year")),
+                months[0] if months else None)
+
+
+def decisive_month_context(chart: dict[str, Any], year: int = 2027) -> str:
+    """One prompt line for the decisive month, with its dates and its meeting.
+
+    The same month ``decisive_month`` gives the free card and the free chat, so a
+    model answering about the year's turning point reads one month and never has
+    to choose between the windows below it.
+    """
+    month = decisive_month(chart, year)
+    if not month:
+        return ""
+    god = month.get("ten_god") or {}
+    rel = ", ".join(_brief(item) for item in month.get("day_relations") or []) or "no direct meeting"
+    bits = [f"{month['hanja']} ({month['animal']} month) {month['starts']} → {month['ends']}", rel]
+    if god:
+        bits.append(f"month stem {month['stem']} is {god['english']} ({god['korean']})")
+    return " · ".join(bits)
+
+
 # The free chart may name the two months — that is what makes the card feel read —
 # but never their dates. The calendar is the one thing the five minutes add to a
 # chart that has already given away everything else, so both dates are replaced
@@ -2768,11 +2825,15 @@ def sewoon_month_context(chart: dict[str, Any], year: int = 2027) -> str:
     else:
         careful = ("\nNo month this year meets the Day branch as a clash, harm or punishment — say "
                    "that plainly rather than inventing one.")
+    decisive = decisive_month_context(chart, year)
+    decisive_line = (f"\nTHE ONE DECISIVE {year} MONTH (same month as the free card; use it for "
+                     f"the {year} turning point, never another):\n  - {decisive}"
+                     if decisive else "")
     return f"""
 ## THE {year} MONTH WINDOWS (calculated — treat as fact)
 
 {year} as a year is {_year_hanja(year)}. A month's two characters are a MONTH pillar, never a year of
-the same name{_shared_year_note(year)}. Name one only, with its dates.
+the same name{_shared_year_note(year)}. Name one only, with its dates.{decisive_line}
 Months meeting the Day branch {day_branch} (combination or trine opens; clash, harm or punishment
 paces). Name one only, with its dates.
 {lines}{careful}""".strip()
@@ -3978,8 +4039,7 @@ def open_variable(chart: dict[str, Any], question: str = "", year: int = 2027,
     topics = [topic] if topic else question_topics(question, limit=1)
     topic = topics[0] if topics else "general"
     if asks_about_time(question):
-        notes = pattern_notes(chart, year)
-        return {"kind": "timing", "topic": topic, "month": notes.get("pacing") or notes.get("opening"),
+        return {"kind": "timing", "topic": topic, "month": decisive_month(chart, year),
                 "mark": ""}
     return {"kind": "topic", "topic": topic, "month": None,
             "mark": _open_mark(chart, topic, year)}
@@ -5342,14 +5402,15 @@ def topic_focus(chart: dict[str, Any], question: str = "", topic: Optional[str] 
         # No subject in the question: the three marks every reading stands on.
         counts = god_counts(chart)
         day = chart["pillars"].get("day") or {}
-        notes = pattern_notes(chart, block_year)
+        dec = decisive_month(chart, block_year)
         lines = [f"Day master {chart['day_master']['hanja']} and spouse palace "
                  f"{day.get('branch', 'unknown')}: " + _god_summary(counts, "관성", 1)
                  + " / " + _god_summary(counts, "재성", 1),
                  f"Thin element {chart['weakest_element']}, heaviest {chart['dominant_element']}",
-                 (f"The month that asks the most: {notes['pacing']['hanja']} month, "
-                  f"{block_year} {notes['pacing']['starts']}→{notes['pacing']['ends']}" if notes.get("pacing")
-                  else "No month of the year meets the Day branch as a clash"),
+                 (f"The one decisive month of {block_year} (the same month as the free card; use it "
+                  f"for a turning-point question): {dec['hanja']} ({dec['animal']}) month, "
+                  f"{block_year} {dec['starts']}→{dec['ends']}" if dec
+                  else "No month of the year meets the Day branch directly"),
                  _hidden_gods_line(chart, ("day",))]
         blocks.append("### " + TOPIC_TITLES["general"] + "\n"
                       + "\n".join("- " + line for line in lines))
