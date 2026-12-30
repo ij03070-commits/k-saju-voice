@@ -1695,8 +1695,9 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.detail || "Could not draw that chart — check the date and try again.");
       render(data, birth, partner);
-      /* A sample opened before the date named itself in the kicker at the foot
-         of the result; the visitor's own chart (or the pair's) takes it back. */
+      /* The visitor's own chart (or the pair's) takes the sample bar and the
+         sample kicker back. */
+      setSampleBar(false, false);
       const kicker = $("#chartKicker");
       if (kicker && !partner) kicker.textContent = "Your K-Saju · four pillars";
       jumpToResult();
@@ -1811,6 +1812,7 @@
         if (pairSample) msg.textContent = "This is a sample couple (18 May 1992, London + 14 Sep 1991, Seoul) — not yours. Enter your two dates above and your own charts take their place.";
         else msg.textContent = "This is a sample chart (18 May 1992, London) — not yours. Enter your date above and your own chart takes its place.";
       }
+      setSampleBar(true, pairSample);
       jumpToResult();
     } catch (error) {
       if (msg) {
@@ -1818,6 +1820,34 @@
         msg.textContent = "Could not open the sample chart just now — enter your date above for your own chart.";
       }
     }
+  }
+
+  /* The sample card names itself. A "Try a sample" tap draws the same Hanji
+     card a visitor's own chart draws, scrolled to the top of the screen with
+     the $4.99 door on it — so the bar at the head of the card says plainly that
+     this is the 1992-05-18 London sample ("not yours") and gives the one way
+     back: the date field the page scrolled past. The kicker sits at the foot of
+     the card and the form message is off-screen by then. Every real chart keeps
+     both bars hidden. */
+  function setSampleBar(on, pair) {
+    const solo = $("#crSample");
+    const duo = $("#compatSample");
+    if (solo) solo.hidden = !(on && !pair);
+    if (duo) duo.hidden = !(on && pair);
+  }
+
+  /* "Enter your own birth date ↑": back up the page to the one field the date
+     goes in, with the cursor already in it. */
+  function backToOwnDate() {
+    const field = $("#birthDate");
+    if (!field) return;
+    try {
+      const y = field.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    } catch (e) {
+      try { field.scrollIntoView({ block: "center" }); } catch (e2) { /* old browser */ }
+    }
+    try { field.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
   }
 
   /* ---------- boot ---------- */
@@ -1836,6 +1866,10 @@
     if (form) form.addEventListener("submit", submit);
     const sampleBtn = $("#guideSampleOpen");
     if (sampleBtn) sampleBtn.addEventListener("click", openGuideSample);
+    ["#crOwnDate", "#compatOwnDate"].forEach((sel) => {
+      const btn = $(sel);
+      if (btn) btn.addEventListener("click", backToOwnDate);
+    });
   }
 
   if (document.readyState === "loading") {

@@ -4909,6 +4909,28 @@ html.ks-autostart #intake { display: none; }
   content: ""; width: 4px; height: 4px; background: var(--cr-accent);
   transform: rotate(45deg); flex: 0 0 auto; opacity: 0.85;
 }
+/* The sample bar ("Try a sample chart" on the two tool pages): the sample card
+   is the same Hanji reveal the visitor's own chart draws, so the card says so
+   at the top and hands back the one way out — the date field above the card.
+   Hidden (the hidden attribute) on every real chart. */
+.cr-sample {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px;
+  margin: 10px 0 0; padding: 7px 10px;
+  border: 1px dashed var(--cr-accent-line); background: var(--cr-accent-soft);
+}
+.cr-sample-tag {
+  font-family: var(--mono); font-size: 9px; font-weight: 500; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--cr-accent); white-space: nowrap;
+}
+.cr-sample-text { font-family: var(--edit); font-size: 12px; color: var(--muted-2); }
+.cr-sample-own {
+  display: inline-flex; align-items: center; min-height: 36px;
+  border: 0; background: none; padding: 8px 0; cursor: pointer;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 700; color: var(--ink);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+  -webkit-tap-highlight-color: rgba(138, 95, 36, 0.15);
+}
+.cr-sample-own:hover { color: var(--cr-accent); }
 .cr-archetype {
   font-family: var(--disp); font-weight: 600; font-size: clamp(28px, 3.6vw, 36px);
   letter-spacing: .055em; color: var(--text); line-height: 1.06;
