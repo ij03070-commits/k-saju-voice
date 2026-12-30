@@ -375,12 +375,15 @@
    * Compatibility). Only the tapped card stays marked, and the couple page's
    * heading, hookline, partner label and button speak that question. The ex
    * question can be read from one date alone (the partner field is optional),
-   * so the label says so instead of making a second date look required. */
+   * so the label says so instead of making a second date look required.
+   * Every love answer on Quora links here as ?concern=love with no card at all:
+   * that is the "will they come back" question too, so a bare concern=love
+   * arrives with the Love & Ex Timing copy and one open date field. */
   const QUERY_CARDS = ["ex", "marriage"];
   const CARD_ARRIVAL = {
     ex: {
       h1: "Love & Ex Timing: will they come back in 2027?",
-      lead: "Your date of birth is enough to begin; add theirs if you have it. Two Four Pillars charts: the day masters, the spouse palaces, and the one 2027 month you share. Free, no signup.",
+      lead: "Your date of birth is enough to begin; add theirs if you have it. Your day masters and the one 2027 month you share. Free, no signup.",
       hookline: "Enter your birth date — and theirs if you have it — to see your 2027 love window. Free, no signup.",
       partner: "Their date of birth (optional)",
       button: "See my free 2027 love chart →"
@@ -396,8 +399,15 @@
 
   function applyQueryCard() {
     let card = "";
+    let concern = "";
     try { card = new URLSearchParams(window.location.search).get("card") || ""; } catch (e) { /* old browser */ }
-    if (QUERY_CARDS.indexOf(card) < 0) return;
+    try { concern = new URLSearchParams(window.location.search).get("concern") || ""; } catch (e) { /* old browser */ }
+    if (QUERY_CARDS.indexOf(card) < 0) {
+      /* Every love answer links to ?concern=love with no card: that is the
+         love & ex question, and the couple page answers it from one date. */
+      if (isCompatPage() && concern === "love") card = "ex";
+      else return;
+    }
     document.querySelectorAll(".concern-card[data-card]").forEach((el) => {
       const on = el.dataset.card === card;
       el.classList.toggle("is-active", on);
@@ -406,8 +416,6 @@
     });
     /* Both cards are the love question — if the URL came without a concern,
        the focus chip is still set to it. */
-    let concern = "";
-    try { concern = new URLSearchParams(window.location.search).get("concern") || ""; } catch (e) { /* old browser */ }
     if (QUERY_CONCERNS.indexOf(concern) < 0) {
       document.querySelectorAll(".chip[data-concern]").forEach((chip) =>
         chip.setAttribute("aria-pressed", String(chip.dataset.concern === "love")));
@@ -425,6 +433,23 @@
     if (plabel) plabel.textContent = copy.partner;
     const btn = $("#chartBtn");
     if (btn) btn.textContent = copy.button;
+    /* Love & Ex Timing is read from one date: drop the second date ("Optional —
+       birth time..." fold keeps it) out of the first screen until tapped. */
+    if (card !== "marriage") {
+      const pfield = $("#partnerField");
+      const toggle = $("#partnerToggle");
+      if (pfield && toggle) {
+        pfield.hidden = true;
+        toggle.hidden = false;
+        toggle.addEventListener("click", () => {
+          pfield.hidden = false;
+          toggle.hidden = true;
+          toggle.setAttribute("aria-expanded", "true");
+          const input = $("#partnerDate");
+          if (input) { try { input.focus(); } catch (e) { /* a nicety */ } }
+        });
+      }
+    }
   }
 
   function setupChips() {
