@@ -316,12 +316,31 @@
    * month-first reading is a date (18/5/1992 gives 1851992). A string that
    * opens like a year-first eight-digit date still being typed (1992-05-1…)
    * is left to the eight-digit parser. */
+  /* Six digits can still be the start of an eight-digit keypad date: 111919
+   * is 11/19 and the first two digits of 1992 (11191992). So a six-digit
+   * string is read as "month day year" only when the year is one a person
+   * can have been born in (1930 or later) and its first four digits do not
+   * already read as a month and a day. Otherwise it is left as typed: the
+   * date sheet then asks for the whole date instead of snapping 111919 to
+   * 1919-01-01. */
+  function opensLikeEightDigitDate(digits) {
+    const a = Number(digits.slice(0, 2));
+    const b = Number(digits.slice(2, 4));
+    const mmdd = `2000-${String(a).padStart(2, "0")}-${String(b).padStart(2, "0")}`;
+    const ddmm = `2000-${String(b).padStart(2, "0")}-${String(a).padStart(2, "0")}`;
+    return !!(dateParts(mmdd) || dateParts(ddmm));
+  }
+
   function isoFromShortDigits(digits) {
     const lead = Number(digits.slice(0, 4));
     const month = Number(digits.slice(4, 6));
     if (lead >= 1900 && lead <= 2050 && month >= 1 && month <= 12) {
       if (digits.length === 6) return "";
       if ("0123".indexOf(digits.charAt(6)) >= 0) return "";
+    }
+    if (digits.length === 6) {
+      const shortYear = Number(digits.slice(2, 6));
+      if (shortYear < 1930 || opensLikeEightDigitDate(digits)) return "";
     }
     let candidates;
     if (digits.length === 7) {
