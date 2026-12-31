@@ -76,7 +76,7 @@ def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     # The charm is the decided reward, named with the reading it comes with...
     assert "Free 60-second chat first, then" in text and "the answer, and a charm to keep" in text
     assert "$4.99" in text
-    assert "the 2027 부적" in text or "부적 beside them" in text
+    assert "the 2027 Korean talisman (bujeok)" in text or "talisman (bujeok) beside them" in text
     assert "Full Saju Summary" in text
     # ...and the first screen no longer prices "all three parts" as a bundle.
     assert "all three parts" not in body
@@ -84,7 +84,7 @@ def test_the_reward_is_the_charm_at_the_end_not_a_list_of_three(client):
     # The three-item tower under the phone line is gone; the gift block below
     # the button names the reading and the charm, two items and no third.
     reward = flat(slice_between(hook, 'class="hook-gift-copy"', "</form>"))
-    assert "the 5 full minutes" in reward and "부적" in reward
+    assert "the 5 full minutes" in reward and "talisman (bujeok)" in reward
 
 
 def test_the_price_is_not_asked_for_before_the_date(client):

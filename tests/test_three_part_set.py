@@ -231,7 +231,7 @@ def test_the_report_mail_carries_all_three_parts(birth_payload):
     assert "WHAT WE TALKED ABOUT" in text
     assert "YOUR FIVE ELEMENTS" in text
     assert "THE MONTHS TO BREATHE AND THE MONTHS TO PACE" in text
-    assert "YOUR PERSONAL 2027 KOREAN 부적" in text
+    assert "YOUR PERSONAL 2027 KOREAN TALISMAN (BUJEOK)" in text
     # The charm is delivered, not merely mentioned: the month and its line are in the mail.
     assert made["breath"] in text and made["line"] in text
     assert "https://example.test/report/rep_1#talisman" in text
@@ -248,6 +248,6 @@ def test_the_download_is_the_same_set(client, app_module, monkeypatch, birth_pay
     body = client.get(f"/report/{report_id}.md").text
     assert "1. What We Talked About" in body
     assert "2. Your Full Saju Summary" in body
-    assert "3. Your Personal 2027 Korean 부적" in body
+    assert "3. Your Personal 2027 Korean Talisman (bujeok)" in body
     for heading in PAID_SECTIONS:
         assert heading in body, heading
