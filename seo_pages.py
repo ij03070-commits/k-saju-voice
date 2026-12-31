@@ -636,7 +636,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
         )
         items = (f"<li>Your {minutes}-minute reading of the two of you — live voice or chat</li>",
                  "<li>Your written report of both charts, in your language, with the 2027 months you share</li>",
-                 "<li>A 2027 부적 (charm) cut for each of you</li>",
+                 "<li>A 2027 talisman (bujeok) cut for each of you</li>",
                  "<li>One payment, no subscription, no signup before the free charts</li>")
     else:
         intro = (
@@ -647,7 +647,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
         )
         items = (f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>",
                  "<li>Your written 2027 report, in your language, on screen and emailed</li>",
-                 "<li>Your 2027 부적 (charm) cut to your own chart</li>",
+                 "<li>Your 2027 talisman (bujeok) cut to your own chart</li>",
                  "<li>One payment, no subscription, no signup before the free chart</li>")
     return (
         '<div class="seo-offer">'
@@ -794,7 +794,7 @@ def _calculator_page() -> dict[str, Any]:
         "<p>The free chart tells you what you are made of. The five minutes tell you what "
         "it means this year: the month 2027 leans on, the month it opens, the one thing to "
         "carry and the one thing to put down. It ends with a written report you keep and a "
-        "2027 부적 cut from your own chart. If the chart is enough, keep the chart — it is "
+        "2027 talisman (bujeok) cut from your own chart. If the chart is enough, keep the chart — it is "
         "free either way.</p>"
         "<h2>Which day master are you?</h2>"
         "<p>If you already know your day stem, the ten guides are here:</p>"
@@ -842,7 +842,7 @@ def _calculator_page() -> dict[str, Any]:
             ("Is the chart really free?",
              "Yes — the four pillars, element balance, Ten Gods and ten-year luck pillars cost "
              "nothing and need no email. The five-minute live reading, the written 2027 "
-             "report and the 2027 부적 are the $4.99 set. There is no subscription."),
+             "report and the 2027 talisman (bujeok) are the $4.99 set. There is no subscription."),
             ("Can I use it for someone else?",
              "Yes — enter their birth date as their own. For a couple, the compatibility page "
              "takes two dates and reads the charts against each other."),
@@ -957,7 +957,7 @@ def _compatibility_page() -> dict[str, Any]:
              "the wording of the paid reading changes with what you want to ask."),
             ("How much is the couple reading?",
              "The two charts and the free comparison cost nothing. The five-minute live "
-             "reading of the two of you, the written report and the couple's 2027 부적 set "
+             "reading of the two of you, the written report and the couple's 2027 talisman (bujeok) set "
              "are $4.99 — one payment, no subscription. There is also a couple charm set sold "
              "on its own if that is all you want."),
         ],
@@ -1029,7 +1029,7 @@ def _year_page() -> dict[str, Any]:
         "months stay sealed on the free page because they are the answer, and answers are "
         "what the five minutes are for. In the paid reading a Korean reader names the two "
         "months that matter for your chart: the one that presses and the one where you "
-        "breathe again — and the one line for your year that goes on the 2027 부적.</p>"
+        "breathe again — and the one line for your year that goes on the 2027 talisman (bujeok).</p>"
     )
     return _page(
         "/2027-fire-goat-bazi",
@@ -1070,7 +1070,7 @@ def _year_page() -> dict[str, Any]:
             ("What about the months of my own chart?",
              "The free chart shows your 2027 pillars and the months as a locked preview; the "
              "paid five minutes name the month that presses and the month you breathe again, "
-             "with the dates, and put the opening month on your 2027 부적."),
+             "with the dates, and put the opening month on your 2027 talisman (bujeok)."),
         ],
         related=[
             ("/bazi-calculator", "Free BaZi calculator",
