@@ -1850,6 +1850,34 @@
     try { field.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
   }
 
+  /* An answer on Quora links straight to the tool (…?concern=love#guideTool).
+     The browser's jump to that anchor leaves the page's own question above the
+     screen — the h1 sat at -346px on a 390x844 phone — so a visitor who came
+     from "will my ex come back in 2027?" landed on a bare date field with no
+     headline and no brand in view (measured live 12-31: h1 -346 at 390x844,
+     -257 at 375x667, -393 at 1440x900). The first screen is built so the
+     heading, the question shelf and the date field with its button all fit
+     together (button bottom 485px at 375x667, 628px at 390x844, 756px at
+     1440x900), so an anchored arrival starts at the top of the page instead. */
+  function startAnchoredArrivalAtTop() {
+    if (window.location.hash !== "#guideTool") return;
+    try { window.scrollTo(0, 0); } catch (e) { /* old browser */ }
+  }
+
+  /* The browser makes its own jump to the anchor when the page finishes
+     loading, after this script has booted, so the top is put back once more
+     after that jump. */
+  function keepTopAfterTheAnchorJump() {
+    startAnchoredArrivalAtTop();
+    const alreadyLoaded = document.readyState === "complete";
+    if (alreadyLoaded) return;
+    window.addEventListener("load", () => {
+      startAnchoredArrivalAtTop();
+      window.requestAnimationFrame(startAnchoredArrivalAtTop);
+      window.setTimeout(startAnchoredArrivalAtTop, 60);
+    }, { once: true });
+  }
+
   /* ---------- boot ---------- */
 
   function init() {
@@ -1862,6 +1890,7 @@
     applyQueryConcern();
     applyQueryCard();
     setupReadingTools();
+    keepTopAfterTheAnchorJump();
     const form = $("#chartForm");
     if (form) form.addEventListener("submit", submit);
     const sampleBtn = $("#guideSampleOpen");
