@@ -3155,11 +3155,18 @@
    * chart is drawn into the result with sample: true (never counted on the
    * funnel, never spending the visitor's rate limit) and the page scrolls to
    * it. Their own date replaces it the moment they submit one; the banner
-   * carries the way back to the date field. */
+   * carries the way back to the date field.
+   *
+   * The button sits on the first screen, so the sample opens beside the hero
+   * the same way the hero's own chart does (placeResultBesideHero): the box
+   * used to stay ~19,000px down in the chart section and the tap threw the
+   * visitor out of the form to the middle of the page. The sample banner's
+   * "Enter your own birth date ↑" then returns to the date field right above. */
   async function openSample() {
     if (!$("#chartResult")) return;
     try {
       const data = await fetchSample();
+      placeResultBesideHero();
       render(data, { sample: true });
       jumpToResult();
     } catch (error) {

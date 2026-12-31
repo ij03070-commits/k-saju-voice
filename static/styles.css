@@ -5185,6 +5185,12 @@ html.ks-autostart #intake { display: none; }
   color: var(--muted); filter: blur(4.2px); -webkit-filter: blur(4.2px);
   user-select: none; -webkit-user-select: none; pointer-events: none;
 }
+/* What one locked row holds, said plainly above its blurred shape: the row name
+   alone ('Wealth & career transition') said too little of what the $4.99 opens. */
+.cr-lock-get {
+  margin: 4px 0 0; font-family: var(--edit); font-size: 12.5px; line-height: 1.4;
+  color: var(--cr-accent); text-wrap: pretty;
+}
 .cr-monthstrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 8px 0 2px; }
 .cr-mchip {
   display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
@@ -5214,6 +5220,7 @@ html.ks-autostart #intake { display: none; }
   .cr-month-label { font-size: 20px; }
   .cr-month-line { font-size: 13px; }
   .cr-lock-name { font-size: 15px; }
+  .cr-lock-get { font-size: 12px; }
   .cr-lock-row { padding: 8px 10px 9px; }
   .cr-mchip i { display: none; }
   .cr-mchip b { font-size: 12.5px; }
