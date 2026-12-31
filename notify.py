@@ -279,7 +279,7 @@ def talisman_email(link: str, brand: str = "", retrieve_url: str = "",
         f"Thank you for your {brand} talisman.\n\n"
         f"Open your private page and enter your birth date, birth time (or \"unknown\"), "
         f"gender and the one wish you want carried into 2027:\n{link}\n\n"
-        "Your 부적 (bujeok) is drawn from that chart — your day master in the red seal, the "
+        "Your talisman (bujeok) is drawn from that chart — your day master in the red seal, the "
         "2027 month you breathe again beneath it, one warm line for the year — and your one-page "
         "2027 summary sits beside it. Save the PNG (1080 x 1920, cut 9:16) to your lock screen.\n"
         "Nothing on it identifies you: no birth date, no hour, no name.\n"
@@ -306,7 +306,7 @@ def talisman_email(link: str, brand: str = "", retrieve_url: str = "",
   {lost_html}"""
     html = _shell(brand, "K·SAJU · KOREAN FORTUNE & DESTINY",
                   "One step left for your talisman",
-                  "Thank you — your 2027 부적 is made from your own chart, and it takes one minute to ask "
+                  "Thank you — your 2027 talisman (bujeok) is made from your own chart, and it takes one minute to ask "
                   "for it.", body, "For guidance and reflection only. Not medical, legal or financial advice.")
     return subject, text, html
 
@@ -321,7 +321,7 @@ def _couple_talisman_email(link: str, brand: str, retrieve_url: str) -> tuple[st
         f"Open your private page and enter both birth dates (and birth times, or \"unknown\"), "
         f"the calendar each one is written in, and the one wish you want carried into 2027 "
         f"for the two of you:\n{link}\n\n"
-        "Two 부적 (bujeok) are drawn from those two charts — one for each of you, each with its "
+        "Two talismans (bujeok) are drawn from those two charts — one for each of you, each with its "
         "own day master in the red seal, the 2027 month you both breathe again written beneath "
         "it, and the same wish character pressed into both. Save each PNG (1080 x 1920, cut 9:16) "
         "to a lock screen.\n"
@@ -337,7 +337,7 @@ def _couple_talisman_email(link: str, brand: str, retrieve_url: str) -> tuple[st
     padding:13px 22px;border-radius:999px;font-weight:600">Make our two talismans</a></p>
   <p style="color:#c8cbd9;line-height:1.7;font-size:14px">On the page: both birth dates, the
   calendar each one is written in, the birth times (or \"unknown\"), and the one wish you want
-  carried into 2027 for the two of you. Two 부적 are drawn from those two charts — one for each
+  carried into 2027 for the two of you. Two talismans (bujeok) are drawn from those two charts — one for each
   of you, each with its own day master in the red seal, the 2027 month you both breathe again
   written beneath it, and the same wish character pressed into both. Save each PNG
   (1080 x 1920, cut 9:16) to a lock screen.<br>
@@ -394,8 +394,8 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
         lines += [note, ""]
     if parts:
         lines += ["Your reading is one set of three, and all of it is here: the five minutes written "
-                  "down (Part 1), the full saju summary (Part 2), and your personal 2027 부적 "
-                  "(Part 3).", ""]
+                  "down (Part 1), the full saju summary (Part 2), and your personal 2027 talisman "
+                  "(bujeok) (Part 3).", ""]
     if parts:
         for part in parts:
             lines += [f"PART {part.get('number', '')} OF 3 - {str(part.get('title', '')).upper()}",
@@ -411,7 +411,7 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
                   hook.get("one_line", ""), ""]
         for section in compat.get("sections") or []:
             lines += [section["heading"].upper(), section["body"], ""]
-    lines += ["PART 3 OF 3 - YOUR PERSONAL 2027 KOREAN 부적", *charm_lines, "",
+    lines += ["PART 3 OF 3 - YOUR PERSONAL 2027 KOREAN TALISMAN (BUJEOK)", *charm_lines, "",
               f"Open the report page to keep it on your phone: {url}#talisman", ""]
     lines += [CONSOLATION, "", BRAND_LINE, KIND_LINE, "", consolation_letter(chart), "",
               f"Full report: {url}", "",
@@ -441,7 +441,7 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
     if parts:
         body += ('<p style="color:#c8cbd9;line-height:1.6;font-size:14px">Your reading is one set of '
                  'three, and all of it is here: the five minutes written down, the full saju summary, '
-                 'and your personal 2027 부적.</p>')
+                 'and your personal 2027 talisman (bujeok).</p>')
         body += "".join(part_html(part) for part in parts)
     else:
         body += "".join(
@@ -475,10 +475,10 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
              f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
              f'PART 3 OF 3</div>'
              f'<h1 style="font-family:Georgia,serif;font-weight:500;font-size:23px;margin:6px 0 8px">'
-             f'Your Personal 2027 Korean 부적</h1>{charm}'
+             f'Your Personal 2027 Korean Talisman (bujeok)</h1>{charm}'
              f'<p style="margin:14px 0 0"><a href="{url}#talisman" style="display:inline-block;'
              f'background:#e8c88a;color:#141728;text-decoration:none;padding:11px 18px;'
-             f'border-radius:999px;font-weight:600;font-size:14px">Open my 부적 and save it</a></p>'
+             f'border-radius:999px;font-weight:600;font-size:14px">Open my talisman and save it</a></p>'
              f'</div>')
     # The report is consolation before it is information: the email ends on the
     # warm word, not on the link.

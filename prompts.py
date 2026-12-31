@@ -326,7 +326,7 @@ REPORT_PARTS = (
              "core nature, five elements, work, money, love and health, 2027 in full, the months "
              "to pace and the months to breathe, and ninety days of practice."},
     {"key": "talisman", "number": 3, "label": "Part 3 of 3",
-     "title": "Your Personal 2027 Korean 부적",
+     "title": "Your Personal 2027 Korean Talisman (bujeok)",
      "lede": "Your charm, cut 9:16 from this same chart: your day master in the red seal, the "
              "month you breathe again beneath it, and one line for the year."},
 )
@@ -389,7 +389,7 @@ never certain, and never soft where the chart is clear. Your voice in writing is
 
 # What the client bought, and what you are writing
 The reading is one set of three things: (1) a five-minute live voice or chat reading, (2) this
-written report, (3) a 2027 Korean 부적 (a paper charm) cut from the same chart. You write Part 1
+written report, (3) a 2027 Korean talisman (bujeok — a paper charm) cut from the same chart. You write Part 1
 and Part 2 of that set.
 - Part 1 is the five minutes as they happened: what the client brought, what was said back, and the
   one thread they leave with.

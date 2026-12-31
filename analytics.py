@@ -171,19 +171,22 @@ def is_bot(user_agent: str) -> bool:
     return False
 
 
-def note(user_agent: str, name: str, path: str = "", internal: bool = False) -> bool:
+def note(user_agent: str, name: str, path: str = "", internal: bool = False,
+         machine: bool = False) -> bool:
     """Count one step. Never raises: a lost count is the only possible outcome.
 
-    Only a person's step reaches the funnel (`events`). A crawler's, or one of
-    our own probes (`internal=True`), is counted apart in `skipped_events` under
-    its own kind — never in `events`, so the funnel and every old total stay
-    what they were.
+    Only a person's step reaches the funnel (`events`). A crawler's, one of
+    our own probes (`internal=True`), or a request whose own shape says no
+    person opened it (`machine=True`: a HEAD probe, a browser's prefetch or
+    prerender of a link) is counted apart in `skipped_events` under its own
+    kind — never in `events`, so the funnel and every old total stay what they
+    were, and a prefetched door link can never read as a tap.
     """
     try:
         if internal:
             store.record_skipped_event(KIND_TEST, name, path)
             return False
-        if is_bot(user_agent):
+        if machine or is_bot(user_agent):
             store.record_skipped_event(KIND_BOT, name, path)
             return False
         store.record_event(name, path)
@@ -325,10 +328,11 @@ def referral_source(referer: str = "", utm_source: str = "", host: str = "",
 
 
 def note_referral(user_agent: str, referer: str = "", utm_source: str = "",
-                  host: str = "", base_url: str = "", internal: bool = False) -> Optional[str]:
+                  host: str = "", base_url: str = "", internal: bool = False,
+                  machine: bool = False) -> Optional[str]:
     """Count one anonymous arrival source for the day. Never raises."""
     try:
-        if internal or is_bot(user_agent):
+        if internal or machine or is_bot(user_agent):
             return None
         source = referral_source(referer, utm_source, host, base_url)
         if not source:
@@ -476,6 +480,31 @@ def checkout_by_page(rows: list[dict[str, Any]]) -> dict[str, int]:
     return dict(sorted(totals.items(), key=lambda item: (-item[1], item[0])))
 
 
+# The short doors an offer written outside the site opens (`/go/voice`,
+# `/go/couple`, `/go/talisman`). /health names them one by one so a DM or answer
+# link's own taps can be read apart from the buttons on our pages; anything
+# else under /go/ is only counted as `other`. Only the server's own door name is
+# ever a key — never the utm values the link carried.
+DOOR_PREFIX = "/go/"
+DOOR_SLUGS = ("voice", "couple", "talisman")
+DOOR_OTHER = "other"
+DOOR_BUCKETS = (*DOOR_SLUGS, DOOR_OTHER)
+
+
+def door_breakdown(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Human checkout clicks through the /go/ doors, one count per door name."""
+    out: dict[str, int] = {name: 0 for name in DOOR_BUCKETS}
+    for row in rows:
+        if row["name"] != CHECKOUT_CLICK:
+            continue
+        path = row.get("path") or ""
+        if not path.startswith(DOOR_PREFIX):
+            continue
+        slug = path[len(DOOR_PREFIX):]
+        out[slug if slug in DOOR_SLUGS else DOOR_OTHER] += int(row["count"])
+    return out
+
+
 def _traffic_breakdown(human_rows: list[dict[str, Any]],
                        skipped_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Human views beside the crawler and probe views that were kept apart."""
@@ -504,11 +533,13 @@ def summary(days: int = 7) -> dict[str, Any]:
                   **_traffic_breakdown(today_rows, today_skipped),
                   "landing_views": landing_views(today_rows),
                   "paths": path_breakdown(today_rows),
+                  "doors": door_breakdown(today_rows),
                   "referrers": referrers(today_rows)},
         "last_days": {"days": days, **funnel(rows),
                       **_traffic_breakdown(rows, skipped),
                       "landing_views": landing_views(rows),
                       "paths": path_breakdown(rows),
+                      "doors": door_breakdown(rows),
                       "referrers": referrers(rows)},
     }
 

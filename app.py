@@ -1252,14 +1252,53 @@ def _is_probe(request: Request) -> bool:
                               request.query_params.get(analytics.SKIP_QUERY, ""))
 
 
+# The shapes a request takes when no person pressed anything: a HEAD probe (a
+# link checker that asks for the headers only), a browser's prefetch or
+# prerender run ahead of the reader (Sec-Purpose / Purpose / X-Purpose / X-Moz),
+# or a subresource request that is not a top-level page navigation
+# (Sec-Fetch-Mode / Sec-Fetch-Dest, sent by every current browser). A real tap
+# on a link or a button is a GET whose Sec-Fetch-Mode is `navigate` for a
+# `document`; a browser old enough to send no Sec-Fetch-* header at all is left
+# as a person, so nothing is lost. Counted apart in the bot bucket, never in
+# the human funnel.
+_PREFETCH_HINTS = ("prefetch", "prerender", "preview", "preload")
+
+
+def _is_machine_request(request: Request) -> bool:
+    """True when the request's own shape says a machine, not a tap, opened it.
+
+    Only page loads are judged: a POST is the page's own beacon or a payment
+    webhook (the browser marks a beacon `Sec-Fetch-Mode: cors`), so it keeps
+    counting as before.
+    """
+    if request.method == "HEAD":
+        return True
+    if request.method != "GET":
+        return False
+    hints = " ".join((request.headers.get("sec-purpose") or "",
+                      request.headers.get("purpose") or "",
+                      request.headers.get("x-purpose") or "",
+                      request.headers.get("x-moz") or "")).lower()
+    if any(word in hints for word in _PREFETCH_HINTS):
+        return True
+    mode = (request.headers.get("sec-fetch-mode") or "").strip().lower()
+    if mode and mode != "navigate":
+        return True
+    dest = (request.headers.get("sec-fetch-dest") or "").strip().lower()
+    return bool(dest and dest != "document")
+
+
 def _note(request: Request, name: str, path: str = "", internal: bool = False) -> None:
     """Count one anonymous step for this request.
 
     A probe (`internal=True`, the test header, `?internal=1`, or an owner test
     session) is filed in the test bucket and never touches the human funnel.
+    A request whose shape says no person opened it (HEAD, prefetch, prerender,
+    a non-navigation fetch) is filed in the bot bucket by `_is_machine_request`.
     """
     analytics.note(request.headers.get("user-agent", ""), name, path,
-                   internal=bool(internal) or _is_probe(request))
+                   internal=bool(internal) or _is_probe(request),
+                   machine=_is_machine_request(request))
 
 
 def _note_referral(request: Request) -> None:
@@ -1268,7 +1307,8 @@ def _note_referral(request: Request) -> None:
                             request.headers.get("referer", ""),
                             request.query_params.get("utm_source", ""),
                             request.headers.get("host", ""), PUBLIC_BASE_URL,
-                            internal=_is_probe(request))
+                            internal=_is_probe(request),
+                            machine=_is_machine_request(request))
 
 
 # ---------------------------------------------------------------------------
@@ -1416,7 +1456,12 @@ def offer_door_target(slug: str) -> str:
 
 @app.get("/go/{slug}")
 async def offer_door(request: Request, background: BackgroundTasks, slug: str):
-    """A counted door to Gumroad for an offer written outside the site."""
+    """A counted door to Gumroad for an offer written outside the site.
+
+    The redirect answers every request the same way; only a person's GET tap
+    (no HEAD, no prefetch hint, a top-level navigation) is counted in the human
+    funnel. The rest land in the bot bucket (`_is_machine_request`).
+    """
     target = offer_door_target(slug)
     if not target:
         raise HTTPException(404, "Not found.")
@@ -4222,7 +4267,7 @@ def report_markdown(session: dict[str, Any]) -> str:
     parts = [part for part in (report.get("parts") or []) if part.get("sections")]
     if parts:
         lines += ["Your reading is one set of three: the five minutes written down (Part 1), the full "
-                  "saju summary (Part 2), and your personal 2027 부적 (Part 3 — keep it from the report "
+                  "saju summary (Part 2), and your personal 2027 talisman (bujeok) (Part 3 — keep it from the report "
                   "page; it is drawn 9:16 for a phone lock screen).", ""]
         for part in parts:
             lines += [f"# {part.get('number', '')}. {part.get('title', '')} — {part.get('label', '')}",
@@ -4239,14 +4284,14 @@ def report_markdown(session: dict[str, Any]) -> str:
                       "pace, ninety days of practice and a warm letter — comes with the full "
                       "five-minute reading.", ""]
         if paid:
-            lines += ["# 3. Your Personal 2027 Korean 부적 — Part 3 of 3", "",
-                      "부적 · bujeok, the paper charm a Korean keeps for the year ahead. Yours is cut "
+            lines += ["# 3. Your Personal 2027 Korean Talisman (bujeok) — Part 3 of 3", "",
+                      "talisman (bujeok) — the paper charm a Korean keeps for the year ahead. Yours is cut "
                       "from this chart: your day master in the red seal, the month you breathe again "
                       "beneath it, one warm line for the year, at 1080 × 1920 (9:16) for your lock "
                       "screen. Open the report page and press “Keep my talisman” to save it to your "
                       "phone.", ""]
         else:
-            lines += ["# 3. Your Personal 2027 Korean 부적 — Part 3 of 3", "",
+            lines += ["# 3. Your Personal 2027 Korean Talisman (bujeok) — Part 3 of 3", "",
                       "Your charm is cut from this same chart and comes with the full five-minute "
                       "reading: your day master in the red seal, the month you breathe again beneath "
                       "it, at 1080 × 1920 (9:16) for your lock screen.", ""]
