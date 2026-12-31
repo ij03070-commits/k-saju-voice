@@ -3247,11 +3247,20 @@
       msg.parentNode.insertBefore(result, msg.nextSibling);
     }
     result.classList.add("cr-near-hero");
+    /* A chart — the sample or the visitor's own — is open beside the hero now.
+     * The two sample prompts under it stand down (styles.css): the static
+     * 1992-05-18 sample card would sit under a 5,000px sample or under the
+     * visitor's own reading, and the Try-a-sample button would swap their
+     * own reading for the sample. The proof link to the $4.99 sample stays. */
+    const form = $("#hookForm");
+    if (form) form.classList.add("hook-chart-open");
   }
 
   function restoreResultHome() {
     const result = $("#chartResult");
     if (result) result.classList.remove("cr-near-hero");
+    const form = $("#hookForm");
+    if (form) form.classList.remove("hook-chart-open");
     if (result && resultHome.parent && result.parentNode !== resultHome.parent) {
       resultHome.parent.insertBefore(result, resultHome.next);
     }

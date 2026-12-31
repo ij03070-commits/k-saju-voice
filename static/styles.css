@@ -6378,6 +6378,14 @@ footer.site .disclaimer { color: var(--muted-2); }
    a phone it sits right under the CTA row and the sample button. */
 .hero-smp-inline { display: block; }
 .hero-smp-aside { display: none; }
+/* While a chart (the sample or the visitor's own) is open beside the hero,
+   landing.js adds .hook-chart-open to #hookForm and the two sample prompts
+   under it stand down: the static 1992-05-18 card would sit under a 5,000px
+   sample reading or under the visitor's own chart, and the Try-a-sample
+   button would swap their own reading for the sample. The proof link to the
+   $4.99 report sample (.hook-sample-link) stays. */
+.hook-form.hook-chart-open .hero-smp-inline { display: none; }
+.hook-form.hook-chart-open #trySampleBtn { display: none; }
 @media (min-width: 901px) {
   .hero-smp-inline { display: none; }
   .hero-smp-aside { display: block; margin: 0 0 26px; padding: 0 0 26px; border-bottom: 1px solid var(--hair); }
@@ -6718,6 +6726,7 @@ footer.site .disclaimer { color: var(--muted-2); }
 }
 .guide-topcta-terms span { display: block; word-break: keep-all; }
 .guide-topcta-terms .guide-terms-what { color: var(--muted); }
+.guide-topcta-terms .guide-terms-next { color: var(--muted); font-weight: 600; }
 .guide-topcta-terms-compat { text-align: left; margin: 0 0 8px; }
 
 /* ---------- Tool pages on a phone: the sample tap back inside the first screen --
