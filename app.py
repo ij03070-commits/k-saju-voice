@@ -1386,6 +1386,53 @@ async def day_master_page(request: Request, background: BackgroundTasks, slug: s
 
 
 # ---------------------------------------------------------------------------
+# Offer doors: links written outside the site (Substack DM and replies, Quora)
+# ---------------------------------------------------------------------------
+# An offer sent in a DM carried the Gumroad address itself
+# (pay.ksajuvoice.com/l/…?wanted=true). Gumroad tells us nothing until a payment
+# lands, so a tap on that link never reached our counters: the offer read as
+# "0 checkout_clicks" whether nobody tapped it, or fifty people did and left.
+# These short doors on our own domain count the tap — the same `checkout_click`
+# the page button sends, filed under /go/<what> so a DM link can be told apart
+# from a button pressed on a page — keep the utm_* the message carried, and
+# hand the visitor straight to the same one-step Gumroad checkout. The door is
+# a GET redirect: a link preview or a crawler is filed in the bot bucket by the
+# same filter as every other count, and never in the human funnel.
+OFFER_DOOR_UTMS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
+
+
+def offer_door_target(slug: str) -> str:
+    """The one-step Gumroad checkout a /go/<slug> door opens; "" for an unknown door."""
+    if slug == "voice":
+        url = resolve_checkout()["url"]
+    elif slug == "couple":
+        url = GUMROAD_COUPLE_URL
+    elif slug == "talisman":
+        url = GUMROAD_TALISMAN_URL
+    else:
+        return ""
+    return direct_checkout(url)
+
+
+@app.get("/go/{slug}")
+async def offer_door(request: Request, background: BackgroundTasks, slug: str):
+    """A counted door to Gumroad for an offer written outside the site."""
+    target = offer_door_target(slug)
+    if not target:
+        raise HTTPException(404, "Not found.")
+    parts = urlsplit(target)
+    pairs = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+             if key.lower() not in OFFER_DOOR_UTMS]
+    for key in OFFER_DOOR_UTMS:
+        value = (request.query_params.get(key) or "").strip()
+        if value:
+            pairs.append((key, value[:120]))
+    location = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(pairs), parts.fragment))
+    background.add_task(_note, request, analytics.CHECKOUT_CLICK, f"/go/{slug}")
+    return RedirectResponse(location, status_code=302)
+
+
+# ---------------------------------------------------------------------------
 # Search engines
 # ---------------------------------------------------------------------------
 # The two files a crawler asks for before it walks a site. A result in Google is
