@@ -87,8 +87,20 @@ CHART_PAGES = {
 }
 
 
-def chart_route(referer: str = "") -> str:
-    """The page a free chart was drawn on, from the Referer path; else `/`."""
+def chart_route(referer: str = "", page: str = "") -> str:
+    """The page a free chart was drawn on.
+
+    The page's own short token (the same names the checkout beacon uses:
+    `home`, `calculator`, `compatibility`) wins when the request carries one,
+    so a browser that strips the Referer for privacy no longer files a
+    calculator or couple chart under the home page. Without a token the route
+    comes from the Referer path, and with neither it is the home page.
+    """
+    token = (page or "").strip().lower()
+    if token:
+        route = CHECKOUT_PAGES.get(token, "")
+        if route in CHART_PAGES:
+            return route
     if not referer:
         return "/"
     try:
@@ -505,6 +517,26 @@ def door_breakdown(rows: list[dict[str, Any]]) -> dict[str, int]:
     return out
 
 
+def checkout_sources(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Human checkout clicks split by how they were made.
+
+    page: the buy button inside one of our own pages (the POST /api/track
+          beacon the page sends when the button is pressed). A browser loaded
+          the page, ran its script and the button was pressed — a link
+          fetcher cannot make this number move.
+    door: the /go/<slug> offer links written outside the site (a DM, a Quora
+          answer). Any follower of a link makes these requests — a reader or a
+          link preview — so they are counted, but apart from the page presses.
+    """
+    out = {"page": 0, "door": 0}
+    for row in rows:
+        if row["name"] != CHECKOUT_CLICK:
+            continue
+        path = row.get("path") or ""
+        out["door" if path.startswith(DOOR_PREFIX) else "page"] += int(row["count"])
+    return out
+
+
 def _traffic_breakdown(human_rows: list[dict[str, Any]],
                        skipped_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Human views beside the crawler and probe views that were kept apart."""
@@ -532,12 +564,19 @@ def summary(days: int = 7) -> dict[str, Any]:
         "today": {**funnel(today_rows),
                   **_traffic_breakdown(today_rows, today_skipped),
                   "landing_views": landing_views(today_rows),
+                  # checkout_clicks is the old total (page + door). A press on
+                  # one of our own pages is the one a link fetcher cannot make;
+                  # the /go/ doors are link follows, shown apart below in `doors`.
+                  "human_checkout_clicks": checkout_sources(today_rows)["page"],
+                  "door_checkout_clicks": checkout_sources(today_rows)["door"],
                   "paths": path_breakdown(today_rows),
                   "doors": door_breakdown(today_rows),
                   "referrers": referrers(today_rows)},
         "last_days": {"days": days, **funnel(rows),
                       **_traffic_breakdown(rows, skipped),
                       "landing_views": landing_views(rows),
+                      "human_checkout_clicks": checkout_sources(rows)["page"],
+                      "door_checkout_clicks": checkout_sources(rows)["door"],
                       "paths": path_breakdown(rows),
                       "doors": door_breakdown(rows),
                       "referrers": referrers(rows)},

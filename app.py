@@ -2846,10 +2846,12 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         raise HTTPException(400, str(exc))
     partner_birth_dict, partner_chart = partner_reading(payload)
     if not sample:
-        # Filed under the page that drew it (home, calculator or couple page),
-        # read from the request's own Referer path; the funnel total counts all.
+        # Filed under the page that drew it (home, calculator or couple page).
+        # The page's own short token in the body is exact even when a browser
+        # strips the Referer; the Referer path and the home page are fallbacks.
         background.add_task(_note, request, analytics.CHART_PREVIEW,
-                            analytics.chart_route(request.headers.get("referer", "")))
+                            analytics.chart_route(request.headers.get("referer", ""),
+                                                  str(payload.get("page") or "")))
     data = {
         "chart": chart,
         "summary": saju.chart_summary_lines(chart),
