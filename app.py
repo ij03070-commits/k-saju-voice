@@ -2882,6 +2882,12 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
     }
     data["reading"]["month"] = (teaser2027.free_month(chart)
                                 if not partner_chart else None)
+    # The 1:1 closing (2027-01-02): three lines in a reader's own voice from the
+    # same calculated chart — the Day Master and its strength (saju.strength),
+    # the one decisive 2027 month (saju.decisive_month) and what the $4.99
+    # opens. A solo chart only: the pair card carries its own reveal.
+    data["reading"]["closing"] = (reading_card.build_closing(chart, data["reading"])
+                                   if not partner_chart else None)
     compat = compatibility_for(chart, partner_chart)
     if compat:
         # A two-person chart, cut the same way as the solo reveal (12-29 evening,

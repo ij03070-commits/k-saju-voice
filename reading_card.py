@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import Any
 
 import saju
+import teaser2027
 
 # ---------------------------------------------------------------------------
 # The Day Master as an archetype — ten stems, ten ways a person stands
@@ -379,6 +380,97 @@ def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]
         "elements": elements,
         "month": None,
     }
+
+
+# ---------------------------------------------------------------------------
+# The 1:1 closing (2027-01-02): three lines in a reader's own voice
+# ---------------------------------------------------------------------------
+# Both sales that ever landed on this service came from the same three lines a
+# reader sends after looking at a chart: (1) the Day Master and how strong it
+# stands, with the element the chart holds most and the one it holds least,
+# (2) the one decisive 2027 month, (3) what the full reading opens. The card
+# above already draws the core line, the element line and the month block; this
+# closing is the same calculated facts handed over the way a person would say
+# them — ``saju.strength`` for the Day Master, ``saju.decisive_month`` for the
+# month. No new month, no date, no claim the engine did not make.
+CLOSING_MONTH_WHY = {
+    "opening": "the door your year leaves unlocked",
+    "pacing": "the month that asks the most, so pace it rather than fear it",
+    "carry": "it supplies the {thin} your chart is short of",
+    "plain": "the month the whole year leans on",
+}
+
+
+def _closing_month_kind(month: dict[str, Any] | None) -> str:
+    """How the decisive month meets the chart: a door, a pace, or a supply.
+
+    The same rule ``saju.decisive_month`` picks by — an opening (combination or
+    trine), else a pacing (clash, harm, punishment, the same branch), else the
+    month that supplies the element the chart holds least.
+    """
+    if not month:
+        return "plain"
+    relations = month.get("day_relations") or []
+    if any(word in relation for relation in relations for word in saju.OPENING_RELATIONS):
+        return "opening"
+    if any(word in relation for relation in relations for word in saju.PACING_RELATIONS):
+        return "pacing"
+    if month.get("supplies"):
+        return "carry"
+    return "plain"
+
+
+def build_closing(chart: dict[str, Any], reveal: dict[str, Any] | None = None,
+                  year: int = 2027) -> dict[str, Any]:
+    """The 1:1 closing (2027-01-02): three lines from the calculated chart.
+
+    Line 1 — the Day Master and how strong it stands (``saju.strength``: the
+    support / oppose count), the strongest element and the one the chart lacks
+    or holds thinnest.
+    Line 2 — the one decisive 2027 month (``saju.decisive_month``, the same
+    month ``teaser2027.free_month`` names above it) and how it meets the chart.
+    Line 3 — what the $4.99 reading opens, in one sentence (static copy).
+    Never a calendar date, never a second month, never a promise.
+    """
+    reveal = reveal if reveal is not None else build_free_reveal(chart, year)
+    dm = chart.get("day_master") or {}
+    hanja = dm.get("hanja") or ""
+    roman = dm.get("roman") or ""
+    element = dm.get("element") or ""
+    yinyang = dm.get("yin_yang") or ""
+    made = saju.strength(chart)
+    bias = made.get("bias") or ""
+    support = int(made.get("support") or 0)
+    oppose = int(made.get("oppose") or 0)
+    strong = reveal.get("strongest") or {}
+    strong_name = strong.get("name") or chart.get("dominant_element") or ""
+    strong_pct = int(round(float(strong.get("percent") or 0)))
+    thin = reveal.get("thin_element") or ""
+    if reveal.get("missing"):
+        snag = f"{thin} is missing"
+    else:
+        counts = chart.get("elements") or {}
+        thin_count = int(counts.get(thin, 0) or 0)
+        total = int(reveal.get("characters") or sum(counts.values()) or 0)
+        snag = f"{thin} is thinnest ({thin_count} of {total})"
+    lines: list[str] = [
+        (f"{hanja} {roman}, {yinyang} {element} — a {bias} Day Master "
+         f"({support} for you, {oppose} against). "
+         f"{strong_name} at {strong_pct}% is the strongest; {snag}.").strip(),
+    ]
+    month = saju.decisive_month(chart, year)
+    if month:
+        why = CLOSING_MONTH_WHY[_closing_month_kind(month)].format(thin=thin)
+        season = teaser2027.SEASON_WORD.get(month.get("season") or "", "") or (month.get("season") or "")
+        lines.append(
+            (f"{year} turns on the {month.get('animal', '')} ({month.get('hanja', '')}) month "
+             f"in {season} — {why}.").strip()
+        )
+    lines.append(
+        "The other eleven months, love and money timing, your talisman — "
+        "that is what the five minutes are for."
+    )
+    return {"lines": lines}
 
 
 def build_pair_reveal(compat: dict[str, Any], year: int = 2027) -> dict[str, Any]:
