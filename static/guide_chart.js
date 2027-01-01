@@ -1412,12 +1412,47 @@
   }
 
   /* The phone bar is raised once the chart is drawn: before that the first
-     screen belongs to the date field and the free chart button. */
+     screen belongs to the date field and the free chart button. It stands down
+     again while the reading card's own top $4.99 door block sits where the bar
+     would be: on a short phone (375x667, 360x640, 412x732) the bar lay across
+     the block's last line ("Next: Gumroad asks email + payment only…"), the
+     same door twice. On a 390x844 phone the block ends above the bar, so
+     nothing changes there. */
+  function visibleTopDoor() {
+    const boxes = document.querySelectorAll(".guide-topcta-wrap");
+    for (let i = 0; i < boxes.length; i += 1) {
+      const box = boxes[i];
+      if (box.hidden || !box.offsetParent) continue;
+      const rect = box.getBoundingClientRect();
+      if (rect.height > 0) return box;
+    }
+    return null;
+  }
+  let buybarArmed = false;
+  let buybarJumpUntil = 0;
+  /* landingY: the scroll position the page is about to land on (a smooth jump
+     in flight), so the bar does not rise mid-flight only to stand down again
+     on arrival. Omitted: measure where the page is now. */
+  function settleBuybar(landingY) {
+    const bar = $("#guideBuybar");
+    if (!bar || !buybarArmed) return;
+    let covers = false;
+    const door = visibleTopDoor();
+    if (door) {
+      const rect = door.getBoundingClientRect();
+      const shift = (typeof landingY === "number") ? (window.scrollY - landingY) : 0;
+      const limit = window.innerHeight - bar.offsetHeight;
+      covers = rect.bottom + shift > limit - 4 && rect.top + shift < limit;
+    }
+    bar.classList.toggle("mb-shown", !covers);
+  }
   function showBuybar() {
     const bar = $("#guideBuybar");
     if (!bar) return;
-    bar.classList.add("mb-shown");
+    buybarArmed = true;
     document.body.classList.add("mb-on");
+    window.setTimeout(() => { if (performance.now() >= buybarJumpUntil) settleBuybar(); }, 700);
+    settleBuybar();
   }
 
   /* ---------- the chart below the card: pillars, day master, elements -------- */
@@ -1626,8 +1661,24 @@
     if (!result) return;
     result.classList.add("show");
     try {
-      const y = result.getBoundingClientRect().top + window.scrollY - 12;
-      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      let y = result.getBoundingClientRect().top + window.scrollY - 12;
+      /* On a short phone the card's top door block can end below the fold:
+         nudge the landing down by the overflow (capped at 140px) so the whole
+         block — the button, the free chat and the "Next: Gumroad…" line — is
+         on the first screen. On 390x844 and wider it already fits. */
+      const door = visibleTopDoor();
+      if (door) {
+        const over = (door.getBoundingClientRect().bottom + window.scrollY) - y - (window.innerHeight - 8);
+        if (over > 0) y += Math.min(over, 140);
+      }
+      const top = Math.max(0, y);
+      window.scrollTo({ top, behavior: "smooth" });
+      if (door) {
+        /* The bar is decided at the landing, not mid-flight. */
+        settleBuybar(top);
+        buybarJumpUntil = performance.now() + 650;
+        window.setTimeout(() => { buybarJumpUntil = 0; settleBuybar(); }, 700);
+      }
     } catch (e) {
       result.scrollIntoView({ block: "start" });
     }
@@ -1910,6 +1961,13 @@
     applyQueryCard();
     setupReadingTools();
     keepTopAfterTheAnchorJump();
+    /* The phone bar follows the reading card's top door block: stands down while
+       the block is in the bar's band, rises again when it has scrolled away. */
+    const followBuybar = () => {
+      if (performance.now() >= buybarJumpUntil) settleBuybar();
+    };
+    window.addEventListener("scroll", followBuybar, { passive: true });
+    window.addEventListener("resize", followBuybar, { passive: true });
     const form = $("#chartForm");
     if (form) form.addEventListener("submit", submit);
     const sampleBtn = $("#guideSampleOpen");

@@ -6389,6 +6389,11 @@ footer.site .disclaimer { color: var(--muted-2); }
 @media (min-width: 901px) {
   .hero-smp-inline { display: none; }
   .hero-smp-aside { display: block; margin: 0 0 26px; padding: 0 0 26px; border-bottom: 1px solid var(--hair); }
+  /* The right column's 1992-05-18 card is the same sample as the phone's inline
+     card: while a chart (the sample or the visitor's own) is open beside the
+     hero, it stands down too, so one chart is on the screen and it is clear
+     whose it is. The "Your chart, and 60 seconds of free chat" list stays. */
+  .hero-active:has(.hook-form.hook-chart-open) .hero-smp-aside { display: none; }
 }
 .smp-card {
   margin: 0; border: 1px solid var(--hair); background: #ffffff; padding: 14px 10px 13px;

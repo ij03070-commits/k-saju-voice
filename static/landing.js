@@ -3111,21 +3111,54 @@
 
   /* The phone bar carries the price, so it waits until the first screen is gone.
    * A cold visitor meets the free chart first; someone who has read that far and
-   * kept scrolling is the one the price is for. Once shown, it stays. */
+   * kept scrolling is the one the price is for. Once past the first screen it
+   * stays — except while the reading card's own top $4.99 door block (the
+   * button, the free chat and the three lines under them, the "Next: Gumroad
+   * asks…" line included) sits where the bar would be: on a short phone
+   * (375x667, 360x640, 412x732) the bar lay across that block's last line, the
+   * same door twice. While the block is in the bar's band the bar stands down;
+   * it rises again as soon as the block has scrolled away. On a 390x844 phone
+   * the block ends above the bar, so nothing changes there. */
+  function visibleTopDoor() {
+    const boxes = document.querySelectorAll(".guide-topcta-wrap");
+    for (let i = 0; i < boxes.length; i += 1) {
+      const box = boxes[i];
+      if (box.hidden || !box.offsetParent) continue;
+      const rect = box.getBoundingClientRect();
+      if (rect.height > 0) return box;
+    }
+    return null;
+  }
+  let barPassed = false;
+  let barJumpUntil = 0;
+  /* landingY: the scroll position the page is about to land on (a smooth jump
+   * in flight), so the bar does not rise mid-flight only to stand down again
+   * on arrival. Omitted: measure where the page is now. */
+  function settleBuybar(landingY) {
+    const bar = $(".mobile-buybar");
+    if (!bar) return;
+    barPassed = barPassed || window.scrollY > Math.max(window.innerHeight * 0.75, 420);
+    let covers = false;
+    const door = visibleTopDoor();
+    if (door) {
+      const rect = door.getBoundingClientRect();
+      const shift = (typeof landingY === "number") ? (window.scrollY - landingY) : 0;
+      const limit = window.innerHeight - bar.offsetHeight;
+      covers = rect.bottom + shift > limit - 4 && rect.top + shift < limit;
+    }
+    bar.classList.toggle("mb-shown", barPassed && !covers);
+    if (barPassed) document.body.classList.add("mb-on");
+  }
   function setupBuyBar() {
     const bar = $(".mobile-buybar");
     if (!bar) return;
-    let shown = false;
-    function check() {
-      if (shown) return;
-      const passed = window.scrollY > Math.max(window.innerHeight * 0.75, 420);
-      if (!passed) return;
-      shown = true;
-      bar.classList.add("mb-shown");
-      document.body.classList.add("mb-on");
-    }
-    window.addEventListener("scroll", check, { passive: true });
-    check();
+    const follow = () => {
+      if (performance.now() < barJumpUntil) return;
+      settleBuybar();
+    };
+    window.addEventListener("scroll", follow, { passive: true });
+    window.addEventListener("resize", follow, { passive: true });
+    settleBuybar();
   }
 
   async function fetchSample() {
@@ -3213,8 +3246,23 @@
     if (!result) return;
     result.classList.add("show");
     try {
-      const y = result.getBoundingClientRect().top + window.scrollY - 10;
+      let y = result.getBoundingClientRect().top + window.scrollY - 10;
+      /* On a short phone the card's top door block can end below the fold:
+         nudge the landing down by the overflow (capped at 140px) so the whole
+         block — the button, the free chat and the "Next: Gumroad…" line — is
+         on the first screen. On 390x844 and wider it already fits. */
+      const door = visibleTopDoor();
+      if (door) {
+        const over = (door.getBoundingClientRect().bottom + window.scrollY) - y - (window.innerHeight - 8);
+        if (over > 0) y += Math.min(over, 140);
+      }
       window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      /* The bar is decided at the landing, not mid-flight. */
+      if (door && door.offsetParent) {
+        settleBuybar(Math.max(0, y));
+        barJumpUntil = performance.now() + 650;
+        window.setTimeout(() => { barJumpUntil = 0; settleBuybar(); }, 700);
+      }
     } catch (e) {
       result.scrollIntoView({ block: "start" });
     }
