@@ -3001,6 +3001,12 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         data["partner_chart"] = partner_chart
         data["pair_reading"] = reading_card.build_pair_reveal(compat)
         data["pair_reading"]["month"] = teaser2027.pair_free_month(compat)
+        # The couple's 1:1 closing (2027-01-02): three lines from the same two
+        # charts — the two Day Masters and how they meet (stems, saju.strength,
+        # Day branches), the one 2027 month both charts share, and what the
+        # reading for two opens. Pure engine facts, never a date.
+        data["pair_reading"]["closing"] = reading_card.build_pair_closing(
+            compat, chart, partner_chart)
         data["lock_hooks"] = []
         # The sealed months still travel for the free page's checks (what, never
         # when: the branch, animal and season only — no dates, no readings).

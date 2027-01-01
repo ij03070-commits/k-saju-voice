@@ -504,3 +504,170 @@ def build_pair_reveal(compat: dict[str, Any], year: int = 2027) -> dict[str, Any
         "seal": dm_a.get("hanja") or "",
         "month": None,
     }
+
+
+# ---------------------------------------------------------------------------
+# The couple's 1:1 closing (2027-01-02): the same three lines, said to two
+# ---------------------------------------------------------------------------
+# The solo card's three lines (build_closing) are what both sales that landed
+# answered to: the Day Master and how strong it stands, the one decisive 2027
+# month, what the reading opens. The couple card gets the same note about two
+# charts — (1) the two Day Masters and how they meet (the stem relation, each
+# person's saju.strength, and the Day branches, the spouse palaces), (2) the one
+# 2027 month both charts share (teaser2027.pair_free_month, the same month the
+# block above names) with how each chart meets it, and (3) what the reading for
+# two opens. Pure engine facts: saju.strength, compat.day_master/day_branch and
+# the shared month's own day_relations/supplies. Never a date, never a second
+# month, and the same two dates always give the same three lines.
+PAIR_STEM_MEETING = {
+    "combine": "your stems combine (天干合 {hanja}) into {element}",
+    "clash": "your stems clash (天干沖 {hanja})",
+    "same": "both stems are {element}",
+    "a_generates_b": "your stem feeds theirs ({a} → {b})",
+    "b_generates_a": "their stem feeds yours ({b} → {a})",
+    "a_controls_b": "your stem presses on theirs ({a} → {b})",
+    "b_controls_a": "their stem presses on yours ({b} → {a})",
+}
+
+PAIR_BRANCH_MEETING = {
+    "six-combination": "your Day branches {a} and {b} form a six-combination (六合)",
+    "trine": "your Day branches {a} and {b} share a trine (三合)",
+    "directional": "your Day branches {a} and {b} share a directional combination (方合)",
+    "same": "both Day branches are {a} (伏吟)",
+    "clash": "your Day branches {a} and {b} clash (沖)",
+    "punishment": "your Day branches {a} and {b} punish (刑)",
+    "harm": "your Day branches {a} and {b} rub (害)",
+    "neutral": "nothing pulls between your Day branches {a} and {b}",
+}
+
+PAIR_CLOSING_OPENS = (
+    "Both 2027 calendars, marriage and reunion timing, the knot you repeat, "
+    "your talisman — what the five minutes for two are for."
+)
+
+
+def _pair_strength_clause(chart_a: dict[str, Any] | None, chart_b: dict[str, Any] | None) -> str:
+    """“both strong Day Masters” / “a strong Day Master and a weak one” — saju.strength only."""
+    if not chart_a or not chart_b:
+        return ""
+    try:
+        bias_a = saju.strength(chart_a).get("bias") or ""
+        bias_b = saju.strength(chart_b).get("bias") or ""
+    except Exception:  # a chart too short to weigh keeps the closing without the strength clause
+        return ""
+    if not bias_a or not bias_b:
+        return ""
+    if bias_a == bias_b:
+        return f"both {bias_a} Day Masters"
+    return f"a {bias_a} Day Master and a {bias_b} one"
+
+
+def _pair_month_item(chart: dict[str, Any] | None, year: int, hanja: str) -> dict[str, Any] | None:
+    """The shared month as this one chart meets it (``saju.sewoon_months``), by its hanja."""
+    if not chart or not hanja:
+        return None
+    try:
+        for item in saju.sewoon_months(year, chart):
+            if item.get("hanja") == hanja:
+                return item
+    except Exception:
+        return None
+    return None
+
+
+def _pair_month_side(item: dict[str, Any] | None, possessive: str) -> str:
+    """What the shared month hands one chart, as a short noun phrase — no date."""
+    if not item:
+        return ""
+    for relation in item.get("day_relations") or []:
+        if "six-combination" in relation:
+            return f"a six-combination (六合) on {possessive} Day branch"
+        if "trine affinity" in relation:
+            element = relation.split(" trine")[0].strip()
+            return f"a {element} trine on {possessive} Day branch"
+        if "clash" in relation:
+            return f"a clash on {possessive} Day branch"
+        if "punishment" in relation:
+            return f"a punishment (刑) on {possessive} Day branch"
+        if "harm" in relation:
+            return f"a harm (害) on {possessive} Day branch"
+        if "same branch" in relation:
+            return f"a doubled {possessive} Day branch"
+    supplies = item.get("supplies") or []
+    if supplies:
+        return f"the {supplies[0]} {possessive} chart is thin in"
+    return ""
+
+
+def build_pair_closing(compat: dict[str, Any], chart_a: dict[str, Any] | None = None,
+                       chart_b: dict[str, Any] | None = None,
+                       year: int = 2027) -> dict[str, Any]:
+    """The couple's 1:1 closing (2027-01-02): three lines from the two calculated charts.
+
+    Line 1 — the two Day Masters and how they meet: each one's ``saju.strength``
+    bias, the stem relation (``compat.day_master``: combine, clash, feed, press)
+    and the Day-branch relation (``compat.day_branch``: 六合, 三合, 沖, 刑, 害 ...).
+    Line 2 — the one 2027 month both charts share (``teaser2027.pair_free_month``,
+    the same month the block above names) and how each chart meets it
+    (``saju.sewoon_months``: a trine, a six-combination, or the element it is
+    thin in).
+    Line 3 — what the reading for two opens (static copy).
+    Never a calendar date, never a second month, never a promise.
+    """
+    people = compat.get("people") or {}
+    dm_a = (people.get("a") or {}).get("day_master") or {}
+    dm_b = (people.get("b") or {}).get("day_master") or {}
+    stems = compat.get("day_master") or {}
+    branches = compat.get("day_branch") or {}
+    who_a = f"{dm_a.get('hanja', '')} {dm_a.get('roman', '')}".strip()
+    who_b = f"{dm_b.get('hanja', '')} {dm_b.get('roman', '')}".strip()
+    head = f"{who_a} and {who_b}"
+    strength = _pair_strength_clause(chart_a, chart_b)
+    if strength:
+        head = f"{head} — {strength}"
+
+    stem_kind = stems.get("kind") or ""
+    stem_line = ""
+    if stem_kind in PAIR_STEM_MEETING:
+        element_a = saju.STEM_ELEMENT.get(stems.get("a") or dm_a.get("stem") or "", dm_a.get("element", ""))
+        element_b = saju.STEM_ELEMENT.get(stems.get("b") or dm_b.get("stem") or "", dm_b.get("element", ""))
+        made = (saju.STEM_COMBINE_ELEMENT.get(stems.get("a") or "", "") if stem_kind == "combine"
+                else element_a)
+        stem_line = PAIR_STEM_MEETING[stem_kind].format(
+            hanja=stems.get("hanja") or f"{stems.get('a', '')}{stems.get('b', '')}",
+            element=made, a=element_a, b=element_b)
+    branch_kind = branches.get("kind") or ""
+    branch_line = ""
+    if branch_kind in PAIR_BRANCH_MEETING:
+        branch_line = PAIR_BRANCH_MEETING[branch_kind].format(
+            a=branches.get("a") or "", b=branches.get("b") or "")
+    meeting = ", and ".join(part for part in (stem_line, branch_line) if part)
+    if meeting:
+        meeting = meeting[0].upper() + meeting[1:]
+        line1 = f"{head}. {meeting}."
+    else:
+        line1 = f"{head}."
+
+    month = teaser2027.pair_free_month(compat, year)
+    kind = month.get("kind") or ""
+    animal = month.get("animal") or ""
+    hanja = month.get("hanja") or ""
+    season = month.get("season") or ""
+    if kind == "opening" and animal:
+        side_a = _pair_month_side(_pair_month_item(chart_a, year, hanja), "your")
+        side_b = _pair_month_side(_pair_month_item(chart_b, year, hanja), "their")
+        detail = ""
+        if side_a and side_b:
+            detail = f": {side_a}, and {side_b}"
+        elif side_a or side_b:
+            detail = f": {side_a or side_b}"
+        line2 = (f"{year} turns on the {animal} ({hanja}) month in {season} — the door both "
+                 f"charts open at once{detail}.")
+    elif kind == "pacing" and animal:
+        line2 = (f"{year} turns on the {animal} ({hanja}) month in {season} — the month that asks "
+                 "the most of both of you: pace it, do not fear it.")
+    else:
+        line2 = (f"No single {year} month meets both charts at once — the year is read month by "
+                 "month for each of you.")
+
+    return {"lines": [line1, line2, PAIR_CLOSING_OPENS]}
