@@ -6,7 +6,9 @@ chat, the three term lines) ended at y666 on 375x667 — one pixel above the fol
 so a slightly taller system font could cut the "Next: Gumroad…" line — and on
 360x640 the landing nudge pushed the card's own top 14-32px above the screen to
 fit that block (and the couple title's first line ran under the Day Master seal
-at 360px).
+at 360px). The 22:30 round put the term lines back to 11px on those phones by
+tightening the "Next: Gumroad…" line to two lines (email + payment, no birth
+date), so the whole block sits inside the same first screen with room to spare.
 
 What this holds: the same copy, set a little tighter only under
 ``(max-width: 400px) and (max-height: 720px)`` and, for the couple title and the
@@ -53,13 +55,13 @@ def test_the_short_phone_card_tightening_block_exists():
     assert ".cr-month { padding: 6px 10px 7px; margin: 2px 0 6px; }" in block
     assert ".guide-topcta { margin: 6px 0 4px; padding: 8px 12px; }" in block
     assert ".guide-topfree { min-height: 38px; padding: 6px 12px; }" in block
-    assert ".guide-topcta-terms { margin-top: 5px; font-size: 10.5px; line-height: 1.35; }" in block
+    assert ".guide-topcta-terms { margin-top: 5px; font-size: 11px; line-height: 1.32; }" in block
 
 
 def test_the_hair_tighter_360_block_covers_the_couple_title_and_door_wrap():
     block = _last_block(BLOCK_370)
     assert ".guide-topcta { padding: 9px 10px; font-size: 13px; }" in block
-    assert ".guide-topcta-terms { font-size: 10px; line-height: 1.32; }" in block
+    assert ".guide-topcta-terms { font-size: 11px; line-height: 1.28; }" in block
     # The couple title's first line sat under the Day Master seal at 360px.
     assert ".cr-compat .cr-archetype { padding-right: 44px; font-size: 18px; }" in block
 
@@ -89,7 +91,7 @@ def test_the_new_blocks_open_with_their_own_headers_and_come_last_in_the_file():
     assert "max-width: 400px" in BLOCK_400 and "max-height: 720px" in BLOCK_400
     assert "max-width: 370px" in BLOCK_370 and "max-height: 720px" in BLOCK_370
     # The tightened type lives in this one short-phone block and nowhere else.
-    assert CSS.count(".guide-topcta-terms { margin-top: 5px; font-size: 10.5px; line-height: 1.35; }") == 1
+    assert CSS.count(".guide-topcta-terms { margin-top: 5px; font-size: 11px; line-height: 1.32; }") == 1
     assert CSS.count(".guide-topcta { padding: 9px 10px; font-size: 13px; }") == 1
 
 
@@ -108,8 +110,8 @@ def test_every_tap_target_in_the_new_blocks_stays_at_least_36px():
 # ---------------------------------------------------------------------------
 
 def test_the_door_copy_it_keeps_whole_is_the_same_copy():
-    assert "Next: Gumroad asks email + payment only (no birth date there). Then your date back here, 30 seconds." in CHART_TMPL
-    assert "Next: Gumroad asks email + payment only (no birth date there). Then both dates back here, 30 seconds." in COMPAT_TMPL
+    assert "Next: Gumroad asks email + payment (no birth date). Then your date back here, 30 seconds." in CHART_TMPL
+    assert "Next: Gumroad asks email + payment (no birth date). Then both dates back here, 30 seconds." in COMPAT_TMPL
     assert "5-min voice or chat · written 2027 report · your talisman" in CHART_TMPL
     assert "One-time {{ price }} · no account · no subscription · 7-day money-back guarantee" in CHART_TMPL
     assert "7-day money-back guarantee" in COMPAT_TMPL

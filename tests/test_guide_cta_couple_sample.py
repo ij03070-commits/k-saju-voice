@@ -50,11 +50,20 @@ SAMPLE_PARTNER = {"dob": "1991-09-14", "calendar": "solar", "leap": False,
 @pytest.mark.parametrize("path", GUIDE_PAGES)
 def test_guide_pages_send_the_free_chart_to_the_one_field_tool(client, path):
     body = client.get(path).text
-    # The gold CTA row under the lead opens the tool page.
-    row = body[body.index('class="seo-cta-row"'):]
-    row = row[:row.index("</div>")]
-    assert 'href="/bazi-calculator"' in row, path
-    assert "See my free BaZi chart" in row, path
+    # The top row under the lead carries the birth-date field itself (2027-01-01
+    # 22:30): the form submits to the one-field calculator (/bazi-calculator)
+    # with the date as ?dob=YYYY-MM-DD, and the calculator draws the free chart
+    # at once, so the reader types the date once instead of opening the tool
+    # and typing it there. The gold button is the form's submit.
+    row = body[body.index('class="seo-cta-row'):]
+    row = row[:row.index("</form>") + len("</form>")]
+    assert 'id="seoQuickForm"' in row, path
+    assert 'action="/bazi-calculator"' in row, path
+    assert 'method="get"' in row, path
+    assert 'name="dob"' in row, path
+    assert 'id="seoQuickDob"' in row, path
+    assert 'id="seoQuickBtn"' in row and 'type="submit"' in row, path
+    assert "See my free chart" in row, path
     # The offer block's free-chart button goes to the same place.
     offer = body[body.index('class="seo-offer"'):]
     assert offer.count('href="/bazi-calculator"') >= 1, path

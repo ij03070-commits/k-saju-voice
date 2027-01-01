@@ -1,7 +1,7 @@
 """Two conversion fixes on 2026-12-31 22:30 (live e81179e -> next):
 
 1. Under the top $4.99 door, the terms now say what happens after the tap:
-   "Next: Gumroad asks email + payment only (no birth date there). Then your
+   "Next: Gumroad asks email + payment (no birth date). Then your
    date back here, 30 seconds." A real buyer stalled at the Gumroad screen
    because it never asks for a birth date, and that answer only lived in the
    checkout guide ~1,300px below the door.
@@ -25,12 +25,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SOLO_NEXT = ("Next: Gumroad asks email + payment only (no birth date there). "
+SOLO_NEXT = ("Next: Gumroad asks email + payment (no birth date). "
              "Then your date back here, 30 seconds.")
-PAIR_NEXT = ("Next: Gumroad asks email + payment only (no birth date there). "
+PAIR_NEXT = ("Next: Gumroad asks email + payment (no birth date). "
              "Then both dates back here, 30 seconds.")
-EMAIL = "email + payment only"
-NO_DOB_THERE = "no birth date there"
+EMAIL = "email + payment"
+NO_DOB_THERE = "no birth date"
 
 
 def flat(markup: str) -> str:
