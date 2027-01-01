@@ -91,8 +91,8 @@ def test_the_compact_phone_swaps_in_the_short_lines():
     # ...and the compact query swaps them, without un-hiding the whole list.
     i = CSS.index("@media (max-width: 400px) and (max-height: 720px)")
     block = CSS[i:]
-    assert ".hook .hook-lang .lang-full, .seo-tool-page .seo-lang .lang-full { display: none; }" in block
-    assert ".hook .hook-lang .lang-compact, .seo-tool-page .seo-lang .lang-compact { display: inline; }" in block
+    assert ".hook .hook-lang .lang-full, .seo-lang .lang-full { display: none; }" in block
+    assert ".hook .hook-lang .lang-compact, .seo-lang .lang-compact { display: inline; }" in block
     assert ".seo-tool-page .optional-fields summary .opt-full { display: none; }" in block
     assert ".seo-tool-page .optional-fields summary .opt-compact { display: inline; font-size: 11px; }" in block
 

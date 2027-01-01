@@ -54,8 +54,10 @@ def test_the_short_phone_media_query_sets_the_first_screen_tighter():
     block_rules = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
     hidden = re.findall(r"([^{}]+)\{[^{}]*display:\s*none", block_rules)
     assert [h.strip() for h in hidden] == [
-        ".hook .hook-lang .lang-full, .seo-tool-page .seo-lang .lang-full",
+        ".hook .hook-lang .lang-full, .seo-lang .lang-full",
         ".seo-tool-page .optional-fields summary .opt-full",
+        ".cr-elbar, .cr-tag, .cr-badge",
+        ".cr-elbar, .cr-tag, .cr-badge",
     ], hidden
     # The 390x844 layout is not touched by this query.
     assert "max-height: 720px" in block

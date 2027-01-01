@@ -69,11 +69,22 @@ def test_the_hair_tighter_360_block_covers_the_couple_title_and_door_wrap():
 def test_nothing_is_hidden_and_no_text_is_cut_by_the_new_blocks():
     for header in (BLOCK_400, BLOCK_370):
         block = _last_block(header)
-        assert "display: none" not in block
         assert "visibility: hidden" not in block
         assert "opacity: 0" not in block
         assert "overflow: hidden" not in block
         assert "text-overflow" not in block
+    # 2027-01-02: the one rule that hides anything is the three decorative rows
+    # above the core line (the tagline, the Day Master badge, the five-element
+    # band) on the short phone only, so the closing, the one $4.99 door and its
+    # one line of facts share the first screen with the card top.
+    block = _last_block(BLOCK_400)
+    assert block.count("display: none") == 1
+    assert ".cr-elbar, .cr-tag, .cr-badge { display: none; }" in block
+    # Every line stays in the HTML and on every larger screen; the hide rule
+    # lives only in the phone-width query (<= 430px) and the short-phone block.
+    assert CSS.count(".cr-elbar, .cr-tag, .cr-badge { display: none; }") == 2
+    for keep in ('id="crTag"', 'id="crBadge"', 'id="crElbar"'):
+        assert keep in CHART_TMPL
     # The four locked rows and the free cut are not reached by the new blocks.
     for header in (BLOCK_400, BLOCK_370):
         block = _last_block(header)
@@ -110,11 +121,14 @@ def test_every_tap_target_in_the_new_blocks_stays_at_least_36px():
 # ---------------------------------------------------------------------------
 
 def test_the_door_copy_it_keeps_whole_is_the_same_copy():
-    assert "Next: Gumroad asks email + payment (no birth date). Then your date back here, 30 seconds." in CHART_TMPL
+    # 2027-01-02: the solo card's one line of checkout facts under the one door
+    assert "{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay" in CHART_TMPL
+    assert "Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee" in CHART_TMPL
+    # the couple card keeps its three stacked lines untouched
     assert "Next: Gumroad asks email + payment (no birth date). Then both dates back here, 30 seconds." in COMPAT_TMPL
-    assert "5-min voice or chat · written 2027 report · your talisman" in CHART_TMPL
-    assert "One-time {{ price }} · no account · no subscription · 7-day money-back guarantee" in CHART_TMPL
-    assert "7-day money-back guarantee" in COMPAT_TMPL
+    assert "5-min voice or chat for two · written 2027 report · your talisman" in COMPAT_TMPL
+    assert "One-time {{ price }} · no account · no subscription · 7-day money-back guarantee" in COMPAT_TMPL
+    assert "7-day money-back guarantee" in CHART_TMPL and "7-day money-back guarantee" in COMPAT_TMPL
     assert "$30–$60" in CHART_TMPL
 
 

@@ -156,6 +156,8 @@ def test_the_near_hero_box_gets_spacing_rules_only():
     block = re.sub(r"/\*.*?\*/", "", css[i:], flags=re.S)
     hidden = re.findall(r"([^{}]+)\{[^{}]*display:\s*none", block)
     assert [h.strip() for h in hidden] == [
-        ".hook .hook-lang .lang-full, .seo-tool-page .seo-lang .lang-full",
+        ".hook .hook-lang .lang-full, .seo-lang .lang-full",
         ".seo-tool-page .optional-fields summary .opt-full",
+        ".cr-elbar, .cr-tag, .cr-badge",
+        ".cr-elbar, .cr-tag, .cr-badge",
     ], hidden

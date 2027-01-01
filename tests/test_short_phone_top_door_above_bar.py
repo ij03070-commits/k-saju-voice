@@ -51,9 +51,14 @@ def test_the_guide_script_reads_the_top_door_and_the_bar_band():
     settle = _fn(src, "settleBuybar")
     assert 'const bar = $("#guideBuybar");' in settle
     assert "if (!bar || !buybarArmed) return;" in settle
-    assert "const limit = window.innerHeight - bar.offsetHeight;" in settle
-    assert "covers = rect.bottom + shift > limit - 4 && rect.top + shift < limit;" in settle
-    assert 'bar.classList.toggle("mb-shown", !covers);' in settle
+    # 2027-01-02 single door: the bar stands down while the door block (the $4.99
+    # button and its one line of facts) is anywhere in view, not only in the
+    # bar's own band; it rises once the block has scrolled away.
+    assert "let doorInView = false;" in settle
+    assert "const top = rect.top + shift;" in settle
+    assert "const bottom = rect.bottom + shift;" in settle
+    assert "doorInView = bottom > 4 && top < window.innerHeight - 4;" in settle
+    assert 'bar.classList.toggle("mb-shown", !doorInView);' in settle
 
 
 def test_the_guide_bar_no_longer_adds_mb_shown_unconditionally():
@@ -95,8 +100,9 @@ def test_the_home_bar_waits_for_the_first_screen_and_stands_down_for_the_door():
     assert 'const bar = $(".mobile-buybar");' in settle
     assert "barPassed = barPassed || window.scrollY > Math.max(window.innerHeight * 0.75, 420);" in settle
     assert "const shift = (typeof landingY === \"number\") ? (window.scrollY - landingY) : 0;" in settle
-    assert "covers = rect.bottom + shift > limit - 4 && rect.top + shift < limit;" in settle
-    assert 'bar.classList.toggle("mb-shown", barPassed && !covers);' in settle
+    assert "let doorInView = false;" in settle
+    assert "doorInView = bottom > 4 && top < window.innerHeight - 4;" in settle
+    assert 'bar.classList.toggle("mb-shown", barPassed && !doorInView);' in settle
     assert 'if (barPassed) document.body.classList.add("mb-on");' in settle
     setup = _fn(src, "setupBuyBar")
     assert "if (performance.now() < barJumpUntil) return;" in setup
@@ -153,7 +159,7 @@ def test_the_compact_language_line_is_only_the_short_phone_swap():
     assert ".lang-compact, .opt-compact { display: none; }" in css
     i = css.index("@media (max-width: 400px) and (max-height: 720px)")
     block = css[i:]
-    assert ".hook .hook-lang .lang-compact, .seo-tool-page .seo-lang .lang-compact { display: inline; }" in block
+    assert ".hook .hook-lang .lang-compact, .seo-lang .lang-compact { display: inline; }" in block
     # The compact text carries a full sentence with no truncation helper.
     assert "…" not in "Español, Português, 日本語 & more."
     assert re.search(r"[A-Za-zÀ-ÿ]+", "Español, Português, 日本語 & more.") is not None

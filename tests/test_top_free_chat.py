@@ -22,7 +22,8 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOP_FREE = "Start my free 60-second chat →"
+TOP_FREE = "Or ask one free question first — 60 seconds →"
+PAIR_FREE = "Start my free 60-second chat →"  # the couple card keeps its outline button
 TOP_CTA = "Unlock the rest of 2027 · $4.99 →"
 
 
@@ -43,13 +44,15 @@ def test_home_reading_card_puts_the_free_chat_right_under_the_top_cta(client, ap
     card = _card(body)
     assert card.count('id="guideTopFreeChat"') == 1
     assert body.count('id="guideTopFreeChat"') == 1
-    # The paid door first, then its closing tag, then the free door, then the verdict.
+    # The paid door first, then its closing tag, then the one line of checkout
+    # facts, then the free door (2027-01-02: the free chat is a quiet text line
+    # under the terms, not a second button).
     paid_end = card.index("</a>", card.index('id="guideTopCta"')) + len("</a>")
     assert paid_end < card.index('id="guideTopFreeChat"')
-    assert card.index('id="guideTopCta"') < card.index('id="guideTopFreeChat"') < card.index('class="guide-topcta-terms"') < card.index('id="crLocked"')
+    assert card.index('id="guideTopCta"') < card.index('class="guide-topcta-terms') < card.index('id="guideTopFreeChat"') < card.index('id="crLocked"')
     block = card[card.index('id="guideTopFreeChat"') - 140:card.index("</button>",
                                                                      card.index('id="guideTopFreeChat"'))]
-    assert '<button type="button" class="guide-topfree" id="guideTopFreeChat"' in block
+    assert '<button type="button" class="cr-topfree" id="guideTopFreeChat"' in block
     assert 'data-track="demo-chat"' in block
     assert TOP_FREE in block
     # No /demo address and no data-demo-door in the HTML: the script builds the link.
@@ -66,7 +69,7 @@ def test_both_guide_pages_carry_the_same_top_free_chat(client, app_module, monke
         card = body[body.index('id="chartReading"'):]
         assert card.count('id="guideTopFreeChat"') == 1, path
         paid_end = card.index("</a>", card.index('id="guideTopCta"')) + len("</a>")
-        assert paid_end < card.index('id="guideTopFreeChat"') < card.index('id="crLocked"'), path
+        assert paid_end < card.index('class="guide-topcta-terms') < card.index('id="guideTopFreeChat"') < card.index('id="crLocked"'), path
         block = card[card.index('id="guideTopFreeChat"') - 140:card.index("</button>",
                                                                          card.index('id="guideTopFreeChat"'))]
         assert TOP_FREE in block and 'data-track="demo-chat"' in block, path
@@ -83,13 +86,13 @@ def test_the_pair_card_and_the_sample_banner_carry_their_own_free_chat_door(clie
     assert paid_end < pair.index('id="compatTopFreeChat"') < pair.index('id="compatPillars"')
     block = pair[pair.index('id="compatTopFreeChat"') - 140:pair.index("</button>",
                                                                       pair.index('id="compatTopFreeChat"'))]
-    assert TOP_FREE in block and 'data-track="demo-chat"' in block
+    assert PAIR_FREE in block and 'data-track="demo-chat"' in block
     assert "guide-topfree-compat" in block
     # The sample banner: the reading card is hidden for a sample, so the free
     # chat gets its door inside the banner that is on screen instead.
     banner = home[home.index('id="sampleBanner"'):home.index("</div>", home.index('id="sampleBanner"'))]
     assert banner.count('id="sampleFreeChat"') == 1
-    assert TOP_FREE in banner and 'id="sampleOwn"' in banner
+    assert PAIR_FREE in banner and 'id="sampleOwn"' in banner
     assert "data-demo-door" not in banner and 'href="/demo' not in banner
     # The guide compatibility page carries the pair door too.
     compat = client.get("/bazi-compatibility").text

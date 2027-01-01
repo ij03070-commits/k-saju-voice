@@ -25,8 +25,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SOLO_NEXT = ("Next: Gumroad asks email + payment (no birth date). "
-             "Then your date back here, 30 seconds.")
+SOLO_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+             "card, PayPal, Apple/Google Pay")
+SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
+             "7-day money-back guarantee")
 PAIR_NEXT = ("Next: Gumroad asks email + payment (no birth date). "
              "Then both dates back here, 30 seconds.")
 EMAIL = "email + payment"
@@ -55,19 +57,29 @@ def _fn(js: str, name: str) -> str:
 # ---------------------------------------------------------------------------
 
 def test_the_solo_top_door_terms_carry_the_next_line(client, app_module, monkeypatch):
+    """2027-01-02: under the one $4.99 door the solo card carries one line of the
+    same transparent checkout facts the 1:1 offer closed with — one-time $4.99,
+    no signup or subscription, VAT may apply by region, card / PayPal / Apple /
+    Google Pay, Gumroad asks email + payment only (no birth date), then /start
+    back here within 30s, 7-day money-back guarantee."""
     _checkout(monkeypatch, app_module)
     for path in ("/", "/bazi-calculator", "/bazi-compatibility"):
         body = client.get(path).text
         card = body[body.index('id="chartReading"'):body.index('id="chartKicker"')]
-        terms = card[card.index('class="guide-topcta-terms"'):card.index('id="crLocked"')]
+        terms = card[card.index('<p class="guide-topcta-terms'):card.index('id="crLocked"')]
         assert terms.count('class="guide-terms-next"') == 1, path
+        assert terms.count('class="guide-terms-fine"') == 1, path
         text = flat(terms)
+        assert SOLO_FINE in text, path
         assert SOLO_NEXT in text, path
-        assert EMAIL in text and NO_DOB_THERE in text, path
-        # The two lines that were there stay, and the next line comes after them.
-        assert "5-min voice or chat · written 2027 report · your talisman" in text, path
-        assert "One-time $4.99 · no account · no subscription · 7-day money-back guarantee" in text, path
-        assert terms.index("guide-terms-what") < terms.index("guide-terms-fine") < terms.index("guide-terms-next"), path
+        for fact in ("$4.99 once", "no signup", "no subscription", "VAT may apply by region",
+                     "card, PayPal, Apple/Google Pay", "no birth date", "/start", "30s",
+                     "7-day money-back guarantee"):
+            assert fact in text, (path, fact)
+        assert terms.index("guide-terms-fine") < terms.index("guide-terms-next"), path
+        # the one door block still sits between the month and the locked rows
+        assert (card.index('id="guideTopCta"') < card.index('<p class="guide-topcta-terms')
+                < card.index('id="crLocked"')), path
 
 
 def test_the_couple_top_door_terms_say_both_birth_dates(client, app_module, monkeypatch):
