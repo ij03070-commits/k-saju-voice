@@ -46,6 +46,18 @@
             <p class="cr-month-line" id="crMonthLine"></p>
           </div>
 
+          <!-- ③ the 1:1 closing (2027-01-02): the same calculated chart, said the
+               way a reader would say it in a message — the Day Master and how
+               strong it stands, the one decisive 2027 month, and what the $4.99
+               opens. Filled by the page script from data.reading.closing (Day
+               Master + saju.strength + saju.decisive_month); never in the HTML. -->
+          <div class="cr-closing" id="crClosing" hidden>
+            <span class="cr-closing-kicker" id="crClosingKicker">Your reader's note — three lines</span>
+            <p class="cr-closing-line" id="crClosing1"></p>
+            <p class="cr-closing-line" id="crClosing2"></p>
+            <p class="cr-closing-line" id="crClosing3"></p>
+          </div>
+
           {% if guide_top_cta %}
           <div class="guide-topcta-wrap" id="crTopCta">
             {% if checkout_url %}
@@ -54,21 +66,23 @@
             {% else %}
             <a class="guide-topcta" id="guideTopCta" href="/#pricing">Unlock the rest of 2027 · {{ price }} →</a>
             {% endif %}
-            {# The free 60-second chat, right under the paid door — a quiet outline
-               so the $4.99 button keeps the eye. The page script builds its /demo
-               link from the birth details that drew this chart (never in the HTML). #}
-            <button type="button" class="guide-topfree" id="guideTopFreeChat"
-                    data-track="demo-chat">Start my free 60-second chat →</button>
-            {# What the $4.99 opens and its terms, on the same first screen.
-               The third line answers the one place a real buyer stalled: the
-               Gumroad checkout never asks for a birth date. Said here, under
-               the top door, before the tab opens. #}
-            <p class="guide-topcta-terms">
-              <span class="guide-terms-what">5-min voice or chat · written 2027 report · your talisman</span>
-              <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
-              <span class="guide-terms-next">Next: Gumroad asks email + payment (no birth date). Then your date back here, 30 seconds.</span>
+            {# The one line under the one $4.99 door: the same transparent checkout
+               facts the 1:1 offer carried — one-time price, no signup, no
+               subscription, the regional VAT, the payment methods, the /start
+               return within 30 seconds and the 7-day money-back guarantee.
+               Gumroad still never asks for a birth date; the line says so
+               before the tab opens. #}
+            <p class="guide-topcta-terms guide-terms-oneline">
+              <span class="guide-terms-fine">{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay</span>
+              <span class="guide-terms-next">Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee</span>
             </p>
           </div>
+          {# The free 60-second chat stays one tap away, but as a quiet text line
+             under the one door (outside the door block, so the landing nudge and
+             the phone bar measure the door and its facts only): on this screen
+             the $4.99 button is the only button. #}
+          <button type="button" class="cr-topfree" id="guideTopFreeChat"
+                  data-track="demo-chat">Or ask one free question first — 60 seconds →</button>
           {% endif %}
 
           <!-- The paywall, drawn as four locked preview rows. Each row names what
