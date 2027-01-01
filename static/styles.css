@@ -6889,4 +6889,17 @@ footer.site .disclaimer { color: var(--muted-2); }
      the heading clear of the seal's corner and a touch smaller so it still
      sets on two lines */
   .cr-compat .cr-archetype { padding-right: 44px; font-size: 18px; }
+  /* home hero at 360x640: the price line ("No $30-$60 report walls ...") ended
+     23px below the fold because the hero sub sets one line longer at 360px.
+     A few pixels less spacing on this one screen brings the whole price line,
+     with the gold button it belongs to, above the fold. Same copy, same
+     fields; 375x667, 390x844, 412x732 and wider are untouched. */
+  .hero-active .hook-sub, .hero-active .hook p.hook-sub { font-size: 12px; line-height: 1.38; margin-bottom: 5px; }
+  .hero-active .hook-lang { margin: -2px 0 4px; }
+  .hero-active .concern-shelf, .hero-active .concern-shelf-paper { margin: 3px 0 5px; }
+  .hero-active .concern-shelf-head { margin-bottom: 2px; }
+  .hero-active .concern-card { min-height: 30px; padding: 4px 7px; }
+  .hero-active .hook-dob input[type="text"] { padding: 7px 12px; }
+  .hero-active .hook-form { gap: 4px; }
+  .hero-active .hook-cta { padding: 7px 14px; }
 }

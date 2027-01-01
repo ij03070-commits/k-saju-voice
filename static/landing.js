@@ -3033,6 +3033,8 @@
    * full 2027 set. */
   function chartPayload(birth, partner) {
     const body = {
+      // Which page drew it (the same short token the checkout beacon sends).
+      page: "home",
       calendar: birth.calendar || "solar",
       year: birth.year, month: birth.month, day: birth.day,
       leap: !!birth.leap,

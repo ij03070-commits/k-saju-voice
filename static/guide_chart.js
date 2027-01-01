@@ -1686,6 +1686,10 @@
 
   function chartPayload(birth, partner) {
     const body = {
+      // Which tool page drew it (the same short token the checkout beacon
+      // sends): the server files the chart under this page even if the
+      // browser sends no Referer.
+      page: isCompatPage() ? "compatibility" : "calculator",
       calendar: birth.calendar || "solar",
       year: birth.year, month: birth.month, day: birth.day,
       leap: !!birth.leap,
