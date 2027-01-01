@@ -160,4 +160,5 @@ def test_the_near_hero_box_gets_spacing_rules_only():
         ".seo-tool-page .optional-fields summary .opt-full",
         ".cr-elbar, .cr-tag, .cr-badge",
         ".cr-elbar, .cr-tag, .cr-badge",
+        ".cr-topfree",
     ], hidden

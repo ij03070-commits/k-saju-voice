@@ -58,6 +58,7 @@ def test_the_short_phone_media_query_sets_the_first_screen_tighter():
         ".seo-tool-page .optional-fields summary .opt-full",
         ".cr-elbar, .cr-tag, .cr-badge",
         ".cr-elbar, .cr-tag, .cr-badge",
+        ".cr-topfree",
     ], hidden
     # The 390x844 layout is not touched by this query.
     assert "max-height: 720px" in block

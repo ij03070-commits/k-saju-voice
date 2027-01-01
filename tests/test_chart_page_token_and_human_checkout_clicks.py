@@ -229,7 +229,11 @@ def test_the_360_home_hero_tightening_lives_in_the_one_short_narrow_block():
     for line in block.splitlines():
         if "hook-sub" in line or "concern-card" in line or "hook-dob" in line or "hook-cta" in line:
             assert line.strip().startswith(".hero-active")
-    assert "display: none" not in block
+    # 2027-01-02: on 360x640 the quiet free-chat text line under the one line of
+    # checkout facts would be cut in half by the fold, so it alone steps back
+    # (the bridge's free-chat door and the phone bar's Free 60s stay).
+    assert block.count("display: none") == 1
+    assert ".cr-topfree { display: none; }" in block
     assert "min-height: 0" not in block
     # The price line's own copy is untouched.
     landing = (ROOT / "templates" / "landing.html").read_text(encoding="utf-8")
