@@ -155,7 +155,11 @@ def test_a_quiet_stretch_says_so_instead_of_inventing_a_year(owner, monkeypatch)
 
 
 def test_no_period_means_no_block(owner):
-    assert saju.asked_years_context(owner, "What does 2027 hold for money?") == ""
+    # A year still ahead is not a period the block calculates (the window ends
+    # at this calendar year), so the year after this one stands in for "a year
+    # that is no period".
+    future = datetime.datetime.now(saju.KST).year + 1
+    assert saju.asked_years_context(owner, f"What does {future} hold for money?") == ""
     assert saju.asked_years_context(owner, "") == ""
     assert "ASKED PERIOD" not in saju.prompt_context(owner)
 

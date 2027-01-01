@@ -9,12 +9,20 @@ are a year and which are only a month, and no prompt can call a month a year.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
 import prompts
 import saju
+
+
+def _this_and_next():
+    """The two year names the guard carries on the day the prompt is built."""
+    this_year = datetime.now(saju.KST).year
+    this_pillar = prompts.year_pillar(this_year)["hanja"]
+    next_pillar = prompts.year_pillar(this_year + 1)["hanja"]
+    return this_year, this_pillar, next_pillar
 
 
 def chart_of(payload):
@@ -83,17 +91,23 @@ def test_the_date_block_carries_the_guard_in_both_lengths():
 
 
 def test_the_free_chat_prompt_carries_both_names_and_the_ban(birth_payload):
+    this_year, this_pillar, next_pillar = _this_and_next()
     text = prompts.build_demo_chat_instructions(chart_of(birth_payload),
                                                question="When is my turning point?")
-    assert "2026 丙午 is the YEAR running now" in text
-    assert "2027 丁未 is next" in text
-    assert "never \"this year's 丙午\"" in text
+    assert f"{this_year} {this_pillar} is the YEAR running now" in text
+    assert f"{this_year + 1} {next_pillar} is next" in text
+    # The month that borrows a year's name is never called by it. Whichever
+    # pillar that is, the guard names it inside a month of today's calendar year
+    # (丙午 in 2026, 戊申 in 2027) and forbids "this year's <pillar>".
+    namesake_month = next_pillar if f"If {next_pillar} appears as a month inside {this_year}" in text else this_pillar
+    assert f"never \"this year's {namesake_month}\"" in text
     # And the year block still names 2027's own pillar.
     assert "THE 2027 YEAR PILLAR" in text
 
 
 def test_the_paid_prompt_carries_it_too(birth_payload):
+    this_year, this_pillar, next_pillar = _this_and_next()
     text = prompts.build_master_instructions(chart_of(birth_payload),
                                              question="What about 2027?")
-    assert "2026 丙午 is the YEAR running now" in text
-    assert "never a 2026 date on it" in text
+    assert f"{this_year} {this_pillar} is the YEAR running now" in text
+    assert f"never a {this_year + 1} date on it" in text

@@ -86,13 +86,18 @@ def test_a_question_about_a_past_year_is_read_on_that_year():
 
 
 def test_the_verdict_is_read_on_the_year_the_question_asks(wife):
-    this_year = anchor_line(saju.verdict_anchor(wife, "올해 신춘문예에 당선될까요?"))
-    next_year = anchor_line(saju.verdict_anchor(wife, "2027년 신춘문예에 당선될까요?"))
+    # The calendar moves: the house block is fixed at 2027, so the other year is
+    # the one after this calendar year (2028 on 2027-01-01) — never the house
+    # year itself, which would read the same block twice.
     this_year_pillar = datetime.now(saju.KST).year
+    other_year = this_year_pillar + 1
+    other_pillar = prompts.year_pillar(other_year)
+    this_year = anchor_line(saju.verdict_anchor(wife, "올해 신춘문예에 당선될까요?"))
+    other = anchor_line(saju.verdict_anchor(wife, f"{other_year}년 신춘문예에 당선될까요?"))
     assert f"— read on {this_year_pillar} " in this_year, this_year
-    assert "— read on 2027 丁未" in next_year, next_year
+    assert f"— read on {other_year} {other_pillar['hanja']}" in other, other
     # And the two years do not return the same block.
-    assert this_year != next_year
+    assert this_year != other
 
 
 def test_the_anchor_forbids_sliding_to_another_year(wife):
@@ -198,13 +203,18 @@ def test_the_old_order_is_written_into_the_master_prompt():
 # ---------------------------------------------------------------------------
 
 def test_the_asked_year_block_reaches_the_chart(wife):
-    asked = saju.prompt_context(wife, question="올해 신춘문예에 당선될까요?")
-    assert "THE 2026 YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in asked
-    assert "2026 is 丙午" in asked
+    # A year other than the house year (2027): the one after this calendar year.
+    # (Asking about the house year itself needs no second block — the house
+    # block is already that year's.)
+    other_year = datetime.now(saju.KST).year + 1
+    other_pillar = prompts.year_pillar(other_year)
+    asked = saju.prompt_context(wife, question=f"{other_year}년 신춘문예에 당선될까요?")
+    assert f"THE {other_year} YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in asked
+    assert f"{other_year} is {other_pillar['hanja']}" in asked
     # The house year stays in the block: the report and other answers need it.
     assert "THE 2027 YEAR PILLAR" in asked
     # And the months named belong to the asked year.
-    assert "THE 2026 MONTH WINDOWS" in asked
+    assert f"THE {other_year} MONTH WINDOWS" in asked
 
 
 def test_a_question_that_names_no_year_carries_no_extra_block(wife):
@@ -214,13 +224,17 @@ def test_a_question_that_names_no_year_carries_no_extra_block(wife):
 
 
 def test_the_free_room_answers_the_year_that_was_asked(wife):
-    text = prompts.build_demo_chat_instructions(wife, question="올해 신춘문예에 당선될까요?")
+    # A named year other than the house year (2027) so the asked-year block and
+    # the closing-window note both ride in: the year after this calendar year.
+    other_year = datetime.now(saju.KST).year + 1
+    other_pillar = prompts.year_pillar(other_year)
+    text = prompts.build_demo_chat_instructions(wife, question=f"{other_year}년 신춘문예에 당선될까요?")
     assert "DETERMINISTIC VERDICT ANCHOR: ACHIEVEMENT" in text
-    assert f"— read on {datetime.now(saju.KST).year} " in text
-    assert "THE 2026 YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in text
-    # The closing window is this year's, and the note says so.
-    assert "ONE decisive 2026 month" in text
-    assert f"is {datetime.now(saju.KST).year}: the window in the last beat" in text
+    assert f"— read on {other_year} {other_pillar['hanja']}" in anchor_line(text)
+    assert f"THE {other_year} YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in text
+    # The closing window is the asked year's, and the note says so.
+    assert f"ONE decisive {other_year} month" in text
+    assert f"is {other_year}: the window in the last beat" in text
 
 
 def test_the_paid_reading_carries_the_same_anchor(wife):

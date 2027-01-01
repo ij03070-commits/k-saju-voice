@@ -11,6 +11,8 @@ so a later edit cannot let it invent a past, or slide back into the old excuse.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 
 import prompts
@@ -28,13 +30,21 @@ def chart_of(payload, concern: str = "general"):
 def test_the_ten_years_behind_are_ordinary_pillars_of_the_sixty_cycle(birth_payload):
     chart = chart_of(birth_payload)
     years = saju.past_years(chart)
-    assert [info["year"] for info in years] == list(range(2016, 2026))
-    # 2016 丙申 the Monkey, 2025 乙巳 the Snake — from (year - 4) % 10 / % 12.
-    assert years[0]["hanja"] == "丙申" and years[0]["animal"] == "Monkey"
-    assert years[-1]["hanja"] == "乙巳" and years[-1]["animal"] == "Snake"
+    # The ten years just behind this calendar year (2017–2026 on 2027-01-01).
+    first = datetime.now(saju.KST).year - 10
+    last = first + 9
+    assert [info["year"] for info in years] == list(range(first, last + 1))
+    # The pillar is the sixty-cycle arithmetic: (year - 4) % 10 / % 12.
+    stems = "甲乙丙丁戊己庚辛壬癸"
+    branches = "子丑寅卯辰巳午未申酉戌亥"
+    stems_roman = "Jia Yi Bing Ding Wu Ji Geng Xin Ren Gui".split()
+    branches_roman = "Zi Chou Yin Mao Chen Si Wu Wei Shen You Xu Hai".split()
+    assert years[0]["hanja"] == stems[(first - 4) % 10] + branches[(first - 4) % 12]
+    assert years[-1]["hanja"] == stems[(last - 4) % 10] + branches[(last - 4) % 12]
     # The age is the age they reached in that year, not a Korean count.
-    assert years[0]["age"] == 2016 - 1990
-    assert years[0]["roman"] == "Bing Shen"
+    assert years[0]["age"] == first - 1990
+    assert years[0]["roman"] == (stems_roman[(first - 4) % 10] + " "
+                                  + branches_roman[(first - 4) % 12])
 
 
 def test_a_past_year_is_read_by_the_very_same_rules_as_the_year_ahead(birth_payload):
@@ -95,7 +105,9 @@ def test_a_year_before_the_first_band_still_reads_and_says_so():
     chart = chart_of({"calendar": "solar", "year": 2022, "month": 3, "day": 3,
                       "time_known": False, "gender": "female", "tz_offset": 9})
     years = saju.past_years(chart)
-    assert [info["year"] for info in years] == [2022, 2023, 2024, 2025]
+    # From the birth year to last calendar year (2022–2026 on 2027-01-01).
+    last = datetime.now(saju.KST).year - 1
+    assert [info["year"] for info in years] == list(range(2022, last + 1))
     assert all(info["band"] is None for info in years)
     block = saju.past_years_context(chart)
     assert "no cycle has turned yet" in block and "대운수" in block
@@ -142,7 +154,9 @@ def test_the_sharp_mark_names_one_thing_not_a_list(birth_payload):
 def test_the_paid_prompt_carries_the_ten_years_year_by_year(birth_payload):
     chart = chart_of(birth_payload)
     block = saju.past_years_context(chart)
-    assert "## THE TEN YEARS BEHIND, 2016–2025" in block
+    first = datetime.now(saju.KST).year - 10
+    last = first + 9
+    assert f"## THE TEN YEARS BEHIND, {first}–{last}" in block
     for info in saju.past_years(chart):
         assert f"{info['year']} {info['hanja']}" in block
     assert "Sharpest movements, ranked:" in block

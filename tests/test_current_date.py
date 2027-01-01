@@ -60,7 +60,9 @@ def test_the_voice_room_gets_it_too(app_module, birth_payload):
                "extensions": 0}
     text = app_module._voice_brain_instructions(session, [])
     assert "# Today" in text
-    assert "next year is 2027, 丁未" in text
+    # "Next year" is read off the calendar on the day the room opens.
+    next_year = prompts.today_seoul().year + 1
+    assert f"next year is {next_year}, {prompts.year_pillar(next_year)['hanja']}" in text
 
 
 def test_the_prompts_still_fit_their_model(birth_payload):
@@ -89,5 +91,6 @@ def test_a_typed_turn_is_told_what_next_year_means(client, app_module, monkeypat
                              "message": "내년이 몇 년도야?"})
     assert turn.status_code == 200, turn.text
     assert "# Today" in box["instructions"]
-    assert "next year is 2027, 丁未" in box["instructions"]
+    next_year = prompts.today_seoul().year + 1
+    assert f"next year is {next_year}, {prompts.year_pillar(next_year)['hanja']}" in box["instructions"]
 

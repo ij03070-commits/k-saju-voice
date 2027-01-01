@@ -15,7 +15,7 @@ in; the asked year's own pillar, months and decade ride into the prompt; and a
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 import prompts
 import saju
@@ -103,15 +103,21 @@ def test_each_year_brings_its_own_pillar_months_and_decade():
 
 
 def test_the_verdict_is_read_on_the_year_a_counted_phrase_names():
+    # "3년 뒤" counts from the day the question is asked, so the years follow the
+    # calendar: 2030 庚戌 on 2027-01-01. The far year named beside it is one later.
     wife = chart_of(WIFE)
+    counted = datetime.now(saju.KST).year + 3
+    counted_pillar = prompts.year_pillar(counted)
     focus = saju.topic_focus(wife, "3년 뒤에 돈운은?")
-    assert "— read on 2029 己酉" in anchor_line(focus)
+    assert f"— read on {counted} {counted_pillar['hanja']}" in anchor_line(focus)
     chart = saju.prompt_context(wife, question="3년 뒤에 돈운은?")
-    assert "THE 2029 YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in chart
-    assert "THE 2029 MONTH WINDOWS" in chart
+    assert f"THE {counted} YEAR PILLAR — THE YEAR THIS QUESTION ASKS" in chart
+    assert f"THE {counted} MONTH WINDOWS" in chart
     # And the far year answers on its own pillar, not the house year's.
-    far = anchor_line(saju.verdict_anchor(wife, "2030년 재물운은?"))
-    assert "— read on 2030 庚戌" in far
+    far_year = counted + 1
+    far_pillar = prompts.year_pillar(far_year)
+    far = anchor_line(saju.verdict_anchor(wife, f"{far_year}년 재물운은?"))
+    assert f"— read on {far_year} {far_pillar['hanja']}" in far
     assert "2027 丁未" not in far
 
 
