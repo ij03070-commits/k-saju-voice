@@ -6,11 +6,14 @@
    pair card): free shows ONLY (1) the core line — the two Day Masters and how
    they meet (day_line, under the two archetypes and the pair badge) and (2) the
    one decisive 2027 month the two charts share, its name and a one-line why.
-   Then the $4.99 door, the free 60-second chat and the terms on the same first
-   screen, then four LOCKED preview rows under a blur (both calendars, marriage
-   & reunion timing, the knot the two of you keep repeating, the 2027 부적 —
-   static shapes, no chart data in the markup) and the bridge with the one
-   checkout guide. Their four pillars follow at the foot of the card. #}
+   Then the 1:1 closing (2027-01-02, #compatClosing — three lines filled by the
+   script from data.pair_reading.closing), the one $4.99 door with its one line
+   of checkout facts, the free 60-second chat as a quiet text line, then four
+   LOCKED preview rows under a blur (both calendars, marriage & reunion timing,
+   the knot the two of you keep repeating, the 2027 부적 — static shapes, no
+   chart data in the markup) and the bridge with the one checkout guide. The
+   $7.99 couple charm set is a quiet text link under the bridge (not a second
+   paid button), and their four pillars follow at the foot of the card. #}
 {% from "_checkout_guide.html" import checkout_guide %}
 {% macro compat_card(checkout_url, price, couple_talisman_url, couple_talisman_price) -%}
         <div class="chart-reading cr-compat chart-compat" id="chartCompat" hidden>
@@ -46,21 +49,41 @@
             <p class="cr-month-line" id="compatMonthLine"></p>
           </div>
 
+          <!-- ③ the couple's 1:1 closing (2027-01-02): the same calculated pair,
+               said the way a reader would say it in a message — the two Day
+               Masters and how they meet (stems, strength, Day branches), the
+               one 2027 month both charts share, and what the reading opens.
+               Filled by the page script from data.pair_reading.closing; never
+               in the HTML. -->
+          <div class="cr-closing" id="compatClosing" hidden>
+            <span class="cr-closing-kicker" id="compatClosingKicker">Your reader's note — three lines</span>
+            <p class="cr-closing-line" id="compatClosing1"></p>
+            <p class="cr-closing-line" id="compatClosing2"></p>
+            <p class="cr-closing-line" id="compatClosing3"></p>
+          </div>
+
           <div class="guide-topcta-wrap" id="compatTopWrap">
             {% if checkout_url %}
             <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="{{ checkout_url }}"
-               data-track="checkout" target="_blank" rel="noopener">Unlock full 2027 reading · {{ price }} →</a>
+               data-track="checkout" target="_blank" rel="noopener">Unlock the two of you · {{ price }} →</a>
             {% else %}
-            <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="/#pricing">Unlock full 2027 reading · {{ price }} →</a>
+            <a class="guide-topcta guide-topcta-compat" id="compatTopCta" href="/#pricing">Unlock the two of you · {{ price }} →</a>
             {% endif %}
-            <button type="button" class="guide-topfree guide-topfree-compat" id="compatTopFreeChat"
-                    data-track="demo-chat">Start my free 60-second chat →</button>
-            <p class="guide-topcta-terms guide-topcta-terms-compat">
-              <span class="guide-terms-what">5-min voice or chat for two · written 2027 report · your talisman</span>
-              <span class="guide-terms-fine">One-time {{ price }} · no account · no subscription · 7-day money-back guarantee</span>
-              <span class="guide-terms-next">Next: Gumroad asks email + payment (no birth date). Then both dates back here, 30 seconds.</span>
+            {# The one line under the one $4.99 door: the same transparent checkout
+               facts the 1:1 offer carried — one-time price, no signup, no
+               subscription, the regional VAT, the payment methods, the /start
+               return within 30 seconds, the 7-day money-back guarantee and the
+               not-medical boundary. Gumroad still never asks for a birth date. #}
+            <p class="guide-topcta-terms guide-terms-oneline guide-topcta-terms-compat">
+              <span class="guide-terms-fine">{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay · reflection, not medical advice</span>
+              <span class="guide-terms-next">Gumroad asks email + payment (no birth date), then both dates back here within 30s · 7-day money-back guarantee</span>
             </p>
           </div>
+          {# The free 60-second couple chat stays one tap away as a quiet text line
+             under the one door (outside the door block): on this screen the
+             $4.99 door is the only button. #}
+          <button type="button" class="cr-topfree" id="compatTopFreeChat"
+                  data-track="demo-chat">Or ask the two of you free — 60 seconds →</button>
 
           <!-- The paywall, drawn as four locked preview rows — the same shape as
                the solo card. Each row names what the $4.99 reading opens; its
@@ -163,8 +186,11 @@
           </div>
 
           {% if couple_talisman_url %}
+          <!-- The $7.99 couple charm set, kept as a quiet text link instead of a
+               second paid button: the $4.99 reading for two is the one door the
+               card leads with, and the two charms remain one tap away. -->
           <div class="compat-talisman-row">
-            <a class="btn btn-ghost" href="{{ couple_talisman_url }}" data-track="talisman-checkout"
+            <a class="compat-talisman-link" href="{{ couple_talisman_url }}" data-track="talisman-checkout"
                target="_blank" rel="noopener" id="compatTalisman">Couple talisman set (2 charms) — {{ couple_talisman_price }} →</a>
             <p class="compat-talisman-fine">Two 9:16 lock-screen charms, one washed in each of your Day Masters' elements ·
               one payment of {{ couple_talisman_price }} for both charms · 7-day money-back guarantee</p>
