@@ -230,6 +230,21 @@
     </form>
   </div>
 
+  {% elif state == 'withdrawn' %}
+  <div class="report-card" style="padding:34px 26px;text-align:center">
+    <div class="eyebrow">K·SAJU</div>
+    <h1 style="font-family:var(--serif);font-weight:500;font-size:26px;margin:12px 0 10px">
+      Your purchase was the reading, not two talismans</h1>
+    <p style="color:var(--muted);margin:0 auto;max-width:34em">This link went out for the $4.99
+      5-minute reading, which already comes with its own custom charm inside the reading. There is
+      no separate talisman page for this purchase. Enter the address you paid with and we will
+      show you your reading link.</p>
+    <p style="margin-top:16px">
+      <a class="btn btn-gold" href="{{ retrieve_url }}">Find my reading</a>
+      <a class="btn btn-ghost" href="/">Back to K-Saju</a>
+    </p>
+  </div>
+
   {% elif state == 'revoked' %}
   <div class="report-card" style="padding:34px 26px;text-align:center">
     <div class="eyebrow">K·SAJU</div>
