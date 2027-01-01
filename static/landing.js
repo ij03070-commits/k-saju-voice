@@ -2220,6 +2220,25 @@
         monthBox.hidden = true;
       }
     }
+    /* The couple's 1:1 closing (2027-01-02): three lines from the same two
+     * calculated charts — the two Day Masters and how they meet (stems,
+     * saju.strength, Day branches), the one 2027 month both charts share, and
+     * what the reading for two opens. Sent as pair.closing.lines; a line with
+     * no text stays hidden. */
+    const closingBox = $("#compatClosing");
+    if (closingBox) {
+      const lines = (pair.closing && pair.closing.lines) || [];
+      let filled = 0;
+      [1, 2, 3].forEach((n) => {
+        const node = $("#compatClosing" + n);
+        if (!node) return;
+        const text = lines[n - 1] || "";
+        node.textContent = text;
+        node.hidden = !text;
+        if (text) filled += 1;
+      });
+      closingBox.hidden = filled === 0;
+    }
     box.querySelectorAll(".cr-mchip").forEach((chip) => {
       chip.classList.toggle("is-free", !!(month && month.animal && chip.dataset.animal === month.animal));
     });
@@ -3171,6 +3190,21 @@
       const top = rect.top + shift;
       const bottom = rect.bottom + shift;
       doorInView = bottom > 4 && top < window.innerHeight - 4;
+    }
+    if (!doorInView) {
+      /* The same single-door rule for the card's own lower door: once the
+         bridge's $4.99 button (#crUnlock solo, #compatUnlock couple) is on
+         screen, the bar's Unlock stands down as well — one paid door per
+         screen — and rises again once the bridge has scrolled away. */
+      ["#crUnlock", "#compatUnlock"].forEach((sel) => {
+        const anchor = $(sel);
+        if (!anchor || !anchor.offsetParent) return;
+        const rect = anchor.getBoundingClientRect();
+        const shift = (typeof landingY === "number") ? (window.scrollY - landingY) : 0;
+        const top = rect.top + shift;
+        const bottom = rect.bottom + shift;
+        if (bottom > 4 && top < window.innerHeight - 4) doorInView = true;
+      });
     }
     bar.classList.toggle("mb-shown", barPassed && !doorInView);
     if (barPassed) document.body.classList.add("mb-on");

@@ -5275,7 +5275,7 @@ html.ks-autostart #intake { display: none; }
 .cr-compat .cr-month { margin-top: 2px; margin-bottom: 14px; }
 .cr-compat .compat-pillars-head { margin-top: 4px; }
 .compat-talisman-fine {
-  margin: 8px 0 0; font-family: var(--edit); font-size: 11.5px; line-height: 1.5;
+  margin: 4px 0 0; font-family: var(--edit); font-size: 11.5px; line-height: 1.5;
   color: var(--muted-2); text-wrap: pretty;
 }
 @media (max-width: 720px) {
@@ -5406,8 +5406,15 @@ html.ks-autostart #intake { display: none; }
 .guide-result { margin-top: 26px; }
 .guide-result .chart-reading { margin-bottom: 20px; }
 .guide-result .chart-compat { margin: 0 0 18px; }
-.compat-talisman-row { margin: 12px 0 2px; }
-.compat-talisman-row .btn { width: 100%; justify-content: center; text-align: center; }
+.compat-talisman-row { margin: 16px 0 2px; text-align: center; }
+/* The $7.99 couple charm set (2027-01-02): no longer a second paid button beside
+   the $4.99 reading door — a quiet text link under the card's bridge. */
+.compat-talisman-link {
+  display: inline-block; padding: 4px 0; font-family: var(--sans); font-size: 12px;
+  font-weight: 600; line-height: 1.4; color: var(--muted); text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.compat-talisman-link:hover { color: var(--ink); }
 .seo-cta-quiet { margin-top: 14px; }
 @media (max-width: 640px) {
   .guide-tool { padding: 16px 14px 14px; border-radius: 14px; }
@@ -6518,7 +6525,6 @@ footer.site .disclaimer { color: var(--muted-2); }
   -webkit-tap-highlight-color: rgba(138, 95, 36, 0.15);
 }
 .guide-topfree:hover { background: var(--ink); color: #ffffff; }
-.guide-topfree-compat { margin: 0 0 10px; }
 .sample-banner .guide-topfree { margin: 2px 0 0; }
 
 /* ---------- ES · FR · PT one-line checkout note --------------------------- */
@@ -6798,9 +6804,9 @@ footer.site .disclaimer { color: var(--muted-2); }
   text-align: center;
 }
 .guide-topcta-terms span { display: block; word-break: keep-all; }
-/* The solo card's one line of checkout facts (2027-01-02): the two spans run as
-   one paragraph under the one door instead of two stacked blocks. The couple
-   card keeps its three stacked lines untouched. */
+/* The card's one line of checkout facts (2027-01-02): the two spans run as
+   one paragraph under the one door instead of two stacked blocks — the solo
+   card first, the couple card from 2027-01-02 too. */
 .guide-topcta-terms.guide-terms-oneline span { display: inline; }
 .guide-topcta-terms .guide-terms-what { color: var(--muted); }
 .guide-topcta-terms .guide-terms-next { color: var(--muted); font-weight: 600; }
@@ -6994,6 +7000,21 @@ footer.site .disclaimer { color: var(--muted-2); }
      core line, the month, the closing and the one $4.99 door share one screen;
      every line stays in the HTML and on every larger screen */
   .cr-elbar, .cr-tag, .cr-badge { display: none; }
+  /* the couple card's own three lines and shared month block run longer than
+     the solo card's, so on a short phone their spacing and the closing's type
+     are set a hair tighter: the card top, the closing, the one $4.99 door and
+     its one line of checkout facts still fit the first screen. The core line
+     and the month's own sentence keep their size; 390x844 and wider are
+     untouched. */
+  .cr-compat .cr-archetype { margin: 6px 0 1px; }
+  .cr-compat .cr-verdict { line-height: 1.34; margin: 4px 0 5px; }
+  .cr-compat .cr-month { padding: 5px 9px 6px; margin: 2px 0 4px; }
+  .cr-compat .cr-month-kicker { margin-bottom: 1px; }
+  .cr-compat .cr-month-label { font-size: 16px; }
+  .cr-compat .cr-closing { padding: 5px 9px 6px 10px; }
+  .cr-compat .cr-closing-kicker { font-size: 8px; margin-bottom: 1px; }
+  .cr-compat .cr-closing-line { font-size: 11px; line-height: 1.3; margin-bottom: 2px; }
+  .cr-compat .guide-topcta-compat { padding: 7px 10px; }
 }
 @media (max-width: 370px) and (max-height: 720px) {
   .cr-elbar-title, .cr-elbar-dm { font-size: 8px; letter-spacing: .04em; }
@@ -7031,4 +7052,14 @@ footer.site .disclaimer { color: var(--muted-2); }
      steps back (the bridge's free-chat door and the phone bar's Free 60s stay) */
   .guide-topcta-terms { font-size: 11px; line-height: 1.28; }
   .cr-topfree { display: none; }
+  /* 2027-01-02: the couple card's free 60-second line stays one quiet tap on
+     360x640 as well — a hair smaller, with the couple card's own margins above
+     it won back — so a 360px phone keeps every door on the first screen */
+  .cr-compat .cr-topfree { display: block; margin-top: 0; padding: 1px 0; font-size: 10.5px; line-height: 1.3; }
+  .cr-compat .cr-archetype { margin-top: 4px; }
+  .cr-compat .cr-verdict { margin: 3px 0 4px; }
+  .cr-compat .cr-month { padding: 3px 9px 4px; margin: 2px 0 3px; }
+  .cr-compat .cr-closing { margin-bottom: 2px; }
+  .cr-compat .guide-topcta-compat { margin: 3px 0 2px; }
+  .cr-compat .guide-topcta-terms { margin-top: 2px; }
 }
