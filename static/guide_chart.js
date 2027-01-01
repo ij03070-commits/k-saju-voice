@@ -730,7 +730,7 @@
   function revealReading(box) {
     const blocks = box.querySelectorAll(
       ".cr-head, .cr-archetype, .cr-tag, .cr-badge, .cr-verdict, .cr-elline, .cr-elbar, " +
-      ".cr-month, .guide-topcta-wrap, .cr-locked, .cr-bridge");
+      ".cr-month, .cr-closing, .guide-topcta-wrap, .cr-locked, .cr-bridge");
     box.classList.remove("cr-in");
     blocks.forEach((el, index) => {
       if (el.hidden) { el.classList.remove("cr-stagger"); el.style.removeProperty("--cr-i"); return; }
@@ -770,6 +770,24 @@
       } else {
         monthBox.hidden = true;
       }
+    }
+    /* The 1:1 closing (2027-01-02): three lines from the same calculated chart
+     * — the Day Master and how strong it stands (saju.strength), the one
+     * decisive 2027 month (saju.decisive_month), and what the $4.99 opens.
+     * Sent as reading.closing.lines; a line with no text stays hidden. */
+    const closingBox = $("#crClosing");
+    if (closingBox) {
+      const lines = (reading.closing && reading.closing.lines) || [];
+      let filled = 0;
+      [1, 2, 3].forEach((n) => {
+        const node = $("#crClosing" + n);
+        if (!node) return;
+        const text = lines[n - 1] || "";
+        node.textContent = text;
+        node.hidden = !text;
+        if (text) filled += 1;
+      });
+      closingBox.hidden = filled === 0;
     }
     box.querySelectorAll(".cr-mchip").forEach((chip) => {
       chip.classList.toggle("is-free", !!(month && month.animal && chip.dataset.animal === month.animal));
@@ -1436,15 +1454,21 @@
   function settleBuybar(landingY) {
     const bar = $("#guideBuybar");
     if (!bar || !buybarArmed) return;
-    let covers = false;
+    /* The 2027-01-02 single-door rule: the door block counts as on screen
+       anywhere in the viewport, not only in the bar's own band. While the
+       closing block and its one $4.99 button are visible the screen carries
+       one door, so the bar stays down; it rises once the block has scrolled
+       away. */
+    let doorInView = false;
     const door = visibleTopDoor();
     if (door) {
       const rect = door.getBoundingClientRect();
       const shift = (typeof landingY === "number") ? (window.scrollY - landingY) : 0;
-      const limit = window.innerHeight - bar.offsetHeight;
-      covers = rect.bottom + shift > limit - 4 && rect.top + shift < limit;
+      const top = rect.top + shift;
+      const bottom = rect.bottom + shift;
+      doorInView = bottom > 4 && top < window.innerHeight - 4;
     }
-    bar.classList.toggle("mb-shown", !covers);
+    bar.classList.toggle("mb-shown", !doorInView);
   }
   function showBuybar() {
     const bar = $("#guideBuybar");

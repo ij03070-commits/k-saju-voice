@@ -5162,6 +5162,41 @@ html.ks-autostart #intake { display: none; }
   margin: 5px 0 0; font-family: var(--edit); font-size: 13.5px; line-height: 1.5;
   color: var(--muted); text-wrap: pretty;
 }
+
+/* ---------- The 1:1 closing (2027-01-02) -----------------------------------
+   Both sales that ever landed came from a reader's message after looking at a
+   chart: the Day Master and how strong it stands, the one decisive 2027 month,
+   then what the full reading opens. The card draws those three lines right
+   after the month block, set as a note handed over in person (a soft accent
+   edge, not another boxed card), with the one $4.99 door and its one line of
+   checkout facts directly under it. Filled by the page script from
+   reading.closing.lines; hidden when there is nothing to say. */
+.cr-closing {
+  margin: 0 0 14px; padding: 11px 13px 12px 15px;
+  border-left: 2px solid var(--cr-accent); border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, var(--cr-accent-soft), rgba(255, 253, 247, 0.15));
+}
+.cr-closing[hidden] { display: none; }
+.cr-closing-kicker {
+  display: block; font-family: var(--edit); font-size: 9px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--cr-accent); margin-bottom: 5px;
+}
+.cr-closing-line {
+  margin: 0 0 4px; font-family: var(--sans); font-size: 12.5px; line-height: 1.42;
+  color: var(--text); text-wrap: pretty;
+}
+.cr-closing-line[hidden] { display: none; }
+.cr-closing-line:last-child { margin-bottom: 0; }
+/* The free 60-second chat under the one door: a quiet text line, not a second
+   button, so the $4.99 door stays the one button on the first screen. */
+.cr-topfree {
+  display: block; width: 100%; margin: 7px 0 0; padding: 3px 0; border: 0; background: none;
+  font-family: var(--sans); font-size: 11.5px; font-weight: 600; line-height: 1.4;
+  color: var(--muted); text-align: center; text-decoration: underline;
+  text-underline-offset: 3px; cursor: pointer;
+  -webkit-tap-highlight-color: rgba(138, 95, 36, 0.15);
+}
+.cr-topfree:hover { color: var(--ink); }
 .cr-locked { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
 .cr-locked-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
 .cr-locked-title {
@@ -6763,6 +6798,10 @@ footer.site .disclaimer { color: var(--muted-2); }
   text-align: center;
 }
 .guide-topcta-terms span { display: block; word-break: keep-all; }
+/* The solo card's one line of checkout facts (2027-01-02): the two spans run as
+   one paragraph under the one door instead of two stacked blocks. The couple
+   card keeps its three stacked lines untouched. */
+.guide-topcta-terms.guide-terms-oneline span { display: inline; }
 .guide-topcta-terms .guide-terms-what { color: var(--muted); }
 .guide-topcta-terms .guide-terms-next { color: var(--muted); font-weight: 600; }
 .guide-topcta-terms-compat { text-align: left; margin: 0 0 8px; }
@@ -6840,12 +6879,12 @@ footer.site .disclaimer { color: var(--muted-2); }
 
   /* the "In your language" line: one quiet line on the short screen — the full
      list stays in the HTML and on every wider/taller screen */
-  .hook .hook-lang, .seo-tool-page .seo-lang {
+  .hook .hook-lang, .seo-lang {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
     overflow: hidden;
   }
-  .hook .hook-lang .lang-full, .seo-tool-page .seo-lang .lang-full { display: none; }
-  .hook .hook-lang .lang-compact, .seo-tool-page .seo-lang .lang-compact { display: inline; }
+  .hook .hook-lang .lang-full, .seo-lang .lang-full { display: none; }
+  .hook .hook-lang .lang-compact, .seo-lang .lang-compact { display: inline; }
   /* the optional fold's summary: the short line ends whole instead of the
      ellipsis cutting "…birt…" */
   .seo-tool-page .optional-fields summary .opt-full { display: none; }
@@ -6884,6 +6923,40 @@ footer.site .disclaimer { color: var(--muted-2); }
   .seo-tool-page .guide-calc-form .date-input input[type="text"] { padding: 8px 12px; }
   .seo-tool-page .optional-fields summary { padding: 5px 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seo-tool-page .guide-tool .calc-btn { min-height: 46px; margin-top: 2px; }
+
+  /* the guide pages (the ten day-master guides, the hub, the 2027 Fire Goat
+     guide) on a short phone (2027-01-02): the same first-screen tightening the
+     two tool pages carry, applied to the page shell only — a smaller heading,
+     a two-line lead, the compact language line — so the date field, the free
+     chart button, the paid door and the fine print under them all end above
+     the fold. The full lead stays in the HTML and on every larger screen. */
+  .seo-doc .eyebrow { margin-bottom: 3px; font-size: 8.5px; letter-spacing: .06em; gap: 6px; }
+  .seo-doc h1 { font-size: 23px; line-height: 1.08; margin: 3px 0 4px; }
+  .seo-lead {
+    font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .seo-lang { font-size: 10px; line-height: 1.35; margin: -2px 0 6px; }
+  .seo-lang b { font-size: 9px; letter-spacing: .08em; }
+  .seo-quick-lbl { font-size: 9px; }
+  .seo-fine { font-size: 11px; line-height: 1.4; margin-top: 8px; }
+}
+
+/* ---------- The drawn card on a phone (2027-01-02 00:06): the 1:1 closing ----
+   The chart's first screen now carries a three-line closing in a reader's own
+   voice (Day Master + strength, the one decisive 2027 month, what the $4.99
+   opens), then the one $4.99 door and one line of checkout facts. On a phone
+   the decorative rows above the core line (the italic tagline, the Day Master
+   badge and the five-element band — its counts stay in the element line) step
+   aside so that closing, door and facts share the first screen with the card
+   top. The lines stay in the HTML and on every wider screen; tablet and desktop
+   are untouched. */
+@media (max-width: 430px) {
+  .cr-elbar, .cr-tag, .cr-badge { display: none; }
+  .cr-closing { margin: 0 0 10px; padding: 8px 11px 9px 12px; }
+  .cr-closing-kicker { margin-bottom: 3px; }
+  .cr-closing-line { font-size: 12px; line-height: 1.38; margin-bottom: 3px; }
+  .cr-topfree { margin-top: 4px; font-size: 11px; }
 }
 
 /* ---------- Short narrow phones (375x667, 360x640): the drawn card's first screen
@@ -6910,6 +6983,17 @@ footer.site .disclaimer { color: var(--muted-2); }
   .guide-topcta-compat { margin: 6px 0 4px; }
   .guide-topfree { min-height: 38px; padding: 6px 12px; }
   .guide-topcta-terms { margin-top: 5px; font-size: 11px; line-height: 1.32; }
+  /* the 1:1 closing (2027-01-02) on short phones: three lines, a little
+     tighter, so the closing, the one $4.99 door and its one line of checkout
+     facts share the first screen with the card top */
+  .cr-closing { margin: 0 0 6px; padding: 6px 10px 7px 11px; }
+  .cr-closing-kicker { font-size: 8.5px; letter-spacing: .13em; margin-bottom: 2px; }
+  .cr-closing-line { font-size: 11.5px; line-height: 1.34; margin-bottom: 3px; }
+  .cr-topfree { margin-top: 4px; font-size: 11px; }
+  /* the decorative rows above the core line step aside on these screens so the
+     core line, the month, the closing and the one $4.99 door share one screen;
+     every line stays in the HTML and on every larger screen */
+  .cr-elbar, .cr-tag, .cr-badge { display: none; }
 }
 @media (max-width: 370px) and (max-height: 720px) {
   .cr-elbar-title, .cr-elbar-dm { font-size: 8px; letter-spacing: .04em; }
@@ -6918,6 +7002,13 @@ footer.site .disclaimer { color: var(--muted-2); }
      the whole block ends with a margin above the fold, not on it */
   .guide-topcta { padding: 9px 10px; font-size: 13px; }
   .guide-topcta-terms { font-size: 11px; line-height: 1.28; }
+  /* 360x640 (home's card is the narrowest): a few pixels back from the closing,
+     the verdict and the door so the one line of checkout facts ends above the
+     fold on the home page too */
+  .cr-closing { margin-bottom: 4px; }
+  .cr-verdict { margin: 5px 0 6px; }
+  .guide-topcta { margin: 5px 0 3px; padding: 8px 10px; }
+  .guide-topcta-terms { margin-top: 4px; }
   /* the couple title's first line ran under the Day Master seal at 360px: keep
      the heading clear of the seal's corner and a touch smaller so it still
      sets on two lines */
@@ -6935,4 +7026,8 @@ footer.site .disclaimer { color: var(--muted-2); }
   .hero-active .hook-dob input[type="text"] { padding: 7px 12px; }
   .hero-active .hook-form { gap: 4px; }
   .hero-active .hook-cta { padding: 7px 14px; }
+  /* 360x640: the closing's longest line (the Day Master sentence) wraps one
+     line more here than at 375; a hair smaller keeps the whole block on the
+     first screen */
+  .guide-topcta-terms { font-size: 11px; line-height: 1.28; }
 }
