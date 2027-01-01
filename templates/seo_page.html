@@ -80,8 +80,20 @@
       <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute live reading</a>
     </div>
     {% else %}
-    <div class="seo-cta-row">
-      <a class="btn btn-gold" href="{{ page.cta.href }}">{{ page.cta.label }}</a>
+    {# A guide page's reader already has a birth date in hand: this one field
+       carries it straight to the one-field calculator, which draws the free
+       chart as soon as the page loads (?dob=YYYY-MM-DD). The date is typed
+       once, here, and the reading card opens without a second stop. #}
+    <div class="seo-cta-row seo-quick-row">
+      <form class="seo-quick-form" id="seoQuickForm" action="/bazi-calculator" method="get" novalidate>
+        <label class="seo-quick-lbl" for="seoQuickDob">Your birth date</label>
+        <div class="seo-quick-line">
+          <input type="text" id="seoQuickDob" name="dob" inputmode="numeric" autocomplete="bday"
+                 placeholder="YYYY-MM-DD" maxlength="10" required>
+          <button class="btn btn-gold seo-quick-btn" type="submit" id="seoQuickBtn">See my free chart →</button>
+        </div>
+        <span class="seo-quick-msg" id="seoQuickMsg" role="status" aria-live="polite"></span>
+      </form>
       <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute live reading</a>
     </div>
     {% endif %}
@@ -136,6 +148,8 @@
 <script src="/static/checkout-feedback.js?v={{ asset_v }}" defer></script>
 <script src="/static/guide_chart.js?v={{ asset_v }}" defer></script>
 <script src="/static/checkout-lang.js?v={{ asset_v }}" defer></script>
+{% else %}
+<script src="/static/guide_quick.js?v={{ asset_v }}" defer></script>
 {% endif %}
 </body>
 </html>
