@@ -862,6 +862,24 @@ def revoke_talisman(sale_id: str) -> bool:
         return cur.rowcount == 1
 
 
+def withdraw_talisman(sale_id: str) -> bool:
+    """Take back a talisman page that was opened by mistake for another purchase.
+
+    The $4.99 reading bundle has carried "Talisman" in its Gumroad name since
+    2026-12-31, and the old name check filed those sales as a single charm. A
+    reading is not a talisman and was not paid for as one: the page is closed
+    (status ``withdrawn``, its record kept) so the buyer is offered the reading
+    they bought and nothing else.
+    """
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE talisman_orders SET status='withdrawn' "
+            "WHERE sale_id=? AND status IN ('issued','claimed')",
+            (sale_id,),
+        )
+        return cur.rowcount == 1
+
+
 def talisman_revoked(sale_id: str) -> bool:
     order = get_talisman_by_order(sale_id)
     return bool(order and order.get("status") == "revoked")

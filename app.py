@@ -181,6 +181,13 @@ COUPLE_URL_PARAM = "kcouple"
 COUPLE_PRICE_LABEL = "$7.99"
 GUMROAD_SELLER_ID = os.getenv("GUMROAD_SELLER_ID", "").strip()
 GUMROAD_PRODUCT_ID = os.getenv("GUMROAD_PRODUCT_ID", "").strip()
+# The main reading — the $4.99 bundle. Its checkout link uses this slug as the
+# product permalink, and since 2026-12-31 its Gumroad name is "5-Min Reading +
+# 2027 Report + Custom K-Talisman": the charm is part of the bundle, so the word
+# "Talisman" inside that name must never sort the sale to the $3.99 single charm.
+# The slug and these words say "this is the reading", whatever else the name says.
+GUMROAD_READING_SLUG = os.getenv("GUMROAD_READING_SLUG", "k-saju-voice").strip().lower()
+READING_NAME_MARKERS = ("reading", "report", "5-min", "5 min", "five-min", "five min")
 # Ping signing (X-Gumroad-Signature: t=…,v1=…) — off by default on Gumroad.
 GUMROAD_SIGNATURE_SECRET = os.getenv("GUMROAD_SIGNATURE_SECRET", "").strip()
 # Alternative when signing is off: a shared secret appended to the ping URL.
@@ -1031,15 +1038,42 @@ def is_extension_ping(product_id: str, permalink: str, url_params: dict[str, str
     return bool(url_params.get(EXTENSION_URL_PARAM))
 
 
+def _slug_tail(permalink: str) -> str:
+    """The product's slug, whether Gumroad sent it bare or as a full URL."""
+    return (permalink or "").strip().lower().split("/")[-1]
+
+
+def _name_reads_as_reading(product_name: str) -> bool:
+    """Does the name name the reading bundle (its minutes, its report)?"""
+    name = (product_name or "").strip().lower()
+    return any(marker in name for marker in READING_NAME_MARKERS)
+
+
+def _name_is_single_talisman(product_name: str) -> bool:
+    """Does the name name one charm and nothing else?
+
+    "Custom Korean Saju Talisman Wallpaper (2027)" does. The $4.99 bundle
+    "5-Min Reading + 2027 Report + Custom K-Talisman" does not: it is the reading,
+    and the charm is one of the three things it comes with.
+    """
+    name = (product_name or "").strip().lower()
+    if "talisman" not in name:
+        return False
+    if "couple" in name or _name_reads_as_reading(name):
+        return False
+    return True
+
+
 def is_talisman_ping(product_id: str, permalink: str, url_params: dict[str, str],
                      short_id: str = "", product_name: str = "") -> bool:
-    """Tell a $3.99 talisman sale from a reading or an extension.
+    """Tell a $3.99 single-charm sale from a reading, an extension or a couple set.
 
-    The configured talisman product id wins. Failing that, the reading and
-    extension products are ruled out **first** — a ping carrying the reading's own
-    id is never a talisman, whatever its name says — and only then are the
-    talisman product's identifiers (permalink, dashboard short id, name) read.
-    The last resort is the URL parameter the talisman link can carry.
+    The configured talisman product id wins. Failing that, the other products
+    are ruled out **first** — the couple set, the reading, the extension — by
+    their own ids, slug and (for the reading) the name words that make it the
+    bundle. Only then are the talisman product's own marks read: slug, dashboard
+    short id, and a name that names the charm alone (never one that also names a
+    reading or a report). The last resort is the URL parameter its link carries.
     """
     if GUMROAD_TALISMAN_PRODUCT_ID:
         return bool(product_id) and hmac.compare_digest(product_id, GUMROAD_TALISMAN_PRODUCT_ID)
@@ -1053,13 +1087,21 @@ def is_talisman_ping(product_id: str, permalink: str, url_params: dict[str, str]
         if GUMROAD_EXTENSION_PRODUCT_ID and hmac.compare_digest(product_id,
                                                                 GUMROAD_EXTENSION_PRODUCT_ID):
             return False
-    slug = (permalink or "").strip().lower()
-    if slug and GUMROAD_TALISMAN_SLUG and slug.split("/")[-1] == GUMROAD_TALISMAN_SLUG:
+    slug = _slug_tail(permalink)
+    if slug and GUMROAD_TALISMAN_SLUG and slug == GUMROAD_TALISMAN_SLUG:
         return True
     if (short_id or "").strip() and GUMROAD_TALISMAN_SHORT_ID \
             and short_id.strip() == GUMROAD_TALISMAN_SHORT_ID:
         return True
-    if "talisman" in (product_name or "").strip().lower():
+    # The main reading and the extension stay theirs, whatever else a ping says.
+    if slug and GUMROAD_READING_SLUG and slug == GUMROAD_READING_SLUG:
+        return False
+    if _name_reads_as_reading(product_name):
+        return False
+    if is_extension_ping(product_id, permalink, url_params, short_id=short_id,
+                         product_name=product_name):
+        return False
+    if _name_is_single_talisman(product_name):
         return True
     return bool(url_params.get(TALISMAN_URL_PARAM))
 
@@ -1550,6 +1592,9 @@ async def thanks(request: Request, sale_id: str = ""):
     # A talisman bought on its own: no reading is prepared, so the page hands over
     # the private chart page instead of a start button, and never waits for one.
     talisman_order = store.get_talisman_by_order(sale_id) if sale_id else None
+    if talisman_order and talisman_order.get("status") == "withdrawn":
+        # A charm page opened by mistake for a reading sale is not an order.
+        talisman_order = None
     if talisman_order:
         couple = talisman_order.get("kind") == "couple"
         return templates.TemplateResponse(request, "thanks.html", {
@@ -1696,12 +1741,23 @@ async def gumroad_find_sale(email: str) -> tuple[str, Optional[dict[str, Any]]]:
             continue
         if store.normalize_email(str(sale.get("email") or "")) != wanted:
             continue
-        if GUMROAD_PRODUCT_ID and str(sale.get("product_id") or "") not in ("", GUMROAD_PRODUCT_ID):
+        product_id = str(sale.get("product_id") or "")
+        permalink = str(sale.get("product_permalink") or sale.get("permalink") or "")
+        short_id = str(sale.get("short_product_id") or "")
+        product_name = str(sale.get("product_name") or "")
+        params = url_parameters(sale)
+        # A charm (single or couple) or an extension is another product: it must
+        # never mint a reading link, however the sale reached this lookup.
+        if is_couple_talisman_ping(product_id, permalink, params,
+                                   short_id=short_id, product_name=product_name):
             continue
-        # An extension purchase is not a reading; it must never mint a new link.
-        if is_extension_ping(str(sale.get("product_id") or ""),
-                             str(sale.get("product_permalink") or sale.get("permalink") or ""),
-                             sale.get("url_params") if isinstance(sale.get("url_params"), dict) else {}):
+        if is_talisman_ping(product_id, permalink, params,
+                            short_id=short_id, product_name=product_name):
+            continue
+        if is_extension_ping(product_id, permalink, params,
+                             short_id=short_id, product_name=product_name):
+            continue
+        if GUMROAD_PRODUCT_ID and product_id not in ("", GUMROAD_PRODUCT_ID):
             continue
         if str(sale.get("refunded") or "").strip().lower() in TRUTHY:
             continue
@@ -1716,6 +1772,24 @@ async def gumroad_find_sale(email: str) -> tuple[str, Optional[dict[str, Any]]]:
     return "none", None
 
 
+def withdraw_stray_talisman(sale_id: str) -> bool:
+    """Close a talisman page that belongs to a sale which is really the reading.
+
+    From 2026-12-31 the $4.99 bundle's Gumroad name carries "Talisman", and the
+    old name fallback in the ping classifier filed every reading sale as a single
+    charm. When the same sale is now read as the reading it is, that charm page
+    goes away: the buyer paid for a reading, not a charm.
+    """
+    order = store.get_talisman_by_order(sale_id) if sale_id else None
+    if not order or order.get("status") == "withdrawn":
+        return False
+    if store.withdraw_talisman(sale_id):
+        log.info("Talisman order %s withdrawn — sale %s was the reading, not a charm",
+                 order["id"], sale_id)
+        return True
+    return False
+
+
 def session_from_gumroad_sale(sale: dict[str, Any]) -> Optional[dict[str, Any]]:
     """Recreate the paid session from a Gumroad sale record (idempotent on sale id)."""
     sale_id = str(sale.get("id") or sale.get("sale_id") or "").strip()
@@ -1723,6 +1797,7 @@ def session_from_gumroad_sale(sale: dict[str, Any]) -> Optional[dict[str, Any]]:
         return None
     existing = store.get_by_order(sale_id)
     if existing:
+        withdraw_stray_talisman(sale_id)
         return existing
     amount: Optional[int] = None
     try:
@@ -1734,6 +1809,7 @@ def session_from_gumroad_sale(sale: dict[str, Any]) -> Optional[dict[str, Any]]:
         amount_cents=amount, currency=str(sale.get("currency") or "").upper()[:8],
     )
     store.set_email_status(session["id"], "recovered from the Gumroad sales API")
+    withdraw_stray_talisman(sale_id)
     log.info("Paid session %s recreated from Gumroad sale %s for /retrieve", session["id"], sale_id)
     return session
 
@@ -1742,6 +1818,10 @@ def talisman_retrieval_rows(orders: list[dict[str, Any]], base: str) -> list[dic
     """A talisman purchase, for /retrieve: its private page, or why it is closed."""
     rows: list[dict[str, str]] = []
     for order in orders:
+        if order.get("status") == "withdrawn":
+            # Opened by mistake for a reading sale; the reading's own link is
+            # the one this buyer is shown.
+            continue
         couple = order.get("kind") == "couple"
         if order.get("status") == "revoked":
             rows.append({"label": "Couple talismans — refunded" if couple else "Talisman — refunded",
@@ -1822,13 +1902,25 @@ async def retrieve_submit(request: Request):
 
     sessions = store.paid_sessions_for_email(email)
     talisman_orders = store.talisman_orders_for_email(email)
-    if not sessions and not talisman_orders and GUMROAD_ACCESS_TOKEN:
+    # Gumroad is asked whenever this address has no reading on record yet — even
+    # when a talisman page is on record. Until 2027-01-02 the ping classifier read
+    # the $4.99 bundle's "... + Custom K-Talisman" name as a single charm and
+    # filed a reading sale there; the fixed classifier sorts the Gumroad sale out
+    # again, and a reading mints its session (and withdraws the stray charm page).
+    # A real charm sale is recognised as one by the same classifier and is left
+    # alone.
+    if not sessions and GUMROAD_ACCESS_TOKEN:
         lookup, sale = await gumroad_find_sale(email)
         context["api"] = lookup
         if lookup == "found" and sale:
             recovered = session_from_gumroad_sale(sale)
             if recovered:
                 sessions = [recovered]
+                talisman_orders = [order for order in store.talisman_orders_for_email(email)
+                                   if order.get("status") != "withdrawn"]
+    else:
+        talisman_orders = [order for order in talisman_orders
+                           if order.get("status") != "withdrawn"]
 
     rows = retrieval_rows(sessions, base_url(request))
     rows += talisman_retrieval_rows(talisman_orders, base_url(request))
@@ -2067,6 +2159,10 @@ async def talisman_claim(request: Request, token: str = "", edit: int = 0):
     if order.get("status") == "revoked":
         context["state"] = "revoked"
         return templates.TemplateResponse(request, page, context, status_code=410)
+    if order.get("status") == "withdrawn":
+        # Not a charm purchase: this sale was the $4.99 reading.
+        context["state"] = "withdrawn"
+        return templates.TemplateResponse(request, page, context, status_code=410)
     wish_for = talisman.wish_type(order.get("talisman_type") or "")
     chart = order.get("chart")
     if couple:
@@ -2113,6 +2209,9 @@ async def talisman_claim_submit(request: Request):
         return templates.TemplateResponse(request, page, context, status_code=404)
     if order.get("status") == "revoked":
         context["state"] = "revoked"
+        return templates.TemplateResponse(request, page, context, status_code=410)
+    if order.get("status") == "withdrawn":
+        context["state"] = "withdrawn"
         return templates.TemplateResponse(request, page, context, status_code=410)
     if couple:
         return _couple_claim_submit(request, form, order, context, token)
@@ -4625,10 +4724,13 @@ async def gumroad_webhook(request: Request, background: BackgroundTasks):
         return JSONResponse({"ok": True, "extension": True, "matched": True,
                              "session": session["id"], "status": status})
 
+    # 7. A reading sale: one paid session, one one-time link. A charm page that
+    #    the old name fallback opened for this same sale (a repeated ping, or a
+    #    replay after the fix) is taken back: the sale was the reading.
+    withdraw_stray_talisman(sale_id)
     if store.get_by_order(sale_id):
         return JSONResponse({"ok": True, "duplicate": True})
 
-    # 7. A reading sale: one paid session, one one-time link.
     session = store.create_session(kind="paid", email=email, order_id=sale_id,
                                    amount_cents=amount, currency=currency)
     background.add_task(_note, request, analytics.PAY_PING, "/checkout")
