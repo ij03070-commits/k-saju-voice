@@ -7026,8 +7026,9 @@ footer.site .disclaimer { color: var(--muted-2); }
   .hero-active .hook-dob input[type="text"] { padding: 7px 12px; }
   .hero-active .hook-form { gap: 4px; }
   .hero-active .hook-cta { padding: 7px 14px; }
-  /* 360x640: the closing's longest line (the Day Master sentence) wraps one
-     line more here than at 375; a hair smaller keeps the whole block on the
-     first screen */
+  /* 360x640: the one line of checkout facts ends on the fold; the quiet free-chat
+     text line under it would be cut in half there, so on this one screen it
+     steps back (the bridge's free-chat door and the phone bar's Free 60s stay) */
   .guide-topcta-terms { font-size: 11px; line-height: 1.28; }
+  .cr-topfree { display: none; }
 }
