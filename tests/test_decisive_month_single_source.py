@@ -235,7 +235,9 @@ def test_english_screens_say_talisman_not_bujeok_in_hangul(client):
     home = client.get("/").text
     card = home[home.index('id="chartReading"'):home.index('id="chartKicker"')]
     assert "부적" not in card
-    assert "your talisman" in card
+    # 2027-01-02: the couple card's three-line terms gave way to the one line of
+    # checkout facts, so the card says "talisman" in its locked row and note.
+    assert "talisman" in card
     assert "Your 2027 talisman (bujeok) — lock screen" in " ".join(card.split())
     # /bazi-calculator carries the same free card.
     calc = client.get("/bazi-calculator").text

@@ -38,6 +38,11 @@ SOLO_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by regio
              "card, PayPal, Apple/Google Pay")
 SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
              "7-day money-back guarantee")
+# 2027-01-02: the couple card carries the same one line of checkout facts
+PAIR_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+             "card, PayPal, Apple/Google Pay · reflection, not medical advice")
+PAIR_NEXT = ("Gumroad asks email + payment (no birth date), then both dates back here "
+             "within 30s · 7-day money-back guarantee")
 
 
 def flat(markup: str) -> str:
@@ -128,12 +133,15 @@ def test_the_terms_line_sits_under_the_top_doors_on_all_three_pages(client, app_
         assert "guide-terms-what" not in terms_html, path
     compat = client.get("/bazi-compatibility").text
     pair = compat[compat.index('id="chartCompat"'):compat.index('id="chartReading"')]
-    assert pair.count('class="guide-topcta-terms guide-topcta-terms-compat"') == 1
-    assert pair.index('id="compatTopFreeChat"') < pair.index('class="guide-topcta-terms') < pair.index('id="compatPillars"')
-    assert WHAT_PAIR in flat(pair) and FINE in flat(pair)
+    assert pair.count('class="guide-topcta-terms guide-terms-oneline guide-topcta-terms-compat"') == 1
+    assert (pair.index('id="compatTopCta"') < pair.index('class="guide-topcta-terms')
+            < pair.index('id="compatTopFreeChat"') < pair.index('id="compatLocked"'))
+    assert PAIR_FINE in flat(pair) and PAIR_NEXT in flat(pair)
+    at = pair.index('<p class="guide-topcta-terms')
+    assert "guide-terms-what" not in pair[at:pair.index("</p>", at)]
     home = client.get("/").text
     hp = home[home.index('id="chartCompat"'):home.index('id="chartPillars"')]
-    assert WHAT_PAIR in flat(hp) and FINE in flat(hp)
+    assert PAIR_FINE in flat(hp) and PAIR_NEXT in flat(hp)
 
 
 def test_the_scripts_fill_the_reveal_from_the_free_reply_and_never_the_rows(client):

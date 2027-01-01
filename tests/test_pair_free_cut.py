@@ -154,19 +154,26 @@ def test_the_pair_card_is_the_same_hanji_reveal_card(client, path):
     assert 'class="chart-reading cr-compat chart-compat"' in card and 'id="chartCompat"' in card
     block = card_of(body)
     order = ['id="compatArchetype"', 'id="compatBadge"', 'id="compatDay"', 'id="compatMonth"',
-             'id="compatTopCta"', 'id="compatTopFreeChat"', 'class="guide-topcta-terms',
-             'id="compatLocked"', 'id="compatBridge"', 'id="compatUnlock"',
-             'class="compat-talisman-row"', 'id="compatPillars"']
+             'id="compatClosing"', 'id="compatTopCta"', 'class="guide-topcta-terms',
+             'id="compatTopFreeChat"', 'id="compatLocked"', 'id="compatBridge"',
+             'id="compatUnlock"', 'class="compat-talisman-row"', 'id="compatPillars"']
     pos = [block.index(token) for token in order]
     assert pos == sorted(pos), path
     # The old pair card (two paragraphs of chemistry + the lockbox) is gone.
     for gone in ("compatOne", "compatLockbox", "compatLockBadge", "compatSealBody",
                  "compatSealNote", "Locked in the 5-min reading"):
         assert gone not in body, (path, gone)
-    # The terms of the $4.99 stay on the first screen, right under the door.
-    terms = flat(block)
-    assert "5-min voice or chat for two · written 2027 report · your talisman" in terms
-    assert "One-time $4.99 · no account · no subscription · 7-day money-back guarantee" in terms
+    # 2027-01-02: the couple card's 1:1 closing sits right after the month block,
+    # then the one $4.99 door with one line of checkout facts under it.
+    closing = block[block.index('id="compatClosing"'):block.index('id="compatTopWrap"')]
+    for n in (1, 2, 3):
+        assert f'id="compatClosing{n}"></p>' in closing
+    assert 'Your reader\'s note — three lines' in closing
+    terms_html = block[block.index('<p class="guide-topcta-terms'):block.index("</p>", block.index('<p class="guide-topcta-terms'))]
+    assert 'class="guide-topcta-terms guide-terms-oneline guide-topcta-terms-compat"' in terms_html
+    terms = flat(terms_html)
+    assert "$4.99 once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay · reflection, not medical advice" in terms
+    assert "Gumroad asks email + payment (no birth date), then both dates back here within 30s · 7-day money-back guarantee" in terms
 
 
 @pytest.mark.parametrize("path", ["/", "/bazi-compatibility"])

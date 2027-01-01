@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOP_FREE = "Or ask one free question first — 60 seconds →"
-PAIR_FREE = "Start my free 60-second chat →"  # the couple card keeps its outline button
+PAIR_FREE = "Or ask the two of you free — 60 seconds →"  # the couple card's quiet text line (2027-01-02)
+SAMPLE_FREE = "Start my free 60-second chat →"  # the sample banner keeps its outline button
 TOP_CTA = "Unlock the rest of 2027 · $4.99 →"
 
 
@@ -87,12 +88,13 @@ def test_the_pair_card_and_the_sample_banner_carry_their_own_free_chat_door(clie
     block = pair[pair.index('id="compatTopFreeChat"') - 140:pair.index("</button>",
                                                                       pair.index('id="compatTopFreeChat"'))]
     assert PAIR_FREE in block and 'data-track="demo-chat"' in block
-    assert "guide-topfree-compat" in block
+    assert 'class="cr-topfree" id="compatTopFreeChat"' in block
+    assert "guide-topfree-compat" not in block
     # The sample banner: the reading card is hidden for a sample, so the free
     # chat gets its door inside the banner that is on screen instead.
     banner = home[home.index('id="sampleBanner"'):home.index("</div>", home.index('id="sampleBanner"'))]
     assert banner.count('id="sampleFreeChat"') == 1
-    assert PAIR_FREE in banner and 'id="sampleOwn"' in banner
+    assert SAMPLE_FREE in banner and 'id="sampleOwn"' in banner
     assert "data-demo-door" not in banner and 'href="/demo' not in banner
     # The guide compatibility page carries the pair door too.
     compat = client.get("/bazi-compatibility").text
@@ -115,8 +117,10 @@ def test_every_top_free_chat_door_is_wired_and_styled(client):
     css = client.get("/static/styles.css").text
     rule = css[css.index(".guide-topfree {"):css.index(".guide-topfree {") + 400]
     assert "var(--ink)" in rule and "border-radius: 2px" in rule and "transparent" in rule
-    assert ".guide-topfree:hover" in css and ".guide-topfree-compat" in css
+    assert ".guide-topfree:hover" in css
     assert ".sample-banner .guide-topfree" in css
+    # 2027-01-02: the couple card's free chat is the same quiet text line as solo
+    assert ".cr-topfree {" in css
     # The paid door's own rule is untouched.
     paid = css[css.index(".guide-topcta {"):css.index(".guide-topcta {") + 400]
     assert "var(--ink)" in paid and "border-radius: 2px" in paid

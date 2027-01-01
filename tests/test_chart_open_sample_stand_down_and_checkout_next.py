@@ -29,8 +29,10 @@ SOLO_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by regio
              "card, PayPal, Apple/Google Pay")
 SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
              "7-day money-back guarantee")
-PAIR_NEXT = ("Next: Gumroad asks email + payment (no birth date). "
-             "Then both dates back here, 30 seconds.")
+PAIR_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+             "card, PayPal, Apple/Google Pay · reflection, not medical advice")
+PAIR_NEXT = ("Gumroad asks email + payment (no birth date), then both dates back here "
+             "within 30s · 7-day money-back guarantee")
 EMAIL = "email + payment"
 NO_DOB_THERE = "no birth date"
 
@@ -83,19 +85,31 @@ def test_the_solo_top_door_terms_carry_the_next_line(client, app_module, monkeyp
 
 
 def test_the_couple_top_door_terms_say_both_birth_dates(client, app_module, monkeypatch):
+    """2027-01-02: the couple card now carries the same one line of checkout facts
+    as the solo card — one-time $4.99, no signup or subscription, VAT by region,
+    card / PayPal / Apple / Google Pay, the not-medical boundary, Gumroad asks
+    email + payment only (no birth date), then both dates back here within 30s,
+    7-day money-back guarantee."""
     _checkout(monkeypatch, app_module)
     body = client.get("/bazi-compatibility").text
     pair = body[body.index('id="chartCompat"'):body.index('id="chartReading"')]
-    terms = pair[pair.index('class="guide-topcta-terms guide-topcta-terms-compat"'):pair.index('id="compatLocked"')]
+    terms = pair[pair.index('<p class="guide-topcta-terms'):pair.index('id="compatLocked"')]
     assert terms.count('class="guide-terms-next"') == 1
+    assert terms.count('class="guide-terms-fine"') == 1
+    assert 'class="guide-topcta-terms guide-terms-oneline guide-topcta-terms-compat"' in terms
+    assert 'class="guide-terms-what"' not in terms
     text = flat(terms)
+    assert PAIR_FINE in text
     assert PAIR_NEXT in text
-    assert "5-min voice or chat for two · written 2027 report · your talisman" in text
-    assert "One-time $4.99 · no account · no subscription · 7-day money-back guarantee" in text
-    # The home page couple card carries the same three lines.
+    for fact in ("$4.99 once", "no signup", "no subscription", "VAT may apply by region",
+                 "card, PayPal, Apple/Google Pay", "not medical advice", "no birth date",
+                 "30s", "7-day money-back guarantee"):
+        assert fact in text, fact
+    assert terms.index("guide-terms-fine") < terms.index("guide-terms-next")
+    # The home page couple card carries the same line.
     home = client.get("/").text
     hp = home[home.index('id="chartCompat"'):home.index('id="chartPillars"')]
-    assert PAIR_NEXT in flat(hp)
+    assert PAIR_FINE in flat(hp) and PAIR_NEXT in flat(hp)
 
 
 def test_the_next_line_adds_no_banned_claim_and_no_dash_spam(client, app_module, monkeypatch):

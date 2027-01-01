@@ -13,9 +13,10 @@ Three conversion changes landed together on 2026-12-24:
    language es / fr / pt opens on its own line. The English two-step leaf is
    untouched.
 3. On /bazi-calculator and /bazi-compatibility a compact one-line CTA —
-   ``Unlock the rest of 2027 · $4.99 →`` — sits right under the Day Master
-   badge of the reading card (and under the couple's title line on the pair
-   page), on the first screen once the chart is drawn. The home chart answer
+   ``Unlock the rest of 2027 · $4.99 →`` (couple card: ``Unlock the two of
+   you · $4.99 →``) — sits right under the Day Master badge of the reading
+   card (and under the couple's closing on the pair page), on the first screen
+   once the chart is drawn. The home chart answer
    carries the same door since 2026-12-24 22:30 (solo card and pair card). The
    phone bar and the lower #crUnlock / #compatUnlock stay as they were.
 """
@@ -40,7 +41,7 @@ FR = ("Sur Gumroad, entrez seulement votre e-mail et le paiement (l'année = exp
 PT = ("No Gumroad você coloca apenas e-mail e pagamento (ano = validade do cartão, não seu "
       "nascimento). Sua data de nascimento entra ao voltar para ksajuvoice.com (30 s). "
       "Garantia de reembolso de 7 dias.")
-TOP_CTA = "Unlock full 2027 reading · $4.99 →"
+TOP_CTA = "Unlock the two of you · $4.99 →"
 SOLO_CTA = "Unlock the rest of 2027 · $4.99 →"
 
 

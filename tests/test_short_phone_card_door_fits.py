@@ -124,12 +124,11 @@ def test_the_door_copy_it_keeps_whole_is_the_same_copy():
     # 2027-01-02: the solo card's one line of checkout facts under the one door
     assert "{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay" in CHART_TMPL
     assert "Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee" in CHART_TMPL
-    # the couple card keeps its three stacked lines untouched
-    assert "Next: Gumroad asks email + payment (no birth date). Then both dates back here, 30 seconds." in COMPAT_TMPL
-    assert "5-min voice or chat for two · written 2027 report · your talisman" in COMPAT_TMPL
-    assert "One-time {{ price }} · no account · no subscription · 7-day money-back guarantee" in COMPAT_TMPL
+    # 2027-01-02: the couple card carries the same one line of checkout facts
+    assert "{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay · reflection, not medical advice" in COMPAT_TMPL
+    assert "Gumroad asks email + payment (no birth date), then both dates back here within 30s · 7-day money-back guarantee" in COMPAT_TMPL
     assert "7-day money-back guarantee" in CHART_TMPL and "7-day money-back guarantee" in COMPAT_TMPL
-    assert "$30–$60" in CHART_TMPL
+    assert "$30–$60" in CHART_TMPL and "$30–$60" in COMPAT_TMPL
 
 
 def test_the_landing_nudge_can_still_fit_the_whole_door_when_it_shrinks():
