@@ -6556,6 +6556,39 @@ footer.site .disclaimer { color: var(--muted-2); }
   .seo-tool-page .seo-lang { font-size: 11px; line-height: 1.4; margin: -8px 0 8px; }
 }
 
+/* ---------- The guide pages' own birth-date field ----------------------------
+   The ten day-master guides, the day-master hub and the 2027 Fire Goat guide
+   used to carry only a link to /bazi-calculator, so a reader with a date in
+   hand still had to open the calculator and type it a second time. The top row
+   now holds the date field itself plus the gold button (the same height and
+   place as the gold link it replaces, so the first screen does not move), and
+   the field hands the date to /bazi-calculator?dob=YYYY-MM-DD, where
+   guide_chart.js draws the free chart at once. The paid door stays underneath. */
+.seo-quick-form { display: flex; flex-direction: column; gap: 3px; flex: 1 1 320px;
+  min-width: 0; margin: 0; }
+.seo-quick-lbl { display: block; font-size: 10px; line-height: 1.1; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); }
+.seo-quick-line { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.seo-quick-line input[type="text"] { flex: 1 1 110px; width: auto; min-width: 0; padding: 11px 12px;
+  font-size: 16px; letter-spacing: .02em; }
+.seo-quick-line input[type="text"]::placeholder { color: var(--muted-2); }
+.seo-quick-btn { flex: 0 0 auto; padding: 10px 16px; font-size: 14px; white-space: nowrap; }
+.seo-quick-msg { font-size: 12px; line-height: 1.4; color: var(--muted-2); }
+.seo-quick-msg:empty { display: none; }
+.seo-quick-msg.bad { color: var(--bad); font-weight: 600; }
+.seo-quick-line input[aria-invalid="true"], .seo-quick-line input[aria-invalid="true"]:focus {
+  border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); background: #fff8f4; }
+@media (max-width: 370px) {
+  .seo-quick-line { gap: 6px; }
+  .seo-quick-btn { padding: 10px 12px; font-size: 13px; }
+}
+
+@media (max-width: 640px) {
+  /* the guide pages' quick date row: a little less air under the language line
+     so the fine print under the paid door stays whole on the 375x667 screen */
+  .seo-lang { margin-bottom: 8px; }
+}
+
 /* ---------- The guide tool pages' sample chart ------------------------------
    /bazi-calculator and /bazi-compatibility are where a Quora or search answer
    lands, and until 12-27 the result box stayed empty until a date was typed:
@@ -6876,7 +6909,7 @@ footer.site .disclaimer { color: var(--muted-2); }
   .guide-topcta { margin: 6px 0 4px; padding: 8px 12px; }
   .guide-topcta-compat { margin: 6px 0 4px; }
   .guide-topfree { min-height: 38px; padding: 6px 12px; }
-  .guide-topcta-terms { margin-top: 5px; font-size: 10.5px; line-height: 1.35; }
+  .guide-topcta-terms { margin-top: 5px; font-size: 11px; line-height: 1.32; }
 }
 @media (max-width: 370px) and (max-height: 720px) {
   .cr-elbar-title, .cr-elbar-dm { font-size: 8px; letter-spacing: .04em; }
@@ -6884,7 +6917,7 @@ footer.site .disclaimer { color: var(--muted-2); }
   /* the couple door and its terms wrap one line more at 360px: a hair smaller so
      the whole block ends with a margin above the fold, not on it */
   .guide-topcta { padding: 9px 10px; font-size: 13px; }
-  .guide-topcta-terms { font-size: 10px; line-height: 1.32; }
+  .guide-topcta-terms { font-size: 11px; line-height: 1.28; }
   /* the couple title's first line ran under the Day Master seal at 360px: keep
      the heading clear of the seal's corner and a touch smaller so it still
      sets on two lines */

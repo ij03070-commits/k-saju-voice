@@ -1952,6 +1952,33 @@
     }, { once: true });
   }
 
+  /* A birth date carried in the address (?dob=1990-03-15): the guide pages
+     (day-master guides, the day-master hub, the 2027 Fire Goat guide) take the
+     date in their own top field and send it here, so the visitor types it once
+     and lands on their drawn chart. The field is filled and the form submitted
+     at once; the date is then taken out of the address so a reload does not
+     draw it a second time. Only the calculator page (one date) does this. */
+  function applyQueryDob() {
+    if (isCompatPage()) return;
+    let raw = "";
+    try { raw = new URLSearchParams(window.location.search).get("dob") || ""; } catch (e) { return; }
+    if (!raw) return;
+    const iso = isoFromDateText(raw);
+    const parts = dateParts(iso);
+    const field = $("#birthDate");
+    if (!parts || !field) return;
+    field.value = iso;
+    const native = $("#birthDateNative");
+    if (native) native.value = iso;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("dob");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch (e) { /* old browser */ }
+    if (parts.year < 1900 || parts.year > 2050) return;
+    submit();
+  }
+
   /* ---------- boot ---------- */
 
   function init() {
@@ -1980,6 +2007,7 @@
       const btn = $(sel);
       if (btn) btn.addEventListener("click", backToOwnDate);
     });
+    applyQueryDob();
   }
 
   if (document.readyState === "loading") {
