@@ -6852,3 +6852,41 @@ footer.site .disclaimer { color: var(--muted-2); }
   .seo-tool-page .optional-fields summary { padding: 5px 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seo-tool-page .guide-tool .calc-btn { min-height: 46px; margin-top: 2px; }
 }
+
+/* ---------- Short narrow phones (375x667, 360x640): the drawn card's first screen
+   After a chart is drawn on a short narrow phone the top $4.99 door block (the
+   door, the free chat and the three term lines) ended at y666 on 375x667 — one
+   pixel above the fold, so a slightly taller system font could cut the "Next:
+   Gumroad" line — and on 360x640 the landing nudge pushed the card's own top
+   14-32px above the screen just to fit that block. The same copy, set a little
+   tighter on these screens only, keeps the card's top edge and the whole door
+   block on the first screen with room to spare. 390x844, 412x732 and wider are
+   untouched. */
+@media (max-width: 400px) and (max-height: 720px) {
+  .chart-reading { padding-top: 8px; padding-bottom: 12px; }
+  .cr-archetype { margin-top: 4px; }
+  .cr-tag { margin-bottom: 5px; }
+  .cr-verdict { margin: 6px 0 7px; }
+  .cr-compat .cr-verdict { margin: 5px 0 6px; }
+  .cr-elline { margin-bottom: 5px; }
+  .cr-elbar { margin-bottom: 6px; }
+  .cr-elbar-title { letter-spacing: .05em; }
+  .cr-month { padding: 6px 10px 7px; margin: 2px 0 6px; }
+  .cr-month-kicker { margin-bottom: 2px; }
+  .guide-topcta { margin: 6px 0 4px; padding: 8px 12px; }
+  .guide-topcta-compat { margin: 6px 0 4px; }
+  .guide-topfree { min-height: 38px; padding: 6px 12px; }
+  .guide-topcta-terms { margin-top: 5px; font-size: 10.5px; line-height: 1.35; }
+}
+@media (max-width: 370px) and (max-height: 720px) {
+  .cr-elbar-title, .cr-elbar-dm { font-size: 8px; letter-spacing: .04em; }
+  .cr-elbar-title { white-space: nowrap; }
+  /* the couple door and its terms wrap one line more at 360px: a hair smaller so
+     the whole block ends with a margin above the fold, not on it */
+  .guide-topcta { padding: 9px 10px; font-size: 13px; }
+  .guide-topcta-terms { font-size: 10px; line-height: 1.32; }
+  /* the couple title's first line ran under the Day Master seal at 360px: keep
+     the heading clear of the seal's corner and a touch smaller so it still
+     sets on two lines */
+  .cr-compat .cr-archetype { padding-right: 44px; font-size: 18px; }
+}
