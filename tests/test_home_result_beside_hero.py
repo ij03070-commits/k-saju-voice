@@ -136,8 +136,10 @@ def test_jump_to_result_is_unchanged_and_still_scrolls_short():
     jump = _fn(js, "jumpToResult")
     assert 'const result = $("#chartResult");' in jump
     assert 'result.classList.add("show");' in jump
-    assert "const y = result.getBoundingClientRect().top + window.scrollY - 10;" in jump
+    assert "let y = result.getBoundingClientRect().top + window.scrollY - 10;" in jump
     assert 'window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });' in jump
+    # The short-phone nudge (01-01) only adds to y when the top door block
+    # would end below the fold; on 390x844 and wider y is unchanged.
 
 
 # ---------------------------------------------------------------------------

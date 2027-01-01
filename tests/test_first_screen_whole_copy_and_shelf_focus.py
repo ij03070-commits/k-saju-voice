@@ -80,7 +80,9 @@ def test_home_and_tool_pages_carry_a_short_complete_language_line(client, path):
     assert 'class="lang-compact"' in body, path
     # The full list is still there for search and larger screens.
     assert "English, Español, Português, Français, Türkçe, Bahasa Indonesia, 日本語, 繁體中文 &amp; more." in body
-    assert ">English, Español, Português &amp; more.<" in body
+    # The compact phone line keeps the three big reading languages and now
+    # names 日本語 too, in the same 303px (fits 360x640 and 375x667 on one line).
+    assert ">Español, Português, 日本語 &amp; more.<" in body
 
 
 def test_the_compact_phone_swaps_in_the_short_lines():
