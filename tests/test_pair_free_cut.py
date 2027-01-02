@@ -183,7 +183,7 @@ def test_the_pair_locked_rows_carry_no_chart_data(client, path):
     for key in ("months", "love", "clash", "talisman"):
         assert f'data-lock="{key}"' in locked, (path, key)
     text = flat(locked)
-    for title in ("Both 2027 calendars — Go / Wait / Hold", "Marriage & reunion timing",
+    for title in ("Both 2027 calendars — Go / Watch / Hold", "Marriage & reunion timing",
                   "The knot the two of you keep repeating", "Your 2027 talisman (bujeok) — lock screen"):
         assert title in text, (path, title)
     assert "Locked — opened by the $4.99 reading" in text

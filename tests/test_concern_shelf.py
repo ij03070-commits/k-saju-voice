@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CARDS = [
     ("Love &amp; Ex Timing", "Will they come back? See your 2027 love window",
      "/bazi-compatibility?concern=love&amp;card=ex#guideTool"),
-    ("2027 Go / Wait / Hold", "Which months to push, wait out, or protect",
+    ("2027 Go / Watch / Hold", "Which months to push, wait out, or protect",
      "/bazi-calculator?concern=new_year#guideTool"),
     ("Marriage &amp; Compatibility", "Read two charts side by side — free preview",
      "/bazi-compatibility?concern=love&amp;card=marriage#guideTool"),
@@ -43,8 +43,8 @@ def shelf_of(body: str) -> str:
     return body[start:body.index("</section>", start)]
 
 
-def test_all_three_entry_pages_carry_the_four_concern_cards(client):
-    for path in ("/", "/bazi-calculator", "/bazi-compatibility"):
+def test_both_tool_pages_carry_the_four_concern_cards(client):
+    for path in ("/bazi-calculator", "/bazi-compatibility"):
         body = client.get(path).text
         shelf = shelf_of(body)
         assert shelf.count('class="concern-card"') == 4, path
@@ -58,9 +58,31 @@ def test_all_three_entry_pages_carry_the_four_concern_cards(client):
             assert f'data-concern-card="{concern}"' in shelf, (path, concern)
 
 
+def test_the_home_carries_the_same_four_questions_as_focus_chips(client):
+    """2027-01-02 UX funnel P1: on the home first screen the four questions are
+    32–34px chips under the sample row. A chip sets the reading's focus in
+    place (landing.js) — a button, never a link that unloads the page."""
+    body = client.get("/").text
+    assert 'class="concern-shelf' not in body
+    at = body.index('class="hook-chips"')
+    chips = body[at:body.index("</div>", at)]
+    assert chips.count('class="hook-chip"') == 4
+    for concern in ("love", "new_year", "career"):
+        assert f'data-hook-concern="{concern}"' in chips
+    for label in ("Love &amp; Ex", "2027 Go / Watch / Hold", "Marriage", "Career &amp; Wealth"):
+        assert label in chips, label
+    assert "<a " not in chips and "href=" not in chips
+    form = body[body.index('id="hookForm"'):body.index("</form>", body.index('id="hookForm"'))]
+    assert (form.index('id="hookCta"') < form.index('class="hook-sample-row"')
+            < form.index('class="hook-chips"') < form.index('class="hook-price hook-value-anchor"'))
+
+
 def test_the_shelf_sits_above_both_forms_but_not_on_plain_guides(client):
     home = client.get("/").text
-    assert home.index('class="concern-shelf') < home.index('id="hookForm"')
+    # 2027-01-02 UX funnel P1: the home's four questions are chips inside the
+    # hero form (under the CTA), not the 2x2 card shelf the tool pages carry.
+    assert 'class="concern-shelf' not in home
+    assert home.index('class="hook-chips"') < home.index("</form>", home.index('id="hookForm"'))
     for path in ("/bazi-calculator", "/bazi-compatibility"):
         body = client.get(path).text
         assert body.index('class="concern-shelf') < body.index('id="guideTool"'), path

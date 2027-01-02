@@ -82,13 +82,13 @@ def test_the_sample_banner_still_names_the_sample_and_points_at_the_date_field(c
 # ---------------------------------------------------------------------------
 
 SOLO_GET = (
-    ("months", "Your 2027 calendar — 12 months marked Go, Wait or Hold, with dates."),
+    ("months", "Your 2027 calendar — 12 months marked Go, Watch or Hold, with dates."),
     ("love", "Love in 2027 — the month a conversation lands, and the month to wait out."),
     ("wealth", "Money and work in 2027 — the month a document, a move or a first meeting lands."),
     ("talisman", "Your own 9:16 lock-screen charm — 1080 × 1920, drawn from this chart."),
 )
 PAIR_GET = (
-    ("months", "Both 2027 calendars — 12 months each, Go, Wait or Hold, with dates."),
+    ("months", "Both 2027 calendars — 12 months each, Go, Watch or Hold, with dates."),
     ("love", "Marriage and reunion in 2027 — the month a conversation lands."),
     ("clash", "The 2027 dynamic — the nerve you both land on, and what each of you carries."),
     ("talisman", "Your own 9:16 lock-screen charm — 1080 × 1920, drawn from this chart."),

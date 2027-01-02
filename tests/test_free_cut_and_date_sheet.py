@@ -2,7 +2,7 @@
 
 The owner's call: free shows ONLY (1) the core temperament in one line (the Day
 Master and the strongest / missing element) and (2) the one decisive 2027 month
-with a one-line why. Everything else — the 12-month Go/Wait/Hold calendar, love
+with a one-line why. Everything else — the 12-month Go/Watch/Hold calendar, love
 / reunion / marriage timing, the wealth & career turn and the 2027 부적 lock
 screen — sits behind the $4.99 door, drawn as four locked preview rows under a
 blur with the $4.99 checkout on the same first screen. And a start button
@@ -148,13 +148,13 @@ def test_the_four_locked_preview_rows_and_the_twelve_month_strip(client, path):
     for key in ("months", "love", "wealth", "talisman"):
         assert f'data-lock="{key}"' in locked, (path, key)
     text = flat(locked)
-    for title in ("2027 month by month — Go / Wait / Hold",
+    for title in ("2027 month by month — Go / Watch / Hold",
                   "Love · reunion · marriage timing",
                   "Wealth & career transition",
                   "Your 2027 talisman (bujeok) — lock screen"):
         assert title in text, (path, title)
     # The 12-month strip is the calendar's own twelve animals, public; every
-    # Go / Wait / Hold word is under a blur, and no date is in the strip.
+    # Go / Watch / Hold word is under a blur, and no date is in the strip.
     strip = locked[locked.index('class="cr-monthstrip"'):]
     chips = re.findall(r'data-animal="([A-Za-z]+)"', strip[:strip.index("</div>")])
     assert chips == ["Tiger", "Rabbit", "Dragon", "Snake", "Horse", "Goat",
@@ -184,9 +184,13 @@ def test_the_door_and_its_terms_are_next_to_the_month(client, path, app_module, 
     assert 'data-track="checkout"' in anchor and 'target="_blank"' in anchor
     assert "https://pay.ksajuvoice.com/l/k-saju-voice?wanted=true" in anchor
     terms = flat(card)
-    # 2027-01-02: one line of transparent checkout facts under the one $4.99 door
-    assert "$4.99 once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay" in terms
-    assert "Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee" in terms
+    # 2027-01-02 UX funnel P3: one compressed line of checkout facts under the
+    # one $4.99 door; the checkout steps live in the folded "How checkout
+    # works" block right under it, and no unexplained /start stays on the web.
+    assert "$4.99 once · 7-day money-back · no signup, no subscription · card, PayPal, Apple/Google Pay" in terms
+    assert "/start" not in terms
+    assert "How checkout works (2 steps · ~10s)" in terms
+    assert "no birth date" in terms
     # No subscription, no signup, and the $30–$60 market anchor is on the page.
     low = flat(body).lower()
     assert "$30–$60 report walls" in low

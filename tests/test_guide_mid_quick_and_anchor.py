@@ -194,7 +194,7 @@ def test_the_guide_offer_carries_the_anchor_and_the_checkout_facts(client, path)
     assert offer.count('href="/bazi-calculator"') >= 1 and "See my free chart first" in offer, path
     assert 'href="/#pricing"' in offer and "Book the 5 minutes · $4.99" in offer, path
     # The written report bullet now names the 12-month calendar the card locks.
-    assert "the 12-month Go / Wait / Hold calendar" in offer, path
+    assert "the 12-month Go / Watch / Hold calendar" in offer, path
 
 
 @pytest.mark.parametrize("path", GUIDE_PAGES)

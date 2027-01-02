@@ -129,20 +129,23 @@ def test_the_calculator_init_wires_the_shelf_after_the_chips():
     assert init.index("setupChips();") < init.index("wireShelfInPlace();") < init.index("restore();")
 
 
-def test_the_home_shelf_sets_the_hero_focus_in_place():
-    assert "const shelfFocus = { new_year: \"new_year\", wealth: \"career\" };" in LANDING_JS
-    assert 'document.querySelectorAll(".hook .concern-shelf .concern-card[data-concern-card]")' in LANDING_JS
-    block = LANDING_JS[LANDING_JS.index("const shelfFocus ="):]
+def test_the_home_chips_set_the_hero_focus_in_place():
+    """2027-01-02 UX funnel P1: the four focus chips under the sample row are
+    buttons; a tap sets the hidden focus chip (hookConcern) and marks the chip."""
+    assert 'document.querySelectorAll(".hook-chip[data-hook-concern]")' in LANDING_JS
+    block = LANDING_JS[LANDING_JS.index('document.querySelectorAll(".hook-chip[data-hook-concern]")'):]
     block = block[:block.index("document.querySelectorAll(\".hook-topic[data-gender]\")")]
-    assert "event.preventDefault();" in block
-    assert 'button.setAttribute("aria-pressed", String(button.dataset.concern === concern)))' in block
-    assert "other.classList.toggle(\"is-active\", other === card);" in block
-    assert "try { field.focus(); }" in block
+    assert 'other.setAttribute("aria-pressed", String(other === chip))' in block
+    assert "const concern = chip.dataset.hookConcern;" in block
+    assert 'button.setAttribute("aria-pressed", String(button.dataset.concern === concern))' in block
+    assert "saveBirth(date, concern, hookGender(), carriedPartner());" in block
+    assert "window.location" not in block and "event.preventDefault" not in block
 
 
-@pytest.mark.parametrize("path", ("/", "/bazi-calculator"))
+@pytest.mark.parametrize("path", TOOL_PAGES)
 def test_the_couple_cards_still_open_the_compatibility_page(client, path):
-    """Only the two solo cards are taken over; the love cards are another page."""
+    """The two tool pages keep their question cards; the love cards there open
+    the compatibility page with their own question (?card=ex / ?card=marriage)."""
     body = client.get(path).text
     assert 'href="/bazi-compatibility?concern=love&amp;card=ex#guideTool"' in body
     assert 'href="/bazi-compatibility?concern=love&amp;card=marriage#guideTool"' in body

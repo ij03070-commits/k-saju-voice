@@ -98,7 +98,10 @@ def test_the_home_bar_waits_for_the_first_screen_and_stands_down_for_the_door():
     assert 'document.querySelectorAll(".guide-topcta-wrap")' in door
     settle = _fn(src, "settleBuybar")
     assert 'const bar = $(".mobile-buybar");' in settle
-    assert "barPassed = barPassed || window.scrollY > Math.max(window.innerHeight * 0.75, 420);" in settle
+    # 2027-01-02 UX funnel P1: the bar waits for the visitor's own free chart
+    # (body.mb-ready); before that the first screen sells nothing but the chart.
+    assert 'const chartReady = document.body.classList.contains("mb-ready");' in settle
+    assert "barPassed = chartReady && (barPassed || window.scrollY > Math.max(window.innerHeight * 0.75, 420));" in settle
     assert "const shift = (typeof landingY === \"number\") ? (window.scrollY - landingY) : 0;" in settle
     assert "let doorInView = false;" in settle
     assert "doorInView = bottom > 4 && top < window.innerHeight - 4;" in settle

@@ -34,10 +34,8 @@ WHAT = "5-min voice or chat · written 2027 report · your talisman"
 WHAT_PAIR = "5-min voice or chat for two · written 2027 report · your talisman"
 FINE = "One-time $4.99 · no account · no subscription · 7-day money-back guarantee"
 # 2027-01-02: the solo card's one line of checkout facts under the one $4.99 door
-SOLO_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
+SOLO_FINE = ("$4.99 once · 7-day money-back · no signup, no subscription · "
              "card, PayPal, Apple/Google Pay")
-SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
-             "7-day money-back guarantee")
 # 2027-01-02: the couple card carries the same one line of checkout facts
 PAIR_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
              "card, PayPal, Apple/Google Pay · reflection, not medical advice")
@@ -125,7 +123,11 @@ def test_the_terms_line_sits_under_the_top_doors_on_all_three_pages(client, app_
         assert card.count('class="guide-topcta-terms guide-terms-oneline"') == 1, path
         assert card.index('id="guideTopCta"') < card.index('class="guide-topcta-terms') < card.index('id="guideTopFreeChat"') < card.index('id="crLocked"'), path
         text = flat(card)
-        assert SOLO_FINE in text and SOLO_NEXT in text, path
+        assert SOLO_FINE in text, path
+        # 2027-01-02 UX funnel P3: the checkout steps fold under the line; no
+        # unexplained /start is printed on the page.
+        assert "/start" not in text, path
+        assert "How checkout works (2 steps · ~10s)" in text and "no birth date" in text, path
         # the solo card's top terms are the one line of checkout facts only; the
         # old "what the $4.99 opens" line lives in the closing and the locked note
         at = card.index('<p class="guide-topcta-terms')

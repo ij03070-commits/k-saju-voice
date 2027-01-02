@@ -28,11 +28,12 @@ def flat(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
-    """Four question cards come before the form; the pair stays one tap away.
+    """The date field and gold button come first; the pair stays one tap away.
 
-    The shelf opens the dedicated compatibility tool with `?concern=love`, and
-    the home form keeps its own solo/couple choice in the optional fold so the
-    date and gold button stay on the first phone screen.
+    2027-01-02 UX funnel P1: the four questions are now focus chips under the
+    sample row (in place, no page change), and the home form keeps its own
+    solo/couple choice in the optional fold so the date and gold button stay
+    on the first phone screen.
     """
     body = client.get("/").text
     form = slice_between(body, 'id="hookForm"', "</form>")
@@ -45,10 +46,13 @@ def test_the_first_screen_opens_on_curiosity_and_offers_the_pair(client):
     assert 'id="hookPartner"' in form
     assert 'hidden' in form[form.index('id="hookPartner"'):form.index('id="hookPartner"') + 60]
     sub = flat(slice_between(body, 'class="lead hook-sub"', "</p>"))
-    assert "KASI-verified Korean Saju" in sub
-    assert "True Solar Time (359 cities)" in sub
-    assert "your one decisive 2027 month" in sub
-    assert "free, no signup" in sub
+    # 2027-01-02 UX funnel P1: two lines on a phone — the promise only.
+    assert "Four Pillars" in sub
+    assert "missing element" in sub
+    assert "turning-point month" in sub
+    assert "Free, no signup" in sub
+    # the KASI / True Solar Time proof moved to its own quiet line under the CTA
+    assert "KASI-verified Korean Saju · True Solar Time (359 cities) · 9 languages" in flat(body)
     # The couple is one line of its own, beside the chip that opens it.
     pair = flat(slice_between(body, 'class="hook-pair-line"', "</p>"))
     assert "Add a second birth date" in pair and "clash in 2027" in pair

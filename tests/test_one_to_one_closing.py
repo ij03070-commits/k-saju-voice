@@ -182,11 +182,18 @@ def test_the_first_screen_top_holds_one_paid_button_and_one_line_of_facts(client
     terms = top[top.index('<p class="guide-topcta-terms'):top.index('</p>', top.index('<p class="guide-topcta-terms'))]
     assert top.index('id="guideTopCta"') < top.index('<p class="guide-topcta-terms') < top.index('id="guideTopFreeChat"')
     assert 'class="guide-terms-what"' not in terms
+    # 2027-01-02 UX funnel P3: one compressed line under the door; the checkout
+    # steps fold into "How checkout works" and no unexplained /start stays.
     text = flat(terms)
-    for fact in ("$4.99 once", "no signup", "no subscription", "local VAT may apply at checkout",
-                 "card, PayPal, Apple/Google Pay", "no birth date", "30s",
-                 "7-day money-back guarantee"):
+    for fact in ("$4.99 once", "7-day money-back", "no signup", "no subscription",
+                 "card, PayPal, Apple/Google Pay"):
         assert fact in text, (path, fact)
+    assert "/start" not in text, path
+    folded = flat(top)
+    assert '<details class="guide-terms-more"' in top
+    for fact in ("How checkout works (2 steps · ~10s)", "no birth date",
+                 "local VAT may apply at checkout", "7-day money-back guarantee"):
+        assert fact in folded, (path, fact)
 
 
 def test_the_bridge_below_the_locked_rows_keeps_its_own_door_and_free_chat(client):

@@ -58,7 +58,7 @@ def test_both_tool_pages_carry_the_chart_form_and_the_reading_card(client, path)
     for token in ("Ask about your 2027 turning point — 60s free",
                   "Unlock the full reading", "7-day money-back guarantee",
                   "Your one decisive 2027 month",
-                  "2027 month by month — Go / Wait / Hold",
+                  "2027 month by month — Go / Watch / Hold",
                   "Love · reunion · marriage timing",
                   "Wealth &amp; career transition",
                   "lock screen"):

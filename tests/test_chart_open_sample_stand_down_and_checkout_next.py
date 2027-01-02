@@ -25,10 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SOLO_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
+SOLO_FINE = ("$4.99 once · 7-day money-back · no signup, no subscription · "
              "card, PayPal, Apple/Google Pay")
-SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
-             "7-day money-back guarantee")
 PAIR_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
              "card, PayPal, Apple/Google Pay · reflection, not medical advice")
 PAIR_NEXT = ("Gumroad asks email + payment (no birth date), then both dates back here "
@@ -59,26 +57,33 @@ def _fn(js: str, name: str) -> str:
 # ---------------------------------------------------------------------------
 
 def test_the_solo_top_door_terms_carry_the_next_line(client, app_module, monkeypatch):
-    """2027-01-02: under the one $4.99 door the solo card carries one line of the
-    same transparent checkout facts the 1:1 offer closed with — one-time $4.99,
-    no signup or subscription, local VAT may apply at checkout, card / PayPal / Apple /
-    Google Pay, Gumroad asks email + payment only (no birth date), then /start
-    back here within 30s, 7-day money-back guarantee."""
+    """2027-01-02 UX funnel P3: under the one $4.99 door the solo card carries
+    one compressed line of checkout facts — one-time $4.99, 7-day money-back,
+    no signup or subscription, card / PayPal / Apple / Google Pay. The checkout
+    steps (Gumroad asks email + payment only, no birth date, local VAT, about
+    30 seconds back here) fold into the "How checkout works" block right under
+    the line, and no unexplained /start stays on the web page."""
     _checkout(monkeypatch, app_module)
     for path in ("/", "/bazi-calculator", "/bazi-compatibility"):
         body = client.get(path).text
         card = body[body.index('id="chartReading"'):body.index('id="chartKicker"')]
-        terms = card[card.index('<p class="guide-topcta-terms'):card.index('id="crLocked"')]
-        assert terms.count('class="guide-terms-next"') == 1, path
+        block = card[card.index('<p class="guide-topcta-terms'):card.index('id="crLocked"')]
+        terms = block[:block.index("</p>") + 4]
         assert terms.count('class="guide-terms-fine"') == 1, path
+        assert 'class="guide-terms-next"' not in terms, path
         text = flat(terms)
         assert SOLO_FINE in text, path
-        assert SOLO_NEXT in text, path
-        for fact in ("$4.99 once", "no signup", "no subscription", "local VAT may apply at checkout",
-                     "card, PayPal, Apple/Google Pay", "no birth date", "/start", "30s",
-                     "7-day money-back guarantee"):
+        for fact in ("$4.99 once", "7-day money-back", "no signup", "no subscription",
+                     "card, PayPal, Apple/Google Pay"):
             assert fact in text, (path, fact)
-        assert terms.index("guide-terms-fine") < terms.index("guide-terms-next"), path
+        assert "/start" not in flat(block), path
+        # the folded steps carry the facts that used to sit on the first screen
+        assert '<details class="guide-terms-more"' in block, path
+        more = flat(block)
+        for fact in ("How checkout works (2 steps · ~10s)", "email + payment only", "no birth date",
+                     "local VAT may apply at checkout", "about 30 seconds",
+                     "7-day money-back guarantee"):
+            assert fact in more, (path, fact)
         # the one door block still sits between the month and the locked rows
         assert (card.index('id="guideTopCta"') < card.index('<p class="guide-topcta-terms')
                 < card.index('id="crLocked"')), path

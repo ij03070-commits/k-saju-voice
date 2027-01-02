@@ -50,7 +50,7 @@ def shelf_of(body: str) -> str:
 # 1) The two compatibility cards arrive with their own question
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("path", ["/", "/bazi-calculator", "/bazi-compatibility"])
+@pytest.mark.parametrize("path", ["/bazi-calculator", "/bazi-compatibility"])
 def test_each_compatibility_card_carries_its_own_question(client, path):
     shelf = shelf_of(client.get(path).text)
     cards = shelf.split('<a class="concern-card"')[1:]
