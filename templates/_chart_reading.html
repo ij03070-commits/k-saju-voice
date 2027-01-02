@@ -60,6 +60,13 @@
 
           {% if guide_top_cta %}
           <div class="guide-topcta-wrap" id="crTopCta">
+            {# The price anchor (2027-01-02): the last line before the one $4.99 door.
+               What a 2027 BaZi report usually costs elsewhere — said plainly, never
+               naming anyone — and what this one payment opens. No fake was-price, no
+               timed discount: the comparison is the market's, the price is ours.
+               The “often non-refundable” clause steps back on the 360px phone
+               (max-width 370px) so the line stays two lines there. #}
+            <p class="guide-anchor" id="crAnchor">2027 BaZi reports: <b>$19–$25</b><span class="guide-anchor-nr">, often non-refundable</span> → here <b>{{ price }} once</b>: live reading, month-by-month 2027 report, custom talisman</p>
             {% if checkout_url %}
             <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
                target="_blank" rel="noopener">Unlock the rest of 2027 · {{ price }} →</a>
@@ -68,12 +75,12 @@
             {% endif %}
             {# The one line under the one $4.99 door: the same transparent checkout
                facts the 1:1 offer carried — one-time price, no signup, no
-               subscription, the regional VAT, the payment methods, the /start
+               subscription, the local VAT at checkout, the payment methods, the /start
                return within 30 seconds and the 7-day money-back guarantee.
                Gumroad still never asks for a birth date; the line says so
                before the tab opens. #}
             <p class="guide-topcta-terms guide-terms-oneline">
-              <span class="guide-terms-fine">{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay</span>
+              <span class="guide-terms-fine">{{ price }} once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay</span>
               <span class="guide-terms-next">Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee</span>
             </p>
           </div>
