@@ -15,7 +15,7 @@ This round adds:
   and guide_quick.js wires every ``form.seo-quick-form`` on the page with the
   same date rules, its own status line and the same saved-date pre-fill;
 * the same market line the drawn card carries above its one $4.99 door
-  (``$19–$25 elsewhere, often non-refundable → here $4.99 once: live reading,
+  (``$19–$25 elsewhere, often non-refundable → here $4.99 once: chat or voice reading,
   month-by-month 2027 report, custom talisman``) in the guide's top row and
   offer block, and a checkout-facts line in the offer (one-time, no signup or
   subscription, local VAT may apply at checkout, ways to pay, 7-day refund);
@@ -148,7 +148,7 @@ def test_the_guide_top_row_carries_the_price_anchor_below_the_paid_door(client, 
     text = flat(anchor)
     assert "2027 BaZi reports" in text and "$19–$25" in text, path
     assert "often non-refundable" in text and "here" in text and "$4.99 once" in text, path
-    assert "live reading" in text and "month-by-month 2027 report" in text and "custom talisman" in text, path
+    assert "chat or voice reading" in text and "month-by-month 2027 report" in text and "custom talisman" in text, path
     assert "guaranteed" not in text.lower() and "%" not in text, path
     assert "<a " not in anchor, path
     assert not any(name in text.lower() for name in COMPETITORS), path
