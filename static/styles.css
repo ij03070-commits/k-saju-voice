@@ -5265,6 +5265,10 @@ html.ks-autostart #intake { display: none; }
 .cr-mark-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cr-mark-body b { font-family: var(--sans); font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--text); }
 .cr-mark-body em { font-style: normal; font-family: var(--sans); font-size: 11.5px; line-height: 1.42; color: var(--muted); }
+.cr-mark-phone {
+  display: none; font-style: normal; font-family: var(--sans); font-size: 10.5px;
+  line-height: 1.32; color: var(--muted);
+}
 .cr-locked { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
 .cr-locked-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
 .cr-locked-title {
@@ -7120,6 +7124,101 @@ footer.site .disclaimer { color: var(--muted-2); }
   .seo-tool-page .guide-sample-row .guide-try { min-height: 40px; padding: 8px 12px; font-size: 12.5px; }
 }
 
+/* ---------- 2027-01-02 22:30: the old Korean words inside the phone's first screen ---
+   The 390x844 first screen of the drawn card ended on the quiet 60-second chat
+   line; the #crMarks note (桃花 · 用神, added 18:00) began 14px under the fold.
+   On the tall phone (<=430px wide, >720px tall: 390x844, 412x732, 393x852) the
+   same copy is set a touch tighter from the card top down and the note shows its
+   own one-line phone wording (.cr-mark-phone, from reading.marks[].phone), so the
+   card top, the core line, the month, the closing, the anchor, the $4.99 door,
+   its one line of facts, the free chat line AND the old-Korean-words note all
+   sit inside the first screen. Nothing is removed; the short phones (360x640,
+   375x667) keep their own block above untouched. */
+@media (max-width: 430px) and (min-height: 721px) {
+  .chart-reading { padding: 15px 14px 18px; }
+  .chart-reading .cr-head { min-height: 18px; }
+  .chart-reading .cr-archetype { font-size: 25px; margin: 8px 0 0; }
+  .chart-reading .cr-pillars { margin: 5px 0 6px; }
+  .chart-reading .cr-pillar { padding: 3px 2px 2px; }
+  .chart-reading .cr-verdict { font-size: 17px; line-height: 1.3; margin: 8px 0 7px; }
+  .chart-reading .cr-elline { font-size: 11.5px; line-height: 1.4; margin: 0 0 6px; }
+  .chart-reading .cr-month { padding: 7px 10px 8px; margin: 0 0 7px; }
+  .chart-reading .cr-month-kicker { margin-bottom: 2px; }
+  .chart-reading .cr-month-label { font-size: 18px; line-height: 1.1; }
+  .chart-reading .cr-month-line { font-size: 12px; line-height: 1.34; margin-top: 3px; }
+  .chart-reading .cr-month-opens { font-size: 11px; margin-top: 3px; }
+  .chart-reading .cr-closing { margin: 0 0 7px; padding: 6px 10px 7px 11px; }
+  .chart-reading .cr-closing-line { font-size: 11px; line-height: 1.3; margin-bottom: 2px; }
+  .chart-reading .guide-anchor { margin: 0 0 4px; padding: 4px 8px 5px 9px; font-size: 10px; line-height: 1.28; }
+  .chart-reading .guide-topcta { margin: 0 0 4px; padding: 9px 12px; font-size: 12px; }
+  .chart-reading .guide-topcta-terms { margin-top: 4px; font-size: 10.5px; line-height: 1.3; }
+  .chart-reading .guide-terms-more { margin-top: 3px; }
+  .chart-reading .guide-terms-more summary { padding: 0; font-size: 10px; }
+  .chart-reading .cr-topfree { margin-top: 3px; padding: 2px 0; font-size: 10.5px; }
+  .chart-reading .cr-marks { margin: 7px 0 0; padding: 6px 10px 7px; }
+  .chart-reading .cr-marks-kicker { margin-bottom: 3px; font-size: 8.5px; letter-spacing: .14em; }
+  .chart-reading .cr-marks-list { gap: 4px; }
+  .chart-reading .cr-mark { gap: 8px; }
+  .chart-reading .cr-mark-hanja { min-width: 36px; font-size: 18px; }
+  .chart-reading .cr-mark-body { gap: 0; }
+  .chart-reading .cr-mark-body b { font-size: 11.5px; }
+  .chart-reading .cr-mark-body em { font-size: 10px; line-height: 1.3; }
+  .chart-reading .cr-mark-line { display: none; }
+  .chart-reading .cr-mark-phone { display: block; }
+}
+
+/* ---------- 2027-01-02 22:30: the guide pages' phone first screen reads like the tools ---
+   /2027-fire-goat-bazi, /day-master and the ten day-master guides had their date
+   field at y=468–590 on a 390x844 phone — under a six-line lead and the language
+   line — with no sample on the page (9 + 5 + 20 views today, 0 chart_previews).
+   On a phone only, the same column now reads like /bazi-calculator: eyebrow ->
+   h1 -> lead (13px, two lines) -> the date field and gold button -> "Try a sample
+   chart →" (?sample=1: the calculator draws the 1992-05-18 London sample at
+   once) -> the paid door -> the $19–$25 anchor -> the fine print -> the language
+   line -> the article. Nothing leaves the DOM and desktop keeps its order. */
+.seo-quick-sample {
+  display: inline-flex; align-items: center; justify-content: center;
+  text-decoration: none;
+}
+.seo-quick-sample:hover { text-decoration: none; }
+
+@media (max-width: 640px) {
+  body:not(.seo-tool-page) .seo-doc { display: flex; flex-direction: column; }
+  body:not(.seo-tool-page) .seo-doc > .eyebrow { margin: 5px 0 4px; font-size: 9px; letter-spacing: .08em; gap: 8px; }
+  body:not(.seo-tool-page) .seo-doc > h1 { font-size: 26px; line-height: 1.08; margin: 3px 0 5px; }
+  body:not(.seo-tool-page) .seo-doc > .seo-lead {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    font-size: 13px; line-height: 1.45; margin: 0;
+  }
+  body:not(.seo-tool-page) .seo-doc > .seo-cta-row.seo-quick-row {
+    order: 1; margin-top: 8px; flex-direction: column; flex-wrap: nowrap;
+    align-items: stretch; gap: 7px;
+  }
+  body:not(.seo-tool-page) .seo-quick-row .seo-quick-form { flex: 0 0 auto; min-width: 0; }
+  body:not(.seo-tool-page) .seo-quick-row .seo-quick-sample { width: 100%; min-height: 40px; padding: 9px 12px; font-size: 12.5px; }
+  body:not(.seo-tool-page) .seo-quick-row > .btn-ghost { width: 100%; min-height: 40px; }
+  body:not(.seo-tool-page) .seo-doc > .seo-anchor { order: 2; margin: 8px 0 0; }
+  body:not(.seo-tool-page) .seo-doc > .seo-fine { order: 3; margin: 7px 0 0; font-size: 11px; line-height: 1.4; }
+  body:not(.seo-tool-page) .seo-doc > .seo-lang { order: 4; margin: 8px 0 0; font-size: 11px; line-height: 1.4; }
+  body:not(.seo-tool-page) .seo-lang .lang-full { display: none; }
+  body:not(.seo-tool-page) .seo-lang .lang-compact { display: inline; }
+  body:not(.seo-tool-page) .seo-doc > .seo-hookline { order: 5; }
+  body:not(.seo-tool-page) .seo-doc > .seo-body { order: 6; margin-top: 24px; }
+  body:not(.seo-tool-page) .seo-doc > .seo-offer-wrap { order: 7; }
+  body:not(.seo-tool-page) .seo-doc > .seo-faq { order: 8; }
+  body:not(.seo-tool-page) .seo-doc > .seo-related { order: 9; }
+}
+
+/* ---------- Short narrow phones (375x667, 360x640): the drawn card's first screen
+   After a chart is drawn on a short narrow phone the top $4.99 door block (the
+   door, the free chat and the three term lines) ended at y666 on 375x667 — one
+   pixel above the fold, so a slightly taller system font could cut the "Next:
+   Gumroad" line — and on 360x640 the landing nudge pushed the card's own top
+   14-32px above the screen just to fit that block. The same copy, set a little
+   tighter on these screens only, keeps the card's top edge and the whole door
+   block on the first screen with room to spare. 390x844, 412x732 and wider are
+   untouched. */
+
 @media (max-width: 400px) and (max-height: 720px) {
   /* home hero */
   .hero-active .hook-eyebrow { margin-bottom: 5px; }
@@ -7235,15 +7334,6 @@ footer.site .disclaimer { color: var(--muted-2); }
   .cr-topfree { margin-top: 4px; font-size: 11px; }
 }
 
-/* ---------- Short narrow phones (375x667, 360x640): the drawn card's first screen
-   After a chart is drawn on a short narrow phone the top $4.99 door block (the
-   door, the free chat and the three term lines) ended at y666 on 375x667 — one
-   pixel above the fold, so a slightly taller system font could cut the "Next:
-   Gumroad" line — and on 360x640 the landing nudge pushed the card's own top
-   14-32px above the screen just to fit that block. The same copy, set a little
-   tighter on these screens only, keeps the card's top edge and the whole door
-   block on the first screen with room to spare. 390x844, 412x732 and wider are
-   untouched. */
 @media (max-width: 400px) and (max-height: 720px) {
   .chart-reading { padding-top: 8px; padding-bottom: 12px; }
   .cr-archetype { margin-top: 4px; }
