@@ -146,8 +146,11 @@
 
     <button class="btn btn-gold calc-btn" type="submit" id="chartBtn">{% if page.tool == "compatibility" %}See our free couple chart →{% else %}See My Free 2027 Chart →{% endif %}</button>
     <span class="form-msg" id="chartMsg" role="status" aria-live="polite"></span>
-    <p class="guide-tool-fine guide-value-anchor">No $30–$60 report walls · no forced signup ·
-      no subscription — {{ price }} one-time (7-day money-back guarantee)</p>
+    {# 2027-01-02 night: on a phone the trust line under the button is one line —
+       the same facts in the short form home's trust line uses. The full sentence
+       stays in the HTML and on every wider screen; a test pins both. #}
+    <p class="guide-tool-fine guide-value-anchor"><span class="gva-full">No $30–$60 report walls · no forced signup ·
+      no subscription — {{ price }} one-time (7-day money-back guarantee)</span><span class="gva-short">{{ price }} one-time · No signup · 7-day refund</span></p>
   </form>
   {{ guide_sample_card(sample) }}
 
