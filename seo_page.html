@@ -1,0 +1,167 @@
+{% from "_concern_shelf.html" import concern_shelf %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }}</title>
+<meta name="description" content="{{ page.description }}">
+<link rel="canonical" href="{{ site }}{{ page.path }}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{ brand }}">
+<meta property="og:url" content="{{ site }}{{ page.path }}">
+<meta property="og:title" content="{{ page.title }}">
+<meta property="og:description" content="{{ page.description }}">
+<meta property="og:image" content="{{ site }}/static/og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="K-Saju — Korean Saju (BaZi / Four Pillars) chart and 2027 Fire Goat reading, in your language">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kfortune_voice">
+<meta name="twitter:title" content="{{ page.title }}">
+<meta name="twitter:description" content="{{ page.description }}">
+<meta name="twitter:image" content="{{ site }}/static/og-card.png">
+<script type="application/ld+json">{{ page.jsonld|safe }}</script>
+<link rel="stylesheet" href="/static/styles.css?v={{ asset_v }}">
+{% if page.tool %}<link rel="stylesheet" href="/static/teaser.css?v={{ asset_v }}">{% endif %}
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23e8c88a'/></svg>">
+<!-- Faster into Gumroad's checkout: warm DNS and connections while the visitor reads. -->
+<link rel="dns-prefetch" href="https://pay.ksajuvoice.com">
+<link rel="preconnect" href="https://pay.ksajuvoice.com">
+<link rel="dns-prefetch" href="https://gumroad.com">
+<link rel="preconnect" href="https://gumroad.com">
+<link rel="dns-prefetch" href="https://assets.gumroad.com">
+<link rel="preconnect" href="https://assets.gumroad.com">
+</head>
+<body{% if page.tool %} class="seo-tool-page seo-tool-{{ page.tool }}"{% endif %}>
+<div class="wrap">
+
+  <header class="topbar">
+    <a class="brand" href="/"><span class="dot"></span><b>K·SAJU</b></a>
+    <nav class="topnav">
+      <a class="hide-sm" href="/day-master">Day masters</a>
+      <a class="hide-sm" href="/2027-fire-goat-bazi">2027</a>
+      <a href="/#pricing">{{ price }}</a>
+      {% if page.tool %}
+      {# The tool pages already carry the chart form on screen: this door opens the
+         dated 60-second chat from what the visitor typed (guide_chart.js), or
+         points at the date field — never a trip to the home page's chart card. #}
+      <button type="button" class="btn btn-ghost btn-sm" id="topFreeChat" data-track="demo-chat">Start a 60-second free chat</button>
+      {% else %}
+      {# A guide page has no date field of its own: the chat door is the home hero's
+         free-chat mode, which asks for one date and opens the 60-second typed room.
+         It used to point at /#chart, the home chart card the label never promised. #}
+      <a class="btn btn-ghost btn-sm" href="{{ page.chat_href }}">Start a 60-second free chat</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <nav class="seo-crumbs" aria-label="Breadcrumb">
+    <a href="/">K-Saju</a><span aria-hidden="true">›</span>
+    <span>{{ page.crumb }}</span>
+  </nav>
+
+  <main class="seo-doc">
+    <div class="eyebrow">{{ page.kicker }}</div>
+    <h1>{{ page.h1 }}</h1>
+    <p class="seo-lead">{{ page.lead }}</p>
+    {# Two spans: the full language list on every wider/taller screen, and a short
+       complete line for the compact phone (<=400x720), where the one-line clamp
+       used to cut the full sentence mid-word ("…report in…"). #}
+    <p class="seo-lang"><b>In your language</b> · <span class="lang-full">Speak, chat and read your report in
+      English, Español, Português, Français, Türkçe, Bahasa Indonesia, 日本語, 繁體中文 &amp; more.</span><span class="lang-compact">Español, Português, 日本語 &amp; more.</span></p>
+    {% if page.hookline %}<p class="seo-hookline">{{ page.hookline }}</p>{% endif %}
+    {% if page.tool %}
+    {{ concern_shelf('paper') }}
+    {% include "_guide_tool.html" %}
+    <div class="seo-cta-row seo-cta-quiet">
+      <a class="btn btn-ghost" href="{{ page.cta.href }}">Prefer the full page? {{ page.cta.label }} →</a>
+      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute chat or voice reading</a>
+    </div>
+    {% else %}
+    {# A guide page's reader already has a birth date in hand: this one field
+       carries it straight to the one-field calculator, which draws the free
+       chart as soon as the page loads (?dob=YYYY-MM-DD). The date is typed
+       once, here, and the reading card opens without a second stop. #}
+    <div class="seo-cta-row seo-quick-row">
+      <form class="seo-quick-form" id="seoQuickForm" action="/bazi-calculator" method="get" novalidate>
+        <label class="seo-quick-lbl" for="seoQuickDob">Your birth date</label>
+        <div class="seo-quick-line">
+          <input type="text" id="seoQuickDob" name="dob" inputmode="numeric" autocomplete="bday"
+                 placeholder="YYYY-MM-DD" maxlength="10" required>
+          <button class="btn btn-gold seo-quick-btn" type="submit" id="seoQuickBtn">See my free chart →</button>
+        </div>
+        <span class="seo-quick-msg" id="seoQuickMsg" role="status" aria-live="polite"></span>
+      </form>
+      {# 2027-01-02 22:30: a reader who is not ready to type a date can still see
+         what a K-Saju chart looks like — one tap opens the same 1992-05-18 London
+         sample on /bazi-calculator (guide_chart.js reads ?sample=1; sample: true,
+         never counted on the funnel) with the $4.99 door right on it. The link
+         sits inside the top row, right under the date field on a phone. #}
+      <a class="hook-try seo-quick-sample" id="seoQuickSample" href="/bazi-calculator?sample=1">Try a sample chart →</a>
+      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute chat or voice reading</a>
+    </div>
+    {# 2027-01-02 12:30: the same market line the drawn card carries above its
+       one $4.99 door, right under the guide's own paid door and above the
+       article — the reader meets the one-time price with its context before
+       scrolling. Never names anyone, no fake was-price; the price comes from
+       the one variable. #}
+    <p class="seo-anchor">2027 BaZi reports: <b>$19–$25</b>, often non-refundable → here <b>{{ price }} once</b>: 5-min chat or voice reading, month-by-month 2027 report, custom talisman</p>
+    {% endif %}
+    <p class="seo-fine">{{ page.fine }} · Reviewed 13 December 2026</p>
+
+    <section class="seo-body">
+      {{ page.body|safe }}
+    </section>
+
+    <section class="seo-offer-wrap">
+      {{ page.offer|safe }}
+    </section>
+
+    <section class="seo-faq">
+      <h2>Questions</h2>
+      {% for f in page.faqs %}
+      <details class="faq"><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>
+      {% endfor %}
+    </section>
+
+    <section class="seo-related">
+      <h2>Keep reading</h2>
+      {{ page.related_html|safe }}
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="cols">
+      <div>
+        <div class="brand" style="margin-bottom:8px"><span class="dot"></span><b>K·SAJU</b></div>
+        <div>Authentic K-Saju · Korean Fortune &amp; Destiny · Four Pillars (BaZi) read aloud in your language</div>
+      </div>
+      <div class="disclaimer">
+        For guidance and reflection only. Not medical, legal, financial or professional advice, and
+        no outcome is guaranteed. Saju interpretations differ between schools; this service follows
+        the Korean manse-ryeok — minute-level KASI-aligned jeolgi and the Korean lunar calendar.
+        {% if commit %}<br>build {{ commit }}{% endif %}
+      </div>
+    </div>
+    <div class="seo-footnav" aria-label="BaZi guides">
+      <span>BaZi guides</span>
+      <a href="/bazi-calculator">Free BaZi calculator</a>
+      <a href="/bazi-compatibility">BaZi compatibility</a>
+      <a href="/2027-fire-goat-bazi">2027 Fire Goat (丁未)</a>
+      <a href="/day-master">The ten day masters</a>
+    </div>
+    {% include "_legal.html" %}
+  </footer>
+</div>
+{% if page.tool %}
+<script src="/static/track.js?v={{ asset_v }}" defer></script>
+<script src="/static/checkout-feedback.js?v={{ asset_v }}" defer></script>
+<script src="/static/guide_chart.js?v={{ asset_v }}" defer></script>
+<script src="/static/checkout-lang.js?v={{ asset_v }}" defer></script>
+{% else %}
+<script src="/static/guide_quick.js?v={{ asset_v }}" defer></script>
+{% endif %}
+</body>
+</html>

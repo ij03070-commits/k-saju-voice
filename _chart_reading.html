@@ -1,0 +1,222 @@
+{# The Hanji free-reveal card — shared by the landing page (#chartResult) and the
+   guide pages (/bazi-calculator, /bazi-compatibility) through _guide_tool.html.
+   Expects `checkout_url` and `price` in the template context.
+
+   The 12-29 free cut: free shows ONLY (1) the core temperament in one line (the
+   Day Master and the strongest / missing element) and (2) the one decisive 2027
+   month with its one-line why. Everything else — the 12-month Go/Watch/Hold
+   calendar, love / reunion / marriage timing, the wealth & career turn and the
+   2027 부적 lock screen — is drawn below as four LOCKED preview rows under a
+   blur (unselectable, no chart data in the markup), with the $4.99 one-time
+   door on the same first screen. #}
+{% from "_checkout_guide.html" import checkout_guide %}
+        <div class="chart-reading" id="chartReading" data-element="" data-price="{{ price }}" hidden>
+          <span class="cr-corner cr-corner-tl" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-tr" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-bl" aria-hidden="true"></span>
+          <span class="cr-corner cr-corner-br" aria-hidden="true"></span>
+          <span class="cr-seal" id="crSeal" aria-hidden="true"></span>
+          <div class="cr-head">
+            <span class="cr-eyebrow" id="crEyebrow">Your free 2027 reveal</span>
+          </div>
+          <!-- The "Try a sample chart" door on the two tool pages draws this same
+               card for the 1992-05-18 London sample: the bar names the sample at
+               the top of the card and hands back the date field the page just
+               scrolled away from. Every real chart keeps it hidden. -->
+          <div class="cr-sample" id="crSample" hidden>
+            <span class="cr-sample-tag">Sample chart · not yours</span>
+            <span class="cr-sample-text">The 1992-05-18 London chart.</span>
+            <button type="button" class="cr-sample-own" id="crOwnDate">Enter your own birth date ↑</button>
+          </div>
+          <h3 class="cr-archetype" id="crArchetype"></h3>
+          <p class="cr-tag" id="crTag"></p>
+          <span class="cr-badge" id="crBadge"></span>
+
+          <!-- ① The Four Pillars themselves, right under the title (2027-01-02
+               UX funnel P3): the chart the button just drew, as a four-cell
+               mini table (Year 壬申 · Month 乙巳 · Day 甲午 · Hour ?). It is the
+               same chart the page's four pillars block draws below — repeated
+               here so the visitor sees the calculation on the first screen
+               without scrolling. Filled by the page script from data.chart;
+               never in the static HTML. -->
+          <div class="cr-pillars" id="crPillars" aria-label="Your Four Pillars" hidden></div>
+
+          <!-- ① the core temperament, one line: the Day Master's verdict. -->
+          <p class="cr-verdict" id="crVerdict"></p>
+          <!-- ① continued: Day Master + the strongest and the missing element. -->
+          <p class="cr-elline" id="crElLine"></p>
+          <div class="cr-elbar" id="crElbar" hidden></div>
+
+          <!-- ② the one decisive 2027 month: its name and a one-line why. Filled
+               from data.reading.month (teaser2027.free_month) — never a date. -->
+          <div class="cr-month" id="crMonth" hidden>
+            <span class="cr-month-kicker">Your one decisive 2027 month</span>
+            <b class="cr-month-label" id="crMonthLabel"></b>
+            <p class="cr-month-line" id="crMonthLine"></p>
+            <!-- The one calendar fact the visitor may see (2027-01-02 UX funnel
+                 P3): when the decisive month actually opens, from the engine's
+                 own solar-term start (saju.sewoon_months → starts). No other
+                 date of the 12-month calendar is shown. -->
+            <p class="cr-month-opens" id="crMonthOpen" hidden></p>
+          </div>
+
+          <!-- ③ the 1:1 closing (2027-01-02): the same calculated chart, said the
+               way a reader would say it in a message — the Day Master and how
+               strong it stands, the one decisive 2027 month, and what the $4.99
+               opens. Filled by the page script from data.reading.closing (Day
+               Master + saju.strength + saju.decisive_month); never in the HTML. -->
+          <div class="cr-closing" id="crClosing" hidden>
+            <span class="cr-closing-kicker" id="crClosingKicker">Your reader's note — three lines</span>
+            <p class="cr-closing-line" id="crClosing1"></p>
+            <p class="cr-closing-line" id="crClosing2"></p>
+            <p class="cr-closing-line" id="crClosing3"></p>
+          </div>
+
+          {% if guide_top_cta %}
+          <div class="guide-topcta-wrap" id="crTopCta">
+            {# The price anchor (2027-01-02): the last line before the one $4.99 door.
+               What a 2027 BaZi report usually costs elsewhere — said plainly, never
+               naming anyone — and what this one payment opens. No fake was-price, no
+               timed discount: the comparison is the market's, the price is ours.
+               The “often non-refundable” clause steps back on the 360px phone
+               (max-width 370px) so the line stays two lines there. #}
+            <p class="guide-anchor" id="crAnchor">2027 BaZi reports: <b>$19–$25</b><span class="guide-anchor-nr">, often non-refundable</span> → here <b>{{ price }} once</b>: 5-min chat or voice reading, month-by-month 2027 report, custom talisman</p>
+            {% if checkout_url %}
+            <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
+               data-track-extra="top-cta" target="_blank" rel="noopener"><span id="guideTopCtaMain">Unlock the rest of 2027 · {{ price }} →</span></a>
+            {% else %}
+            <a class="guide-topcta" id="guideTopCta" href="/#pricing" data-track-extra="top-cta"><span id="guideTopCtaMain">Unlock the rest of 2027 · {{ price }} →</span></a>
+            {% endif %}
+            {# One line under the one $4.99 door (2027-01-02 UX funnel P3): the
+               reassurance a buyer reads in one glance. The checkout steps that
+               used to sit here — Gumroad asks email + payment (no birth date),
+               the about-30-second return, the local VAT — fold into the “How
+               checkout works” block right under this line, so the first screen
+               carries one clean promise and no unexplained /start. #}
+            <p class="guide-topcta-terms guide-terms-oneline">
+              <span class="guide-terms-fine">{{ price }} once · 7-day money-back · no signup, no subscription · card, PayPal, Apple/Google Pay</span>
+            </p>
+            <details class="guide-terms-more" id="guideTermsMore">
+              <summary>How checkout works (2 steps · ~10s)</summary>
+              <p class="guide-terms-more-body">On Gumroad: email + payment only — no birth date, no birth time, no birthplace. A “Year” box there is your card's expiry year, and local VAT may apply at checkout. Right after paying (about 30 seconds) you are brought back here — or open the private link from your receipt email — and your reading opens at once; the birth date you entered here is carried over on this browser (on another device, enter it once). Not for you? Reply to your receipt within 7 days for a full refund — 7-day money-back guarantee.</p>
+            </details>
+          </div>
+          {# The free 60-second chat stays one tap away, but as a quiet text line
+             under the one door (outside the door block, so the landing nudge and
+             the phone bar measure the door and its facts only): on this screen
+             the $4.99 button is the only button. #}
+          <button type="button" class="cr-topfree" id="guideTopFreeChat"
+                  data-track="demo-chat">Or ask one free question first — 60 seconds →</button>
+          {% endif %}
+
+          <!-- Your chart in the old Korean words (2027-01-02 18:00): one or two
+               real terms from the chart that was just drawn — a symbolic star
+               (peach blossom, traveling horse or canopy) or the Day Master, and
+               yongsin — each with a one-line meaning beside it. Filled by the page
+               script from data.reading.marks; never in the static HTML. -->
+          <div class="cr-marks" id="crMarks" hidden>
+            <span class="cr-marks-kicker">Your chart in the old Korean words</span>
+            <ul class="cr-marks-list" id="crMarksList"></ul>
+          </div>
+
+          <!-- The paywall, drawn as four locked preview rows. Each row names what
+               the $4.99 opens; its sentence is a blurred shape (filter: blur), not
+               the visitor's answer — the answer is not in the free payload at all.
+               The 12-month strip carries the calendar's own twelve animals (public:
+               2027 丁未), with every Go / Watch / Hold word blurred. -->
+          <div class="cr-locked" id="crLocked" aria-label="Locked — opened by the $4.99 reading">
+            <div class="cr-locked-head">
+              <span class="lock-seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.2"></rect>
+                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+                </svg>
+              </span>
+              <span class="cr-locked-title">Locked — opened by the {{ price }} reading</span>
+              <span class="lock-badge" aria-label="sealed">████ 2027</span>
+            </div>
+            <ol class="cr-lock-rows">
+              <li class="cr-lock-row" data-lock="months">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">2027 month by month — Go / Watch / Hold</span>
+                  <span class="cr-lock-tag">12 months</span>
+                </div>
+                <div class="cr-monthstrip" aria-hidden="true">
+                  <span class="cr-mchip" data-animal="Tiger"><b>寅</b><i>Tiger</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Rabbit"><b>卯</b><i>Rabbit</i><em class="cr-mtag">Watch</em></span>
+                  <span class="cr-mchip" data-animal="Dragon"><b>辰</b><i>Dragon</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Snake"><b>巳</b><i>Snake</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Horse"><b>午</b><i>Horse</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Goat"><b>未</b><i>Goat</i><em class="cr-mtag">Watch</em></span>
+                  <span class="cr-mchip" data-animal="Monkey"><b>申</b><i>Monkey</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Rooster"><b>酉</b><i>Rooster</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Dog"><b>戌</b><i>Dog</i><em class="cr-mtag">Watch</em></span>
+                  <span class="cr-mchip" data-animal="Pig"><b>亥</b><i>Pig</i><em class="cr-mtag">Go</em></span>
+                  <span class="cr-mchip" data-animal="Rat"><b>子</b><i>Rat</i><em class="cr-mtag">Hold</em></span>
+                  <span class="cr-mchip" data-animal="Ox"><b>丑</b><i>Ox</i><em class="cr-mtag">Watch</em></span>
+                </div>
+                <p class="cr-lock-get">Your 2027 calendar — 12 months marked Go, Watch or Hold, with dates.</p>
+                <p class="cr-lock-blur" aria-hidden="true">Which of the twelve months to push, which to hold and which to protect — the window your chart opens and the stretch it asks you to pace.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="love">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Love · reunion · marriage timing</span>
+                </div>
+                <p class="cr-lock-get">Love in 2027 — the month a conversation lands, and the month to wait out.</p>
+                <p class="cr-lock-blur" aria-hidden="true">When a conversation finally lands, when an old door stays shut, and the month that asks for patience — read against your Day branch.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="wealth">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Wealth &amp; career transition</span>
+                </div>
+                <p class="cr-lock-get">Money and work in 2027 — the month a document, a move or a first meeting lands.</p>
+                <p class="cr-lock-blur" aria-hidden="true">The month a document, a move or a first meeting lands — and where the money quietly leaks before you notice.</p>
+              </li>
+              <li class="cr-lock-row" data-lock="talisman">
+                <div class="cr-lock-top">
+                  <span class="cr-lock-name">Your 2027 talisman (bujeok) — lock screen</span>
+                  <span class="cr-lock-tag">9:16</span>
+                </div>
+                <p class="cr-lock-get">Your own 9:16 lock-screen charm — 1080 × 1920, drawn from this chart.</p>
+                <p class="cr-lock-blur" aria-hidden="true">Your own 9:16 lock-screen charm, washed in your Day Master's element and sealed with the one wish line for your 2027.</p>
+              </li>
+            </ol>
+            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute reading (chat or voice), the written Full Saju Summary Report (your chart and 2027 in full, ninety days of practice) and your own talisman. Inside the report: your 2027 in ten seconds, all twelve months with dates and a 0–100 energy index, an .ics calendar for your phone, and your calculation receipt (계산 영수증). No $30–$60 report walls, no subscription.</p>
+          </div>
+
+          <!-- The bridge: the chart is drawn, so the next step is one tap. The
+               free 60-second chat opens with the very birth details that drew
+               this chart; the $4.99 set is the quieter second door here, with
+               the 7-day guarantee in its line. -->
+          <div class="cr-bridge" id="crBridge">
+            <div class="cr-rule" aria-hidden="true"><span></span></div>
+            <p class="cr-bridge-eyebrow">Your chart is drawn — now ask it anything</p>
+            <button type="button" class="cr-bridge-chat" id="crFreeChat">
+              <span class="cr-bridge-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4.2A2.5 2.5 0 0 1 4 13.5z"/></svg>
+              </span>
+              <span class="cr-bridge-copy">
+                <b>Ask about your 2027 turning point — 60s free</b>
+                <small>Typed chat · no signup · no card</small>
+              </span>
+              <span class="cr-bridge-arrow" aria-hidden="true">→</span>
+            </button>
+            <div class="cr-bridge-or"><span>or unlock the whole reading</span></div>
+            {% if checkout_url %}
+            <a class="cr-bridge-buy" id="crUnlock" href="{{ checkout_url }}" data-track="checkout"
+               target="_blank" rel="noopener">
+              <span class="cr-bridge-buy-main">Unlock the full reading <span class="cr-nowrap">— {{ price }} <span aria-hidden="true">→</span></span></span>
+              <span class="cr-bridge-buy-sub">5-min chat or voice reading · written 2027 report · your own talisman</span>
+            </a>
+            {% else %}
+            <a class="cr-bridge-buy" id="crUnlock" href="#pricing">
+              <span class="cr-bridge-buy-main">Unlock the full reading <span class="cr-nowrap">— {{ price }} <span aria-hidden="true">→</span></span></span>
+              <span class="cr-bridge-buy-sub">5-min chat or voice reading · written 2027 report · your own talisman</span>
+            </a>
+            {% endif %}
+            {{ checkout_guide('reading', price) }}
+            <p class="cr-bridge-fine"><span>One item per checkout</span> <b>local tax may apply</b></p>
+          </div>
+        </div>
