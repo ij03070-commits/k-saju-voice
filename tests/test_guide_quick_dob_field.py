@@ -62,7 +62,7 @@ def test_every_guide_page_carries_the_quick_birth_date_form(client, path):
     # The paid door stays under the field, unchanged.
     row = body[body.index('class="seo-cta-row seo-quick-row"'):]
     row = row[:row.index('class="seo-fine"')]
-    assert "5-minute live reading" in row and "$4.99" in row, path
+    assert "5-minute chat or voice reading" in row and "$4.99" in row, path
     assert 'href="/#pricing"' in row, path
 
 
