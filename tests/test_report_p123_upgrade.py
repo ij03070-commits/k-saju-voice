@@ -470,7 +470,7 @@ def test_the_report_prompt_asks_for_the_long_four_block_pinpoint_report():
     system = " ".join(prompts.build_report_system().split())
     # length and structure
     assert "3,200 to 4,300 words" in system
-    assert "230–330 words" in system
+    assert "290–350 words" in system
     for label in ("In short", "From your chart", "In daily life", "Try this"):
         assert label in system
     for localised in ("한 줄 요약", "차트 근거", "일상에서", "이번에 해볼 것", "En breve", "Desde tu carta"):
@@ -696,7 +696,7 @@ def test_report_call_uses_the_bigger_ceiling_and_json_mode(monkeypatch):
     assert captured["max_tokens"] == 5200
     assert captured["response_format"] == {"type": "json_object"}
     assert captured["messages"][0] == {"role": "system", "content": "sys"}
-    assert "5200" in Path(realtime.__file__).read_text(encoding="utf-8")
+    assert "5800" in Path(realtime.__file__).read_text(encoding="utf-8")
     assert "150" in Path(realtime.__file__).read_text(encoding="utf-8")
 
 

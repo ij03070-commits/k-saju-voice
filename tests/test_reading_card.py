@@ -275,13 +275,15 @@ def test_the_popular_reading_habits_reach_every_prompt_that_writes_a_reading():
     assert prompts.POPULAR_READING_NOTE in demo
     assert "Scene before trait" in demo and "A month gets a verb" in demo
     assert "WORTH A SCREENSHOT" in demo.upper()
-    # The written report: its short half-line, inside the 27,400-char ceiling
+    # The written report: its short half-line, inside the 29,400-char ceiling
     # (22,600 before the 2027-01-02 P2·P3 rules: No-Vague pinpoint, four scan blocks
-    # in ten languages, the 3,200–4,300-word schema and follow-up questions, ~4,400).
+    # in ten languages, the 3,200–4,300-word schema and follow-up questions, ~4,400;
+    # then the 도사급 9점 마감 per-call word budgets, section-8 labels, quarantined
+    # example line and year-is-not-a-decade line, ~2,200 more).
     report = prompts.build_report_system()
     assert prompts.POPULAR_REPORT_NOTE in report
     assert "month with a verb" in report
-    assert len(report) <= 27400  # 2027-01-02: P2·P3 report rules (~4,400)
+    assert len(report) <= 29400  # 2027-01-02: 도사급 9점 마감 rules (measured 29,015)
 
 
 def test_the_popular_note_never_breaks_the_deep_rooms_own_rule():

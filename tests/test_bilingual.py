@@ -217,7 +217,10 @@ def test_the_report_is_written_in_the_language_the_reading_was_held_in(birth_pay
     for lang in WIDENED + ("Korean",):
         assert lang in system, lang
     assert "Keep the section headings and JSON keys exactly as written below in English" in system
-    assert "that language's words for them" in system
+    # 2027-01-02 (도사급 9점 마감): the four life lines sit inside the In daily life block
+    # of Work, Money, Love and Health, so the language rule names that block.
+    assert "the four life lines inside the In daily life block of Work, Money, Love and Health" in system
+    assert "that language's words for Work, Money, Love and Health" in system
     user = flat(prompts.build_report_prompt(chart_of(birth_payload), "Seeker: ¿me va a ir bien?"))
     assert "in the language the reading was held in" in user
     assert "The fixed headings and JSON keys stay exactly in English" in user

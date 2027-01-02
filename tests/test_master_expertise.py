@@ -240,9 +240,10 @@ def test_the_report_model_has_room_for_the_three_new_sections():
     assert realtime.REPORT_MODEL.startswith("gpt-4.1")
     # 2027-01-02 (P2): the report became a 3,200–4,300-word reading written as two
     # parallel batches, each with a 5,200-token ceiling — a batch cut off mid-JSON
-    # would cost more than the ceiling saves.
+    # would cost more than the ceiling saves. Later that day (도사급 9점 마감) each call
+    # got a word floor (first 1,900–2,400, second 1,400–1,900), so the ceiling is 5,800.
     assert realtime.generate_report.__doc__
-    assert "5200" in open(realtime.__file__, encoding="utf-8").read()
+    assert "5800" in open(realtime.__file__, encoding="utf-8").read()
     assert "REPORT_BATCHES" in open(realtime.__file__, encoding="utf-8").read()
 
 
@@ -334,7 +335,7 @@ def test_the_schema_and_the_three_parts_survive_the_sharper_tone():
     assert headings[-1] == "A Warm Letter for You"
     # 2027-01-02 (P2): 1,550 → 3,200–4,300 words, four scan blocks per judgment section,
     # lang + three follow-up questions. The old short-card ceiling is gone for good.
-    assert "3,200 to 4,300 words" in system and "230–330 words" in system
+    assert "3,200 to 4,300 words" in system and "290–350 words" in system
     assert "In short" in system and "From your chart" in system and "In daily life" in system
     assert "Try this" in system and "followups" in system
     assert "55-110 words" not in system and "1,550 words" not in system
@@ -357,9 +358,12 @@ def test_the_sharper_report_prompt_still_fits_its_model():
     # 2026-12-31: the English no-Hangul rule added ~250 characters -> 22,600.
     # 2027-01-02 (P2·P3): the No-Vague pinpoint rule, the four scan-block labels in ten
     # languages, the 3,200–4,300-word schema and follow-ups added ~4,400 characters ->
-    # 27,400 ceiling (measured 26,793 on 2027-01-02; ~1,000 tokens more per batch call,
-    # under two cents at gpt-4.1 input rates).
-    assert len(prompts.build_report_system()) <= 27400, len(prompts.build_report_system())
+    # 27,400 ceiling (measured 26,793 on 2027-01-02).
+    # 2027-01-02 (도사급 9점 마감): per-call word budgets (first 1,900–2,400, second
+    # 1,400–1,900), the section-8 four-label rule, the quarantined example line, the
+    # year-is-not-a-decade line and the strengthened ban list added ~2,200 characters ->
+    # 29,400 ceiling (measured 29,015).
+    assert len(prompts.build_report_system()) <= 29400, len(prompts.build_report_system())
 
 
 def test_a_meeting_is_named_only_where_the_chart_puts_it():
