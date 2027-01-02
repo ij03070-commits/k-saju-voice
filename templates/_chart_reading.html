@@ -4,13 +4,13 @@
 
    The 12-29 free cut: free shows ONLY (1) the core temperament in one line (the
    Day Master and the strongest / missing element) and (2) the one decisive 2027
-   month with its one-line why. Everything else — the 12-month Go/Wait/Hold
+   month with its one-line why. Everything else — the 12-month Go/Watch/Hold
    calendar, love / reunion / marriage timing, the wealth & career turn and the
    2027 부적 lock screen — is drawn below as four LOCKED preview rows under a
    blur (unselectable, no chart data in the markup), with the $4.99 one-time
    door on the same first screen. #}
 {% from "_checkout_guide.html" import checkout_guide %}
-        <div class="chart-reading" id="chartReading" data-element="" hidden>
+        <div class="chart-reading" id="chartReading" data-element="" data-price="{{ price }}" hidden>
           <span class="cr-corner cr-corner-tl" aria-hidden="true"></span>
           <span class="cr-corner cr-corner-tr" aria-hidden="true"></span>
           <span class="cr-corner cr-corner-bl" aria-hidden="true"></span>
@@ -32,6 +32,15 @@
           <p class="cr-tag" id="crTag"></p>
           <span class="cr-badge" id="crBadge"></span>
 
+          <!-- ① The Four Pillars themselves, right under the title (2027-01-02
+               UX funnel P3): the chart the button just drew, as a four-cell
+               mini table (Year 壬申 · Month 乙巳 · Day 甲午 · Hour ?). It is the
+               same chart the page's four pillars block draws below — repeated
+               here so the visitor sees the calculation on the first screen
+               without scrolling. Filled by the page script from data.chart;
+               never in the static HTML. -->
+          <div class="cr-pillars" id="crPillars" aria-label="Your Four Pillars" hidden></div>
+
           <!-- ① the core temperament, one line: the Day Master's verdict. -->
           <p class="cr-verdict" id="crVerdict"></p>
           <!-- ① continued: Day Master + the strongest and the missing element. -->
@@ -44,6 +53,11 @@
             <span class="cr-month-kicker">Your one decisive 2027 month</span>
             <b class="cr-month-label" id="crMonthLabel"></b>
             <p class="cr-month-line" id="crMonthLine"></p>
+            <!-- The one calendar fact the visitor may see (2027-01-02 UX funnel
+                 P3): when the decisive month actually opens, from the engine's
+                 own solar-term start (saju.sewoon_months → starts). No other
+                 date of the 12-month calendar is shown. -->
+            <p class="cr-month-opens" id="crMonthOpen" hidden></p>
           </div>
 
           <!-- ③ the 1:1 closing (2027-01-02): the same calculated chart, said the
@@ -69,20 +83,23 @@
             <p class="guide-anchor" id="crAnchor">2027 BaZi reports: <b>$19–$25</b><span class="guide-anchor-nr">, often non-refundable</span> → here <b>{{ price }} once</b>: live reading, month-by-month 2027 report, custom talisman</p>
             {% if checkout_url %}
             <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
-               target="_blank" rel="noopener">Unlock the rest of 2027 · {{ price }} →</a>
+               data-track-extra="top-cta" target="_blank" rel="noopener"><span id="guideTopCtaMain">Unlock the rest of 2027 · {{ price }} →</span></a>
             {% else %}
-            <a class="guide-topcta" id="guideTopCta" href="/#pricing">Unlock the rest of 2027 · {{ price }} →</a>
+            <a class="guide-topcta" id="guideTopCta" href="/#pricing" data-track-extra="top-cta"><span id="guideTopCtaMain">Unlock the rest of 2027 · {{ price }} →</span></a>
             {% endif %}
-            {# The one line under the one $4.99 door: the same transparent checkout
-               facts the 1:1 offer carried — one-time price, no signup, no
-               subscription, the local VAT at checkout, the payment methods, the /start
-               return within 30 seconds and the 7-day money-back guarantee.
-               Gumroad still never asks for a birth date; the line says so
-               before the tab opens. #}
+            {# One line under the one $4.99 door (2027-01-02 UX funnel P3): the
+               reassurance a buyer reads in one glance. The checkout steps that
+               used to sit here — Gumroad asks email + payment (no birth date),
+               the about-30-second return, the local VAT — fold into the “How
+               checkout works” block right under this line, so the first screen
+               carries one clean promise and no unexplained /start. #}
             <p class="guide-topcta-terms guide-terms-oneline">
-              <span class="guide-terms-fine">{{ price }} once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay</span>
-              <span class="guide-terms-next">Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee</span>
+              <span class="guide-terms-fine">{{ price }} once · 7-day money-back · no signup, no subscription · card, PayPal, Apple/Google Pay</span>
             </p>
+            <details class="guide-terms-more" id="guideTermsMore">
+              <summary>How checkout works (2 steps · ~10s)</summary>
+              <p class="guide-terms-more-body">On Gumroad: email + payment only — no birth date, no birth time, no birthplace. A “Year” box there is your card's expiry year, and local VAT may apply at checkout. Right after paying (about 30 seconds) you are brought back here — or open the private link from your receipt email — and your reading opens with the birth date you already entered. Not for you? Reply to your receipt within 7 days for a full refund — 7-day money-back guarantee.</p>
+            </details>
           </div>
           {# The free 60-second chat stays one tap away, but as a quiet text line
              under the one door (outside the door block, so the landing nudge and
@@ -112,24 +129,24 @@
             <ol class="cr-lock-rows">
               <li class="cr-lock-row" data-lock="months">
                 <div class="cr-lock-top">
-                  <span class="cr-lock-name">2027 month by month — Go / Wait / Hold</span>
+                  <span class="cr-lock-name">2027 month by month — Go / Watch / Hold</span>
                   <span class="cr-lock-tag">12 months</span>
                 </div>
                 <div class="cr-monthstrip" aria-hidden="true">
                   <span class="cr-mchip" data-animal="Tiger"><b>寅</b><i>Tiger</i><em class="cr-mtag">Go</em></span>
-                  <span class="cr-mchip" data-animal="Rabbit"><b>卯</b><i>Rabbit</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Rabbit"><b>卯</b><i>Rabbit</i><em class="cr-mtag">Watch</em></span>
                   <span class="cr-mchip" data-animal="Dragon"><b>辰</b><i>Dragon</i><em class="cr-mtag">Go</em></span>
                   <span class="cr-mchip" data-animal="Snake"><b>巳</b><i>Snake</i><em class="cr-mtag">Hold</em></span>
                   <span class="cr-mchip" data-animal="Horse"><b>午</b><i>Horse</i><em class="cr-mtag">Go</em></span>
-                  <span class="cr-mchip" data-animal="Goat"><b>未</b><i>Goat</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Goat"><b>未</b><i>Goat</i><em class="cr-mtag">Watch</em></span>
                   <span class="cr-mchip" data-animal="Monkey"><b>申</b><i>Monkey</i><em class="cr-mtag">Hold</em></span>
                   <span class="cr-mchip" data-animal="Rooster"><b>酉</b><i>Rooster</i><em class="cr-mtag">Go</em></span>
-                  <span class="cr-mchip" data-animal="Dog"><b>戌</b><i>Dog</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Dog"><b>戌</b><i>Dog</i><em class="cr-mtag">Watch</em></span>
                   <span class="cr-mchip" data-animal="Pig"><b>亥</b><i>Pig</i><em class="cr-mtag">Go</em></span>
                   <span class="cr-mchip" data-animal="Rat"><b>子</b><i>Rat</i><em class="cr-mtag">Hold</em></span>
-                  <span class="cr-mchip" data-animal="Ox"><b>丑</b><i>Ox</i><em class="cr-mtag">Wait</em></span>
+                  <span class="cr-mchip" data-animal="Ox"><b>丑</b><i>Ox</i><em class="cr-mtag">Watch</em></span>
                 </div>
-                <p class="cr-lock-get">Your 2027 calendar — 12 months marked Go, Wait or Hold, with dates.</p>
+                <p class="cr-lock-get">Your 2027 calendar — 12 months marked Go, Watch or Hold, with dates.</p>
                 <p class="cr-lock-blur" aria-hidden="true">Which of the twelve months to push, which to hold and which to protect — the window your chart opens and the stretch it asks you to pace.</p>
               </li>
               <li class="cr-lock-row" data-lock="love">

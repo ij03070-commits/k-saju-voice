@@ -118,13 +118,8 @@
     <div class="hook" id="hook">
       <p class="hook-eyebrow"><span class="hook-live-dot" aria-hidden="true"></span>2027 <b>丁未</b> Fire Goat · KOREAN SAJU (BAZI)</p>
       <h1 class="hook-h1">Your 2027 has one turning-point month. <em>Find yours in 10 seconds.</em></h1>
-      <p class="lead hook-sub">Type your birth date for your Four Pillars, the element your
-        chart is missing, and your one decisive 2027 month. KASI-verified Korean Saju
-        (BaZi) with True Solar Time (359 cities), <b>free, no signup</b>.</p>
-      <p class="hook-lang"><b>In your language</b> · <span class="lang-full">Speak, chat and read your report in
-        English, Español, Português, Français, Türkçe, Bahasa Indonesia, 日本語, 繁體中文 &amp; more.</span><span class="lang-compact">Español, Português, 日本語 &amp; more.</span></p>
-
-      {{ concern_shelf('paper') }}
+      <p class="lead hook-sub">Pick your birth date → Four Pillars, missing element
+        &amp; 2027&#39;s turning-point month. <b>Free, no signup.</b></p>
 
       <form class="hook-form" id="hookForm" novalidate>
         <div class="hook-dob">
@@ -157,12 +152,26 @@
           <span class="hook-cta-sub">Four Pillars · Five Elements · your 2027 month · free, no signup, no card</span>
         </button>
         <div class="form-msg" id="hookMsg" role="status"></div>
-        <div class="hook-price hook-value-anchor">No $30–$60 report walls · no forced signup ·
-          no subscription — {{ price }} one-time (7-day money-back guarantee)</div>
+        <!-- 2027-01-02 UX funnel P1/P2: right under the gold button, inside the
+             first screen — the sample door (marked SAMPLE, so nobody mistakes it
+             for a reading) and the four focus chips. The chips set the reading's
+             focus in place; they never unload the page. -->
         <div class="hook-sample-row">
+          <span class="hook-sample-tag">Sample</span>
           <button type="button" class="hook-try" id="trySampleBtn" data-try-sample>Try a sample chart →</button>
           <a class="hook-sample-link" href="#report-sample">See what {{ price }} actually gets you: a real sample ↓</a>
         </div>
+        <div class="hook-chips" role="group" aria-label="Start with what's on your mind — sets your focus">
+          <button type="button" class="hook-chip" data-hook-concern="love" aria-pressed="false">💘 Love &amp; Ex</button>
+          <button type="button" class="hook-chip" data-hook-concern="new_year" aria-pressed="true">📅 2027 Go / Watch / Hold</button>
+          <button type="button" class="hook-chip" data-hook-concern="love" data-chip-card="marriage" aria-pressed="false">💍 Marriage</button>
+          <button type="button" class="hook-chip" data-hook-concern="career" aria-pressed="false">💰 Career &amp; Wealth</button>
+        </div>
+        <div class="hook-price hook-value-anchor">No $30–$60 report walls · no forced signup ·
+          no subscription — {{ price }} one-time (7-day money-back guarantee)</div>
+        <p class="hook-meta">KASI-verified Korean Saju · True Solar Time (359 cities) · 9 languages</p>
+        <p class="hook-lang"><b>In your language</b> · <span class="lang-full">Speak, chat and read your report in
+          English, Español, Português, Français, Türkçe, Bahasa Indonesia, 日本語, 繁體中文 &amp; more.</span><span class="lang-compact">Español, Português, 日本語 &amp; more.</span></p>
         <div class="hero-smp hero-smp-inline">{{ hero_sample_card(sample) }}</div>
 
         <details class="hook-more">
@@ -1089,6 +1098,7 @@
           <span class="sample-tag">Sample chart</span>
           <span class="sample-copy">A sample, drawn on load — the 1992-05-18 London chart, not yours. Your own opens by the button above, in the free 60-second chat.</span>
           <a class="sample-own" id="sampleOwn" href="#hookDob">Enter your own birth date ↑</a>
+          <button type="button" class="sample-nowsee" id="sampleNowSee">Now see yours →</button>
           {# A sample is not their chart, so the reading card stays hidden; the
              free 60-second chat still gets its own door on this first screen.
              With a date typed it opens the room; without one it asks for the date. #}
