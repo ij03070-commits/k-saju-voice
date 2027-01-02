@@ -147,7 +147,7 @@
                 <p class="cr-lock-blur" aria-hidden="true">Your own 9:16 lock-screen charm, washed in your Day Master's element and sealed with the one wish line for your 2027.</p>
               </li>
             </ol>
-            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute live reading for two, the written report of both charts (2027 in full, ninety days of practice) and your own talisman. No $30–$60 report walls, no subscription.</p>
+            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute reading for two (chat or voice), the written report of both charts (2027 in full, ninety days of practice) and your own talisman. No $30–$60 report walls, no subscription.</p>
           </div>
 
           <!-- The bridge: both charts are drawn, so the next step is one tap. The
@@ -173,12 +173,12 @@
             <a class="cr-bridge-buy" id="compatUnlock" href="{{ checkout_url }}" data-track="checkout"
                target="_blank" rel="noopener">
               <span class="cr-bridge-buy-main">Unlock the two of you — {{ price }} →</span>
-              <span class="cr-bridge-buy-sub">5-min voice or chat for two · written 2027 report · your own talisman</span>
+              <span class="cr-bridge-buy-sub">5-min chat or voice for two · written 2027 report · your own talisman</span>
             </a>
             {% else %}
             <a class="cr-bridge-buy" id="compatUnlock" href="/#pricing">
               <span class="cr-bridge-buy-main">Unlock the two of you — {{ price }} →</span>
-              <span class="cr-bridge-buy-sub">5-min voice or chat for two · written 2027 report · your own talisman</span>
+              <span class="cr-bridge-buy-sub">5-min chat or voice for two · written 2027 report · your own talisman</span>
             </a>
             {% endif %}
             {{ checkout_guide('reading_couple', price) }}
