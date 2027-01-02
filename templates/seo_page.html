@@ -77,7 +77,7 @@
     {% include "_guide_tool.html" %}
     <div class="seo-cta-row seo-cta-quiet">
       <a class="btn btn-ghost" href="{{ page.cta.href }}">Prefer the full page? {{ page.cta.label }} →</a>
-      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute live reading</a>
+      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute chat or voice reading</a>
     </div>
     {% else %}
     {# A guide page's reader already has a birth date in hand: this one field
@@ -94,14 +94,20 @@
         </div>
         <span class="seo-quick-msg" id="seoQuickMsg" role="status" aria-live="polite"></span>
       </form>
-      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute live reading</a>
+      {# 2027-01-02 22:30: a reader who is not ready to type a date can still see
+         what a K-Saju chart looks like — one tap opens the same 1992-05-18 London
+         sample on /bazi-calculator (guide_chart.js reads ?sample=1; sample: true,
+         never counted on the funnel) with the $4.99 door right on it. The link
+         sits inside the top row, right under the date field on a phone. #}
+      <a class="hook-try seo-quick-sample" id="seoQuickSample" href="/bazi-calculator?sample=1">Try a sample chart →</a>
+      <a class="btn btn-ghost" href="{{ paid_cta }}">{{ price }} · {{ minutes }}-minute chat or voice reading</a>
     </div>
     {# 2027-01-02 12:30: the same market line the drawn card carries above its
        one $4.99 door, right under the guide's own paid door and above the
        article — the reader meets the one-time price with its context before
        scrolling. Never names anyone, no fake was-price; the price comes from
        the one variable. #}
-    <p class="seo-anchor">2027 BaZi reports: <b>$19–$25</b>, often non-refundable → here <b>{{ price }} once</b>: live reading, month-by-month 2027 report, custom talisman</p>
+    <p class="seo-anchor">2027 BaZi reports: <b>$19–$25</b>, often non-refundable → here <b>{{ price }} once</b>: 5-min chat or voice reading, month-by-month 2027 report, custom talisman</p>
     {% endif %}
     <p class="seo-fine">{{ page.fine }} · Reviewed 13 December 2026</p>
 
