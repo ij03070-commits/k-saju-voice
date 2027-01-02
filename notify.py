@@ -26,6 +26,9 @@ from typing import Any, Iterable
 
 import httpx
 
+import prompts
+import report_calendar
+
 log = logging.getLogger("ksaju.mail")
 
 # What every email about a reading ends on. The service sells consolation, not a
@@ -376,22 +379,152 @@ def _talisman_lines(talisman: dict | None) -> list[str]:
     return said
 
 
+def _verdict_colour(verdict: str) -> str:
+    return {"go": "#3f8f5f", "watch": "#c9a86a", "hold": "#a05a4c"}.get(verdict, "#c9a86a")
+
+
+def _mail_section_html(body: str) -> str:
+    """One section body as mail HTML: the four scan labels become small gold lines."""
+    para_style = 'color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px'
+
+    def paras(text: str) -> str:
+        return "".join(f'<p style="{para_style}">{part}</p>'
+                       for part in str(text).split("\n\n") if part.strip())
+
+    blocks = prompts.scan_blocks(body)
+    if not any(block["key"] for block in blocks):
+        return paras(body)
+    out = []
+    for block in blocks:
+        if block["key"]:
+            out.append(
+                f'<div style="margin:12px 0 0"><div style="letter-spacing:.14em;font-size:10.5px;'
+                f'font-weight:700;color:#c9a86a">{block["label"]}</div>{paras(block["text"])}</div>')
+        else:
+            out.append(paras(block["text"]))
+    return "".join(out)
+
+
+def _mail_calendar_html(calendar: dict) -> str:
+    """The twelve months as mail HTML: energy bars, the table, the .ics line."""
+    months = calendar.get("months") or []
+    if not months:
+        return ""
+    cells = []
+    for m in months:
+        height = max(4, int(round(int(m["energy"]) * 56 / 100)))
+        colour = _verdict_colour(m["verdict"])
+        cells.append(
+            f'<td align="center" valign="bottom" style="width:8.3%;padding:0 2px">'
+            f'<div style="font-size:9px;color:#9aa0b4">{m["energy"]}</div>'
+            f'<div style="height:{height}px;background:{colour};border-radius:3px 3px 0 0;'
+            f'margin:0 auto;width:68%"></div>'
+            f'<div style="font-size:9px;color:#c8cbd9;margin-top:3px">{m["animal"][:3]}</div></td>')
+    bars = ('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
+            'style="margin:10px 0 4px"><tr>' + "".join(cells) + "</tr></table>")
+    rows = []
+    for m in months:
+        colour = _verdict_colour(m["verdict"])
+        rows.append(
+            f'<tr><td style="padding:7px 6px;border-top:1px solid #2a3150;color:#e8c88a;'
+            f'font-size:12px;vertical-align:top">{m["animal"]} {m["hanja"]}<br>'
+            f'<span style="color:#9aa0b4;font-size:10px">{m["jeol_english"]}</span></td>'
+            f'<td style="padding:7px 6px;border-top:1px solid #2a3150;color:#c8cbd9;'
+            f'font-size:11.5px;vertical-align:top">{m["span"]}</td>'
+            f'<td style="padding:7px 6px;border-top:1px solid #2a3150;color:#e6e8ef;'
+            f'font-size:12px;text-align:center;vertical-align:top"><b>{m["energy"]}</b></td>'
+            f'<td style="padding:7px 6px;border-top:1px solid #2a3150;text-align:center;'
+            f'vertical-align:top"><span style="display:inline-block;padding:2px 7px;border-radius:999px;'
+            f'background:{colour};color:#14161c;font-size:10.5px;font-weight:700">{m["verdict_label"]}</span></td>'
+            f'<td style="padding:7px 6px;border-top:1px solid #2a3150;color:#d5d8e4;'
+            f'font-size:11.5px;line-height:1.5;vertical-align:top">{m["do"]}</td>'
+            f'<td style="padding:7px 6px;border-top:1px solid #2a3150;color:#d5d8e4;'
+            f'font-size:11.5px;line-height:1.5;vertical-align:top">{m["easy_on"]}</td></tr>')
+    table = ('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
+             'style="border-collapse:collapse;margin-top:8px">'
+             '<tr><th align="left" style="padding:4px 6px;font-size:9.5px;letter-spacing:.12em;'
+             'color:#c9a86a;font-weight:700">MONTH</th>'
+             '<th align="left" style="padding:4px 6px;font-size:9.5px;letter-spacing:.12em;'
+             'color:#c9a86a;font-weight:700">DATES</th>'
+             '<th style="padding:4px 6px;font-size:9.5px;letter-spacing:.12em;color:#c9a86a;'
+             'font-weight:700">ENERGY</th>'
+             '<th style="padding:4px 6px;font-size:9.5px;letter-spacing:.12em;color:#c9a86a;'
+             'font-weight:700">VERDICT</th>'
+             '<th align="left" style="padding:4px 6px;font-size:9.5px;letter-spacing:.12em;'
+             'color:#c9a86a;font-weight:700">DO</th>'
+             '<th align="left" style="padding:4px 6px;font-size:9.5px;letter-spacing:.12em;'
+             'color:#c9a86a;font-weight:700">GO EASY ON</th></tr>'
+             + "".join(rows) + '</table>')
+    return (f'<div style="margin:30px 0 0;padding-top:16px;border-top:1px solid #2a3150">'
+            f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+            f'2027, MONTH BY MONTH · GO · WATCH · HOLD</div>'
+            f'<p style="color:#c8cbd9;line-height:1.6;font-size:13.5px;margin:6px 0 0">'
+            f'Every solar month from Ipchun to Ipchun: a calculated 0–100 energy index, a verdict, '
+            f'one line to do and one to go easy on.</p>{bars}{table}'
+            f'<p style="color:#9aa0b4;line-height:1.6;font-size:11.5px;margin:10px 0 0">'
+            f'{calendar.get("energy_rule", "")}</p></div>')
+
+
+def _mail_receipt_html(receipt: dict) -> str:
+    if not receipt:
+        return ""
+    keys = (("Receipt code", receipt.get("id")), ("Engine", receipt.get("engine")),
+            ("Ipchun (立春)", receipt.get("ipchun")),
+            ("Month terms (KST, to the minute)", "; ".join(receipt.get("month_terms") or [])),
+            ("Four pillars", receipt.get("pillars")),
+            ("Day master · season", receipt.get("day_master")),
+            ("Korean lunar date", receipt.get("lunar")),
+            ("True solar time", receipt.get("true_solar_time")))
+    rows = "".join(f'<p style="margin:0 0 6px;color:#b9bdcb;font-size:11.5px;line-height:1.5">'
+                    f'<b style="color:#c9a86a">{label}:</b> {value}</p>'
+                    for label, value in keys if value)
+    return (f'<div style="margin:26px 0 0;padding-top:14px;border-top:1px solid #2a3150">'
+            f'<div style="letter-spacing:.22em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+            f'CALCULATION RECEIPT (계산 영수증)</div>'
+            f'<p style="color:#9aa0b4;font-size:12px;line-height:1.5;margin:6px 0 10px">'
+            f'{receipt.get("determinism", "")}</p>{rows}'
+            f'<p style="margin:0 0 6px;color:#8f94a8;font-size:11px;line-height:1.5">'
+            f'{receipt.get("energy_rule", "")}</p>'
+            f'<p style="margin:0;color:#8f94a8;font-size:11px;line-height:1.5">'
+            f'{receipt.get("ai_line", "")}</p></div>')
+
+
 def report_email(chart: dict, report: dict, url: str, brand: str = "",
                  note: str = "", talisman: dict | None = None,
-                 compatibility: dict | None = None) -> tuple[str, str, str]:
+                 compatibility: dict | None = None,
+                 calendar: dict | None = None, receipt: dict | None = None,
+                 report_id: str = "") -> tuple[str, str, str]:
     """The written set in one mail: Part 1, Part 2, and the charm that is Part 3.
 
     A two-person reading adds its calculated compatibility section, between the
     written parts and the charm, so the pair is in the mail and not only on the page.
+    A paid set also carries the ten-second card, the twelve calculated 2027 months with
+    their energy index and .ics link, three follow-up questions and the calculation
+    receipt — the same objects the report page renders.
     """
     brand = brand or _cfg()["brand"]
     subject = f"Your {brand} report — {report.get('headline', 'Four Pillars reading')}"
     parts = [part for part in (report.get("parts") or []) if part.get("sections")]
     compat = compatibility or report.get("compatibility") or {}
     charm_lines = _talisman_lines(talisman)
+    paid_like = any(part.get("key") == "saju" for part in parts)
+    if calendar is None and paid_like and chart:
+        calendar = report_calendar.attach(report, chart)
+    if not (calendar and calendar.get("months")):
+        calendar = None
+    if receipt is None and calendar:
+        rid = report_id or (str(url or "").rstrip("/").rsplit("/", 1)[-1])
+        receipt = report_calendar.receipt(chart, rid, calendar)
+    followups = ((report.get("followups") or prompts.default_followups(chart, calendar))
+                 if calendar else [])
     lines = [report.get("headline", ""), "", report.get("summary", ""), ""]
     if note:
         lines += [note, ""]
+    if calendar:
+        lines += ["YOUR 2027 IN TEN SECONDS", calendar.get("conclusion", "")]
+        for turn in calendar.get("turning_points") or []:
+            lines += [f"- {turn['label']} - {turn['date']}: {turn['title']} · {turn['detail']}"]
+        lines += [f"- Do this first: {calendar['first_move']['line']}", ""]
     if parts:
         lines += ["Your reading is one set of three, and all of it is here: the five minutes written "
                   "down (Part 1), the full saju summary (Part 2), and your personal 2027 talisman "
@@ -405,6 +538,20 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
     else:
         for section in report.get("sections", []):
             lines += [section["heading"].upper(), section["body"], ""]
+    if calendar:
+        lines += ["2027, MONTH BY MONTH - GO / WATCH / HOLD",
+                  "| Month | Dates | Pillar | Ten god | Energy | Verdict | Do | Go easy on |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for m in calendar["months"]:
+            lines.append(f"| {m['animal']} | {m['span']} | {m['hanja']} {m['jeol_english']} | "
+                         f"{m['ten_god']} | {m['energy']}/100 | {m['verdict_label']} | {m['do']} | "
+                         f"{m['easy_on']} |")
+        lines += [f"Energy index: {calendar.get('energy_rule', '')}",
+                  f"Add all twelve to your calendar (.ics): {url}.ics", ""]
+    if followups:
+        lines += ["THREE QUESTIONS TO BRING TO YOUR NEXT FIVE MINUTES"]
+        lines += [f"{index}. {question}" for index, question in enumerate(followups, 1)]
+        lines.append("")
     if compat:
         hook = compat.get("hook") or {}
         lines += ["COMPATIBILITY - THE TWO OF YOU", hook.get("day_line", ""),
@@ -413,6 +560,17 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
             lines += [section["heading"].upper(), section["body"], ""]
     lines += ["PART 3 OF 3 - YOUR PERSONAL 2027 KOREAN TALISMAN (BUJEOK)", *charm_lines, "",
               f"Open the report page to keep it on your phone: {url}#talisman", ""]
+    if receipt:
+        lines += ["CALCULATION RECEIPT (계산 영수증)", receipt.get("determinism", ""),
+                  f"Receipt code: {receipt.get('id', '')} · Engine: {receipt.get('engine', '')}",
+                  f"Ipchun (立春): {receipt.get('ipchun', '')}",
+                  f"Month terms (KST, to the minute): {'; '.join(receipt.get('month_terms') or [])}",
+                  f"Four pillars: {receipt.get('pillars', '')}",
+                  f"Day master · season: {receipt.get('day_master', '')}",
+                  f"Korean lunar date: {receipt.get('lunar', '')}",
+                  f"True solar time: {receipt.get('true_solar_time', '')}",
+                  f"Energy index rule: {receipt.get('energy_rule', '')}",
+                  receipt.get("ai_line", ""), ""]
     lines += [CONSOLATION, "", BRAND_LINE, KIND_LINE, "", consolation_letter(chart), "",
               f"Full report: {url}", "",
               "For guidance and reflection only — not medical, legal or financial advice."]
@@ -421,9 +579,7 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
     def part_html(part: dict) -> str:
         heads = "".join(
             f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
-            f'margin:22px 0 8px">{section["heading"]}</h2>'
-            + "".join(f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px">{para}</p>'
-                      for para in str(section["body"]).split("\n\n") if para.strip())
+            f'margin:22px 0 8px">{section["heading"]}</h2>' + _mail_section_html(section["body"])
             for section in part.get("sections") or []
         )
         return (f'<div style="margin:30px 0 0;padding-top:16px;border-top:1px solid #2a3150">'
@@ -438,6 +594,27 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
     if note:
         body += (f'<p style="color:#b9bdcb;line-height:1.6;font-size:14px;margin:0 0 10px;'
                  f'border-left:2px solid #e8c88a;padding-left:12px">{note}</p>')
+    if calendar:
+        turns = "".join(
+            f'<div style="margin:0 0 8px"><div style="font-size:10px;letter-spacing:.14em;'
+            f'color:#c9a86a;font-weight:700">{turn["label"].upper()} · {turn["date"]}</div>'
+            f'<div style="color:#e6e8ef;font-size:13.5px;line-height:1.5">{turn["title"]} — '
+            f'<span style="color:#b9bdcb">{turn["detail"]}</span></div></div>'
+            for turn in calendar.get("turning_points") or [])
+        badge = _verdict_colour(calendar.get("year_verdict", "watch"))
+        body += (f'<div style="margin:18px 0 0;padding:16px;border:1px solid #6b5527;border-radius:12px;'
+                 f'background:#1b1a17">'
+                 f'<div style="letter-spacing:.2em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+                 f'YOUR 2027 IN TEN SECONDS</div>'
+                 f'<p style="color:#f0ead9;font-family:Georgia,serif;font-size:16.5px;line-height:1.55;'
+                 f'margin:8px 0 12px">{calendar.get("conclusion", "")} '
+                 f'<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:{badge};'
+                 f'color:#14161c;font-size:11px;font-weight:700;vertical-align:middle">'
+                 f'{calendar.get("year_verdict_label", "")} {calendar.get("year_score", "")}/100</span></p>'
+                 f'{turns}'
+                 f'<p style="color:#e6e8ef;line-height:1.6;font-size:13.5px;margin:8px 0 0">'
+                 f'<b style="color:#c9a86a">Do this first:</b> {calendar["first_move"]["line"]}</p>'
+                 f'</div>')
     if parts:
         body += ('<p style="color:#c8cbd9;line-height:1.6;font-size:14px">Your reading is one set of '
                  'three, and all of it is here: the five minutes written down, the full saju summary, '
@@ -450,15 +627,27 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
             f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0">{section["body"]}</p>'
             for section in report.get("sections", [])
         )
+    if calendar:
+        body += _mail_calendar_html(calendar)
+    if followups:
+        items = "".join(
+            f'<li style="margin:0 0 8px;color:#e6e8ef;line-height:1.55;font-size:14px">{question}</li>'
+            for question in followups)
+        body += (f'<div style="margin:26px 0 0;padding:16px;border:1px solid #2a3150;border-radius:12px;'
+                 f'background:#14161c">'
+                 f'<div style="letter-spacing:.18em;font-size:10.5px;color:#c9a86a;font-weight:700">'
+                 f'THREE QUESTIONS TO BRING TO YOUR NEXT FIVE MINUTES</div>'
+                 f'<ol style="margin:10px 0 0;padding-left:20px">{items}</ol>'
+                 f'<p style="color:#9aa0b4;font-size:12px;line-height:1.5;margin:6px 0 0">'
+                 f'Ask them in your live five minutes, or come back for five more: '
+                 f'<a href="{url}" style="color:#e8c88a">{url}</a></p></div>')
     charm = "".join(f'<p style="color:#e6e8ef;line-height:1.7;font-size:14px;margin:0 0 8px">{para}</p>'
                     for para in charm_lines)
     if compat:
         hook = compat.get("hook") or {}
         compat_html = "".join(
             f'<h2 style="font-family:Georgia,serif;font-weight:500;font-size:18px;color:#e8c88a;'
-            f'margin:20px 0 8px">{section["heading"]}</h2>'
-            + "".join(f'<p style="color:#d5d8e4;line-height:1.7;font-size:15px;margin:0 0 10px">{para}</p>'
-                      for para in str(section["body"]).split("\n\n") if para.strip())
+            f'margin:20px 0 8px">{section["heading"]}</h2>' + _mail_section_html(section["body"])
             for section in compat.get("sections") or []
         )
         body += (f'<div style="margin:30px 0 0;padding-top:16px;border-top:1px solid #2a3150">'
@@ -492,6 +681,8 @@ def report_email(chart: dict, report: dict, url: str, brand: str = "",
                      else "" for para in consolation_letter(chart).split("\n\n"))
     body += (f'<div style="margin:26px 0 0;padding:18px;border:1px solid #2a2d38;border-radius:12px;'
              f'background:#14161c;color:#e6e8ef;line-height:1.75;font-size:15px">{letter}</div>')
+    if receipt:
+        body += _mail_receipt_html(receipt)
     body += (f'<p style="margin:28px 0 0"><a href="{url}" style="color:#e8c88a">'
              f'Open the full report with your chart and transcript →</a></p>')
     html = _shell(brand, "K·SAJU · KOREAN FORTUNE & DESTINY", report.get("headline", ""),

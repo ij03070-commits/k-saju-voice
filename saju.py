@@ -116,6 +116,10 @@ _STAGE_BIRTH = {
 MIN_YEAR = 1900
 MAX_YEAR = 2050
 
+# The engine's public version stamps — printed on the report's calculation receipt.
+ENGINE_VERSION = "ksaju-engine-1.0.0"
+RULES_VERSION = "2027.01"
+
 
 class SajuError(ValueError):
     """Raised when the input cannot form a chart."""

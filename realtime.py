@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 from typing import Any, AsyncIterator, Optional
 
@@ -654,53 +655,149 @@ async def probe_realtime(prompt: str = "In one short sentence, welcome me to my 
     }
 
 
-async def generate_report(chart: dict[str, Any], transcript: str,
-                          reader: Optional[dict[str, Any]] = None,
-                          partner_chart: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
-    """Ask the report model for the written English report (JSON), in the reader's voice.
-
-    A two-person reading hands over the partner's chart too, so Part 1 and Part 2
-    can speak about the pair and carry the written compatibility section.
-    """
-    if not configured():
+def _parse_report_payload(content: str) -> Optional[dict[str, Any]]:
+    """Parse one report batch's JSON; salvage every complete section when cut off."""
+    text = (content or "").strip()
+    if not text:
         return None
-    from prompts import build_report_prompt, build_report_system
+    try:
+        data = json.loads(text)
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
 
+    def grab_string(key: str) -> str:
+        match = re.search(r'"%s"\s*:\s*("(?:[^"\\]|\\.)*")' % key, text, re.S)
+        if not match:
+            return ""
+        try:
+            return json.loads(match.group(1))
+        except Exception:
+            return ""
+
+    sections = []
+    for match in re.finditer(
+            r'\{\s*"heading"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"body"\s*:\s*("(?:[^"\\]|\\.)*")\s*\}',
+            text, re.S):
+        try:
+            heading, body = json.loads(match.group(1)), json.loads(match.group(2))
+        except Exception:
+            continue
+        if heading and body:
+            sections.append({"heading": heading, "body": body})
+    followups = []
+    block = re.search(r'"followups"\s*:\s*\[(.*?)\]', text, re.S)
+    if block:
+        for item in re.finditer(r'"((?:[^"\\]|\\.)*)"', block.group(1)):
+            try:
+                followups.append(json.loads('"' + item.group(1) + '"'))
+            except Exception:
+                pass
+    headline, summary = grab_string("headline"), grab_string("summary")
+    if not sections and not headline and not summary:
+        return None
+    return {"headline": headline, "summary": summary, "lang": grab_string("lang"),
+            "followups": followups, "sections": sections}
+
+
+async def _report_call(client: httpx.AsyncClient, *, system: str, prompt: str,
+                       max_tokens: int) -> Optional[dict[str, Any]]:
+    """One chat-completion call for a batch of the written report."""
     body = {
         "model": REPORT_MODEL,
         "temperature": 0.35,
-        # Fourteen sections, each 55-110 words: the set is the written half of the
-        # $4.99, and a ceiling that cuts it off mid-JSON would cost more than it saves.
-        "max_tokens": int(os.getenv("OPENAI_REPORT_MAX_TOKENS", "3600")),
+        "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": build_report_system(reader)},
-            {"role": "user", "content": build_report_prompt(chart, transcript,
-                                                              partner_chart=partner_chart)},
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt},
         ],
     }
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
-            resp = await client.post(f"{OPENAI_BASE}/chat/completions", headers=_headers(), json=body)
-        if resp.status_code >= 400:
-            log.warning("Report model error %s: %s", resp.status_code, resp.text[:300])
-            return None
-        content = resp.json()["choices"][0]["message"]["content"]
-        data = json.loads(content)
-        if not isinstance(data, dict) or not data.get("sections"):
-            return None
-        sections = []
-        for item in data.get("sections", []):
-            if isinstance(item, dict) and item.get("heading") and item.get("body"):
-                sections.append({"heading": str(item["heading"])[:120],
-                                 "body": str(item["body"]).strip()})
-        if not sections:
-            return None
-        data["sections"] = sections
-        data["headline"] = str(data.get("headline") or "")[:120]
-        data["summary"] = str(data.get("summary") or "")
-        data["generated_by"] = "model"
-        return data
-    except Exception as exc:  # network, parse, shape
-        log.warning("Report generation failed: %s", exc)
+        resp = await client.post(f"{OPENAI_BASE}/chat/completions", headers=_headers(), json=body)
+    except Exception as exc:  # network, timeout
+        log.warning("Report model call failed: %s", exc)
         return None
+    if resp.status_code >= 400:
+        log.warning("Report model error %s: %s", resp.status_code, resp.text[:300])
+        return None
+    try:
+        content = resp.json()["choices"][0]["message"]["content"]
+    except Exception as exc:
+        log.warning("Report model response unreadable: %s", exc)
+        return None
+    data = _parse_report_payload(content)
+    if not isinstance(data, dict):
+        log.warning("Report model reply could not be parsed (%s chars)", len(content or ""))
+        return None
+    sections = []
+    for item in data.get("sections", []) or []:
+        if isinstance(item, dict) and item.get("heading") and item.get("body"):
+            sections.append({"heading": str(item["heading"])[:120],
+                             "body": str(item["body"]).strip()})
+    data["sections"] = sections
+    data["headline"] = str(data.get("headline") or "")[:120]
+    data["summary"] = str(data.get("summary") or "")
+    return data
+
+
+async def generate_report(chart: dict[str, Any], transcript: str,
+                          reader: Optional[dict[str, Any]] = None,
+                          partner_chart: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    """Ask the report model for the written report (JSON), in the reader's voice.
+
+    A two-person reading hands over the partner's chart too, so Part 1 and Part 2
+    can speak about the pair and carry the written compatibility section.
+
+    2027-01-02 (P2): the report is a 3,200–4,300-word reading in the four-block scan
+    format. One call for all of it would keep the finish screen waiting too long, so the
+    same sitting is written as two parallel calls — Part 1 plus the first half of Part 2
+    (which also returns headline, summary, lang, followups), and the rest — each with a
+    5,200-token ceiling and a 150-second timeout. A failed batch is tried once more; what
+    is still missing is filled from the chart by complete_report, as it always was.
+    """
+    if not configured():
+        return None
+    import asyncio
+
+    from prompts import REPORT_BATCHES, build_report_prompt, build_report_system
+
+    system = build_report_system(reader)
+    # 2 × ~2,000 words per batch: a ceiling that would cut one batch off mid-JSON costs
+    # more than it saves. OPENAI_REPORT_MAX_TOKENS still overrides it for an emergency.
+    max_tokens = int(os.getenv("OPENAI_REPORT_MAX_TOKENS", "5200"))
+    timeout = httpx.Timeout(float(os.getenv("OPENAI_REPORT_TIMEOUT", "150")), connect=10.0)
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        async def one(batch: dict[str, Any]) -> Optional[dict[str, Any]]:
+            prompt = build_report_prompt(chart, transcript, partner_chart=partner_chart,
+                                         focus=batch["keys"], head=batch["head"])
+            data = await _report_call(client, system=system, prompt=prompt, max_tokens=max_tokens)
+            if data is None:
+                data = await _report_call(client, system=system, prompt=prompt,
+                                          max_tokens=max_tokens)
+            return data
+
+        results = await asyncio.gather(*(one(batch) for batch in REPORT_BATCHES),
+                                       return_exceptions=True)
+
+    merged: dict[str, Any] = {"sections": [], "headline": "", "summary": "", "lang": "",
+                              "followups": [], "generated_by": "model"}
+    got = False
+    for result in results:
+        if isinstance(result, Exception):
+            log.warning("Report batch failed: %s", result)
+            continue
+        if not result:
+            continue
+        got = True
+        for key in ("headline", "summary", "lang"):
+            if result.get(key) and not merged[key]:
+                merged[key] = result[key]
+        if result.get("followups") and not merged["followups"]:
+            merged["followups"] = result["followups"]
+        merged["sections"].extend(result.get("sections") or [])
+    if not got or not merged["sections"]:
+        return None
+    return merged

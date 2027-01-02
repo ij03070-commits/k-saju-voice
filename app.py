@@ -60,6 +60,7 @@ import prompts  # noqa: E402
 import reading_card  # noqa: E402
 import readers  # noqa: E402
 import realtime  # noqa: E402
+import report_calendar  # noqa: E402
 import saju, teaser2027  # noqa: E402
 import seo_pages  # noqa: E402
 import showcase  # noqa: E402
@@ -543,6 +544,10 @@ templates.env.loader = ChoiceLoader([FileSystemLoader(str(BASE_DIR / "templates"
                                      FileSystemLoader(str(BASE_DIR))])
 # The footer's Contact link is in every page, so the address is a global.
 templates.env.globals["contact_email"] = CONTACT_EMAIL
+# The report's four scan blocks (In short / From your chart / In daily life / Try this)
+# are split in the template so each label can sit in its own gold line; a section
+# without labels comes back as plain paragraphs and renders exactly as before.
+templates.env.filters["scan_blocks"] = prompts.scan_blocks
 # The $3.99 charm on its own is a real gift path: a buyer who has one can have a
 # second cut for a partner or a friend. The pages that offer it read these, and
 # the line simply disappears where the product URL is not configured. The URL
@@ -2807,6 +2812,41 @@ async def report_download(report_id: str):
     )
 
 
+def _ics_dtstamp(session: dict[str, Any]) -> str:
+    """The report's creation stamp as UTC compact time (DTSTAMP) — fixed per report."""
+    raw = str(session.get("created_at") or session.get("ended_at") or "")
+    try:
+        moment = datetime.fromisoformat(raw)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone(timedelta(hours=9)))
+        return moment.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    except ValueError:
+        return "20270101T000000Z"
+
+
+@app.get("/report/{report_id}.ics")
+async def report_calendar_download(report_id: str):
+    """The twelve 2027 months as an .ics calendar file — paid reports only.
+
+    Same report and chart → the same file: UIDs and timestamps come from the report's own
+    id and creation stamp, so a re-download never duplicates or re-dates an event.
+    """
+    session = store.get_by_report(report_id)
+    if not session or not session.get("report") or session.get("kind") != "paid":
+        raise HTTPException(404, "Report not found.")
+    chart = session.get("chart") or {}
+    if not chart:
+        raise HTTPException(404, "Report not found.")
+    calendar = report_calendar.attach(session["report"], chart)
+    body = report_calendar.ics(report_id, calendar, dtstamp=_ics_dtstamp(session),
+                               site=talisman_site())
+    filename = f"k-saju-2027-{report_id}.ics"
+    return Response(content=body.encode("utf-8"),
+                    media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                             "Cache-Control": "private, no-store"})
+
+
 @app.get("/report/{report_id}", response_class=HTMLResponse)
 async def report_page(request: Request, report_id: str):
     session = store.get_by_report(report_id)
@@ -2817,12 +2857,21 @@ async def report_page(request: Request, report_id: str):
             "cta_href": "/", "cta_label": "Return home",
         }, status_code=404)
     chart = session.get("chart") or {}
+    paid = session["kind"] == "paid"
+    report = session["report"]
+    # P1–P3: the twelve calculated months and the receipt ride on the report object; an
+    # older paid report gets them lazily here (same chart → same table, same .ics).
+    calendar = report_calendar.attach(report, chart) if (paid and chart) else {}
+    receipt = report_calendar.receipt(chart, report_id, calendar) if (paid and chart) else {}
+    ui = report_calendar.ui_labels(report_calendar.detect_lang(report))
+    followups = ((report.get("followups") or prompts.default_followups(chart, calendar))
+                 if calendar else [])
     pending, used = store.extension_counts(session["id"])
     return templates.TemplateResponse(request, "report.html", {
         "brand": BRAND,
-        "report": session["report"],
+        "report": report,
         "chart": chart,
-        "paid": session["kind"] == "paid",
+        "paid": paid,
         "report_parts": prompts.REPORT_PARTS,
         "compatibility": (session.get("report") or {}).get("compatibility"),
         "checkout_url": direct_checkout(resolve_checkout()["url"]),
@@ -2837,6 +2886,13 @@ async def report_page(request: Request, report_id: str):
         "email_status": session.get("email_status") or "",
         "created": (session.get("ended_at") or session.get("created_at") or "")[:16].replace("T", " "),
         "summary_lines": saju.chart_summary_lines(chart) if chart else [],
+        # P1–P3: the ten-second card, the twelve-month calendar (energy bars + table),
+        # the .ics download, the follow-up questions and the calculation receipt.
+        "calendar": calendar,
+        "receipt": receipt,
+        "ui": ui,
+        "followups": followups,
+        "ics_url": f"/report/{report_id}.ics",
         # The reading can always be taken further, five paid minutes at a time.
         "can_extend": session["kind"] == "paid" and bool(chart) and not store.is_expired(session),
         "extensions_used": used,
@@ -4227,12 +4283,17 @@ async def deliver_report_email(session_id: str, *, base: str = "") -> str:
     note = ("Your reading ended before its minutes did, so this report is written from"
             " your chart and the part of the conversation that was recorded."
             if (session.get("report") or {}).get("cut_short") else "")
-    subject, text, html = notify.report_email(session.get("chart") or {}, session["report"], url,
+    chart = session.get("chart") or {}
+    report = session["report"]
+    calendar = report_calendar.attach(report, chart) if chart else {}
+    receipt = report_calendar.receipt(chart, session["report_id"], calendar) if calendar else {}
+    subject, text, html = notify.report_email(chart, report, url,
                                               BRAND, note=note,
                                               talisman=talisman.build_talisman(
-                                                  session.get("chart") or {}, site=talisman_site()),
-                                              compatibility=(session.get("report") or {}).get(
-                                                  "compatibility"))
+                                                  chart, site=talisman_site()),
+                                              compatibility=report.get("compatibility"),
+                                              calendar=calendar, receipt=receipt,
+                                              report_id=session["report_id"])
     try:
         status = await notify.send(to, subject, text, html)
     except Exception as exc:  # the mailer must never break a finish or a sweep
@@ -4365,18 +4426,69 @@ def _chart_table_markdown(chart: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _ten_second_markdown(calendar: dict[str, Any]) -> list[str]:
+    """The report's ten-second card as Markdown lines."""
+    if not calendar or not calendar.get("months"):
+        return []
+    lines = ["## Your 2027 in Ten Seconds", "", calendar.get("conclusion", ""), ""]
+    for turn in calendar.get("turning_points") or []:
+        lines.append(f"- **{turn['label']} — {turn['date']}**: {turn['title']} · {turn['detail']}")
+    lines += [f"- **Do this first**: {calendar['first_move']['line']}", ""]
+    return lines
+
+
+def _calendar_markdown(calendar: dict[str, Any]) -> list[str]:
+    """The twelve 2027 months as a Markdown table, with the verdicts and the .ics line."""
+    if not calendar or not calendar.get("months"):
+        return []
+    lines = ["### 2027, Month by Month — Go · Watch · Hold", "",
+             "| Month | Dates | Solar term | Month pillar | Ten god | Energy | Verdict | Do | Go easy on |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for m in calendar["months"]:
+        lines.append(
+            f"| {m['animal']} | {m['span']} | {m['jeol']} {m['jeol_english']} | {m['hanja']} ({m['roman']}) | "
+            f"{m['ten_god']} | {m['energy']}/100 | {m['verdict_label']} | {m['do']} | {m['easy_on']} |")
+    lines += ["", f"Energy index rule: {calendar.get('energy_rule', '')}",
+              "Add all twelve to your calendar: open the report page and press “Add to calendar (.ics)”.",
+              ""]
+    return lines
+
+
+def _receipt_markdown(receipt: dict[str, Any]) -> list[str]:
+    """The calculation receipt as Markdown lines."""
+    if not receipt:
+        return []
+    lines = ["## Calculation Receipt (계산 영수증)", ""]
+    rows = (("Receipt code", receipt.get("id")), ("Engine", receipt.get("engine")),
+            ("Term source", receipt.get("terms_source")), ("Ipchun (立春)", receipt.get("ipchun")),
+            ("Month terms (KST, to the minute)", "; ".join(receipt.get("month_terms") or [])),
+            ("Four pillars", receipt.get("pillars")), ("Day master · season", receipt.get("day_master")),
+            ("Korean lunar date", receipt.get("lunar")), ("True solar time", receipt.get("true_solar_time")),
+            ("Energy index rule", receipt.get("energy_rule")), ("Determinism", receipt.get("determinism")),
+            ("AI notice", receipt.get("ai_line")))
+    if receipt.get("boundary_note"):
+        rows = rows[:8] + (("Boundary note", receipt["boundary_note"]),) + rows[8:]
+    lines += [f"- **{label}:** {value}" for label, value in rows if value]
+    lines.append("")
+    return lines
+
+
 def report_markdown(session: dict[str, Any]) -> str:
     """The written set as one file: Part 1, Part 2, and where Part 3 is kept."""
     report = session.get("report") or {}
     chart = session.get("chart") or {}
     chosen = readers.get_reader(session.get("reader_id") or "")
+    paid = session.get("kind") == "paid"
+    calendar = (report.get("calendar") or {}) if paid else {}
+    if paid and chart and not calendar.get("months"):
+        calendar = report_calendar.attach(report, chart)
     lines = [
         f"# {report.get('headline', 'Your saju reading')}",
         "",
         report.get("summary", ""),
         "",
     ]
-    paid = session.get("kind") == "paid"
+    lines += _ten_second_markdown(calendar)
     parts = [part for part in (report.get("parts") or []) if part.get("sections")]
     if parts:
         lines += ["Your reading is one set of three: the five minutes written down (Part 1), the full "
@@ -4389,6 +4501,8 @@ def report_markdown(session: dict[str, Any]) -> str:
                 lines += _chart_table_markdown(chart)
             for section in part.get("sections") or []:
                 lines += [f"## {section['heading']}", "", section["body"], ""]
+                if calendar and section.get("key") == "months":
+                    lines += _calendar_markdown(calendar)
         if "saju" not in {part.get("key") for part in parts}:
             lines += ["## Your Four Pillars", ""] + _chart_table_markdown(chart)
             lines += ["## Part 2 — Your Full Saju Summary", "",
@@ -4430,6 +4544,13 @@ def report_markdown(session: dict[str, Any]) -> str:
             who = "You" if turn.get("role") == "seeker" else f"Master {chosen['name']}"
             lines.append(f"- **{who}:** {turn.get('text', '')}")
         lines.append("")
+    if calendar:
+        followups = report.get("followups") or prompts.default_followups(chart, calendar)
+        lines += ["## Three Questions to Bring to Your Next Five Minutes", ""]
+        lines += [f"{index}. {question}" for index, question in enumerate(followups, 1)]
+        lines.append("")
+        lines += _receipt_markdown(report_calendar.receipt(chart, session.get("report_id") or "",
+                                                             calendar))
     lines += [
         "---",
         "For guidance and reflection only — not medical, legal, financial or professional advice.",
@@ -4456,7 +4577,14 @@ async def report_email(request: Request, report_id: str):
                              "message": "Email delivery isn't set up on this deployment. "
                                         "Use the download button instead."}, status_code=200)
     url = f"{base_url(request)}/report/{report_id}"
-    subject, text, html = notify.report_email(session.get("chart") or {}, session["report"], url, BRAND)
+    chart = session.get("chart") or {}
+    report = session["report"]
+    paid = session.get("kind") == "paid"
+    calendar = report_calendar.attach(report, chart) if (paid and chart) else {}
+    receipt = report_calendar.receipt(chart, report_id, calendar) if calendar else {}
+    subject, text, html = notify.report_email(chart, report, url, BRAND,
+                                              calendar=calendar, receipt=receipt,
+                                              report_id=report_id)
     status = await notify.send(email, subject, text, html)
     store.set_email_status(session["id"], status)
     ok = status.startswith("sent")

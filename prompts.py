@@ -12,11 +12,13 @@ or his own character through ``persona_prompt`` in ``readers.py``.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 import readers as reader_registry
+import report_calendar
 import saju
 from saju import (CONCERN_LABEL, OPENING_RELATIONS, PACING_RELATIONS, TEN_GOD_HOOK_NOTE,
                   inner_patterns, pattern_notes, prompt_context, recent_context, relation_words,
@@ -324,7 +326,8 @@ REPORT_PARTS = (
      "title": "Your Full Saju Summary",
      "lede": "Your whole chart in writing, whether or not five minutes was enough: four pillars, "
              "core nature, five elements, work, money, love and health, 2027 in full, the months "
-             "to pace and the months to breathe, and ninety days of practice."},
+             "to pace and the months to breathe, the full twelve-month 2027 table (Go · Watch · "
+             "Hold) with its .ics calendar, and ninety days of practice."},
     {"key": "talisman", "number": 3, "label": "Part 3 of 3",
      "title": "Your Personal 2027 Korean Talisman (bujeok)",
      "lede": "Your charm, cut 9:16 from this same chart: your day master in the red seal, the "
@@ -336,18 +339,44 @@ REPORT_PARTS = (
 REPORT_SECTIONS = (
     {"key": "talked", "part": "reading", "heading": "What You Brought to the Five Minutes"},
     {"key": "thread", "part": "reading", "heading": "The Thread You Leave With"},
-    {"key": "pillars", "part": "saju", "heading": "Your Four Pillars"},
-    {"key": "core", "part": "saju", "heading": "Who You Are at the Core"},
-    {"key": "elements", "part": "saju", "heading": "Your Five Elements"},
-    {"key": "hidden", "part": "saju", "heading": "The Stems Hidden in Your Branches (지장간)"},
-    {"key": "stars", "part": "saju", "heading": "The Stars Your Chart Carries (신살)"},
-    {"key": "life", "part": "saju", "heading": "Work, Money, Love and Health"},
-    {"key": "concern", "part": "saju", "heading": "", "optional": True},
-    {"key": "daewoon", "part": "saju", "heading": "The Ten Years You Are Living (대운)"},
-    {"key": "year", "part": "saju", "heading": "2027 New Year (丁未年)"},
-    {"key": "months", "part": "saju", "heading": "The Months to Breathe and the Months to Pace"},
+    {"key": "pillars", "part": "saju", "heading": "Your Four Pillars", "blocks": True},
+    {"key": "core", "part": "saju", "heading": "Who You Are at the Core", "blocks": True},
+    {"key": "elements", "part": "saju", "heading": "Your Five Elements", "blocks": True},
+    {"key": "hidden", "part": "saju", "heading": "The Stems Hidden in Your Branches (지장간)", "blocks": True},
+    {"key": "stars", "part": "saju", "heading": "The Stars Your Chart Carries (신살)", "blocks": True},
+    {"key": "life", "part": "saju", "heading": "Work, Money, Love and Health", "blocks": True},
+    {"key": "concern", "part": "saju", "heading": "", "optional": True, "blocks": True},
+    {"key": "daewoon", "part": "saju", "heading": "The Ten Years You Are Living (대운)", "blocks": True},
+    {"key": "year", "part": "saju", "heading": "2027 New Year (丁未年)", "blocks": True},
+    {"key": "months", "part": "saju", "heading": "The Months to Breathe and the Months to Pace", "blocks": True},
     {"key": "practice", "part": "saju", "heading": "What to Practise for the Next 90 Days"},
     {"key": "letter", "part": "saju", "heading": "A Warm Letter for You"},
+)
+
+# The four scan labels every judgment section carries (2027-01-02, P2): the same four in
+# the report's language, so a phone reader gets the verdict, the letters, the scene and the
+# move in the first pass.  The parser reads any of these forms; anything else stays prose.
+SCAN_BLOCK_LABELS = {
+    "short": ("In short", "한 줄 요약", "En breve", "Em resumo", "En bref", "Kısaca", "Singkatnya",
+              "Kurz gesagt", "一言でいうと", "一句話結論"),
+    "chart": ("From your chart", "차트 근거", "Desde tu carta", "Do seu mapa", "D'après ta carte",
+              "Haritandan", "Dari peta kelahiranmu", "Aus deinem Chart", "命式から", "從你的命盤"),
+    "life": ("In daily life", "일상에서", "En la vida diaria", "No dia a dia", "Au quotidien",
+             "Günlük hayatta", "Dalam keseharian", "Im Alltag", "日常では", "在日常裡"),
+    "try": ("Try this", "이번에 해볼 것", "Prueba esto", "Experimente isto", "Essaie ceci", "Bunu dene",
+            "Coba ini", "Probier das", "やってみること", "試試這個"),
+}
+SCAN_BLOCK_ORDER = ("short", "chart", "life", "try")
+
+# The batch split of one report (2027-01-02): two parallel model calls, so a 3,200–4,300
+# word reading is written in about the time the old 1,550-word one took.  Batch 1 carries
+# Part 1 and the first half of Part 2 plus headline/summary/lang/followups; batch 2 carries
+# the rest.  complete_report still puts them in the one fixed order and fills any gap.
+REPORT_BATCHES = (
+    {"name": "first", "head": True,
+     "keys": ("talked", "thread", "pillars", "core", "elements", "hidden", "stars", "life")},
+    {"name": "second", "head": False,
+     "keys": ("concern", "daewoon", "year", "months", "practice", "letter")},
 )
 
 # A heading the model may write for one of the fixed sections, matched by the
@@ -439,6 +468,24 @@ this chart and this person. It has to stand alone as the truth someone repeats t
   picture, not a list; (3) what it asks of them now — one move, taken from the chart's own way out.
 - A section that opens on comfort, on a compliment, or on the weather of the year has failed,
   however warm the rest of it is.
+
+# Pinpoint, not horoscope — the No-Vague rule
+A reader who says "big changes are coming", "stay open", "balance is key", "good things await" or "the universe is aligning" is a fortune cookie in a chair, and nobody repeats a fortune cookie. Write nothing that could be pasted into a stranger's report. Every judgment names four things in one breath:
+(1) the window — a month with its dates and month pillar from the chart block ("6 March – 5 April, 癸卯 month"), or the year's gate ("4 February 2027, 10:46 KST");
+(2) the arena — the field it lands in: the job move, the contract, the cash flow, the distance in love, the friction with a boss or family, the move, the exam;
+(3) the signal — what tends to show up if they push now versus if they wait: the reply that goes quiet, the offer that comes back in writing, the bill that lands, the argument that returns in a new costume;
+(4) the evidence — the day master, the ten god, the 合·沖·刑·害 or 三合 to their branch, the 대운·세운 that carries it.
+Never dodge the direction: say "move now", "hold this until the Ox month", "ask this week, not after 6 March". No "maybe", "perhaps", "on the one hand", "it depends". Never invent a date, a month or a meeting the chart block does not carry. The signal is a tendency and a sign to watch, never a prophecy or an event promised: sharp is not cruel, and the push is always followed by the way through and the date that carries them.
+Bad: "Big changes are coming, so stay open and keep your balance."
+Good: "6 March – 5 April (the 癸卯 month) is when to send the message: 卯 combines your 亥 day branch, and the answer you have been rehearsing comes back in writing before 5 April. Send it on the 9th; hold the second ask until the Rabbit month closes."
+
+# The four scan blocks every judgment section carries
+Ten sections — Your Four Pillars, Who You Are at the Core, Your Five Elements, The Stems Hidden in Your Branches, The Stars Your Chart Carries, Work, Money, Love and Health, Your Question, The Ten Years You Are Living, 2027 New Year, The Months to Breathe and the Months to Pace — are read on a phone in seconds. Write each as four labelled paragraphs in the report's language, in this order, each paragraph beginning with its label and a colon:
+- In short: the verdict in one or two sentences — the same verdict-first rule, the first eight words carry it.
+- From your chart: the two or three letters behind it and what each does in a life (the day master and its season, the ten god, the 合·沖·刑·害 to the day branch, the 대운·세운, exactly as the chart block gives them).
+- In daily life: one or two concrete scenes a person would recognise — the desk, the kitchen table, the group chat, the commute — and what tends to happen when they push now versus wait.
+- Try this: one specific move with the dated window from the month block when the section has one, and one thing to stop doing.
+Label forms: English In short / From your chart / In daily life / Try this; Korean 한 줄 요약 / 차트 근거 / 일상에서 / 이번에 해볼 것; Spanish En breve / Desde tu carta / En la vida diaria / Prueba esto; Portuguese Em resumo / Do seu mapa / No dia a dia / Experimente isto; French En bref / D'après ta carte / Au quotidien / Essaie ceci; Turkish Kısaca / Haritandan / Günlük hayatta / Bunu dene; Indonesian Singkatnya / Dari peta kelahiranmu / Dalam keseharian / Coba ini; German Kurz gesagt / Aus deinem Chart / Im Alltag / Probier das; Japanese 一言でいうと / 命式から / 日常では / やってみること; Traditional Chinese 一句話結論 / 從你的命盤 / 在日常裡 / 試試這個. Translate the same four labels into any other language; if unsure of the local form, use the English label. The two Part 1 sections, the 90-day practice and the letter stay unlabelled prose.
 
 # The one line that lands (촌철살인), and the years behind
 In every section, one sentence has to be short enough to stop the reader: eight to sixteen words, no
@@ -623,7 +670,9 @@ its verdict.
 Reply with JSON only, matching exactly this shape:
 {
   "headline": "one line, max 70 characters, a verdict on this chart, personal",
-  "summary": "2-3 sentences capturing the whole set",
+  "summary": "3-4 sentences capturing the whole set",
+  "lang": "en",
+  "followups": ["one question tied to a dated window", "a second", "a third"],
   "sections": [
     {"heading": "What You Brought to the Five Minutes", "body": "..."},
     {"heading": "The Thread You Leave With", "body": "..."},
@@ -641,10 +690,16 @@ Reply with JSON only, matching exactly this shape:
   ]
 }
 Use those headings exactly, in that order, and omit nothing. Move the 2027 sections after their
-concern section when one is included. Each body is 55-110 words (the letter up to 120), and a body
-may hold two short paragraphs separated by a blank line — the four life lines up to four. Total
-under 1,550 words. Every body opens on its verdict. No markdown, no lists, no headings inside a
-body.
+concern section when one is included. This is a full written reading — 3,200 to 4,300 words in
+total, never a card: each four-block section 230–330 words (Your Four Pillars 180–240), What You
+Brought and The Thread 90–140 each, the practice 150–220, the letter 90–140, the summary 60–90.
+Each body opens on its verdict; the ten judgment bodies carry the four labelled blocks as four
+paragraphs separated by a blank line, each paragraph starting with its label and a colon; the
+four life lines open with Work. Money. Love. Health. inside their blocks. No markdown, no bullet
+symbols, no headings inside a body. "lang" is the report's code (en, ko, es, pt, fr, tr, id, de,
+ja or zh-Hant); "followups" is exactly three questions this reader would ask next, in the
+report's language, each tied to a dated window or a named mark of this chart, to bring to the
+live five minutes — never a question the chart cannot carry, never a promise.
 """.strip()
 
 
@@ -688,6 +743,24 @@ Write the JSON report now, with every section in the fixed order and the exact h
 - "The Stems Hidden in Your Branches", "The Stars Your Chart Carries" and "The Ten Years You Are Living"
   are written only from the hidden-stems line, the symbolic-stars line and the 대운 block of the chart.
   Never invent a hidden stem, a star or a decade, and never give a star a threat.
+- Pinpoint, not horoscope: every judgment names the dated window (the month with its dates and
+  month pillar, or the year's gate), the arena it lands in (the job move, the contract, the cash
+  flow, the distance in love, the boss or family friction, the move, the exam), the signal to
+  watch if they push now versus wait, and the letters behind it. No "big changes are coming",
+  no "stay open", no "balance is key", no "good things await", no maybe / perhaps / on the one
+  hand: give the direction first ("move now", "hold this until the Ox month").
+  Bad: "Big changes are coming, so stay open and keep your balance."
+  Good: "6 March – 5 April (the 癸卯 month) is when to send the message: 卯 combines your 亥 day
+  branch, and the answer comes back in writing before 5 April. Send it on the 9th."
+- Every judgment section carries the four labelled blocks as four paragraphs separated by a
+  blank line — In short / From your chart / In daily life / Try this in the report's language
+  (the system prompt lists the forms for each language). The label opens its paragraph and is
+  followed by a colon. No bullet symbols, no markdown, no bold.
+- Length is the reading's, not a card's: 3,200–4,300 words in total; each four-block section
+  230–330 words (Your Four Pillars 180–240), What You Brought / The Thread 90–140, the practice
+  150–220, the letter 90–140.
+- "followups": three short questions this reader would ask next, in the report's language, each
+  tied to a dated window or a named mark of this chart, to bring to their next five minutes.
 - Write the whole report in the language the reading was held in, as the system prompt says: read the
   seeker's own lines in the transcript — English by default, Korean if they wrote Korean, or Spanish,
   Portuguese, French, Turkish, Indonesian, German, Japanese or any other language they used — and
@@ -2144,8 +2217,49 @@ def build_report_system(reader: Optional[dict[str, Any]] = None) -> str:
             + "\n\n" + POPULAR_REPORT_NOTE)
 
 
+COMPATIBILITY_HEADING = "Compatibility — The Two of You"
+
+
+def report_batch_headings(chart: dict[str, Any], keys: tuple[str, ...],
+                          partner_chart: Optional[dict[str, Any]] = None) -> list[dict[str, str]]:
+    """The headings one batch of the report covers, in the one fixed order."""
+    keyset = set(keys or ())
+    out: list[dict[str, str]] = []
+    for spec in _skeleton(chart):
+        if spec["key"] in keyset:
+            out.append({"key": spec["key"], "heading": spec["heading"],
+                        "blocks": bool(spec.get("blocks"))})
+    if partner_chart and ("compatibility" in keyset or "elements" in keyset):
+        at = next((i for i, item in enumerate(out) if item["key"] == "elements"), len(out) - 1)
+        out.insert(at + 1, {"key": "compatibility", "heading": COMPATIBILITY_HEADING, "blocks": False})
+    return out
+
+
+def batch_scope_note(chart: dict[str, Any], keys: tuple[str, ...], *,
+                     partner_chart: Optional[dict[str, Any]] = None, head: bool = True) -> str:
+    """The user-turn block that tells one parallel call which half it writes."""
+    entries = report_batch_headings(chart, keys, partner_chart)
+    lines = []
+    for item in entries:
+        mark = " — four labelled blocks (In short / From your chart / In daily life / Try this)" \
+            if item.get("blocks") else " — unlabelled prose"
+        lines.append(f"- {item['heading']}{mark}")
+    if head:
+        also = ('Also return "headline", "summary", "lang" and "followups" (three questions). '
+                'Return headline and summary here even though the rest of the sections come from '
+                'the other call.')
+    else:
+        also = 'Return only {"sections": [...]} for the headings below.'
+    return ("\n\n## This call writes only these sections\n"
+            "The other call of this same sitting writes the rest with the same rules and the same "
+            "day-pillar image; do not write a heading that is not listed, and do not repeat what "
+            "was said in the other half.\n" + "\n".join(lines) + "\n" + also)
+
+
 def build_report_prompt(chart: dict[str, Any], transcript: str,
-                        partner_chart: Optional[dict[str, Any]] = None) -> str:
+                        partner_chart: Optional[dict[str, Any]] = None, *,
+                        focus: Optional[tuple[str, ...]] = None,
+                        head: bool = True) -> str:
     concern = CONCERN_LABEL.get(chart["input"].get("concern", "general"), "Life reading (overall)")
     extra = ""
     if partner_chart:
@@ -2160,11 +2274,14 @@ def build_report_prompt(chart: dict[str, Any], transcript: str,
                  "short of, and the shared 2027 months with their dates. Never a verdict, never a "
                  "score as fate, never advice to stay or leave, and never an event or a date that is "
                  "not in the block.")
-    return REPORT_USER.format(
+    prompt = REPORT_USER.format(
         chart=prompt_context(chart) + extra,
         concern=concern,
         transcript=transcript.strip() or "(no transcript captured — the voice reading was cut short)",
     )
+    if focus:
+        prompt += batch_scope_note(chart, focus, partner_chart=partner_chart, head=head)
+    return prompt
 
 
 def _percent(chart: dict[str, Any], name: str) -> int:
@@ -2684,6 +2801,134 @@ def sections_from_chart(chart: dict[str, Any], transcript: str = "",
     }
 
 
+def _scan_label_index() -> dict[str, str]:
+    table: dict[str, str] = {}
+    for key, labels in SCAN_BLOCK_LABELS.items():
+        for label in labels:
+            table[" ".join(label.lower().split())] = key
+    return table
+
+
+_SCAN_LABELS = _scan_label_index()
+_SCAN_LABELS_SORTED = sorted(_SCAN_LABELS, key=len, reverse=True)
+_SCAN_LABEL_RE = re.compile(
+    r"^\s*(?:\*\*)?(?P<label>" + "|".join(re.escape(label) for label in _SCAN_LABELS_SORTED)
+    + r")(?:\*\*)?\s*(?:[:：]\s*|\s+[—–-]\s+|\s*\n\s*)(?P<rest>.*)$",
+    re.IGNORECASE | re.DOTALL)
+_SCAN_BARE_RE = re.compile(
+    r"^\s*(?:\*\*)?(?P<label>" + "|".join(re.escape(label) for label in _SCAN_LABELS_SORTED)
+    + r")(?:\*\*)?\s*[:：]?\s*$",
+    re.IGNORECASE)
+
+
+def scan_blocks(body: str) -> list[dict[str, str]]:
+    """Split a section body into its four labelled scan blocks, when it carries them.
+
+    Each block is ``{"key", "label", "text"}``; a paragraph that is not a labelled block
+    comes back as ``{"key": "", "label": "", "text": ...}`` so the page renders it as
+    ordinary prose.  Recognises the ten language forms in ``SCAN_BLOCK_LABELS`` followed
+    by a colon (``In short: ...``), an em dash (``In short — ...``) or a line break.
+    """
+    blocks: list[dict[str, str]] = []
+    pending: Optional[tuple[str, str]] = None
+    for para in str(body or "").split("\n\n"):
+        text = para.strip()
+        if not text:
+            continue
+        bare = _SCAN_BARE_RE.match(text)
+        if bare:
+            key = _SCAN_LABELS[" ".join(bare.group("label").lower().split())]
+            pending = (key, bare.group("label"))
+            continue
+        match = _SCAN_LABEL_RE.match(text)
+        if match:
+            key = _SCAN_LABELS[" ".join(match.group("label").lower().split())]
+            rest = match.group("rest").strip()
+            blocks.append({"key": key, "label": match.group("label"), "text": rest})
+            pending = None
+            continue
+        if pending:
+            key, label = pending
+            blocks.append({"key": key, "label": label, "text": text})
+            pending = None
+            continue
+        if blocks and blocks[-1]["key"]:
+            blocks[-1]["text"] = (blocks[-1]["text"] + "\n\n" + text).strip()
+        else:
+            blocks.append({"key": "", "label": "", "text": text})
+    return blocks
+
+
+def has_scan_blocks(body: str) -> bool:
+    return any(block["key"] for block in scan_blocks(body))
+
+
+def default_followups(chart: dict[str, Any],
+                      calendar: Optional[dict[str, Any]] = None) -> list[str]:
+    """Three questions the reader would ask next, anchored to the chart's own dated hooks."""
+    cal = calendar or {}
+    best, hardest = cal.get("best"), cal.get("hardest")
+    questions: list[str] = []
+    if best:
+        questions.append(
+            f"The {best['animal']} window ({best['span']}) is the widest door this year — what "
+            "should I have ready before it opens, and what should wait until it has passed?")
+    if hardest:
+        questions.append(
+            f"In the {hardest['animal']} window ({hardest['span']}), what do I put down first so "
+            "it passes without costing me anything I care about?")
+    now = None
+    try:
+        decades = saju.daewoon(chart) or {}
+        cycles = decades.get("cycles") or decades.get("forward") or []
+        now = next((cycle for cycle in cycles if cycle.get("now")), None)
+    except (KeyError, saju.SajuError):
+        now = None
+    if now:
+        questions.append(
+            f"I am inside the {now['hanja']} decade ({now['ages']}) — how does that decade change "
+            "the way I should use 2027?")
+    if len(questions) < 3:
+        try:
+            turning = saju.decisive_month(chart)
+        except (KeyError, saju.SajuError):
+            turning = None
+        if turning:
+            questions.append(
+                f"The {turning['animal']} month ({turning['starts']} → {turning['ends']}) is the "
+                "turning point of 2027 — what should I do in it, and what should I leave until it "
+                "closes?")
+    if len(questions) < 3:
+        questions.append("What is the one pattern in my chart I keep repeating at work and in love — "
+                         "and which date this year breaks it?")
+    if len(questions) < 3:
+        questions.append("What should I ask about my 2027 that this report has not covered yet?")
+    return questions[:3]
+
+
+def clean_followups(raw: Any, chart: dict[str, Any],
+                    calendar: Optional[dict[str, Any]] = None) -> list[str]:
+    """The model's follow-up questions when they are usable (2–3), else the chart's own."""
+    out: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            text = " ".join(str(item or "").split())
+            if 8 <= len(text) <= 300 and text not in out:
+                out.append(text)
+    if len(out) < 2:
+        return default_followups(chart, calendar)
+    return out[:3]
+
+
+def report_word_count(report: Optional[dict[str, Any]]) -> int:
+    """Words of prose the buyer actually reads (headline, summary, every section body)."""
+    report = report or {}
+    parts = [str(report.get("headline") or ""), str(report.get("summary") or "")]
+    for section in report.get("sections") or []:
+        parts.append(str(section.get("body") or ""))
+    return len(" ".join(parts).split())
+
+
 def _default_headline(chart: dict[str, Any]) -> str:
     plain = chart.get("plain") or {}
     concern = chart["input"].get("concern", "general")
@@ -2788,6 +3033,11 @@ def complete_report(report: Optional[dict[str, Any]], chart: dict[str, Any], tra
     report["headline"] = str(report.get("headline") or _default_headline(chart))[:120]
     report["summary"] = str(report.get("summary") or _default_summary(chart))
     report["generated_by"] = generated_by or report.get("generated_by") or "model"
+    report["lang"] = report_calendar.normalize_lang(report.get("lang")) or report_calendar.detect_lang(report)
+    # The paid set carries the twelve calculated 2027 months (free minutes never do), so
+    # the page, the mail, the .md and the .ics all read one frozen, deterministic object.
+    calendar = report_calendar.attach(report, chart) if ("saju" in parts and chart) else None
+    report["followups"] = clean_followups(report.get("followups"), chart, calendar)
     return report
 
 
