@@ -1,0 +1,526 @@
+/* ==========================================================================
+   K-Saju report dossier — P1·P2·P3 (2027-01-02)
+
+   The report's base look lives in styles.css (hanji paper, gold ink, report-card,
+   dossier-banner, set-strip, talisman). This sheet adds only the new blocks and the
+   print layout for the printed / saved-as-PDF report:
+
+     .r10       the ten-second card   (2027 verdict · three turning dates · first move)
+     .scan-*    the four scan blocks  (In short / From your chart / In daily life / Try this)
+     .mcal      the 2027 month-by-month calendar: energy bars, verdict table, .ics, print
+     .rfu       three follow-up questions for the next five live minutes
+     .receipt   the calculation receipt (Ipchun to the minute, true solar time, engine)
+
+   No external requests, no web fonts, no scripts here.
+   ========================================================================== */
+
+.r10-eyebrow {
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* ---------- 1. The ten-second card -------------------------------------- */
+
+.r10 {
+  margin: 20px auto 4px;
+  max-width: 720px;
+  padding: 16px 16px 14px;
+  border: 1px solid rgba(138, 95, 36, 0.45);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffaf0, #fbf2e2);
+  box-shadow: 0 14px 30px -24px rgba(70, 55, 32, 0.55);
+  text-align: left;
+}
+.r10-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 8px;
+}
+.r10-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #fffdf8;
+  white-space: nowrap;
+}
+.r10-badge.v-go { background: #2f6b47; }
+.r10-badge.v-watch { background: #8a5f24; }
+.r10-badge.v-hold { background: #7a4a3a; }
+.r10-line {
+  margin: 0;
+  flex: 1 1 230px;
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.r10-turns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.r10-turn {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(31, 26, 19, 0.1);
+}
+.r10-date {
+  grid-row: span 2;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.r10-turn.t-go .r10-date { color: #2f6b47; }
+.r10-turn.t-hold .r10-date { color: #7a4a3a; }
+.r10-tlabel {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  line-height: 1.3;
+}
+.r10-ttext { font-size: 13px; line-height: 1.42; color: var(--text); min-width: 0; }
+.r10-ttext b { display: block; font-weight: 700; }
+.r10-ttext em { display: block; font-style: normal; font-size: 11.5px; color: var(--muted); }
+.r10-move {
+  margin: 6px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid rgba(31, 26, 19, 0.12);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.r10-move-lbl {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cinnabar, #9c2f20);
+}
+
+/* ---------- 2. The four scan blocks ------------------------------------- */
+
+.report-card.has-scan { padding-bottom: 20px; }
+.scan-block {
+  margin: 12px 0 0;
+  padding-left: 11px;
+  border-left: 2px solid rgba(138, 95, 36, 0.24);
+}
+.scan-block:first-of-type { margin-top: 2px; }
+.scan-label {
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+.scan-block.sb-try { border-left-color: rgba(156, 47, 32, 0.5); }
+.scan-block.sb-try .scan-label { color: var(--cinnabar, #9c2f20); }
+.scan-block p + p { margin-top: 8px; }
+
+/* ---------- 3. The 2027 month-by-month calendar -------------------------- */
+
+.mcal {
+  margin: 2px 0 22px;
+  padding: 20px 18px 16px;
+  border: 1px solid rgba(138, 95, 36, 0.36);
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.mcal-head h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--gold);
+  margin: 4px 0 6px;
+}
+.mcal-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* The flow at a glance: twelve bars, 0–100, coloured by verdict. */
+.mcal-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  margin: 16px 0 4px;
+}
+.mcal-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.mcal-col.v-go, .mcal-tr.tr-go { --vc: #2f6b47; --vc2: #4a9a6c; }
+.mcal-col.v-watch, .mcal-tr.tr-watch { --vc: #8a5f24; --vc2: #c9a86a; }
+.mcal-col.v-hold, .mcal-tr.tr-hold { --vc: #7a4a3a; --vc2: #b56b55; }
+.mcal-val { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-bottom: 3px; line-height: 1; }
+.mcal-track {
+  height: 88px;
+  width: 100%;
+  max-width: 22px;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(31, 26, 19, 0.06);
+  border-radius: 5px 5px 2px 2px;
+  overflow: hidden;
+}
+.mcal-bar {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, var(--vc2), var(--vc));
+}
+.mcal-col.is-decisive .mcal-track { box-shadow: 0 0 0 1.5px var(--cinnabar, #9c2f20); }
+.mcal-animal {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.mcal-vb {
+  margin-top: 2px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vc);
+  line-height: 1.1;
+}
+.mcal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 12px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.mcal-legend .lg::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 4px;
+  background: currentColor;
+  vertical-align: 0;
+}
+.mcal-legend .lg.v-go { color: #2f6b47; }
+.mcal-legend .lg.v-watch { color: #8a5f24; }
+.mcal-legend .lg.v-hold { color: #7a4a3a; }
+
+/* The twelve-row table. On a phone every row becomes a card (see the media query). */
+.mcal-table { margin-top: 2px; border-top: 1px solid rgba(31, 26, 19, 0.16); }
+.mcal-tr {
+  display: grid;
+  grid-template-columns: 1.18fr 1.02fr 0.95fr 0.68fr 0.6fr 1.85fr 1.55fr;
+  gap: 8px;
+  align-items: start;
+  padding: 9px 4px;
+  border-bottom: 1px solid rgba(31, 26, 19, 0.1);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.mcal-th {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding-top: 7px;
+  padding-bottom: 6px;
+}
+.mcal-tr.is-decisive { background: linear-gradient(90deg, rgba(138, 95, 36, 0.1), rgba(138, 95, 36, 0) 70%); }
+.mc-month b { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--text); }
+.mc-hanja { color: var(--gold); font-weight: 700; }
+.mc-month em { display: block; font-style: normal; font-size: 10px; color: var(--muted-2); line-height: 1.3; }
+.mc-tag {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 3px 3px 0 0;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+.tg-open { color: #2f6b47; }
+.tg-pace { color: #7a4a3a; }
+.tg-dec { color: var(--cinnabar, #9c2f20); }
+.mc-dates { font-size: 12px; color: var(--text); }
+.mc-god { font-size: 12px; }
+.mc-god small { display: block; color: var(--muted-2); font-size: 10.5px; }
+.mc-energy b { font-size: 15px; color: var(--vc); }
+.mc-energy small { color: var(--muted-2); font-size: 10px; }
+.mc-ebar {
+  display: block;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 99px;
+  background: rgba(31, 26, 19, 0.1);
+  overflow: hidden;
+}
+.mc-ebar b { display: block; height: 100%; background: var(--vc); border-radius: 99px; }
+.vbadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #fffdf8;
+  white-space: nowrap;
+}
+.vbadge.v-go { background: #2f6b47; }
+.vbadge.v-watch { background: #8a5f24; }
+.vbadge.v-hold { background: #7a4a3a; }
+.mc-do, .mc-easy { font-size: 12px; line-height: 1.45; }
+.mc-do b, .mc-easy b { display: none; }
+
+.mcal-rule {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted-2);
+}
+.mcal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.mcal-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted-2); }
+
+/* ---------- 4. Three questions for the next five minutes ----------------- */
+
+.rfu-card { border-color: rgba(156, 47, 32, 0.32); }
+.rfu-card h3 { margin-bottom: 4px; }
+.rfu-sub { color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.rfu-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; }
+.rfu-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px; align-items: start; }
+.rfu-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #fffdf8;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.rfu-list p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--text); }
+.rfu-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* ---------- 5. Calculation Receipt -------------------------------------- */
+
+.receipt {
+  margin: 22px 0 0;
+  padding: 18px 18px 14px;
+  border: 1px solid rgba(31, 26, 19, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.72);
+  text-align: left;
+}
+.rc-head h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 19px;
+  color: var(--gold);
+  margin: 4px 0 4px;
+}
+.rc-sub { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.rc-grid {
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+}
+.rc-grid > div { min-width: 0; }
+.rc-grid .wide { grid-column: 1 / -1; }
+.rc-grid dt {
+  margin: 0 0 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.rc-grid dd { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.rc-terms { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.rc-terms span {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(31, 26, 19, 0.05);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.rc-code {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(31, 26, 19, 0.1);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted-2);
+}
+.rc-code b { color: var(--text); }
+
+.print-head { display: none; }
+
+/* ---------- 6. Phones (≤ 760px): the table becomes twelve cards ---------- */
+
+@media (max-width: 760px) {
+  .r10 { padding: 14px 13px 12px; border-radius: 12px; }
+  .r10-line { font-size: 16px; flex-basis: 100%; }
+  .r10-turn { grid-template-columns: 76px minmax(0, 1fr); }
+  .r10-date { font-size: 13px; }
+
+  .mcal { padding: 16px 12px 13px; border-radius: 14px; }
+  .mcal-head h3 { font-size: 19px; }
+  .mcal-sub { font-size: 12px; }
+  .mcal-chart { gap: 2px; margin-top: 12px; }
+  .mcal-track { height: 62px; max-width: 19px; }
+  .mcal-val { font-size: 8.5px; }
+  .mcal-animal { font-size: 8px; letter-spacing: -0.02em; }
+  .mcal-vb { font-size: 6.5px; letter-spacing: 0; }
+  .mcal-legend { gap: 2px 10px; font-size: 9.5px; margin-bottom: 8px; }
+
+  .mcal-th { display: none; }
+  .mcal-table { border-top: 0; }
+  .mcal-tr:not(.mcal-th) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+    margin: 8px 0 0;
+    padding: 10px 11px 10px 12px;
+    border: 1px solid rgba(31, 26, 19, 0.12);
+    border-left: 4px solid var(--vc);
+    border-radius: 11px;
+    background: #fffdf8;
+  }
+  .mcal-tr:not(.mcal-th) .mc-month { grid-column: 1; grid-row: 1; }
+  .mcal-tr:not(.mcal-th) .mc-verdict { grid-column: 2; grid-row: 1; text-align: right; }
+  .mcal-tr:not(.mcal-th) .mc-dates { grid-column: 1 / -1; grid-row: 2; color: var(--muted); font-size: 12px; }
+  .mcal-tr:not(.mcal-th) .mc-god { grid-column: 1; grid-row: 3; color: var(--muted); font-size: 11.5px; }
+  .mcal-tr:not(.mcal-th) .mc-energy { grid-column: 2; grid-row: 3; text-align: right; min-width: 58px; }
+  .mcal-tr:not(.mcal-th) .mc-do,
+  .mcal-tr:not(.mcal-th) .mc-easy { grid-column: 1 / -1; font-size: 12.5px; }
+  .mcal-tr:not(.mcal-th) .mc-do { grid-row: 4; }
+  .mcal-tr:not(.mcal-th) .mc-easy { grid-row: 5; }
+  .mc-do b, .mc-easy b {
+    display: inline-block;
+    margin-right: 5px;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .mcal-tr.is-decisive { background: #fbf4e4; }
+
+  .rc-grid { grid-template-columns: 1fr; gap: 8px; }
+  .receipt { padding: 15px 13px 12px; }
+}
+
+/* ---------- 7. Print / Save as PDF: the report as a clean book page ------- */
+
+@page { size: A4; margin: 13mm 12mm 14mm; }
+
+@media print {
+  html, body { background: #fff !important; }
+  body { font-size: 10pt; }
+  .wrap { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .topbar, .report-actions, .email-form, #emailMsg, .extend-card, .warm-close,
+  footer.site, details, .mcal-actions, .mcal-hint, .rfu-links, .talisman-actions,
+  .talisman-gift, .talisman-note, .checkout-feedback, script, .btn { display: none !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+  .print-head {
+    display: block !important;
+    margin: 0 0 6mm;
+    padding-bottom: 2mm;
+    border-bottom: 1px solid #b8912f;
+    font-family: var(--serif);
+    font-size: 9pt;
+    letter-spacing: 0.08em;
+    color: #6b5322;
+  }
+
+  .report-head h1 { font-size: 20pt; }
+  .r10, .mcal, .receipt, .rfu-card, .dossier-banner, .set-strip {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .r10 { border: 1.2pt solid #b8912f !important; background: #fffaf0 !important; }
+  .mcal { border: 1.2pt solid #b8912f !important; margin: 4mm 0 5mm; }
+  .receipt { border: 1pt solid #999 !important; background: #fff !important; }
+  .report-card {
+    box-shadow: none !important;
+    border-color: #d8d0c0 !important;
+    background: #fff !important;
+    padding: 4mm 5mm;
+    margin-bottom: 4mm;
+  }
+  .report-card h3, .mcal h3, .receipt h3, .rp-part-title { color: #1b1712 !important; }
+  .report-card p { font-size: 10pt !important; line-height: 1.55 !important; color: #1c1a17 !important; }
+  .scan-label { color: #6b5322 !important; }
+  .scan-block { border-left-color: #c9a86a !important; }
+
+  .mcal-chart { margin-top: 3mm; }
+  .mcal-track { height: 26mm; }
+  .mcal-tr { break-inside: avoid; page-break-inside: avoid; font-size: 8pt; }
+  .mcal-th { break-after: avoid; }
+  .mcal-table { break-inside: auto; }
+  .mc-do b, .mc-easy b { display: none !important; }
+  .mcal-rule { font-size: 7.5pt; }
+  .rc-grid dd { font-size: 8pt; }
+  .rc-grid dt { font-size: 6.5pt; }
+  .rc-code { font-size: 8pt; }
+  .rfu-n { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit !important; text-decoration: none !important; }
+  .report-part { break-inside: auto; }
+  .rp-part-head, .report-card h3 { break-after: avoid; }
+  .talisman-frame { max-width: 70mm; margin: 0 auto; }
+}
