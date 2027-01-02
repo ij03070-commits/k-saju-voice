@@ -2251,9 +2251,17 @@
       const name = document.createElement("b");
       name.textContent = m.name || "";
       const line = document.createElement("em");
+      line.className = "cr-mark-line";
       line.textContent = m.line || "";
+      /* The phone line (2027-01-02 22:30): the same mark in half the words, so
+         the whole old-Korean-words note sits inside the 390x844 first screen.
+         Text only, like the rest; hidden on wider screens by the sheet. */
+      const phone = document.createElement("em");
+      phone.className = "cr-mark-phone";
+      phone.textContent = m.phone || m.line || "";
       body.appendChild(name);
       body.appendChild(line);
+      body.appendChild(phone);
       li.appendChild(hanja);
       li.appendChild(body);
       list.appendChild(li);
