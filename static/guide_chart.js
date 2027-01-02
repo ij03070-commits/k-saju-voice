@@ -811,9 +811,17 @@
       const name = document.createElement("b");
       name.textContent = m.name || "";
       const line = document.createElement("em");
+      line.className = "cr-mark-line";
       line.textContent = m.line || "";
+      /* The phone line (2027-01-02 22:30): the same mark in half the words, so
+         the whole old-Korean-words note sits inside the 390x844 first screen.
+         Text only, like the rest; hidden on wider screens by the sheet. */
+      const phone = document.createElement("em");
+      phone.className = "cr-mark-phone";
+      phone.textContent = m.phone || m.line || "";
       body.appendChild(name);
       body.appendChild(line);
+      body.appendChild(phone);
       li.appendChild(hanja);
       li.appendChild(body);
       list.appendChild(li);
@@ -2174,8 +2182,28 @@
      and lands on their drawn chart. The field is filled and the form submitted
      at once; the date is then taken out of the address so a reload does not
      draw it a second time. Only the calculator page (one date) does this. */
+  /* A sample carried in the address (?sample=1): the guide pages' "Try a sample
+     chart" link lands on /bazi-calculator and opens the same 1992-05-18 London
+     sample the sample tap draws (sample: true — never counted on the funnel),
+     then the parameter leaves the address so a reload does not draw it twice. */
+  let querySampleOpened = false;
+  function applyQuerySample() {
+    if (isCompatPage()) return;
+    let raw = "";
+    try { raw = new URLSearchParams(window.location.search).get("sample") || ""; } catch (e) { return; }
+    if (!raw) return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("sample");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch (e) { /* old browser */ }
+    querySampleOpened = true;
+    openGuideSample();
+  }
+
   function applyQueryDob() {
     if (isCompatPage()) return;
+    if (querySampleOpened) return;
     let raw = "";
     try { raw = new URLSearchParams(window.location.search).get("dob") || ""; } catch (e) { return; }
     if (!raw) return;
@@ -2224,6 +2252,7 @@
       const btn = $(sel);
       if (btn) btn.addEventListener("click", backToOwnDate);
     });
+    applyQuerySample();
     applyQueryDob();
   }
 
