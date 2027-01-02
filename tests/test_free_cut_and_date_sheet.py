@@ -185,7 +185,7 @@ def test_the_door_and_its_terms_are_next_to_the_month(client, path, app_module, 
     assert "https://pay.ksajuvoice.com/l/k-saju-voice?wanted=true" in anchor
     terms = flat(card)
     # 2027-01-02: one line of transparent checkout facts under the one $4.99 door
-    assert "$4.99 once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay" in terms
+    assert "$4.99 once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay" in terms
     assert "Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee" in terms
     # No subscription, no signup, and the $30–$60 market anchor is on the page.
     low = flat(body).lower()

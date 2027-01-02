@@ -172,7 +172,7 @@ def test_the_pair_card_is_the_same_hanji_reveal_card(client, path):
     terms_html = block[block.index('<p class="guide-topcta-terms'):block.index("</p>", block.index('<p class="guide-topcta-terms'))]
     assert 'class="guide-topcta-terms guide-terms-oneline guide-topcta-terms-compat"' in terms_html
     terms = flat(terms_html)
-    assert "$4.99 once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay · reflection, not medical advice" in terms
+    assert "$4.99 once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay · reflection, not medical advice" in terms
     assert "Gumroad asks email + payment (no birth date), then both dates back here within 30s · 7-day money-back guarantee" in terms
 
 

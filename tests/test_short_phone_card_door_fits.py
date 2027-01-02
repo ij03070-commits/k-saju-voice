@@ -122,10 +122,10 @@ def test_every_tap_target_in_the_new_blocks_stays_at_least_36px():
 
 def test_the_door_copy_it_keeps_whole_is_the_same_copy():
     # 2027-01-02: the solo card's one line of checkout facts under the one door
-    assert "{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay" in CHART_TMPL
+    assert "{{ price }} once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay" in CHART_TMPL
     assert "Gumroad asks email + payment (no birth date), then /start here within 30s · 7-day money-back guarantee" in CHART_TMPL
     # 2027-01-02: the couple card carries the same one line of checkout facts
-    assert "{{ price }} once · no signup, no subscription · VAT may apply by region · card, PayPal, Apple/Google Pay · reflection, not medical advice" in COMPAT_TMPL
+    assert "{{ price }} once · no signup, no subscription · local VAT may apply at checkout · card, PayPal, Apple/Google Pay · reflection, not medical advice" in COMPAT_TMPL
     assert "Gumroad asks email + payment (no birth date), then both dates back here within 30s · 7-day money-back guarantee" in COMPAT_TMPL
     assert "7-day money-back guarantee" in CHART_TMPL and "7-day money-back guarantee" in COMPAT_TMPL
     assert "$30–$60" in CHART_TMPL and "$30–$60" in COMPAT_TMPL

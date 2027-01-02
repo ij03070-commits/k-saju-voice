@@ -25,11 +25,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SOLO_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+SOLO_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
              "card, PayPal, Apple/Google Pay")
 SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
              "7-day money-back guarantee")
-PAIR_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+PAIR_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
              "card, PayPal, Apple/Google Pay · reflection, not medical advice")
 PAIR_NEXT = ("Gumroad asks email + payment (no birth date), then both dates back here "
              "within 30s · 7-day money-back guarantee")
@@ -61,7 +61,7 @@ def _fn(js: str, name: str) -> str:
 def test_the_solo_top_door_terms_carry_the_next_line(client, app_module, monkeypatch):
     """2027-01-02: under the one $4.99 door the solo card carries one line of the
     same transparent checkout facts the 1:1 offer closed with — one-time $4.99,
-    no signup or subscription, VAT may apply by region, card / PayPal / Apple /
+    no signup or subscription, local VAT may apply at checkout, card / PayPal / Apple /
     Google Pay, Gumroad asks email + payment only (no birth date), then /start
     back here within 30s, 7-day money-back guarantee."""
     _checkout(monkeypatch, app_module)
@@ -74,7 +74,7 @@ def test_the_solo_top_door_terms_carry_the_next_line(client, app_module, monkeyp
         text = flat(terms)
         assert SOLO_FINE in text, path
         assert SOLO_NEXT in text, path
-        for fact in ("$4.99 once", "no signup", "no subscription", "VAT may apply by region",
+        for fact in ("$4.99 once", "no signup", "no subscription", "local VAT may apply at checkout",
                      "card, PayPal, Apple/Google Pay", "no birth date", "/start", "30s",
                      "7-day money-back guarantee"):
             assert fact in text, (path, fact)
@@ -101,7 +101,7 @@ def test_the_couple_top_door_terms_say_both_birth_dates(client, app_module, monk
     text = flat(terms)
     assert PAIR_FINE in text
     assert PAIR_NEXT in text
-    for fact in ("$4.99 once", "no signup", "no subscription", "VAT may apply by region",
+    for fact in ("$4.99 once", "no signup", "no subscription", "local VAT may apply at checkout",
                  "card, PayPal, Apple/Google Pay", "not medical advice", "no birth date",
                  "30s", "7-day money-back guarantee"):
         assert fact in text, fact

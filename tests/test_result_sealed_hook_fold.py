@@ -34,12 +34,12 @@ WHAT = "5-min voice or chat · written 2027 report · your talisman"
 WHAT_PAIR = "5-min voice or chat for two · written 2027 report · your talisman"
 FINE = "One-time $4.99 · no account · no subscription · 7-day money-back guarantee"
 # 2027-01-02: the solo card's one line of checkout facts under the one $4.99 door
-SOLO_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+SOLO_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
              "card, PayPal, Apple/Google Pay")
 SOLO_NEXT = ("Gumroad asks email + payment (no birth date), then /start here within 30s · "
              "7-day money-back guarantee")
 # 2027-01-02: the couple card carries the same one line of checkout facts
-PAIR_FINE = ("$4.99 once · no signup, no subscription · VAT may apply by region · "
+PAIR_FINE = ("$4.99 once · no signup, no subscription · local VAT may apply at checkout · "
              "card, PayPal, Apple/Google Pay · reflection, not medical advice")
 PAIR_NEXT = ("Gumroad asks email + payment (no birth date), then both dates back here "
              "within 30s · 7-day money-back guarantee")

@@ -50,15 +50,19 @@ def test_the_short_phone_media_query_sets_the_first_screen_tighter():
     # Nothing is removed from the short screen's copy: the only display:none
     # rules are the two duplicated lines (the full "In your language" sentence
     # and the full optional summary), swapped for their short whole-sentence
-    # spans so the one-line clamp no longer cuts a word.
+    # spans so the one-line clamp no longer cuts a word — plus, since
+    # 2027-01-02, the decorative closing kicker on phones and the “often
+    # non-refundable” clause on the 360px phone (the $19–$25 anchor itself stays).
     block_rules = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
     hidden = re.findall(r"([^{}]+)\{[^{}]*display:\s*none", block_rules)
     assert [h.strip() for h in hidden] == [
         ".hook .hook-lang .lang-full, .seo-lang .lang-full",
         ".seo-tool-page .optional-fields summary .opt-full",
         ".cr-elbar, .cr-tag, .cr-badge",
+        ".cr-closing-kicker",
         ".cr-elbar, .cr-tag, .cr-badge",
         ".cr-topfree",
+        ".guide-anchor-nr",
     ], hidden
     # The 390x844 layout is not touched by this query.
     assert "max-height: 720px" in block

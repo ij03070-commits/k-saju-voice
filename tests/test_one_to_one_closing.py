@@ -13,7 +13,7 @@ only — `saju.strength` for the Day Master, `saju.decisive_month` for the month
 (the same window `teaser2027.free_month` names above it) — and the card shows
 them right after the month block, directly above the one $4.99 door. Under the
 door sits one line of transparent checkout facts (no signup, no subscription,
-VAT may apply by region, card / PayPal / Apple / Google Pay, Gumroad asks email
+local VAT may apply at checkout, card / PayPal / Apple / Google Pay, Gumroad asks email
 + payment only (no birth date), /start back here within 30s, 7-day money-back
 guarantee). The free 60-second chat is a quiet text line, not a second button:
 on this screen the $4.99 door is the only button, and the phone bar stands down
@@ -183,7 +183,7 @@ def test_the_first_screen_top_holds_one_paid_button_and_one_line_of_facts(client
     assert top.index('id="guideTopCta"') < top.index('<p class="guide-topcta-terms') < top.index('id="guideTopFreeChat"')
     assert 'class="guide-terms-what"' not in terms
     text = flat(terms)
-    for fact in ("$4.99 once", "no signup", "no subscription", "VAT may apply by region",
+    for fact in ("$4.99 once", "no signup", "no subscription", "local VAT may apply at checkout",
                  "card, PayPal, Apple/Google Pay", "no birth date", "30s",
                  "7-day money-back guarantee"):
         assert fact in text, (path, fact)

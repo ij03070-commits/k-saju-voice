@@ -150,8 +150,12 @@ def test_the_near_hero_box_gets_spacing_rules_only():
     css = _styles()
     assert ".hook-form > .chart-result.cr-near-hero { margin-top: 2px; }" in css
     assert ".hook-form > .chart-result.cr-near-hero .chart-reading { margin-bottom: 16px; }" in css
-    # The compact-phone block's display:none list stays exactly the two
-    # duplicated sentences (a new display:none there would hide copy).
+    # The compact-phone block's display:none list stays exactly the duplicated
+    # sentences (a new display:none there would hide copy). 2027-01-02 adds two
+    # decorative-only steps back: the closing kicker on every phone (<=430px)
+    # and the “often non-refundable” clause on the 360px phone, both to make
+    # room for the $19–$25 price anchor above the $4.99 door — the offer copy
+    # itself is not hidden.
     i = css.index("@media (max-width: 400px) and (max-height: 720px)")
     block = re.sub(r"/\*.*?\*/", "", css[i:], flags=re.S)
     hidden = re.findall(r"([^{}]+)\{[^{}]*display:\s*none", block)
@@ -159,6 +163,8 @@ def test_the_near_hero_box_gets_spacing_rules_only():
         ".hook .hook-lang .lang-full, .seo-lang .lang-full",
         ".seo-tool-page .optional-fields summary .opt-full",
         ".cr-elbar, .cr-tag, .cr-badge",
+        ".cr-closing-kicker",
         ".cr-elbar, .cr-tag, .cr-badge",
         ".cr-topfree",
+        ".guide-anchor-nr",
     ], hidden

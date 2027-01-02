@@ -231,9 +231,12 @@ def test_the_360_home_hero_tightening_lives_in_the_one_short_narrow_block():
             assert line.strip().startswith(".hero-active")
     # 2027-01-02: on 360x640 the quiet free-chat text line under the one line of
     # checkout facts would be cut in half by the fold, so it alone steps back
-    # (the bridge's free-chat door and the phone bar's Free 60s stay).
-    assert block.count("display: none") == 1
+    # (the bridge's free-chat door and the phone bar's Free 60s stay). The
+    # 2027-01-02 $19–$25 anchor also drops its “often non-refundable” clause
+    # here, so the line sets on two lines above the $4.99 door.
+    assert block.count("display: none") == 2
     assert ".cr-topfree { display: none; }" in block
+    assert ".guide-anchor-nr { display: none; }" in block
     assert "min-height: 0" not in block
     # The price line's own copy is untouched.
     landing = (ROOT / "templates" / "landing.html").read_text(encoding="utf-8")

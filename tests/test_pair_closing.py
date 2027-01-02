@@ -18,7 +18,7 @@ same shape:
   * ``#compatClosing`` sits right after ``#compatMonth`` and above the one
     $4.99 door (``#compatTopCta``, ``data-track="checkout"`` →
     ``human_checkout_clicks``), with the same one line of checkout facts under
-    it (no signup, no subscription, VAT may apply by region, card / PayPal /
+    it (no signup, no subscription, local VAT may apply at checkout, card / PayPal /
     Apple / Google Pay, reflection and not medical advice, Gumroad asks email +
     payment only, both dates back here within 30s, 7-day money-back guarantee).
   * the free 60-second couple chat is a quiet text line (``.cr-topfree``) under
@@ -253,7 +253,7 @@ def test_the_pair_first_screen_holds_one_paid_button_and_one_line_of_facts(
     assert 'class="guide-terms-what"' not in terms
     assert 'class="guide-topcta-terms guide-terms-oneline guide-topcta-terms-compat"' in terms
     text = flat(terms)
-    for fact in ("$4.99 once", "no signup", "no subscription", "VAT may apply by region",
+    for fact in ("$4.99 once", "no signup", "no subscription", "local VAT may apply at checkout",
                  "card, PayPal, Apple/Google Pay", "not medical advice", "no birth date",
                  "30s", "7-day money-back guarantee"):
         assert fact in text, (path, fact)
