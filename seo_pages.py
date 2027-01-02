@@ -620,6 +620,33 @@ def _related_cards(paths: list[tuple[str, str, str]]) -> str:
     return f'<div class="seo-cards">{"".join(cards)}</div>'
 
 
+def _mid_quick_form() -> str:
+    """The guide's second birth-date field (2027-01-02 12:30).
+
+    The top row takes a date on the first screen, but the paragraph that tells
+    the reader to open their own chart ("Find your own chart" on the day-master
+    guides, "Find yours in ten seconds" on the hub, "The months in words" on the
+    2027 guide) sits 2,700–7,000px below it with nothing to press. This is the
+    same one field and gold button, dropped right under that paragraph: the
+    form still GETs to /bazi-calculator?dob=YYYY-MM-DD, and guide_quick.js
+    wires every form.seo-quick-form on the page with the same date rules.
+    """
+    return (
+        '<div class="seo-mid-quick">'
+        '<form class="seo-quick-form seo-quick-mid" id="seoMidForm" action="/bazi-calculator" '
+        'method="get" novalidate>'
+        '<label class="seo-quick-lbl" for="seoMidDob">Your birth date</label>'
+        '<div class="seo-quick-line">'
+        '<input type="text" id="seoMidDob" name="dob" inputmode="numeric" autocomplete="bday" '
+        'placeholder="YYYY-MM-DD" maxlength="10" required>'
+        '<button class="btn btn-gold seo-quick-btn" type="submit" id="seoMidBtn">See my free chart →</button>'
+        '</div>'
+        '<span class="seo-quick-msg" id="seoMidMsg" role="status" aria-live="polite"></span>'
+        '</form>'
+        '</div>'
+    )
+
+
 def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
                  cta_label: str = "See my free chart first", two: bool = False) -> str:
     """The offer under a guide: the free chart first, the five minutes second.
@@ -646,9 +673,22 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
             "means for you, out loud, in your language, and you can interrupt and ask.</p>"
         )
         items = (f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>",
-                 "<li>Your written 2027 report, in your language, on screen and emailed</li>",
+                 "<li>Your written 2027 report — the 12-month Go / Wait / Hold calendar, in your "
+                 "language, on screen and emailed</li>",
                  "<li>Your 2027 talisman (bujeok) cut to your own chart</li>",
                  "<li>One payment, no subscription, no signup before the free chart</li>")
+    # 2027-01-02 12:30: the same market line the drawn card carries above its
+    # one $4.99 door — never naming anyone, no fake was-price — and the same
+    # checkout facts (one-time, VAT at checkout, ways to pay, 7-day refund)
+    # right in the guide's own offer, where the reader compares the price.
+    anchor = (
+        '<p class="seo-anchor">2027 BaZi reports: <b>$19–$25</b>, often non-refundable → here '
+        f'<b>{price} once</b>: live reading, month-by-month 2027 report, custom talisman</p>'
+    ) if not two else ""
+    terms = (
+        f'<p class="seo-offer-terms">{price} once · no signup, no subscription · local VAT may apply at checkout · '
+        "card, PayPal, Apple/Google Pay · 7-day money-back guarantee</p>"
+    ) if not two else ""
     return (
         '<div class="seo-offer">'
         '<div class="seo-offer-copy">'
@@ -656,10 +696,12 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
         f'<h2 class="seo-offer-title">{price} for a {minutes}-minute live reading</h2>'
         f"{intro}"
         f'<ul class="seo-offer-list">{"".join(items)}</ul>'
+        f"{anchor}"
         '<div class="seo-cta-row">'
         f'<a class="btn btn-gold" href="{cta_href}">{cta_label}</a>'
         f'<a class="btn btn-ghost" href="{PAID_CTA}">Book the {minutes} minutes · {price}</a>'
         "</div>"
+        f"{terms}"
         '<p class="seo-fine">A reading is for reflection and entertainment, not medical, '
         "legal, financial or psychological advice, and no outcome is promised.</p>"
         "</div>"
@@ -816,10 +858,10 @@ def _calculator_page() -> dict[str, Any]:
             "One birth date: your four pillars, five elements, Ten Gods and the 2027 year "
             "ahead — free, no signup."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee · local VAT may apply at checkout",
         body=body,
         faqs=[
-            ("Is a free BaZi calculator accurate?",
+            ("Is a free BaZi calculator accurate?", 
              "The arithmetic can be exact and still disagree with another site, because "
              "schools differ on boundaries: when the day changes, whether the year turns at "
              "1 January, the lunar new year or 立春, and whether to correct for true solar "
@@ -936,7 +978,7 @@ def _compatibility_page() -> dict[str, Any]:
             "Two birth dates: your day masters, the spouse palaces, and the 2027 months "
             "you share. Free."
         ),
-        fine="Two free charts, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
+        fine="Two free charts, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee · local VAT may apply at checkout",
         body=body,
         faqs=[
             ("Is BaZi compatibility the same as Chinese zodiac compatibility?",
@@ -1011,6 +1053,7 @@ def _year_page() -> dict[str, Any]:
         "these months presses on <i>your</i> chart, and which lets you breathe, depends on "
         "your eight characters; that is the part the free chart seals and the five minutes "
         "open.</p>"
+        + _mid_quick_form()
         + _month_cards()
         + "<h2>The month that says it twice</h2>"
         "<p>From 7 July to 8 August 2027 the month pillar is 丁未 — the year pillar repeated "
@@ -1046,7 +1089,7 @@ def _year_page() -> dict[str, Any]:
             "its twelve months with the solar term it opens on — then the two months that are "
             "yours, which only your own chart can name."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee · local VAT may apply at checkout",
         body=body,
         faqs=[
             ("When does the 2027 Fire Goat year start?",
@@ -1100,7 +1143,8 @@ def _hub_page() -> dict[str, Any]:
         "<p>Open the free chart, enter your birth date, and look at the <b>day</b> pillar — "
         "the top character is your day master. It is marked on the chart card with its Hanja, "
         "romanisation and element. No email, no card.</p>"
-        "<h2>The ten, and what 2027 adds to each</h2>"
+        + _mid_quick_form()
+        + "<h2>The ten, and what 2027 adds to each</h2>"
         "<p>2027 is 丁未. Its year stem, 丁, meets every day master as one of the Ten Gods; "
         "its branch, 未, carries 己 as its main hidden stem, and that is a second Ten God. "
         "Both are computed by the same engine that draws the chart:</p>"
@@ -1132,10 +1176,10 @@ def _hub_page() -> dict[str, Any]:
             "a Hurting Officer to one day master and a Direct Officer to another. Find yours, "
             "then read what the Fire Goat asks of it."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee · local VAT may apply at checkout",
         body=body,
         faqs=[
-            ("How do I find my day master?",
+            ("How do I find my day master?", 
              "Look at the day pillar of your chart: the upper character is the day master. "
              "The free chart marks it with its Hanja, romanisation, yin-yang and element, so "
              "there is nothing to look up."),
@@ -1200,7 +1244,8 @@ def _day_master_page(m: dict[str, Any], minutes: int) -> dict[str, Any]:
         "<p>If you do not know whether this is you, the free chart settles it in ten seconds: "
         "the day pillar's upper character is your day master. Then the same page shows your "
         "elements, Ten Gods and ten-year luck pillars — still free, still no email.</p>"
-        "<h2>The other nine day masters</h2>"
+        + _mid_quick_form()
+        + "<h2>The other nine day masters</h2>"
         f'<p class="seo-siblings">{sibling_links}</p>'
     )
     return _page(
@@ -1221,7 +1266,7 @@ def _day_master_page(m: dict[str, Any], minutes: int) -> dict[str, Any]:
             f"({year_god['hanja']}), and 未 carries {branch_god['english']} "
             f"({branch_god['hanja']})."
         ),
-        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee",
+        fine="Free chart, no email · $4.99 only if you want the five minutes · 7-day money-back guarantee · local VAT may apply at checkout",
         body=body,
         faqs=[
             (f"What does a {m['roman']} day master mean?",
