@@ -238,9 +238,12 @@ def test_the_report_model_has_room_for_the_three_new_sections():
     import realtime
 
     assert realtime.REPORT_MODEL.startswith("gpt-4.1")
-    # Fourteen sections of 55-110 words cannot be cut off mid-JSON.
+    # 2027-01-02 (P2): the report became a 3,200–4,300-word reading written as two
+    # parallel batches, each with a 5,200-token ceiling — a batch cut off mid-JSON
+    # would cost more than the ceiling saves.
     assert realtime.generate_report.__doc__
-    assert "3600" in open(realtime.__file__, encoding="utf-8").read()
+    assert "5200" in open(realtime.__file__, encoding="utf-8").read()
+    assert "REPORT_BATCHES" in open(realtime.__file__, encoding="utf-8").read()
 
 
 # ---------------------------------------------------------------------------
@@ -329,7 +332,12 @@ def test_the_schema_and_the_three_parts_survive_the_sharper_tone():
     order = [json_part.index(f'"{heading}"') for heading in headings]
     assert order == sorted(order)
     assert headings[-1] == "A Warm Letter for You"
-    assert "Each body is 55-110 words" in system and "Total under 1,550 words" in system
+    # 2027-01-02 (P2): 1,550 → 3,200–4,300 words, four scan blocks per judgment section,
+    # lang + three follow-up questions. The old short-card ceiling is gone for good.
+    assert "3,200 to 4,300 words" in system and "230–330 words" in system
+    assert "In short" in system and "From your chart" in system and "In daily life" in system
+    assert "Try this" in system and "followups" in system
+    assert "55-110 words" not in system and "1,550 words" not in system
     # Parts 1 and 2 are still what the report writes; the 부적 is still Part 3, untouched.
     assert "Part 2 is the full saju summary" in system
     assert "The 부적 is Part 3" in flat(prompts.build_report_prompt(chart_of(BIRTH), ""))
@@ -347,7 +355,11 @@ def test_the_sharper_report_prompt_still_fits_its_model():
     the system prompt is unchanged.
     """
     # 2026-12-31: the English no-Hangul rule added ~250 characters -> 22,600.
-    assert len(prompts.build_report_system()) <= 22600, len(prompts.build_report_system())
+    # 2027-01-02 (P2·P3): the No-Vague pinpoint rule, the four scan-block labels in ten
+    # languages, the 3,200–4,300-word schema and follow-ups added ~4,400 characters ->
+    # 27,400 ceiling (measured 26,793 on 2027-01-02; ~1,000 tokens more per batch call,
+    # under two cents at gpt-4.1 input rates).
+    assert len(prompts.build_report_system()) <= 27400, len(prompts.build_report_system())
 
 
 def test_a_meeting_is_named_only_where_the_chart_puts_it():
