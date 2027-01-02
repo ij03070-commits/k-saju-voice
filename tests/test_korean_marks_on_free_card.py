@@ -202,7 +202,7 @@ def test_the_locked_note_names_what_the_written_report_contains(client):
     body = client.get("/").text
     locked = body[body.index('id="crLocked"'):body.index('id="crBridge"')]
     note = flat(locked[locked.index('class="cr-locked-note"'):])
-    for kept in ("One payment of $4.99 opens all four", "5-minute live voice or chat reading",
+    for kept in ("One payment of $4.99 opens all four", "5-minute reading (chat or voice)",
                  "Full Saju Summary Report", "No $30–$60 report walls, no subscription."):
         assert kept in note, kept
     for fact in ("your 2027 in ten seconds", "all twelve months with dates",
