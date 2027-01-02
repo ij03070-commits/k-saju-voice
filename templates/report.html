@@ -18,6 +18,7 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="print-head">K·SAJU · {{ report.headline or 'Your saju report' }} · {{ created }}{% if paid and receipt %} · Receipt {{ receipt.id }}{% endif %}</div>
 
   <header class="topbar">
     <a class="brand" href="/"><span class="dot"></span><b>K·SAJU</b></a>
@@ -94,6 +95,29 @@
       of the conversation that was recorded — and Part 2 is the full saju summary, complete exactly
       as it would have been.</p>
     {% endif %}
+
+    {% if paid and calendar and calendar.months %}
+    <!-- The ten-second card: the year's one-line verdict, the three dates that turn it,
+         the Go/Watch/Hold badge and the first move — everything a phone reader needs
+         before the long report, readable without a single tap. -->
+    <section class="r10" id="ten-seconds" aria-label="{{ ui.ten_sec }}">
+      <div class="r10-eyebrow">{{ ui.ten_sec }}</div>
+      <div class="r10-verdict">
+        <span class="r10-badge v-{{ calendar.year_verdict }}">{{ calendar.year_verdict_label }} · {{ calendar.year_score }}/100</span>
+        <p class="r10-line">{{ calendar.conclusion }}</p>
+      </div>
+      <ol class="r10-turns">
+        {% for turn in calendar.turning_points %}
+        <li class="r10-turn t-{{ turn.kind }}">
+          <span class="r10-date">{{ turn.date | replace('-', '.') }}</span>
+          <span class="r10-tlabel">{{ turn.label }}</span>
+          <span class="r10-ttext"><b>{{ turn.title }}</b><em>{{ turn.detail }}</em></span>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="r10-move"><span class="r10-move-lbl">{{ ui.first_move }}</span>{{ calendar.first_move.line }}</p>
+    </section>
+    {% endif %}
     <div class="reader-line" style="margin:14px 0 0">
       <img src="{{ reader.avatar_url }}" alt="" width="34" height="34">
       <span><b>{{ reader.name }}</b> · <span class="reader-line-title">K-Saju · {{ reader.title }}</span>
@@ -158,12 +182,93 @@
         {% endif %}
 
         {% for section in part.sections %}
-        <div class="report-card">
+        {% set scan = section.body | scan_blocks %}
+        {% set labelled = scan | selectattr('key') | list %}
+        <div class="report-card{% if labelled %} has-scan{% endif %}{% if section.key == 'months' %} months-card{% endif %}">
           <h3>{{ section.heading }}</h3>
-          {% for para in section.body.split('\n\n') %}
-            {% if para.strip() %}<p>{{ para }}</p>{% endif %}
-          {% endfor %}
+          {% if labelled %}
+            {% for block in scan %}
+              {% if block.key %}
+              <div class="scan-block sb-{{ block.key }}">
+                <div class="scan-label">{{ block.label }}</div>
+                {% for para in block.text.split('\n\n') %}{% if para.strip() %}<p>{{ para }}</p>{% endif %}{% endfor %}
+              </div>
+              {% else %}
+                {% for para in block.text.split('\n\n') %}{% if para.strip() %}<p>{{ para }}</p>{% endif %}{% endfor %}
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            {% for para in section.body.split('\n\n') %}
+              {% if para.strip() %}<p>{{ para }}</p>{% endif %}
+            {% endfor %}
+          {% endif %}
         </div>
+        {% if section.key == 'months' and paid and calendar and calendar.months %}
+        <!-- P1 · 2027, month by month: the twelve solar months with a deterministic 0–100
+             energy bar each, Go/Watch/Hold badges, Do / Go easy on, the .ics download and
+             the print-to-PDF button. No LLM call — the same chart always builds this table. -->
+        <section class="mcal" id="months-2027" aria-labelledby="mcalTitle">
+          <div class="mcal-head">
+            <div class="r10-eyebrow">2027 · {{ ui.calendar_energy }}</div>
+            <h3 id="mcalTitle">{{ ui.months_title }}</h3>
+            <p class="mcal-sub">{{ ui.months_sub }}</p>
+          </div>
+
+          <div class="mcal-chart" role="img" aria-label="2027 month energy 0 to 100: {% for m in calendar.months %}{{ m.animal }} {{ m.energy }} {{ m.verdict_label }}{% if not loop.last %}, {% endif %}{% endfor %}">
+            {% for m in calendar.months %}
+            <div class="mcal-col v-{{ m.verdict }}{% if m.is_decisive %} is-decisive{% endif %}">
+              <span class="mcal-val">{{ m.energy }}</span>
+              <div class="mcal-track"><i class="mcal-bar" style="height: {{ m.energy }}%"></i></div>
+              <span class="mcal-animal">{{ m.animal }}</span>
+              <span class="mcal-vb">{{ m.verdict_label }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="mcal-legend">
+            <span class="lg v-go">{{ ui.verdict_go }} ≥ 66</span>
+            <span class="lg v-watch">{{ ui.verdict_watch }} 45–65</span>
+            <span class="lg v-hold">{{ ui.verdict_hold }} ≤ 44</span>
+          </div>
+
+          <div class="mcal-table" role="table" aria-label="{{ ui.months_title }}">
+            <div class="mcal-tr mcal-th" role="row">
+              <span role="columnheader">{{ ui.col_month }}</span>
+              <span role="columnheader">{{ ui.col_dates }}</span>
+              <span role="columnheader">{{ ui.col_god }}</span>
+              <span role="columnheader">{{ ui.col_energy }}</span>
+              <span role="columnheader">{{ ui.col_verdict }}</span>
+              <span role="columnheader">{{ ui.col_do }}</span>
+              <span role="columnheader">{{ ui.col_easy }}</span>
+            </div>
+            {% for m in calendar.months %}
+            <div class="mcal-tr tr-{{ m.verdict }}{% if m.is_decisive %} is-decisive{% endif %}" role="row">
+              <span class="mc-month" role="cell">
+                <b>{{ m.animal }}</b> <span class="mc-hanja">{{ m.hanja }}</span>
+                <em>{{ m.jeol }} · {{ m.jeol_english }}</em>
+                {% if m.is_opening %}<i class="mc-tag tg-open">{{ ui.opening_badge }}</i>{% endif %}
+                {% if m.is_pacing %}<i class="mc-tag tg-pace">{{ ui.pacing_badge }}</i>{% endif %}
+                {% if m.is_decisive %}<i class="mc-tag tg-dec">{{ ui.decisive_badge }}</i>{% endif %}
+              </span>
+              <span class="mc-dates" role="cell" data-label="{{ ui.col_dates }}">{{ m.span }}</span>
+              <span class="mc-god" role="cell" data-label="{{ ui.col_god }}">{{ m.ten_god }} <small>{{ m.ten_god_ko }}</small></span>
+              <span class="mc-energy" role="cell" data-label="{{ ui.col_energy }}">
+                <b>{{ m.energy }}</b><small>/100</small>
+                <i class="mc-ebar"><b style="width: {{ m.energy }}%"></b></i>
+              </span>
+              <span class="mc-verdict" role="cell"><i class="vbadge v-{{ m.verdict }}">{{ m.verdict_label }}</i></span>
+              <span class="mc-do" role="cell" data-label="{{ ui.col_do }}"><b>{{ ui.col_do }}</b>{{ m.do }}</span>
+              <span class="mc-easy" role="cell" data-label="{{ ui.col_easy }}"><b>{{ ui.col_easy }}</b>{{ m.easy_on }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          <p class="mcal-rule">{{ calendar.energy_rule }}</p>
+          <div class="mcal-actions">
+            <a class="btn btn-gold" id="icsDownload" href="{{ ics_url }}" download>{{ ui.ics_download }}</a>
+            <button class="btn btn-ghost" type="button" id="printPdfBtn" onclick="window.print()">{{ ui.print_pdf }}</button>
+          </div>
+          <p class="mcal-hint">iPhone · Android · Google Calendar · Apple Calendar — one tap adds all twelve month starts and Ipchun, each with its verdict and the line to act on.</p>
+        </section>
+        {% endif %}
         {% endfor %}
       </section>
       {% endfor %}
@@ -283,6 +388,30 @@
     {% endif %}
     {% endif %}
 
+    {% if paid and calendar and calendar.months %}
+    <!-- Three questions for the live five minutes, and the way back to them: the written
+         report hands off to the voice reading (five more minutes) and to the talisman cut
+         from the same chart — the two things no competitor's PDF can do. -->
+    <section class="report-part rfu" id="followups" aria-labelledby="followupsTitle">
+      <div class="report-card rfu-card">
+        <div class="r10-eyebrow">Your next five minutes</div>
+        <h3 id="followupsTitle">{{ ui.follow_title }}</h3>
+        <p class="rfu-sub">{{ ui.follow_sub }}</p>
+        <ol class="rfu-list">
+          {% for q in followups %}
+          <li><span class="rfu-n">{{ loop.index }}</span><p>{{ q }}</p></li>
+          {% endfor %}
+        </ol>
+        <div class="rfu-links">
+          {% if can_extend %}
+          <a class="btn btn-gold" href="{{ extend_url }}">Ask these in five more minutes — {{ extend_price }}</a>
+          {% endif %}
+          <a class="btn btn-ghost" href="#talisman">Take the talisman cut from this chart</a>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
     <section class="report-part" id="part-talisman">
       <div class="rp-part-head">
         <div class="rp-part-eyebrow">Part 3 of 3</div>
@@ -348,7 +477,10 @@
 
     <div class="report-actions">
       <a class="btn btn-gold" href="/report/{{ report_id }}.md" download>Download report (.md)</a>
-      <button class="btn btn-ghost" onclick="window.print()">Print / save as PDF</button>
+      {% if paid and calendar and calendar.months %}
+      <a class="btn btn-gold" href="{{ ics_url }}" download>{{ ui.ics_download }}</a>
+      {% endif %}
+      <button class="btn btn-ghost" onclick="window.print()">{{ ui.print_pdf }}</button>
       <a class="btn btn-ghost" href="/">New reading</a>
     </div>
 
@@ -411,6 +543,34 @@
         {% endfor %}
       </div>
     </details>
+    {% endif %}
+
+    {% if paid and receipt %}
+    <!-- P3 · Calculation Receipt: every input and engine decision behind this report,
+         in the open — Ipchun to the minute, the twelve month terms, true solar time,
+         the Korean lunar date, the energy rule and the deterministic receipt code. -->
+    <section class="receipt" id="receipt" aria-labelledby="receiptTitle">
+      <div class="rc-head">
+        <div class="r10-eyebrow">{{ ui.r_code }} · {{ receipt.id }}</div>
+        <h3 id="receiptTitle">{{ ui.receipt_title }}</h3>
+        <p class="rc-sub">{{ ui.receipt_sub }}</p>
+      </div>
+      <dl class="rc-grid">
+        <div><dt>{{ ui.r_ipchun }}</dt><dd>{{ receipt.ipchun }} — 2027 丁未 begins</dd></div>
+        <div><dt>{{ ui.r_engine }}</dt><dd>{{ receipt.engine }}</dd></div>
+        <div class="wide"><dt>{{ ui.r_terms_source }}</dt><dd>{{ receipt.terms_source }}</dd></div>
+        <div class="wide"><dt>{{ ui.r_terms }}</dt><dd class="rc-terms">{% for t in receipt.month_terms %}<span>{{ t }}</span>{% endfor %}</dd></div>
+        <div class="wide"><dt>{{ ui.r_pillars }}</dt><dd>{{ receipt.pillars }}</dd></div>
+        <div><dt>{{ ui.r_day_master }}</dt><dd>{{ receipt.day_master }}</dd></div>
+        <div><dt>{{ ui.r_lunar }}</dt><dd>{{ receipt.lunar }}</dd></div>
+        <div class="wide"><dt>{{ ui.r_tst }}</dt><dd>{{ receipt.true_solar_time }}</dd></div>
+        {% if receipt.boundary_note %}<div class="wide"><dt>{{ ui.r_boundary }}</dt><dd>{{ receipt.boundary_note }}</dd></div>{% endif %}
+        <div class="wide"><dt>{{ ui.r_rule }}</dt><dd>{{ receipt.energy_rule }}</dd></div>
+        <div class="wide"><dt>{{ ui.r_det }}</dt><dd>{{ receipt.determinism }}</dd></div>
+        <div class="wide"><dt>{{ ui.r_ai }}</dt><dd>{{ receipt.ai_line }}</dd></div>
+      </dl>
+      <p class="rc-code">Receipt code <b>{{ receipt.id }}</b>{% if receipt.report_id %} · Report <b>{{ receipt.report_id }}</b>{% endif %}</p>
+    </section>
     {% endif %}
 
     <div style="height:40px"></div>
