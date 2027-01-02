@@ -80,7 +80,7 @@
                timed discount: the comparison is the market's, the price is ours.
                The “often non-refundable” clause steps back on the 360px phone
                (max-width 370px) so the line stays two lines there. #}
-            <p class="guide-anchor" id="crAnchor">2027 BaZi reports: <b>$19–$25</b><span class="guide-anchor-nr">, often non-refundable</span> → here <b>{{ price }} once</b>: live reading, month-by-month 2027 report, custom talisman</p>
+            <p class="guide-anchor" id="crAnchor">2027 BaZi reports: <b>$19–$25</b><span class="guide-anchor-nr">, often non-refundable</span> → here <b>{{ price }} once</b>: 5-min chat or voice reading, month-by-month 2027 report, custom talisman</p>
             {% if checkout_url %}
             <a class="guide-topcta" id="guideTopCta" href="{{ checkout_url }}" data-track="checkout"
                data-track-extra="top-cta" target="_blank" rel="noopener"><span id="guideTopCtaMain">Unlock the rest of 2027 · {{ price }} →</span></a>
@@ -182,7 +182,7 @@
                 <p class="cr-lock-blur" aria-hidden="true">Your own 9:16 lock-screen charm, washed in your Day Master's element and sealed with the one wish line for your 2027.</p>
               </li>
             </ol>
-            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute live voice or chat reading, the written Full Saju Summary Report (your chart and 2027 in full, ninety days of practice) and your own talisman. Inside the report: your 2027 in ten seconds, all twelve months with dates and a 0–100 energy index, an .ics calendar for your phone, and your calculation receipt (계산 영수증). No $30–$60 report walls, no subscription.</p>
+            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute reading (chat or voice), the written Full Saju Summary Report (your chart and 2027 in full, ninety days of practice) and your own talisman. Inside the report: your 2027 in ten seconds, all twelve months with dates and a 0–100 energy index, an .ics calendar for your phone, and your calculation receipt (계산 영수증). No $30–$60 report walls, no subscription.</p>
           </div>
 
           <!-- The bridge: the chart is drawn, so the next step is one tap. The
@@ -208,12 +208,12 @@
             <a class="cr-bridge-buy" id="crUnlock" href="{{ checkout_url }}" data-track="checkout"
                target="_blank" rel="noopener">
               <span class="cr-bridge-buy-main">Unlock the full reading <span class="cr-nowrap">— {{ price }} <span aria-hidden="true">→</span></span></span>
-              <span class="cr-bridge-buy-sub">5-min voice or chat · written 2027 report · your own talisman</span>
+              <span class="cr-bridge-buy-sub">5-min chat or voice reading · written 2027 report · your own talisman</span>
             </a>
             {% else %}
             <a class="cr-bridge-buy" id="crUnlock" href="#pricing">
               <span class="cr-bridge-buy-main">Unlock the full reading <span class="cr-nowrap">— {{ price }} <span aria-hidden="true">→</span></span></span>
-              <span class="cr-bridge-buy-sub">5-min voice or chat · written 2027 report · your own talisman</span>
+              <span class="cr-bridge-buy-sub">5-min chat or voice reading · written 2027 report · your own talisman</span>
             </a>
             {% endif %}
             {{ checkout_guide('reading', price) }}
