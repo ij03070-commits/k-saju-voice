@@ -48,11 +48,25 @@ CHAT_MESSAGE = "chat_messages"         # one message typed into the room's box
 # The landing page's quieter door: the press that opens the free typed preview.
 # Counted so "nobody takes the free question" can be told apart from "nobody sees it".
 DEMO_CHAT_CLICK = "demo_chat_click"
+# The 2027-01-02 UX funnel (P1–P3): the first-screen steps before a chart exists.
+# Each is a count only — the page's short token rides along, never an identity.
+HOOK_DOB_FOCUS = "hook_dob_focus"      # the first-screen birth-date field was tapped / focused
+DOB_SHEET_OPEN = "dob_sheet_open"      # the one-tap year / month / day sheet opened
+SAMPLE_CHART_OPEN = "sample_chart_open"  # "Try a sample chart" drew the 1992-05-18 sample
+TOP_CTA_CLICK = "top_cta_click"        # the reading card's top $4.99 door was pressed
 
 # The only names a browser may report through POST /api/track, and the route each
 # one is filed under. A whitelist, so nothing a visitor sends can become a row.
 TRACKABLE = {CHECKOUT_CLICK: "/", EXTEND_CHECKOUT_CLICK: "/start", CHAT_MESSAGE: "/start",
-             DEMO_CHAT_CLICK: "/", TALISMAN_CHECKOUT_CLICK: "/"}
+             DEMO_CHAT_CLICK: "/", TALISMAN_CHECKOUT_CLICK: "/",
+             HOOK_DOB_FOCUS: "/", DOB_SHEET_OPEN: "/", SAMPLE_CHART_OPEN: "/",
+             TOP_CTA_CLICK: "/"}
+
+# The browser-reported steps that also say which page they happened on (the
+# same short tokens a checkout click sends). Anything unreadable is filed as
+# `other`; a beacon without a token keeps the event's own route.
+PAGE_TOKEN_EVENTS = frozenset({CHECKOUT_CLICK, HOOK_DOB_FOCUS, DOB_SHEET_OPEN,
+                               SAMPLE_CHART_OPEN, TOP_CTA_CLICK})
 
 # A checkout click can say which page it was pressed on. Only these short names
 # are accepted from the beacon and folded to a route here; anything unreadable
@@ -73,6 +87,14 @@ def checkout_route(page: str = "") -> str:
     token = (page or "").strip().lower()
     if not token:
         return "/"
+    return CHECKOUT_PAGES.get(token, "/other")
+
+
+def page_route(page: str = "", default: str = "/") -> str:
+    """The route a page-token event is filed under — the token wins when it is known."""
+    token = (page or "").strip().lower()
+    if not token:
+        return default
     return CHECKOUT_PAGES.get(token, "/other")
 
 

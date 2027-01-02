@@ -4969,11 +4969,14 @@ async def api_track(request: Request, background: BackgroundTasks):
     route = analytics.TRACKABLE.get(name)
     if route is None:
         return Response(status_code=204)
-    if name == analytics.CHECKOUT_CLICK:
-        # Which page the button was on (a short token from track.js, never the
-        # address); a beacon that sends none keeps the old route `/`.
+    if name in analytics.PAGE_TOKEN_EVENTS:
+        # Which page the step happened on (a short token from track.js, never
+        # the address); a beacon that sends none keeps the event's own route.
         page = str(payload.get("page") or "") if isinstance(payload, dict) else ""
-        route = analytics.checkout_route(page)
+        if name == analytics.CHECKOUT_CLICK:
+            route = analytics.checkout_route(page)
+        else:
+            route = analytics.page_route(page, route)
     background.add_task(_note, request, name, route)
     return Response(status_code=204)
 

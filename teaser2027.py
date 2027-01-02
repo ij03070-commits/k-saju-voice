@@ -67,6 +67,21 @@ def _teaser_window(chart: dict[str, Any], year: int = 2027) -> Optional[dict[str
 
 # The concern the visitor chose (shelf card / focus chip) leads the one free
 # month line in its own words. The month itself is the same engine window.
+_MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _friendly_day(iso: str) -> str:
+    """A YYYY-MM-DD date as "4 Feb 2027" — the one date the free card prints."""
+    try:
+        year, month, day = (int(part) for part in (iso or "").split("-"))
+    except (TypeError, ValueError):
+        return ""
+    if not (1 <= month <= 12):
+        return ""
+    return f"{day} {_MONTH_ABBR[month - 1]} {year}"
+
+
 CONCERN_MONTH_LEAD = {
     "new_year": "Money and relationships move here",
     "general": "Money and relationships move here",
@@ -115,6 +130,11 @@ def free_month(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]:
         "season": season,
         "animal": (window or {}).get("animal") or "",
         "hanja": (window or {}).get("hanja") or "",
+        # The one calendar fact the free card may print (2027-01-02 UX funnel
+        # P3): the day this month actually opens, straight from the engine's
+        # solar-term start (sewoon_months → starts). Written "4 Feb 2027", not
+        # an ISO date; the rest of the 12-month calendar stays sealed.
+        "opens": _friendly_day((window or {}).get("starts") or ""),
     }
 
 

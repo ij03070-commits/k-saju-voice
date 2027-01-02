@@ -673,7 +673,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
             "means for you, out loud, in your language, and you can interrupt and ask.</p>"
         )
         items = (f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>",
-                 "<li>Your written 2027 report — the 12-month Go / Wait / Hold calendar, in your "
+                 "<li>Your written 2027 report — the 12-month Go / Watch / Hold calendar, in your "
                  "language, on screen and emailed</li>",
                  "<li>Your 2027 talisman (bujeok) cut to your own chart</li>",
                  "<li>One payment, no subscription, no signup before the free chart</li>")
