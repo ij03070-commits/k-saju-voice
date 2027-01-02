@@ -6512,6 +6512,20 @@ footer.site .disclaimer { color: var(--muted-2); }
 }
 .guide-topcta:hover { background: var(--gold); border-color: var(--gold); color: #ffffff; }
 .guide-topcta-compat { margin: 14px 0 4px; }
+/* ---------- The price anchor above the one $4.99 door (2027-01-02) ---------
+   The last small line before the button: what a 2027 BaZi report usually
+   costs elsewhere (never naming anyone, no fake was-price) and what this one
+   payment opens — the live reading, the month-by-month 2027 Go/Wait/Hold
+   report and the custom talisman. On a short phone a shorter line says the
+   same three things (see the 400x720 block). */
+.guide-anchor {
+  margin: 0 0 5px; padding: 5px 10px 6px 11px;
+  border-left: 2px solid var(--cr-accent); border-radius: 0 2px 2px 0;
+  background: var(--cr-accent-soft);
+  font-family: var(--sans); font-size: 11px; line-height: 1.32; color: var(--muted);
+  text-align: left; text-wrap: pretty;
+}
+.guide-anchor b { color: var(--text); font-weight: 700; }
 /* The free 60-second chat, right under the top $4.99 door: a quiet outline so
    the paid button stays the one that catches the eye, on the same first screen
    the chart opens on. Also in the sample banner, where the reading card (and so
@@ -6959,8 +6973,12 @@ footer.site .disclaimer { color: var(--muted-2); }
    are untouched. */
 @media (max-width: 430px) {
   .cr-elbar, .cr-tag, .cr-badge { display: none; }
+  /* 2027-01-02: the price anchor above the $4.99 door takes the closing
+     kicker's line on a phone (the closing keeps its accent edge and its three
+     lines) */
+  .cr-closing-kicker { display: none; }
+  .guide-anchor { font-size: 10.5px; }
   .cr-closing { margin: 0 0 10px; padding: 8px 11px 9px 12px; }
-  .cr-closing-kicker { margin-bottom: 3px; }
   .cr-closing-line { font-size: 12px; line-height: 1.38; margin-bottom: 3px; }
   .cr-topfree { margin-top: 4px; font-size: 11px; }
 }
@@ -6989,6 +7007,10 @@ footer.site .disclaimer { color: var(--muted-2); }
   .guide-topcta-compat { margin: 6px 0 4px; }
   .guide-topfree { min-height: 38px; padding: 6px 12px; }
   .guide-topcta-terms { margin-top: 5px; font-size: 11px; line-height: 1.32; }
+  /* the $19–$25 anchor (2027-01-02) on a short phone: the same line, a hair
+     smaller and tighter, so the closing, the anchor, the one $4.99 door and
+     its one line of checkout facts still share the first screen */
+  .guide-anchor { margin: 0 0 4px; padding: 4px 8px 5px 9px; font-size: 10.5px; line-height: 1.3; }
   /* the 1:1 closing (2027-01-02) on short phones: three lines, a little
      tighter, so the closing, the one $4.99 door and its one line of checkout
      facts share the first screen with the card top */
@@ -7052,6 +7074,10 @@ footer.site .disclaimer { color: var(--muted-2); }
      steps back (the bridge's free-chat door and the phone bar's Free 60s stay) */
   .guide-topcta-terms { font-size: 11px; line-height: 1.28; }
   .cr-topfree { display: none; }
+  /* 2027-01-02: the $19–$25 anchor on the 360px phone: the “often non-refundable”
+     clause steps back so the same line still sets on two lines */
+  .guide-anchor { padding: 3px 8px 3px 9px; font-size: 10px; line-height: 1.26; }
+  .guide-anchor-nr { display: none; }
   /* 2027-01-02: the couple card's free 60-second line stays one quiet tap on
      360x640 as well — a hair smaller, with the couple card's own margins above
      it won back — so a 360px phone keeps every door on the first screen */
