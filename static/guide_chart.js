@@ -751,7 +751,7 @@
   function revealReading(box) {
     const blocks = box.querySelectorAll(
       ".cr-head, .cr-archetype, .cr-tag, .cr-badge, .cr-verdict, .cr-elline, .cr-elbar, " +
-      ".cr-month, .cr-closing, .guide-topcta-wrap, .cr-locked, .cr-bridge");
+      ".cr-month, .cr-closing, .guide-topcta-wrap, .cr-locked, .cr-bridge, .cr-marks");
     box.classList.remove("cr-in");
     blocks.forEach((el, index) => {
       if (el.hidden) { el.classList.remove("cr-stagger"); el.style.removeProperty("--cr-i"); return; }
@@ -786,6 +786,39 @@
     });
     host.innerHTML = html;
     host.hidden = !html;
+  }
+
+
+  /* Your chart in the old Korean words (2027-01-02 18:00): one or two real
+   * terms from the chart just drawn — a star (桃花 · 驛馬 · 華蓋) or the Day
+   * Master 日主, and 用神 (yongsin) — each from data.reading.marks with its
+   * one-line meaning. The list is built with textContent only; no chart data
+   * lives in the template. */
+  function drawMarks(marks) {
+    const box = $("#crMarks");
+    const list = $("#crMarksList");
+    if (!box || !list) return;
+    list.innerHTML = "";
+    (marks || []).forEach((m) => {
+      if (!m || !m.hanja) return;
+      const li = document.createElement("li");
+      li.className = "cr-mark";
+      const hanja = document.createElement("span");
+      hanja.className = "cr-mark-hanja";
+      hanja.textContent = m.hanja;
+      const body = document.createElement("span");
+      body.className = "cr-mark-body";
+      const name = document.createElement("b");
+      name.textContent = m.name || "";
+      const line = document.createElement("em");
+      line.textContent = m.line || "";
+      body.appendChild(name);
+      body.appendChild(line);
+      li.appendChild(hanja);
+      li.appendChild(body);
+      list.appendChild(li);
+    });
+    box.hidden = list.children.length === 0;
   }
 
   function drawReading(reading) {
@@ -853,6 +886,7 @@
     box.querySelectorAll(".cr-mchip").forEach((chip) => {
       chip.classList.toggle("is-free", !!(month && month.animal && chip.dataset.animal === month.animal));
     });
+    drawMarks(reading.marks);
     box.hidden = false;
     revealReading(box);
   }

@@ -5241,6 +5241,30 @@ html.ks-autostart #intake { display: none; }
   -webkit-tap-highlight-color: rgba(138, 95, 36, 0.15);
 }
 .cr-topfree:hover { color: var(--ink); }
+/* ---------- Your chart in the old Korean words (2027-01-02 18:00) ---------
+   The free card names one or two old Korean terms the chart carries — a star
+   (桃花 · 驛馬 · 華蓋) or the Day Master 日主, and 用神 — each with its one-line
+   meaning. Sits between the free chat line and the locked rows, filled by the
+   page script; hidden when the chart carries no mark to name. */
+.cr-marks {
+  margin: 14px 0 0; padding: 10px 13px 11px;
+  border: 1px solid var(--cr-accent-line); border-left: 3px solid var(--cr-accent);
+  border-radius: 0 2px 2px 0; background: rgba(255, 253, 247, 0.55);
+}
+.cr-marks[hidden] { display: none; }
+.cr-marks-kicker {
+  display: block; margin-bottom: 7px; font-family: var(--edit); font-size: 9px;
+  letter-spacing: .18em; text-transform: uppercase; color: var(--cr-accent);
+}
+.cr-marks-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cr-mark { display: flex; align-items: flex-start; gap: 11px; margin: 0; }
+.cr-mark-hanja {
+  flex: 0 0 auto; min-width: 44px; font-family: var(--hanja); font-size: 21px;
+  line-height: 1.05; letter-spacing: .04em; color: var(--cr-accent);
+}
+.cr-mark-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cr-mark-body b { font-family: var(--sans); font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--text); }
+.cr-mark-body em { font-style: normal; font-family: var(--sans); font-size: 11.5px; line-height: 1.42; color: var(--muted); }
 .cr-locked { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
 .cr-locked-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
 .cr-locked-title {
@@ -6559,7 +6583,7 @@ footer.site .disclaimer { color: var(--muted-2); }
 /* ---------- The price anchor above the one $4.99 door (2027-01-02) ---------
    The last small line before the button: what a 2027 BaZi report usually
    costs elsewhere (never naming anyone, no fake was-price) and what this one
-   payment opens — the live reading, the month-by-month 2027 Go/Wait/Hold
+   payment opens — the live reading, the month-by-month 2027 Go / Watch / Hold
    report and the custom talisman. On a short phone a shorter line says the
    same three things (see the 400x720 block). */
 .guide-anchor {
