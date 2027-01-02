@@ -530,11 +530,14 @@ footer.site .disclaimer { max-width: 56em; line-height: 1.7; }
 .listed-on.listed-on-dirs a.listed-badge-altern img { height: 30px; }
 .listed-on.listed-on-dirs a.listed-badge-nologin img { height: 20px; }
 .listed-on.listed-on-dirs a.listed-badge-poweredbyai img { height: 26px; }
+.listed-on.listed-on-dirs a.listed-badge-brofindai img { height: 24px; }
 @media (max-width: 480px) {
-  .listed-on.listed-on-dirs { gap: 6px 10px; }
-  .listed-on.listed-on-dirs a.listed-badge-altern img { height: 24px; }
-  .listed-on.listed-on-dirs a.listed-badge-nologin img { height: 18px; }
-  .listed-on.listed-on-dirs a.listed-badge-poweredbyai img { height: 22px; }
+  .listed-on.listed-on-dirs { gap: 6px 9px; }
+  .listed-on.listed-on-dirs .listed-on-label { display: none; }
+  .listed-on.listed-on-dirs a.listed-badge-altern img { height: 19px; }
+  .listed-on.listed-on-dirs a.listed-badge-nologin img { height: 17px; }
+  .listed-on.listed-on-dirs a.listed-badge-poweredbyai img { height: 19px; }
+  .listed-on.listed-on-dirs a.listed-badge-brofindai img { height: 19px; }
 }
 
 footer.site.site-mini { border-top: 0; padding: 18px 0 4px; margin-top: 18px; }
