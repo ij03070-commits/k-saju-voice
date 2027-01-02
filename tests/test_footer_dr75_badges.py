@@ -40,7 +40,7 @@ NEW_BADGES = {
     ),
     "launchstag": (
         '<a class="listed-badge listed-badge-launchstag" '
-        'href="https://launchstag.com" target="_blank" rel="noopener">'
+        'href="https://launchstag.com/p/k-saju" target="_blank" rel="noopener">'
         '<img src="https://launchstag.com/badge-light.svg" '
         'alt="Featured on Launchstag" width="198" height="62"></a>'
     ),
