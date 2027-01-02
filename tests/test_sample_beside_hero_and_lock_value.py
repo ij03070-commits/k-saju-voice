@@ -112,7 +112,7 @@ def test_every_locked_row_names_what_it_holds_before_the_blurred_shape(client, p
         assert row.index('class="cr-lock-get"') < row.index('class="cr-lock-blur"'), (path, key)
     note = flat(locked[locked.index('class="cr-locked-note"'):])
     assert "One payment of $4.99 opens all four" in note, path
-    assert "5-minute live voice or chat reading" in note, path
+    assert "5-minute reading (chat or voice)" in note, path
     assert "Full Saju Summary Report" in note, path
     assert "No $30–$60 report walls, no subscription." in note, path
     # the free cut did not grow: no chart data, no date, in the plain lines
@@ -135,7 +135,7 @@ def test_every_pair_locked_row_names_what_it_holds(client, path, app_module, mon
         assert row.index('class="cr-lock-get"') < row.index('class="cr-lock-blur"'), (path, key)
     note = flat(locked[locked.index('class="cr-locked-note"'):])
     assert "One payment of $4.99 opens all four" in note, path
-    assert "the 5-minute live reading for two" in note, path
+    assert "the 5-minute reading for two (chat or voice)" in note, path
     assert "No $30–$60 report walls, no subscription." in note, path
 
 
