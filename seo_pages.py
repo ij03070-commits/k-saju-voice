@@ -661,7 +661,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
             "calculator cannot do: a warm Korean reader takes the two charts and says how you "
             "meet — where you feed each other and where you rub — out loud, in your language.</p>"
         )
-        items = (f"<li>Your {minutes}-minute reading of the two of you — live voice or chat</li>",
+        items = (f"<li>Your {minutes}-minute reading of the two of you — chat or voice</li>",
                  "<li>Your written report of both charts, in your language, with the 2027 months you share</li>",
                  "<li>A 2027 talisman (bujeok) cut for each of you</li>",
                  "<li>One payment, no subscription, no signup before the free charts</li>")
@@ -672,7 +672,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
             "a calculator cannot do: a warm Korean reader takes the same chart and says what it "
             "means for you, out loud, in your language, and you can interrupt and ask.</p>"
         )
-        items = (f"<li>Your {minutes}-minute 1:1 reading — live voice or chat</li>",
+        items = (f"<li>Your {minutes}-minute 1:1 reading — chat or voice — type or talk</li>",
                  "<li>Your written 2027 report — the 12-month Go / Watch / Hold calendar, in your "
                  "language, on screen and emailed</li>",
                  "<li>Your 2027 talisman (bujeok) cut to your own chart</li>",
@@ -683,7 +683,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
     # right in the guide's own offer, where the reader compares the price.
     anchor = (
         '<p class="seo-anchor">2027 BaZi reports: <b>$19–$25</b>, often non-refundable → here '
-        f'<b>{price} once</b>: live reading, month-by-month 2027 report, custom talisman</p>'
+        f'<b>{price} once</b>: 5-min chat or voice reading, month-by-month 2027 report, custom talisman</p>'
     ) if not two else ""
     terms = (
         f'<p class="seo-offer-terms">{price} once · no signup, no subscription · local VAT may apply at checkout · '
@@ -693,7 +693,7 @@ def _offer_block(price: str, minutes: int, cta_href: str = FREE_CTA,
         '<div class="seo-offer">'
         '<div class="seo-offer-copy">'
         '<div class="eyebrow">The reading, after the chart</div>'
-        f'<h2 class="seo-offer-title">{price} for a {minutes}-minute live reading</h2>'
+        f'<h2 class="seo-offer-title">{price} for a {minutes}-minute chat or voice reading</h2>'
         f"{intro}"
         f'<ul class="seo-offer-list">{"".join(items)}</ul>'
         f"{anchor}"
@@ -847,7 +847,7 @@ def _calculator_page() -> dict[str, Any]:
         title="Free BaZi Calculator (Four Pillars of Destiny) — Aligned with the KASI Almanac",
         description=(
             "Free BaZi calculator: four pillars, five elements, Ten Gods and 10-year luck "
-            "pillars in plain words, no signup — then a 5-minute live reading of your chart, $4.99."
+            "pillars in plain words, no signup — then a 5-minute chat or voice reading, $4.99."
         ),
         kicker="BaZi · Four Pillars of Destiny · Korean Saju",
         h1="Free BaZi calculator — a chart you can actually read",
@@ -883,7 +883,7 @@ def _calculator_page() -> dict[str, Any]:
              "reading is Korean saju read aloud in your language — English by default."),
             ("Is the chart really free?",
              "Yes — the four pillars, element balance, Ten Gods and ten-year luck pillars cost "
-             "nothing and need no email. The five-minute live reading, the written 2027 "
+             "nothing and need no email. The five-minute chat or voice reading, the written 2027 "
              "report and the 2027 talisman (bujeok) are the $4.99 set. There is no subscription."),
             ("Can I use it for someone else?",
              "Yes — enter their birth date as their own. For a couple, the compatibility page "
@@ -955,7 +955,7 @@ def _compatibility_page() -> dict[str, Any]:
         "day-master meeting, the branch relation and the element exchange, with no email and "
         "no card. The free comparison stops at the months the two charts share: each "
         "person's own 2027 — the month that presses and the month that lets them breathe — "
-        "stays sealed, and that is what the five minutes open. The live reading is $4.99, "
+        "stays sealed, and that is what the five minutes open. The chat or voice reading is $4.99, "
         "and it reads the two of you together rather than reading one chart and then the "
         "other.</p>"
         "<h2>If you already know your day masters</h2>"
