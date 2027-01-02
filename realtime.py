@@ -754,7 +754,7 @@ async def generate_report(chart: dict[str, Any], transcript: str,
     format. One call for all of it would keep the finish screen waiting too long, so the
     same sitting is written as two parallel calls — Part 1 plus the first half of Part 2
     (which also returns headline, summary, lang, followups), and the rest — each with a
-    5,200-token ceiling and a 150-second timeout. A failed batch is tried once more; what
+    5,800-token ceiling and a 150-second timeout. A failed batch is tried once more; what
     is still missing is filled from the chart by complete_report, as it always was.
     """
     if not configured():
@@ -764,9 +764,11 @@ async def generate_report(chart: dict[str, Any], transcript: str,
     from prompts import REPORT_BATCHES, build_report_prompt, build_report_system
 
     system = build_report_system(reader)
-    # 2 × ~2,000 words per batch: a ceiling that would cut one batch off mid-JSON costs
-    # more than it saves. OPENAI_REPORT_MAX_TOKENS still overrides it for an emergency.
-    max_tokens = int(os.getenv("OPENAI_REPORT_MAX_TOKENS", "5200"))
+    # 2027-01-02 (도사급 9점 마감): each call now carries a word floor (first 1,900–2,400,
+    # second 1,400–1,900 — 2,400 words ≈ 3,300 output tokens plus the JSON shell), so the
+    # ceiling is 5,800: a batch cut off mid-JSON would cost more than the room saves.
+    # OPENAI_REPORT_MAX_TOKENS still overrides it for an emergency.
+    max_tokens = int(os.getenv("OPENAI_REPORT_MAX_TOKENS", "5800"))
     timeout = httpx.Timeout(float(os.getenv("OPENAI_REPORT_TIMEOUT", "150")), connect=10.0)
 
     async with httpx.AsyncClient(timeout=timeout) as client:

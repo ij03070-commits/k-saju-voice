@@ -430,6 +430,119 @@ def attach(report: dict[str, Any], chart: dict[str, Any], year: int = YEAR) -> d
 
 
 # ---------------------------------------------------------------------------
+# The twelve months as the report prompt's fact block (2027-01-02, 도사급 9점 마감)
+# ---------------------------------------------------------------------------
+# The live report of 2027-01-02 (rep_030fd971150241b2838a) wrote two month windows a day
+# off (Goat "6 July – 7 August" for 7 Jul – 8 Aug; the 2028 Ox opened "5 January") and
+# told the reader not to take on new burdens in "the Ox month (5 January – 4 February
+# 2028)" — the month the page's own table prints as the widest opening of the year (Ox
+# 癸丑, 6 Jan – 4 Feb 2028, Go 76). The model had only the four related months in the
+# chart block, with no energy index and no verdict. The report prompt now carries the
+# same twelve rows the page, the ten-second card and the .ics file show, with a verdict
+# lock and a warning that two different Ox months sit on either side of Ipchun.
+
+_PROMPT_VERDICT_WORD = {"go": "GO", "watch": "WATCH", "hold": "HOLD"}
+
+
+def _prompt_month_line(month: dict[str, Any], closes_at: str) -> str:
+    """One row of the twelve as the prompt reads it: dates, pillar, ten god, index, verdict."""
+    relations = ", ".join(month.get("relations") or []) or "none"
+    extra: list[str] = []
+    if month.get("supplies"):
+        extra.append("supplies " + ", ".join(month["supplies"]))
+    if month.get("heaps"):
+        extra.append("heaps " + ", ".join(month["heaps"]))
+    trail = (" · " + " · ".join(extra)) if extra else ""
+    window = month.get("starts_at") or month.get("starts") or ""
+    if closes_at:
+        window += " → " + closes_at
+    word = _PROMPT_VERDICT_WORD.get(month.get("verdict") or "", "")
+    return (f"- {month['index']}. {month['animal']} {month['hanja']} ({month['roman']}) · "
+            f"{month['span']} [{window}] · {month['jeol_english']} · {month['ten_god']} · "
+            f"energy {month['energy']}/100 · {word} · day-branch meeting: {relations}{trail}")
+
+
+def prompt_table(chart: dict[str, Any], year: int = YEAR,
+                 calendar: Optional[dict[str, Any]] = None) -> str:
+    """The twelve-month calendar of ``year`` as the report prompt's fact block.
+
+    Built only from :func:`build`, so the report's prose reads the same dates, the same
+    energy index and the same Go / Watch / Hold verdict the page prints.  No model call.
+    """
+    cal = calendar or build(chart, year)
+    months = cal.get("months") or []
+    if not months:
+        return ""
+    instant_by_date = _month_start_instants(year)
+    rows: list[str] = []
+    for i, month in enumerate(months):
+        nxt = months[i + 1]["starts"] if i + 1 < len(months) else month["ends"]
+        moment = instant_by_date.get(nxt)
+        closes_at = _kst_instant_label(moment) if moment else ""
+        rows.append(_prompt_month_line(month, closes_at))
+    go = ", ".join(f"{m['animal']} {m['hanja']} {m['span']}"
+                   for m in cal.get("go_months") or [])
+    hold = ", ".join(f"{m['animal']} {m['hanja']} {m['span']}"
+                     for m in cal.get("hold_months") or [])
+    watch = ", ".join(f"{m['animal']} {m['hanja']} {m['span']}"
+                      for m in months if m["verdict"] == "watch")
+    best = cal.get("best") or {}
+    hardest = cal.get("hardest") or {}
+    ipchun = cal.get("ipchun") or {}
+    lines = [
+        f"## THE {year} SAJU-YEAR CALENDAR — all twelve months (calculated — treat as fact)",
+        "",
+        f"The {year} {cal.get('year_hanja', '')} saju year turns at Ipchun, {ipchun.get('label', '')}, and runs to "
+        f"the next Ipchun. These twelve rows are the same object the page's month-by-month table, the ten-second "
+        "card and the .ics file print. Every 2027 month window in your prose must copy its start and end dates "
+        "from this table exactly, day for day — never from memory, never rounded, never one day early or late. "
+        "A month opens on its own row's first date and ends on the next row's first date (row 12 ends at Ipchun).",
+        "",
+        *rows,
+        "",
+        f"Year verdict: {cal.get('year_verdict_label', '')} {cal.get('year_score', '')}/100. {cal.get('conclusion', '')}",
+        f"GO months (energy ≥ 66): {go or 'none'}.",
+        f"HOLD months (energy ≤ 44): {hold or 'none'}.",
+        f"WATCH months (45–65): {watch or 'none'}.",
+        "",
+        "VERDICT LOCK — the page prints this table, so your prose must agree with it in every section "
+        "(In short, From your chart, In daily life, Try this, followups):",
+        f"- A GO month is an opening to use: never tell them to hold back from it, to avoid launching or signing "
+        f"in it, or not to take on new burdens in it. {best.get('animal', '')} {best.get('hanja', '')} "
+        f"({best.get('span', '')}, GO {best.get('energy', '')}) is the widest opening of the year — never write "
+        "it as a month to avoid or to sit out.",
+        f"- A HOLD month is a stretch to pace: never place a big launch, signing, a first ask or a new "
+        f"collaboration in it as the move. {hardest.get('animal', '')} {hardest.get('hanja', '')} "
+        f"({hardest.get('span', '')}, HOLD {hardest.get('energy', '')}) is the hardest month — name it as one to "
+        "keep lighter, and say what waits after it.",
+        "- A WATCH month is neither: the day-branch meeting on its row decides what it asks.",
+    ]
+    goat = next((m for m in months if m.get("animal") == "Goat"), None)
+    ox = next((m for m in months if m.get("animal") == "Ox"), None)
+    if goat and ox:
+        lines.append(
+            f"- Copy each window from its own row: Goat {goat['hanja']} runs {goat['starts']} → {goat['ends']} "
+            f"({goat['start_label']} – {goat['end_label']}), and Ox {ox['hanja']} runs {ox['starts']} → "
+            f"{ox['ends']} ({ox['start_label']} – {ox['end_label']}).")
+    prev_ox = next((m for m in (saju.sewoon_months(year - 1, chart) or [])
+                    if m.get("animal") == "Ox"), None)
+    if ox and prev_ox:
+        try:
+            prev_hanja = saju.sewoon(year - 1, chart).get("hanja", "")
+        except Exception:  # pragma: no cover - a stub chart without a previous year
+            prev_hanja = ""
+        lines.append(
+            f"TWO DIFFERENT OX MONTHS — never merge them: the Ox month of this table is {ox['hanja']}, "
+            f"{ox['starts']} → {ox['ends']} (row 12, {ox['verdict_label']} {ox['energy']}). The Ox month before "
+            f"the {year} saju year turns is {prev_ox['hanja']}, {prev_ox['starts']} → {prev_ox['ends']} — the last "
+            f"month of the {year - 1} {prev_hanja} year, NOT a row of this table and NOT covered by its verdict. "
+            f"Never write a window that mixes the two (no '{_long_date(prev_ox['starts'])} – {ox['end_label']}' or "
+            f"'{ox['starts'][:4]}-{prev_ox['starts'][5:]}'): the January 2028 Ox month opens {ox['starts']} and "
+            f"the January 2027 Ox month opens {prev_ox['starts']}.")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # .ics — the same twelve months as a calendar file (RFC 5545)
 # ---------------------------------------------------------------------------
 

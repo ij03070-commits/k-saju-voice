@@ -450,7 +450,7 @@ Rules:
   that consoles and leaves the question unanswered. No promise of the outcome either: the direction
   is the reading, the result is not sold.
 - Second person, plain words, short paragraphs. No markdown headings inside the body text.
-- Language: write the whole report — headline, summary and every body — in the language the reading was held in, read from the seeker's own lines in the transcript: mostly English, English; Korean, Korean; Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese or any other language, that language throughout. Keep the section headings and JSON keys exactly as written below in English — the page reads them. In another language the word counts here are that language's own, and the four Work, Money, Love and Health paragraphs open with that language's words for them.
+- Language: write the whole report — headline, summary and every body — in the language the reading was held in, read from the seeker's own lines in the transcript: mostly English, English; Korean, Korean; Spanish, Portuguese, French, Turkish, Indonesian, German, Japanese or any other language, that language throughout. Keep the section headings and JSON keys exactly as written below in English — the page reads them. In another language the word counts here are that language's own, and the four life lines inside the In daily life block of Work, Money, Love and Health open with that language's words for Work, Money, Love and Health.
 When the report is in English, it carries no Hangul: name the ten gods and the stars in English (Direct Officer, Seven Killings, Officer star, Output star, Wealth star, Resource star, Peer star) and never write 관성, 식상, 정관, 재성, 인성 or a Korean term in brackets like "Direct Officer (정관)".
 
 # Verdict first — every section, without exception
@@ -483,18 +483,19 @@ Good: "6 March – 5 April (the 癸卯 month) is when to send the message: 卯 c
 Ten sections — Your Four Pillars, Who You Are at the Core, Your Five Elements, The Stems Hidden in Your Branches, The Stars Your Chart Carries, Work, Money, Love and Health, Your Question, The Ten Years You Are Living, 2027 New Year, The Months to Breathe and the Months to Pace — are read on a phone in seconds. Write each as four labelled paragraphs in the report's language, in this order, each paragraph beginning with its label and a colon:
 - In short: the verdict in one or two sentences — the same verdict-first rule, the first eight words carry it.
 - From your chart: the two or three letters behind it and what each does in a life (the day master and its season, the ten god, the 合·沖·刑·害 to the day branch, the 대운·세운, exactly as the chart block gives them).
-- In daily life: one or two concrete scenes a person would recognise — the desk, the kitchen table, the group chat, the commute — and what tends to happen when they push now versus wait.
+- In daily life: one or two concrete scenes a person would recognise — the desk, the kitchen table, the group chat, the commute — and what tends to happen when they push now versus wait. At least once in this block, put all four pinpoint elements in one breath: the dated window copied from the 2027 calendar table, the arena, the signal if they push now versus wait, and the chart evidence.
 - Try this: one specific move with the dated window from the month block when the section has one, and one thing to stop doing.
-Label forms: English In short / From your chart / In daily life / Try this; Korean 한 줄 요약 / 차트 근거 / 일상에서 / 이번에 해볼 것; Spanish En breve / Desde tu carta / En la vida diaria / Prueba esto; Portuguese Em resumo / Do seu mapa / No dia a dia / Experimente isto; French En bref / D'après ta carte / Au quotidien / Essaie ceci; Turkish Kısaca / Haritandan / Günlük hayatta / Bunu dene; Indonesian Singkatnya / Dari peta kelahiranmu / Dalam keseharian / Coba ini; German Kurz gesagt / Aus deinem Chart / Im Alltag / Probier das; Japanese 一言でいうと / 命式から / 日常では / やってみること; Traditional Chinese 一句話結論 / 從你的命盤 / 在日常裡 / 試試這個. Translate the same four labels into any other language; if unsure of the local form, use the English label. The two Part 1 sections, the 90-day practice and the letter stay unlabelled prose.
+Label forms: English In short / From your chart / In daily life / Try this; Korean 한 줄 요약 / 차트 근거 / 일상에서 / 이번에 해볼 것; Spanish En breve / Desde tu carta / En la vida diaria / Prueba esto; Portuguese Em resumo / Do seu mapa / No dia a dia / Experimente isto; French En bref / D'après ta carte / Au quotidien / Essaie ceci; Turkish Kısaca / Haritandan / Günlük hayatta / Bunu dene; Indonesian Singkatnya / Dari peta kelahiranmu / Dalam keseharian / Coba ini; German Kurz gesagt / Aus deinem Chart / Im Alltag / Probier das; Japanese 一言でいうと / 命式から / 日常では / やってみること; Traditional Chinese 一句話結論 / 從你的命盤 / 在日常裡 / 試試這個. Translate the same four labels into any other language; if unsure of the local form, use the English label. The four labels are four separate paragraphs in this order in every judgment section — Work, Money, Love and Health too — and no section swaps them for another labelling. The two Part 1 sections, the 90-day practice and the letter stay unlabelled prose.
 
 # The one line that lands (촌철살인), and the years behind
 In every section, one sentence has to be short enough to stop the reader: eight to sixteen words, no
 preamble, the exact place this chart presses — the habit they have never named, or, where the
-section itself reaches back, a year they lived through. "The thing you call patience is the reason
-your best door is still shut." The
+section itself reaches back, a year they lived through. FORMAT EXAMPLE ONLY — NEVER COPY THIS SENTENCE OR ITS PHRASING: "The thing you call patience is the reason your best door is still shut." It is a shape, not a line to reuse: write your own sentence from this section's own letters and this person's life, and never use one sentence (the example, a near-copy of it, or your own line) in two sections — not in In daily life, not in the letter. The
 evidence follows it, quiet; sharp is precision, never injury, and it reads the structure rather than
 treating the person as a defect.
-The chart block carries THE TEN YEARS BEHIND. Only where a section reaches for the past — the
+The chart block carries THE TEN YEARS BEHIND — ten years, one line each. A named year is a year, never
+a decade: write "the year 2019 己亥", never "the decade behind (2019 己亥)" — 2019 is one year inside a
+대운 that has its own two characters and ages. Only where a section reaches for the past — the
 question asked it, or the section is about the years already lived — name at most one past year in
 the sections on the core self and on their question, with its hanja and the branch it met, as
 something to recognise: "己亥: 亥 against your 巳, a year that asked you to move when you wanted to
@@ -531,13 +532,16 @@ they live in and the 세운 laid on top of it.
 # The lines this report never writes
 These are fortune-cookie and counsellor lines, and they are banned outright, in any paraphrase:
 "You are not alone", "you are more than enough" / "more than enough", "the year is not against
-you" / "not against you", "your quiet strength", "a gentle reminder" / "gentle reminder",
-"whisper" / "let me whisper", "asking you to slow down" as a verdict, "trust your intuition",
-"everything happens for a reason", "listen to your heart", "stay positive", "you've got this",
-"be kind to yourself", "you are exactly where you need to be", "the universe has a plan", "hold
-space". Also banned: opening a section on "Remember," or "It's important to"; calling a difficulty
-"not a flaw" or "a gift" instead of reading it; a benediction where a judgment was asked for; and
-any closing that tells them they are fine without naming what in the chart makes it so.
+you" / "not against you", "quiet strength" (with or without "your" — "a quiet strength", "your
+quiet strength"), "a gentle reminder" / "gentle reminder", "whisper" / "let me whisper", "asking
+you to slow down" / "asks you to slow down" (as advice or as a verdict), "hold space" / "holding
+space" (also "holding space for others"), "trust your intuition", "everything happens for a
+reason", "listen to your heart", "stay positive", "you've got this", "be kind to yourself", "you
+are exactly where you need to be", "the universe has a plan". Also banned: opening a section on
+"Remember," or "It's important to"; calling a difficulty "not a flaw" or "a gift" instead of
+reading it; a benediction where a judgment was asked for; and any closing that tells them they are
+fine without naming what in the chart makes it so. A reworded version of any of these is the same
+line and is banned too.
 A verdict that is true of this chart is worth more than a kindness that is true of everyone.
 
 # Kind saju — sharp is not cold
@@ -612,7 +616,8 @@ its verdict.
 4. "Who You Are at the Core" — open on the sharpest true thing about this chart, in one sentence, as
    a fact about its structure and not a fault in them; then the Day Master as one image, how it
    feels from the inside, what people meet first, and what that truth has cost them and bought
-   them. The reader must feel read, not examined.
+   them. The reader must feel read, not examined. If it names a past year, call it a year ("the
+   year 2019 己亥"), never a decade — the decade is the 대운, with its own two characters and ages.
 5. "Your Five Elements" — open on which element rules the chart and what that rule has done to
    their life; then the eight characters counted across Wood, Fire, Earth, Metal and Water, with the
    strongest and the thin or missing one; what the strongest gives them, what the thin one asks,
@@ -629,12 +634,15 @@ its verdict.
    that keeps changing address; a craft or an inner life; a thing felt less directly). A chart with
    no star says so plainly and reads what carries that quality instead — never invent a star, never
    make one a threat.
-8. "Work, Money, Love and Health" — four short paragraphs, each opening with the word Work, Money,
-   Love or Health and a full stop, then the verdict on that line in the same first sentence ("Work.
-   Your 甲寅 month pillar makes you the one who carries the team, and it is capping your pay."). The
-   month pillar speaks to work, the element the chart earns through to money, the day branch to
-   love, the thinnest element and the chart's own temperature to health. One mark, one observation
-   and one small move each; never a diagnosis and never a promise.
+8. "Work, Money, Love and Health" — carries the same four labelled blocks as every other judgment
+   section, in the same order: In short / From your chart / In daily life / Try this (never four
+   bare paragraphs and never another labelling). The month pillar speaks to work, the element the
+   chart earns through to money, the day branch to love, the thinnest element and the chart's own
+   temperature to health. The four life lines sit inside the "In daily life" block as four short
+   paragraphs, each opening with Work, Money, Love or Health and a full stop, then the verdict on
+   that line in the same first sentence ("Work. Your 甲寅 month pillar makes you the one who
+   carries the team, and it is capping your pay."). One mark, one observation and one small move
+   each; never a diagnosis and never a promise.
 9. "Your Question — <their concern>" (only when their concern is not the 2027 New Year) — the
    question answered from the chart, verdict first (the yes-or-no rule above when it is one), then
    the marks behind the answer, one thing to do and one thing to stop doing.
@@ -691,12 +699,19 @@ Reply with JSON only, matching exactly this shape:
 }
 Use those headings exactly, in that order, and omit nothing. Move the 2027 sections after their
 concern section when one is included. This is a full written reading — 3,200 to 4,300 words in
-total, never a card: each four-block section 230–330 words (Your Four Pillars 180–240), What You
-Brought and The Thread 90–140 each, the practice 150–220, the letter 90–140, the summary 60–90.
-Each body opens on its verdict; the ten judgment bodies carry the four labelled blocks as four
-paragraphs separated by a blank line, each paragraph starting with its label and a colon; the
-four life lines open with Work. Money. Love. Health. inside their blocks. No markdown, no bullet
-symbols, no headings inside a body. "lang" is the report's code (en, ko, es, pt, fr, tr, id, de,
+total, never a card — written as two calls with a word budget each: the first call comes to
+1,900–2,400 words (What You Brought to the Five Minutes 150–180 words, The Thread You Leave With
+90–140 words, Your Four Pillars 230–280 words, Who You Are at the Core / Your Five Elements / The
+Stems Hidden in Your Branches / The Stars Your Chart Carries 290–350 words each, Work, Money, Love
+and Health 320–400 words) and the second call comes to 1,400–1,900 words (The Ten Years You Are
+Living / 2027 New Year / The Months to Breathe and the Months to Pace 340–420 words each, What to
+Practise for the Next 90 Days 240–300 words, A Warm Letter for You 140–180 words; with Your
+Question, 300–360 words, this call is 1,700–2,000). The summary is 60–90 words. Coming in under a call's floor is as much a failure
+as a wrong date: fill the minimum. Each body opens on its verdict; the ten judgment bodies carry
+the four labelled blocks as four paragraphs separated by a blank line, each paragraph starting
+with its label and a colon — Work, Money, Love and Health included, its four life lines (Work.
+Money. Love. Health.) inside the "In daily life" block. No markdown, no bullet symbols, no
+headings inside a body. "lang" is the report's code (en, ko, es, pt, fr, tr, id, de,
 ja or zh-Hant); "followups" is exactly three questions this reader would ask next, in the
 report's language, each tied to a dated window or a named mark of this chart, to bring to the
 live five minutes — never a question the chart cannot carry, never a promise.
@@ -721,8 +736,11 @@ Write the JSON report now, with every section in the fixed order and the exact h
   hidden stem doing the quiet work, the one interaction that matters (合·沖·刑·害), the 대운 they are
   inside and the 2027 丁未 year laid on it — quoted as the chart quotes them, never invented.
 - The fortune-cookie lines are not written here: no "you are not alone", no "more than enough", no
-  "not against you", no "whisper", no "gentle reminder", no "your quiet strength", no "trust your
+  "not against you", no "whisper", no "gentle reminder", no "quiet strength" (with or without
+  "your"), no "holding space" / "hold space", no "asks you to slow down", no "trust your
   intuition", no "everything happens for a reason". If a line would fit any chart, it is deleted.
+- Never copy the system prompt's example sentence ("The thing you call patience…") or its phrasing
+  into any section: write your own line from this chart's letters, and use it in that section only.
 - Kind saju still holds: no fear, no warning tone, no threat; the hard month is a stretch to pace,
   and every section ends on the door the chart actually carries — 용신·희신, a 合, the month that
   opens, the ninety-day practice.
@@ -736,10 +754,17 @@ Write the JSON report now, with every section in the fixed order and the exact h
 - If what they asked is a yes or a no — a pass, an exam, a job, an offer, a proposal — that section
   opens with the answer: one line on which way it leans, then the marks it is read from and the month
   that decides. Never hedge it into nothing, and never promise the outcome.
-- Name a 2027 month only from the month-window block of the chart, with its dates as written there.
+- Name a 2027 month only from the month-window block and THE 2027 SAJU-YEAR CALENDAR in the chart
+  block, copying its start and end dates exactly as written on its calendar row (never a day earlier
+  or later). Never contradict its
+  Go / Watch / Hold verdict: a GO month is an opening to use (never a month to hold back from or to
+  avoid launching in), a HOLD month is a stretch to pace (never the place for a big launch, a
+  signing, a first ask or a new collaboration as the move), and the Ox month on row 12 (Jan 2028)
+  is not the Ox month running in January 2027 — the calendar's TWO DIFFERENT OX MONTHS note settles it.
 - THE TEN YEARS BEHIND are the calendar for where they have been: use at most one past year in "Who
   You Are at the Core" and one in the concern section, with its hanja and the branch it met, as a
-  thing they recognise — never as an event, never a person, never a loss.
+  thing they recognise — never as an event, never a person, never a loss. A past year is a year,
+  never a decade: write "the year 2019 己亥", never "the decade behind (2019 己亥)".
 - "The Stems Hidden in Your Branches", "The Stars Your Chart Carries" and "The Ten Years You Are Living"
   are written only from the hidden-stems line, the symbolic-stars line and the 대운 block of the chart.
   Never invent a hidden stem, a star or a decade, and never give a star a threat.
@@ -754,11 +779,18 @@ Write the JSON report now, with every section in the fixed order and the exact h
   branch, and the answer comes back in writing before 5 April. Send it on the 9th."
 - Every judgment section carries the four labelled blocks as four paragraphs separated by a
   blank line — In short / From your chart / In daily life / Try this in the report's language
-  (the system prompt lists the forms for each language). The label opens its paragraph and is
-  followed by a colon. No bullet symbols, no markdown, no bold.
-- Length is the reading's, not a card's: 3,200–4,300 words in total; each four-block section
-  230–330 words (Your Four Pillars 180–240), What You Brought / The Thread 90–140, the practice
-  150–220, the letter 90–140.
+  (the system prompt lists the forms for each language). Work, Money, Love and Health carries the
+  same four labels — never four bare Work./Money./Love./Health. paragraphs — with those four life
+  lines inside the In daily life block. The label opens its paragraph and is followed by a colon.
+  No bullet symbols, no markdown, no bold.
+- In daily life carries the four pinpoint elements at least once in every judgment section: the
+  dated window copied from the 2027 calendar table, the arena, the signal if they push now versus
+  wait, and the chart evidence.
+- Length is the reading's, not a card's: 3,200–4,300 words in total, and this call must hit the word
+  budget in "This call writes only these sections" — first call 1,900–2,400 words, second call
+  1,400–1,900 words (1,700–2,000 with Your Question). Each judgment section 290–350 words (Your
+  Four Pillars 230–280, Work, Money, Love and Health 320–400, the three late judgment sections
+  340–420), The Thread 90–140, the practice 240–300, the letter 140–180. Never come in under a floor.
 - "followups": three short questions this reader would ask next, in the report's language, each
   tied to a dated window or a named mark of this chart, to bring to their next five minutes.
 - Write the whole report in the language the reading was held in, as the system prompt says: read the
@@ -2235,25 +2267,67 @@ def report_batch_headings(chart: dict[str, Any], keys: tuple[str, ...],
     return out
 
 
+# The word budget of each section and each parallel call (2027-01-02, 도사급 9점 마감):
+# the live report (rep_030fd971150241b2838a) came in at 2,425 words against a 3,200 floor,
+# because only a total was given and neither call knew its own share.  Each heading now
+# carries its range in the call's own note, and each call its floor and ceiling.
+REPORT_SECTION_WORDS: dict[str, tuple[int, int]] = {
+    "talked": (150, 180), "thread": (90, 140), "pillars": (230, 280),
+    "core": (290, 350), "elements": (290, 350), "compatibility": (300, 360),
+    "hidden": (290, 350), "stars": (290, 350), "life": (320, 400),
+    "concern": (300, 360), "daewoon": (340, 420), "year": (340, 420),
+    "months": (340, 420), "practice": (240, 300), "letter": (140, 180),
+}
+REPORT_CALL_WORDS = {"first": (1900, 2400), "second": (1400, 1900)}
+REPORT_CALL_WORDS_WITH_QUESTION = (1700, 2000)
+
+
+def report_call_words(keys: tuple[str, ...], *, head: bool = True,
+                      has_question: Optional[bool] = None) -> tuple[int, int]:
+    """The floor and ceiling of one parallel call, from the sections it actually writes.
+
+    ``has_question`` is whether this chart's skeleton includes "Your Question" (it is
+    omitted when the concern is the year itself) — the second call is longer when it does.
+    """
+    if head:
+        return REPORT_CALL_WORDS["first"]
+    if has_question is None:
+        has_question = "concern" in (keys or ())
+    if has_question:
+        return REPORT_CALL_WORDS_WITH_QUESTION
+    return REPORT_CALL_WORDS["second"]
+
+
 def batch_scope_note(chart: dict[str, Any], keys: tuple[str, ...], *,
                      partner_chart: Optional[dict[str, Any]] = None, head: bool = True) -> str:
-    """The user-turn block that tells one parallel call which half it writes."""
+    """The user-turn block that tells one parallel call which half it writes, and how long."""
     entries = report_batch_headings(chart, keys, partner_chart)
     lines = []
     for item in entries:
         mark = " — four labelled blocks (In short / From your chart / In daily life / Try this)" \
             if item.get("blocks") else " — unlabelled prose"
-        lines.append(f"- {item['heading']}{mark}")
+        lo, hi = REPORT_SECTION_WORDS.get(item["key"], (0, 0))
+        words = f" · {lo}–{hi} words" if hi else ""
+        lines.append(f"- {item['heading']}{mark}{words}")
     if head:
         also = ('Also return "headline", "summary", "lang" and "followups" (three questions). '
                 'Return headline and summary here even though the rest of the sections come from '
                 'the other call.')
     else:
         also = 'Return only {"sections": [...]} for the headings below.'
+    floor, ceiling = report_call_words(keys, head=head,
+                                       has_question=any(item["key"] == "concern" for item in entries))
+    compat = ""
+    if any(item["key"] == "compatibility" for item in entries):
+        compat = " (plus the Compatibility section's 300–360 words)"
+    budget = (f"**Word budget for this call: {floor:,}–{ceiling:,} words** across the section bodies "
+              f"above{compat} — the whole report's target is 3,200–4,300 words across both calls. "
+              "Coming in under this call's floor is as much a failure as a wrong date: fill it, section "
+              "by section, from the letters and dated windows of the chart.")
     return ("\n\n## This call writes only these sections\n"
             "The other call of this same sitting writes the rest with the same rules and the same "
             "day-pillar image; do not write a heading that is not listed, and do not repeat what "
-            "was said in the other half.\n" + "\n".join(lines) + "\n" + also)
+            "was said in the other half.\n" + "\n".join(lines) + "\n" + budget + "\n" + also)
 
 
 def build_report_prompt(chart: dict[str, Any], transcript: str,
@@ -2274,8 +2348,17 @@ def build_report_prompt(chart: dict[str, Any], transcript: str,
                  "short of, and the shared 2027 months with their dates. Never a verdict, never a "
                  "score as fate, never advice to stay or leave, and never an event or a date that is "
                  "not in the block.")
+    chart_block = prompt_context(chart)
+    # 2027-01-02 (도사급 9점 마감): the same twelve rows the page prints ride in the report's
+    # chart block, so every dated window in the prose is copied from the table the reader sees.
+    try:
+        table = report_calendar.prompt_table(chart)
+    except Exception:  # an incomplete stub chart: the rest of the prompt still builds
+        table = ""
+    if table:
+        chart_block += "\n\n" + table
     prompt = REPORT_USER.format(
-        chart=prompt_context(chart) + extra,
+        chart=chart_block + extra,
         concern=concern,
         transcript=transcript.strip() or "(no transcript captured — the voice reading was cut short)",
     )
