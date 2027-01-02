@@ -11,7 +11,7 @@ So the solo card (`_chart_reading.html`, shared by the home page and
 /bazi-calculator) carries one small line directly above `#guideTopCta`:
 
     2027 BaZi reports: $19–$25, often non-refundable → here $4.99 once:
-    live reading, month-by-month 2027 report, custom talisman
+    5-min chat or voice reading, month-by-month 2027 report, custom talisman
 
 and the one line of checkout facts under the door and the couple card's line
 say the VAT the way the buyer will meet it: "local VAT may apply at checkout".
@@ -68,7 +68,7 @@ def test_the_anchor_says_the_three_things_and_prices_from_the_one_variable():
     assert "$19–$25" in text
     assert "often non-refundable" in text
     assert "here" in text and "{{ price }} once" in text
-    assert "live reading" in text
+    assert "chat or voice reading" in text
     assert "month-by-month 2027 report" in text
     assert "custom talisman" in text
     # The price comes from the one price variable; no hard-coded $4.99 in the anchor.
