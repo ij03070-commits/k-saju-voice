@@ -407,6 +407,27 @@ def _palace_words(pillars: list[str]) -> str:
     return ", ".join(words[:-1]) + f" and {words[-1]}"
 
 
+# The phone line of each star: the same meaning said in half the words, so the
+# whole old-Korean-words note sits inside the 390x844 first screen under the
+# $4.99 door (2027-01-02 22:30). Desktop keeps the fuller sentence in `line`.
+STAR_SHORT = {
+    "peach": "social ease, magnetism",
+    "horse": "travel, moves, a changing address",
+    "canopy": "craft, study, an inner life",
+    "void": "what sits there is felt less directly",
+}
+
+
+def _short_palaces(pillars: list[str]) -> str:
+    """"Day" · "Month & Day" · "Year, Month & Day" — compact, for the phone line."""
+    words = [PALACE_WORD[key] for key in pillars if key in PALACE_WORD]
+    if not words:
+        return ""
+    if len(words) == 1:
+        return words[0]
+    return ", ".join(words[:-1]) + f" & {words[-1]}"
+
+
 def build_marks(chart: dict[str, Any]) -> list[dict[str, str]]:
     """The chart's old Korean terms — one star and 用神, or 日主 and 用神.
 
@@ -427,13 +448,18 @@ def build_marks(chart: dict[str, Any]) -> list[dict[str, str]]:
         word = "branch" if len(pillars) <= 1 else "branches"
         english = star.get("english") or copy.get("english", "")
         korean = star.get("korean") or copy.get("korean", "")
+        meaning = copy.get('meaning') or star.get('meaning', '')
+        short = STAR_SHORT.get(star.get("key") or "") or meaning
+        short_where = _short_palaces(pillars)
         marks.append({
             "key": star.get("key") or "",
             "hanja": star.get("hanja") or copy.get("hanja", ""),
             "korean": korean,
             "name": f"{english} · {korean}".strip(),
             "line": (f"In your {_palace_words(pillars)} {word} ({star.get('branch', '')}) — "
-                     f"{copy.get('meaning') or star.get('meaning', '')}.").strip(),
+                     f"{meaning}.").strip(),
+            "phone": (f"{short_where} ({star.get('branch', '')}) — {short}.").strip() if short_where
+                     else f"{short}.".strip(),
         })
     if not marks:
         dm = chart.get("day_master") or {}
@@ -444,6 +470,8 @@ def build_marks(chart: dict[str, Any]) -> list[dict[str, str]]:
             "name": "Day Master · 일주",
             "line": (f"{dm.get('hanja', '')} {dm.get('roman', '')} — "
                      "the self every line of this chart is read from.").strip(),
+            "phone": (f"{dm.get('hanja', '')} {dm.get('roman', '')} — "
+                      "the self the whole chart is read from.").strip(),
         })
     try:
         balance = saju.yongsin(chart) or {}
@@ -455,6 +483,7 @@ def build_marks(chart: dict[str, Any]) -> list[dict[str, str]]:
                 "korean": "용신",
                 "name": "Yongsin · 용신",
                 "line": f"{saju.ELEMENT_HANJA[element]} {element} — the element that balances your chart.",
+                "phone": f"{saju.ELEMENT_HANJA[element]} {element} — the element that balances you.",
             })
     except Exception:  # a chart with no balance to read keeps the one mark it has
         pass
