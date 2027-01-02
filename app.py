@@ -3028,7 +3028,7 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
         # Day Master and the strongest / missing element) and — filled just below —
         # the one decisive 2027 month. The three hits, the screenshot line, the two
         # moves and the blurred action plan no longer travel to the free page: the
-        # 12-month Go/Wait/Hold, love, the career turn and the charm sit behind the
+        # 12-month Go / Watch / Hold, love, the career turn and the charm sit behind the
         # $4.99 door. The sample chart (never the visitor's own) gets the same
         # reveal, and keeps the seals and the four-section plan as its shop window.
         "reading": reading_card.build_free_reveal(chart),
@@ -3043,6 +3043,10 @@ async def _chart_preview(request: Request, background: BackgroundTasks) -> JSONR
     # opens. A solo chart only: the pair card carries its own reveal.
     data["reading"]["closing"] = (reading_card.build_closing(chart, data["reading"])
                                    if not partner_chart else None)
+    # The old Korean terms (2027-01-02 18:00) are the solo card's marks only — a
+    # pair carries its own reveal, so the solo marks do not travel with it.
+    if partner_chart:
+        data["reading"]["marks"] = None
     compat = compatibility_for(chart, partner_chart)
     if compat:
         # A two-person chart, cut the same way as the solo reveal (12-29 evening,

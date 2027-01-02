@@ -163,7 +163,7 @@ PACE_ADVICE: dict[str, tuple[str, str]] = {
 }
 OPEN_ADVICE: dict[str, tuple[str, str]] = {
     "six-combination": ("Make the ask: send the message, book the flight, say the true sentence.",
-                        "Wait for a better moment — this door closes with the month."),
+                        "Hold off for a better moment — this door closes with the month."),
     "trine": ("Ask for the introduction — the third piece that completes this is a person.",
               "Try to do it alone; this door only opens with a third."),
 }
@@ -325,8 +325,8 @@ def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]
     Day Master and the strongest / missing element) and (2) the one decisive 2027
     month the page fills from ``teaser2027.free_month``. The three hits, the
     screenshot line, the two moves and the year sentence are no longer sent: the
-    12-month Go/Wait/Hold, love timing, the career turn and the charm sit behind
-    the $4.99 door. Pure arithmetic on the chart, no model call, no date.
+    12-month Go / Watch / Hold, love timing, the career turn and the charm sit
+    behind the $4.99 door. Pure arithmetic on the chart, no model call, no date.
     """
     dm = chart.get("day_master") or {}
     stem = dm.get("stem") or ""
@@ -379,7 +379,86 @@ def build_free_reveal(chart: dict[str, Any], year: int = 2027) -> dict[str, Any]
         "seal": dm.get("hanja") or "",
         "elements": elements,
         "month": None,
+        "marks": build_marks(chart),
     }
+
+
+# ---------------------------------------------------------------------------
+# Your chart in the old Korean words (2027-01-02 18:00)
+# ---------------------------------------------------------------------------
+# The owner's note (01-02 16:30): an unfamiliar term in hanja is itself the
+# curiosity — it reads as the real old Korean saju — as long as the plain
+# meaning sits right beside it. So the free card names at most two marks the
+# chart actually carries, each from the engine's own tables, each with a
+# one-line meaning: a symbolic star (桃花 · 驛馬 · 華蓋, saju.symbolic_stars)
+# when one falls on the chart, else the Day Master 日主, and 用神 (yongsin,
+# saju.yongsin) always. No star is invented for a chart that carries none, no
+# month or date is named, and nothing here goes past the free cut.
+PALACE_WORD = {"year": "Year", "month": "Month", "day": "Day", "hour": "Hour"}
+
+
+def _palace_words(pillars: list[str]) -> str:
+    """"Day" · "Month and Day" · "Year, Month and Day" — the pillars a star sits on."""
+    words = [PALACE_WORD[key] for key in pillars if key in PALACE_WORD]
+    if len(words) <= 1:
+        return "".join(words)
+    if len(words) == 2:
+        return f"{words[0]} and {words[1]}"
+    return ", ".join(words[:-1]) + f" and {words[-1]}"
+
+
+def build_marks(chart: dict[str, Any]) -> list[dict[str, str]]:
+    """The chart's old Korean terms — one star and 用神, or 日主 and 用神.
+
+    Every mark comes from the calculated chart: ``saju.symbolic_stars`` for a
+    桃花 / 驛馬 / 華蓋 star that really falls on a pillar, ``saju.yongsin`` for
+    the balancing element, the Day Master for 日主. Two at most, and never a
+    term the chart does not carry.
+    """
+    marks: list[dict[str, str]] = []
+    try:
+        stars = saju.symbolic_stars(chart).get("stars") or []
+    except Exception:  # a chart too short to read the stars: no star mark
+        stars = []
+    if stars:
+        star = stars[0]
+        copy = saju.STAR_COPY.get(star.get("key") or "", {})
+        pillars = [key for key in (star.get("pillars") or []) if key in PALACE_WORD]
+        word = "branch" if len(pillars) <= 1 else "branches"
+        english = star.get("english") or copy.get("english", "")
+        korean = star.get("korean") or copy.get("korean", "")
+        marks.append({
+            "key": star.get("key") or "",
+            "hanja": star.get("hanja") or copy.get("hanja", ""),
+            "korean": korean,
+            "name": f"{english} · {korean}".strip(),
+            "line": (f"In your {_palace_words(pillars)} {word} ({star.get('branch', '')}) — "
+                     f"{copy.get('meaning') or star.get('meaning', '')}.").strip(),
+        })
+    if not marks:
+        dm = chart.get("day_master") or {}
+        marks.append({
+            "key": "ilju",
+            "hanja": "日主",
+            "korean": "일주",
+            "name": "Day Master · 일주",
+            "line": (f"{dm.get('hanja', '')} {dm.get('roman', '')} — "
+                     "the self every line of this chart is read from.").strip(),
+        })
+    try:
+        balance = saju.yongsin(chart) or {}
+        element = balance.get("primary") or ""
+        if element in saju.ELEMENT_HANJA:
+            marks.append({
+                "key": "yongsin",
+                "hanja": "用神",
+                "korean": "용신",
+                "name": "Yongsin · 용신",
+                "line": f"{saju.ELEMENT_HANJA[element]} {element} — the element that balances your chart.",
+            })
+    except Exception:  # a chart with no balance to read keeps the one mark it has
+        pass
+    return marks[:2]
 
 
 # ---------------------------------------------------------------------------
