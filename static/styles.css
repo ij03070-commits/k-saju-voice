@@ -525,6 +525,17 @@ footer.site .disclaimer { max-width: 56em; line-height: 1.7; }
 .listed-on a.listed-badge:hover { opacity: 1; }
 .listed-on a.listed-badge img { display: block; height: 21px; width: auto; }
 .listed-on .listed-sep { color: rgba(31, 29, 26, 0.22); }
+/* second quiet row: free-directory badges, one line, never louder than the links above */
+.listed-on.listed-on-dirs { margin-top: 10px; padding-top: 0; border-top: 0; row-gap: 6px; }
+.listed-on.listed-on-dirs a.listed-badge-altern img { height: 30px; }
+.listed-on.listed-on-dirs a.listed-badge-nologin img { height: 20px; }
+.listed-on.listed-on-dirs a.listed-badge-poweredbyai img { height: 26px; }
+@media (max-width: 480px) {
+  .listed-on.listed-on-dirs { gap: 6px 10px; }
+  .listed-on.listed-on-dirs a.listed-badge-altern img { height: 24px; }
+  .listed-on.listed-on-dirs a.listed-badge-nologin img { height: 18px; }
+  .listed-on.listed-on-dirs a.listed-badge-poweredbyai img { height: 22px; }
+}
 
 footer.site.site-mini { border-top: 0; padding: 18px 0 4px; margin-top: 18px; }
 footer.site.site-mini .legal-row { justify-content: center; margin-top: 0; padding-top: 0; border-top: 0; }
