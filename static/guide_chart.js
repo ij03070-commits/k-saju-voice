@@ -219,7 +219,8 @@
         '<div class="ks-sheet-card" role="dialog" aria-modal="true" aria-labelledby="ksSheetTitle">' +
         '<button type="button" class="ks-sheet-x" id="ksSheetClose" aria-label="Close">\u00d7</button>' +
         '<p class="ks-sheet-kicker">ONE TAP \u00b7 YOUR DATE OF BIRTH</p>' +
-        '<h3 class="ks-sheet-title" id="ksSheetTitle">Pick your birth date \u2014 it is the only thing your chart needs</h3>' +
+        '<h3 class="ks-sheet-title" id="ksSheetTitle">Pick your birth date \u2014 3 taps, no typing</h3>' +
+        '<p class="ks-sheet-sub" id="ksSheetSub">Year, month, day \u2014 that\u2019s all the chart needs.</p>' +
         '<div class="ks-sheet-fields">' +
         '<label class="ks-sheet-field">Year<select id="ksSheetYear" aria-label="Birth year"></select></label>' +
         '<label class="ks-sheet-field">Month<select id="ksSheetMonth" aria-label="Birth month"></select></label>' +
@@ -227,6 +228,10 @@
         '</div>' +
         '<p class="ks-sheet-msg" id="ksSheetMsg" role="status"></p>' +
         '<button type="button" class="btn btn-gold ks-sheet-go" id="ksSheetGo">See my free 2027 chart \u2192</button>' +
+        '<div class="ks-sheet-alt">' +
+        '<button type="button" class="ks-sheet-link" id="ksSheetType">Type instead</button>' +
+        '<button type="button" class="ks-sheet-link" id="ksSheetSample">Try a sample chart \u2192</button>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(root);
       yearEl = root.querySelector("#ksSheetYear");
@@ -251,6 +256,17 @@
       monthEl.addEventListener("change", syncDays);
       [yearEl, monthEl, dayEl].forEach((sel) => sel.addEventListener("change", syncGo));
       goEl.addEventListener("click", confirmSheet);
+      // 2027-01-02 UX funnel P2: "Type instead" hands the field back to the
+      // keyboard; "Try a sample chart" draws the 1992-05-18 sample at once.
+      root.querySelector("#ksSheetType").addEventListener("click", () => {
+        const target = (pending && pending.field) || $("#birthDate") || $("#seoQuickDob");
+        close();
+        if (target) { try { target.focus(); } catch (e) { /* a nicety */ } }
+      });
+      root.querySelector("#ksSheetSample").addEventListener("click", () => {
+        close();
+        try { if (typeof openGuideSample === "function") openGuideSample(); } catch (e) { /* a nicety */ }
+      });
       return root;
     }
 
@@ -300,9 +316,14 @@
       const title = root.querySelector("#ksSheetTitle");
       if (title) title.textContent = pending.mode === "chat"
         ? "Pick your birth date \u2014 then your free 60-second chat opens"
-        : "Pick your birth date \u2014 it is the only thing your chart needs";
+        : "Pick your birth date \u2014 3 taps, no typing";
+      const sub = root.querySelector("#ksSheetSub");
+      if (sub) sub.textContent = pending.mode === "chat"
+        ? "Year, month, day \u2014 that\u2019s all the chat needs."
+        : "Year, month, day \u2014 that\u2019s all the chart needs.";
       if (msgEl) msgEl.textContent = pending.message || "";
       root.hidden = false;
+      try { if (window.ksTrackOnce) window.ksTrackOnce("dob_sheet_open"); } catch (e) { /* a lost count is fine */ }
       try { yearEl.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
     }
 
@@ -746,6 +767,27 @@
    * line, the year sentence and the two moves are no longer sent for a
    * visitor's own chart; what the $4.99 opens is the four locked preview rows
    * already in the template (blurred, no chart data in the markup). */
+  /* 2027-01-02 UX funnel P3: the Four Pillars as a four-cell mini table on the
+   * free reveal card — the calculation on the first screen before any scroll. */
+  function drawMiniPillars(chart) {
+    const host = $("#crPillars");
+    if (!host || !chart) return;
+    const pillars = chart.pillars || {};
+    const order = [["year", "Year"], ["month", "Month"], ["day", "Day"], ["hour", "Hour"]];
+    let html = "";
+    order.forEach(([key, label]) => {
+      const p = pillars[key];
+      if (p) {
+        html += '<span class="cr-pillar' + (key === "day" ? " is-dm" : "") + '">' +
+          "<em>" + label + "</em><b>" + (p.hanja || "") + "</b><i>" + (p.roman || "") + "</i></span>";
+      } else if (key === "hour") {
+        html += '<span class="cr-pillar is-none"><em>Hour</em><b>?</b><i>no hour</i></span>';
+      }
+    });
+    host.innerHTML = html;
+    host.hidden = !html;
+  }
+
   function drawReading(reading) {
     const box = $("#chartReading");
     if (!box || !reading) return;
@@ -760,12 +802,31 @@
     set("#crVerdict", reading.core_line || reading.verdict || "");
     set("#crElLine", reading.element_line || "");
     drawElementBalance(reading);
+    /* 2027-01-02 UX funnel P3: the one $4.99 door speaks this chart's name. */
+    const topCtaMain = $("#guideTopCtaMain");
+    if (topCtaMain && reading.archetype) {
+      const price = (box && box.dataset.price) || "";
+      topCtaMain.textContent = price
+        ? "Unlock the rest of " + reading.archetype + "'s 2027 — " + price + " →"
+        : "Unlock the rest of " + reading.archetype + "'s 2027 →";
+    }
     const monthBox = $("#crMonth");
     const month = reading.month || null;
     if (monthBox) {
       if (month && month.label) {
         set("#crMonthLabel", month.label);
         set("#crMonthLine", month.line || "");
+        /* The one calendar fact on the free card: the day this month opens. */
+        const opens = $("#crMonthOpen");
+        if (opens) {
+          if (month.opens) {
+            opens.textContent = "Your " + (month.animal || "") + " month opens " + month.opens;
+            opens.hidden = false;
+          } else {
+            opens.textContent = "";
+            opens.hidden = true;
+          }
+        }
         monthBox.hidden = false;
       } else {
         monthBox.hidden = true;
@@ -1395,6 +1456,7 @@
       dateSheet.open({
         mode: "chat",
         message: "Pick your birth date to open your free 60-second chat.",
+        field: field || $("#birthDate"),
         after: (iso) => {
           if (field) { field.value = iso; field.removeAttribute("aria-invalid"); }
           const native = $("#birthDateNative");
@@ -1682,6 +1744,7 @@
     const readingBox = $("#chartReading");
     if (readingBox) {
       if (!pair && data.reading && (data.reading.core_line || data.reading.verdict)) {
+        drawMiniPillars(data.chart);
         drawReading(data.reading);
       } else {
         readingBox.hidden = true;
@@ -1779,6 +1842,7 @@
       dateSheet.open({
         mode: "chart",
         message: "Pick your birth date to see your free 2027 chart.",
+        field: field || $("#birthDate"),
         after: (iso) => {
           if (field) { field.value = iso; field.removeAttribute("aria-invalid"); }
           const native = $("#birthDateNative");
@@ -1931,6 +1995,7 @@
     try {
       const data = pairSample ? await fetchSampleCouple()
         : (loveSolo ? await fetchSampleLove() : await fetchSample());
+      try { if (window.ksTrackOnce) window.ksTrackOnce("sample_chart_open"); } catch (e) { /* a lost count is fine */ }
       render(data, null);
       /* Whose chart this is, said on the page: the same 1992-05-18 London
          chart the card above names — never counted as the visitor's own. */

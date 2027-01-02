@@ -636,7 +636,8 @@
         '<div class="ks-sheet-card" role="dialog" aria-modal="true" aria-labelledby="ksSheetTitle">' +
         '<button type="button" class="ks-sheet-x" id="ksSheetClose" aria-label="Close">\u00d7</button>' +
         '<p class="ks-sheet-kicker">ONE TAP \u00b7 YOUR DATE OF BIRTH</p>' +
-        '<h3 class="ks-sheet-title" id="ksSheetTitle">Pick your birth date \u2014 it is the only thing your chart needs</h3>' +
+        '<h3 class="ks-sheet-title" id="ksSheetTitle">Pick your birth date \u2014 3 taps, no typing</h3>' +
+        '<p class="ks-sheet-sub" id="ksSheetSub">Year, month, day \u2014 that\u2019s all the chart needs.</p>' +
         '<div class="ks-sheet-fields">' +
         '<label class="ks-sheet-field">Year<select id="ksSheetYear" aria-label="Birth year"></select></label>' +
         '<label class="ks-sheet-field">Month<select id="ksSheetMonth" aria-label="Birth month"></select></label>' +
@@ -644,6 +645,10 @@
         '</div>' +
         '<p class="ks-sheet-msg" id="ksSheetMsg" role="status"></p>' +
         '<button type="button" class="btn btn-gold ks-sheet-go" id="ksSheetGo">See my free 2027 chart \u2192</button>' +
+        '<div class="ks-sheet-alt">' +
+        '<button type="button" class="ks-sheet-link" id="ksSheetType">Type instead</button>' +
+        '<button type="button" class="ks-sheet-link" id="ksSheetSample">Try a sample chart \u2192</button>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(root);
       yearEl = root.querySelector("#ksSheetYear");
@@ -668,6 +673,18 @@
       monthEl.addEventListener("change", syncDays);
       [yearEl, monthEl, dayEl].forEach((sel) => sel.addEventListener("change", syncGo));
       goEl.addEventListener("click", confirmSheet);
+      // 2027-01-02 UX funnel P2: the sheet never traps anyone.
+      //  - "Type instead" hands the same field back to the keyboard.
+      //  - "Try a sample chart" draws the 1992-05-18 sample right away.
+      root.querySelector("#ksSheetType").addEventListener("click", () => {
+        const target = (pending && pending.field) || $("#hookDob") || $("#birthDate");
+        close();
+        if (target) { try { target.focus(); } catch (e) { /* a nicety */ } }
+      });
+      root.querySelector("#ksSheetSample").addEventListener("click", () => {
+        close();
+        try { if (typeof openSample === "function") openSample(); } catch (e) { /* a nicety */ }
+      });
       return root;
     }
 
@@ -717,9 +734,14 @@
       const title = root.querySelector("#ksSheetTitle");
       if (title) title.textContent = pending.mode === "chat"
         ? "Pick your birth date \u2014 then your free 60-second chat opens"
-        : "Pick your birth date \u2014 it is the only thing your chart needs";
+        : "Pick your birth date \u2014 3 taps, no typing";
+      const sub = root.querySelector("#ksSheetSub");
+      if (sub) sub.textContent = pending.mode === "chat"
+        ? "Year, month, day \u2014 that\u2019s all the chat needs."
+        : "Year, month, day \u2014 that\u2019s all the chart needs.";
       if (msgEl) msgEl.textContent = pending.message || "";
       root.hidden = false;
+      try { if (window.ksTrackOnce) window.ksTrackOnce("dob_sheet_open"); } catch (e) { /* a lost count is fine */ }
       try { yearEl.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
     }
 
@@ -941,6 +963,7 @@
     dateSheet.open({
       mode: "chart",
       message: text,
+      field: field || $("#hookDob"),
       after: (iso) => {
         if (field) { field.value = iso; field.removeAttribute("aria-invalid"); }
         const native = field && field.id === "hookDob" ? $("#hookDobNative") : $("#birthDateNative");
@@ -984,6 +1007,7 @@
     dateSheet.open({
       mode: "chat",
       message: text,
+      field: hookCloser ? hook : chart,
       after: (iso) => {
         if (hookCloser) {
           if (hook) { hook.value = iso; hook.removeAttribute("aria-invalid"); }
@@ -1054,6 +1078,32 @@
     if (calc) calc.value = iso;
     const calcNative = $("#birthDateNative");
     if (calcNative) calcNative.value = iso;
+  }
+
+  /* 2027-01-02 UX funnel P2: the first-screen date field opens the one-tap
+   * sheet (year / month / day, 3 taps, no typing) on a phone instead of the
+   * numeric keypad. The date picked submits the hero form at once, the same
+   * door the gold button opens. "Type instead" in the sheet still hands the
+   * keyboard back to the same field. */
+  function openHookDateSheet() {
+    const field = $("#hookDob");
+    if (!field) return;
+    dateSheet.open({
+      mode: "chart",
+      field,
+      after: (iso) => {
+        field.value = iso;
+        field.removeAttribute("aria-invalid");
+        const native = $("#hookDobNative");
+        if (native) native.value = iso;
+        mirrorDateToChart(iso);
+        const form = $("#hookForm");
+        if (form) {
+          try { form.requestSubmit(); }
+          catch (e) { form.dispatchEvent(new Event("submit", { cancelable: true })); }
+        }
+      }
+    });
   }
 
   function setupHook() {
@@ -1175,6 +1225,27 @@
       });
     }
 
+    if (field) {
+      // 2027-01-02 UX funnel P1/P2: the field's focus is counted (once a session).
+      field.addEventListener("focus", () => {
+        try { if (window.ksTrackOnce) window.ksTrackOnce("hook_dob_focus"); } catch (e) { /* fine */ }
+      });
+      // On a touch phone the tap is heard before the keypad: no focus, no
+      // keyboard — the three-select sheet opens instead (3 taps, no typing).
+      const phoneTouch = () => (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+        || ("ontouchstart" in window && window.innerWidth <= 640);
+      ["pointerdown", "mousedown"].forEach((name) => field.addEventListener(name, (event) => {
+        if (phoneTouch()) event.preventDefault();
+      }));
+      field.addEventListener("click", (event) => {
+        if (!phoneTouch()) return;
+        event.preventDefault();
+        try { if (window.ksTrackOnce) window.ksTrackOnce("hook_dob_focus"); } catch (e) { /* fine */ }
+        try { field.blur(); } catch (e) { /* fine */ }
+        openHookDateSheet();
+      });
+    }
+
     document.querySelectorAll(".hook-topic[data-concern]").forEach((button) => {
       button.addEventListener("click", () => {
         document.querySelectorAll(".hook-topic[data-concern]").forEach((other) =>
@@ -1185,27 +1256,19 @@
       });
     });
 
-    /* The two solo cards on the hero's question shelf ("2027 Go / Wait / Hold",
-       "Career & Wealth Turn") speak to this form right under them: a tap sets
-       the focus the chart will read and puts the cursor in the date field,
-       instead of unloading the page to the calculator. The two couple cards
-       still open the compatibility page. */
-    const shelfFocus = { new_year: "new_year", wealth: "career" };
-    document.querySelectorAll(".hook .concern-shelf .concern-card[data-concern-card]").forEach((card) => {
-      const concern = shelfFocus[card.dataset.concernCard];
-      if (!concern) return;
-      card.addEventListener("click", (event) => {
-        event.preventDefault();
-        document.querySelectorAll(".hook .concern-shelf .concern-card").forEach((other) => {
-          other.classList.toggle("is-active", other === card);
-          if (other === card) other.setAttribute("aria-current", "true");
-          else other.removeAttribute("aria-current");
-        });
+    /* 2027-01-02 UX funnel P1: the four focus chips under the sample row set
+       the reading's focus where the visitor already is — no page change, no
+       reload. The hidden .hook-topic chips in the optional fold carry the same
+       concern the chart door reads (hookConcern). */
+    document.querySelectorAll(".hook-chip[data-hook-concern]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".hook-chip[data-hook-concern]").forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === chip)));
+        const concern = chip.dataset.hookConcern;
         document.querySelectorAll(".hook-topic[data-concern]").forEach((button) =>
           button.setAttribute("aria-pressed", String(button.dataset.concern === concern)));
         const date = carriedBirth();
         if (date) saveBirth(date, concern, hookGender(), carriedPartner());
-        if (field) { try { field.focus(); } catch (e) { /* a nicety */ } }
       });
     });
 
@@ -2138,6 +2201,28 @@
     box.classList.add("cr-in");
   }
 
+  /* 2027-01-02 UX funnel P3: the Four Pillars as a four-cell mini table on the
+   * free reveal card — the calculation the visitor just got for free, on the
+   * first screen before any scroll. Same characters as #chartPillars below. */
+  function drawMiniPillars(chart) {
+    const host = $("#crPillars");
+    if (!host || !chart) return;
+    const pillars = chart.pillars || {};
+    const order = [["year", "Year"], ["month", "Month"], ["day", "Day"], ["hour", "Hour"]];
+    let html = "";
+    order.forEach(([key, label]) => {
+      const p = pillars[key];
+      if (p) {
+        html += '<span class="cr-pillar' + (key === "day" ? " is-dm" : "") + '">' +
+          "<em>" + label + "</em><b>" + (p.hanja || "") + "</b><i>" + (p.roman || "") + "</i></span>";
+      } else if (key === "hour") {
+        html += '<span class="cr-pillar is-none"><em>Hour</em><b>?</b><i>no hour</i></span>';
+      }
+    });
+    host.innerHTML = html;
+    host.hidden = !html;
+  }
+
   /* The free reveal (12-29): the core line (Day Master + strongest / missing
    * element) and the one decisive 2027 month. The three hits, the screenshot
    * line, the year sentence and the two moves are no longer sent for a
@@ -2157,12 +2242,35 @@
     set("#crVerdict", reading.core_line || reading.verdict || "");
     set("#crElLine", reading.element_line || "");
     drawElementBalance(reading);
+    /* 2027-01-02 UX funnel P3: the one $4.99 door speaks this chart's name
+       ("Unlock the rest of THE TALL TREE's 2027 — $4.99 →"), not a generic
+       year. The price comes from the card's own data-price; the default
+       server text stays for a reading without an archetype. */
+    const topCtaMain = $("#guideTopCtaMain");
+    if (topCtaMain && reading.archetype) {
+      const price = (box && box.dataset.price) || "";
+      topCtaMain.textContent = price
+        ? "Unlock the rest of " + reading.archetype + "'s 2027 — " + price + " →"
+        : "Unlock the rest of " + reading.archetype + "'s 2027 →";
+    }
     const monthBox = $("#crMonth");
     const month = reading.month || null;
     if (monthBox) {
       if (month && month.label) {
         set("#crMonthLabel", month.label);
         set("#crMonthLine", month.line || "");
+        /* The one calendar fact on the free card: the day this month opens,
+           from the engine's own solar term (month.opens, e.g. "4 Feb 2027"). */
+        const opens = $("#crMonthOpen");
+        if (opens) {
+          if (month.opens) {
+            opens.textContent = "Your " + (month.animal || "") + " month opens " + month.opens;
+            opens.hidden = false;
+          } else {
+            opens.textContent = "";
+            opens.hidden = true;
+          }
+        }
         monthBox.hidden = false;
       } else {
         monthBox.hidden = true;
@@ -2835,6 +2943,7 @@
     const readingBox = $("#chartReading");
     if (readingBox) {
       if (solo && data.reading && (data.reading.core_line || data.reading.verdict)) {
+        drawMiniPillars(chart);
         drawReading(data.reading);
       } else {
         readingBox.hidden = true;
@@ -3021,6 +3130,7 @@
       dateSheet.open({
         mode: "chart",
         message: "Pick your birth date to see your free 2027 chart.",
+        field: $("#birthDate"),
         after: (iso) => {
           const field = $("#birthDate");
           if (field) { field.value = iso; field.removeAttribute("aria-invalid"); }
@@ -3176,7 +3286,14 @@
   function settleBuybar(landingY) {
     const bar = $(".mobile-buybar");
     if (!bar) return;
-    barPassed = barPassed || window.scrollY > Math.max(window.innerHeight * 0.75, 420);
+    /* 2027-01-02 UX funnel P1: the $4.99 phone bar waits for the visitor's own
+       free chart. Before a chart is drawn (body.mb-ready, set by
+       setBuyBarChartState when the solo or pair chart is ready) the first
+       screen sells nothing but the free chart — the bar never rises. Once the
+       chart is ready it is allowed up and follows the scroll, standing down
+       while the card's own door block is in view (single door per screen). */
+    const chartReady = document.body.classList.contains("mb-ready");
+    barPassed = chartReady && (barPassed || window.scrollY > Math.max(window.innerHeight * 0.75, 420));
     /* The 2027-01-02 single-door rule: the door block counts as on screen
        anywhere in the viewport, not only in the bar's own band. While the
        closing block and its one $4.99 button are visible the screen carries
@@ -3259,6 +3376,7 @@
     if (!$("#chartResult")) return;
     try {
       const data = await fetchSample();
+      try { if (window.ksTrackOnce) window.ksTrackOnce("sample_chart_open"); } catch (e) { /* a lost count is fine */ }
       placeResultBesideHero();
       render(data, { sample: true });
       jumpToResult();
@@ -3283,6 +3401,20 @@
         const y = window.scrollY + dob.getBoundingClientRect().top - 84;
         try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { /* older browser */ }
         try { dob.focus({ preventScroll: true }); } catch (e) { /* a nicety */ }
+      });
+    }
+    /* 2027-01-02 UX funnel P2: the sample's own way forward — "Now see yours →"
+       brings the phone back to the date field and opens the one-tap sheet. */
+    const nowSee = $("#sampleNowSee");
+    if (nowSee) {
+      nowSee.addEventListener("click", (event) => {
+        event.preventDefault();
+        const dob = $("#hookDob");
+        if (dob) {
+          const y = window.scrollY + dob.getBoundingClientRect().top - 84;
+          try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { /* older browser */ }
+        }
+        window.setTimeout(() => { openHookDateSheet(); }, 350);
       });
     }
   }

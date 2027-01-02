@@ -25,7 +25,18 @@
     "checkout": "checkout_click",
     "extend-checkout": "extend_checkout_click",
     "talisman-checkout": "talisman_checkout_click",
-    "demo-chat": "demo_chat_click"
+    "demo-chat": "demo_chat_click",
+    "top-cta": "top_cta_click"
+  };
+
+  // 2027-01-02 UX funnel (P1–P3): the steps before a chart exists. Each is one
+  // anonymous count per session, the same word the server whitelists, and the
+  // page's own short token (never the address) rides along like a buy press.
+  var FUNNEL = { "hook_dob_focus": 1, "dob_sheet_open": 1, "sample_chart_open": 1, "top_cta_click": 1 };
+  window.ksTrackOnce = function (name) {
+    if (!FUNNEL[name]) return;
+    if (!firstOfItsKind(name)) return;
+    send(name);
   };
 
   // The session's own record of what was already counted, kept in the tab's
@@ -85,5 +96,9 @@
     if (!name) return;
     if (!firstOfItsKind(name)) return;
     send(name);
+    // A button can carry a second count beside its main one (the reading card's
+    // top $4.99 door: checkout_click + top_cta_click).
+    var extra = EVENTS[link.getAttribute("data-track-extra")];
+    if (extra && firstOfItsKind(extra)) send(extra);
   }, true);
 })();

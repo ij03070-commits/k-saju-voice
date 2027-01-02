@@ -6931,6 +6931,116 @@ footer.site .disclaimer { color: var(--muted-2); }
   .hero-active .hook-form:has(> .chart-result.cr-near-hero) { max-width: 100%; }
 }
 
+/* ---------- 2027-01-02 UX funnel P1–P3 (competitor walk, 390x844) ----------
+   P1  the home first screen reads: H1 → one-line promise → date field + gold
+       button → sample door → focus chips. The four question cards that used to
+       sit above the form are now 32–34px chips under the sample row; a chip
+       sets the reading's focus in place (landing.js) instead of unloading the
+       page. The phone buy-bar waits for the visitor's own chart (landing.js).
+   P2  on a phone the date field opens the 3-select sheet; "Type instead" hands
+       the keyboard back and "Try a sample chart →" draws the sample at once.
+   P3  the free reveal card shows the Four Pillars mini table, names the chart
+       in the $4.99 door, prints the one opening date the engine gives, and
+       keeps one line of checkout facts (the steps fold under the summary). */
+.hook-sample-tag {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+  font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--gold); border: 1px solid var(--gold-hair);
+  background: transparent; white-space: nowrap;
+}
+.hook-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.hook-chip {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px;
+  border: 1px solid rgba(17, 17, 17, 0.16); border-radius: 999px; background: transparent;
+  font-family: var(--sans); font-size: 12px; font-weight: 600; line-height: 1.1;
+  color: var(--ink); cursor: pointer; white-space: nowrap;
+  -webkit-tap-highlight-color: rgba(154, 107, 47, .14);
+}
+.hook-chip:hover { border-color: var(--gold); }
+.hook-chip[aria-pressed="true"] {
+  border-color: var(--gold); background: rgba(184, 134, 59, .10);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.hook-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hook-meta { margin: 0; font-family: var(--sans); font-size: 10.5px; line-height: 1.4; letter-spacing: .02em; color: var(--muted-2); }
+
+.cr-pillars {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px;
+  margin: 8px 0 12px; border: 1px solid var(--cr-accent-line); background: var(--cr-accent-line);
+}
+.cr-pillars[hidden] { display: none; }
+.cr-pillar {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 2px 5px; background: #fffdf8; text-align: center; min-width: 0;
+}
+.cr-pillar em { font-style: normal; font-family: var(--edit); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2); }
+.cr-pillar b { font-family: var(--hanja); font-weight: 400; font-size: 20px; line-height: 1.12; color: var(--text); }
+.cr-pillar i { font-style: normal; font-family: var(--mono); font-size: 8px; letter-spacing: .01em; color: var(--muted-2); white-space: nowrap; }
+.cr-pillar.is-dm { background: var(--ink); }
+.cr-pillar.is-dm b { color: #ffffff; }
+.cr-pillar.is-dm em, .cr-pillar.is-dm i { color: rgba(255, 255, 255, 0.62); }
+.cr-pillar.is-none b { font-family: var(--sans); font-size: 13px; line-height: 1.7; color: var(--muted); }
+.cr-month-opens { margin: 5px 0 0; font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--cr-accent); }
+.cr-month-opens[hidden] { display: none; }
+
+.guide-terms-more { margin: 5px 0 0; text-align: center; }
+.guide-terms-more summary {
+  display: inline-block; cursor: pointer; list-style: none; padding: 2px 0;
+  font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--muted-2);
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.guide-terms-more summary::-webkit-details-marker { display: none; }
+.guide-terms-more-body { margin: 6px 0 0; text-align: left; font-family: var(--sans); font-size: 11px; line-height: 1.45; color: var(--muted); }
+
+.ks-sheet-sub { margin: 0 0 10px; font-family: var(--sans); font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ks-sheet-alt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.ks-sheet-link {
+  border: 0; background: none; padding: 10px 2px; cursor: pointer;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 600; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.ks-sheet-link:hover { color: var(--ink); }
+
+.sample-nowsee {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 7px 12px;
+  border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); color: #ffffff;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.sample-nowsee:hover { background: var(--gold); border-color: var(--gold); }
+
+@media (max-width: 640px) {
+  .hero-active .hook-eyebrow { margin-bottom: 5px; }
+  .hero-active .hook-h1 { font-size: 28px; line-height: 1.04; margin-bottom: 7px; }
+  .hero-active .hook-sub, .hero-active .hook p.hook-sub { font-size: 13px; line-height: 1.42; margin-bottom: 9px; }
+  .hero-active .hook-form { gap: 7px; }
+  .hero-active .hook-dob .lbl { margin-bottom: 2px; }
+  .hero-active .hook-dob input[type="text"] { padding: 11px 12px; }
+  .hero-active .hook-cta { padding: 10px 14px; }
+  .hero-active .hook-cta-main { font-size: 16.5px; }
+  .hero-active .hook-cta-sub { font-size: 10.5px; }
+  .hook-sample-row { gap: 5px 8px; margin: 0; }
+  .hook-try { min-height: 34px; padding: 7px 11px; font-size: 12px; }
+  .hook-sample-row .hook-sample-link { font-size: 11px; }
+  .hook-chip { min-height: 32px; padding: 0 9px; font-size: 11.5px; }
+  .hook-price { font-size: 11px; line-height: 1.4; }
+  .hook-meta { font-size: 9.5px; }
+  .hook .hook-lang { font-size: 11px; line-height: 1.35; margin: 0; }
+  .hook .hook-lang .lang-full { display: none; }
+  .hook .hook-lang .lang-compact { display: inline; }
+  .hook .hook-lang b { font-size: 9.5px; letter-spacing: .06em; }
+  .cr-pillars { margin: 6px 0 8px; }
+  .cr-pillar { padding: 4px 2px 3px; }
+  .cr-pillar b { font-size: 17.5px; }
+  .cr-pillar i { font-size: 7.5px; }
+  .cr-month-opens { font-size: 11.5px; margin-top: 4px; }
+  .guide-terms-more summary { font-size: 10.5px; }
+  .guide-terms-more-body { font-size: 10.5px; }
+  /* P3: the personalised door ("Unlock the rest of THE TALL TREE's 2027 — $4.99 →")
+     sets on one line on a phone so the one line of facts and the free chat stay
+     on the first screen with it */
+  .guide-topcta { padding: 10px 12px; font-size: 12px; }
+}
+
 .lang-compact, .opt-compact { display: none; }
 
 @media (max-width: 400px) and (max-height: 720px) {
