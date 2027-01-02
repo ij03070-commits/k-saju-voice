@@ -7077,6 +7077,49 @@ footer.site .disclaimer { color: var(--muted-2); }
 
 .lang-compact, .opt-compact { display: none; }
 
+/* ---------- 2027-01-02 night: the two tool pages' first screen reads like home --
+   /bazi-calculator and /bazi-compatibility get Quora traffic straight onto the
+   page, yet their date field sat at y=483 and the gold button ended at y=644 /
+   715 on a 390x844 phone (home: field 221, button 344). On a phone only, the
+   same column now reads: eyebrow → h1 → lead (13px, 2 lines) → the form
+   (date field, optional fold, gold button, one-line trust, sample tap) → the
+   language line → the hookline → the four question cards → the rest. Nothing
+   leaves the HTML; the DOM order is unchanged (desktop keeps its order and
+   sizes) and the visual order is set here with flex `order`. The trust line
+   swaps to its one-line short form (.gva-short), the optional fold shows its
+   compact summary, and the empty form message takes no height. */
+.gva-short { display: none; }
+
+@media (max-width: 640px) {
+  .seo-tool-page .seo-doc { display: flex; flex-direction: column; }
+  .seo-tool-page .seo-doc > .eyebrow { margin: 5px 0 5px; }
+  .seo-tool-page .seo-doc > h1 { margin: 4px 0 6px; }
+  .seo-tool-page .seo-doc > .seo-lead {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    line-clamp: 2; overflow: hidden;
+    font-size: 13px; line-height: 1.45; margin: 0;
+  }
+  .seo-tool-page .seo-doc > .guide-tool { order: 1; margin-top: 4px; padding: 9px 14px 10px; }
+  .seo-tool-page .seo-doc > .seo-lang { order: 2; margin: 8px 0 0; }
+  .seo-tool-page .seo-doc > .seo-hookline { order: 3; margin: 8px 0 0; }
+  .seo-tool-page .seo-doc > .concern-shelf-paper { order: 4; margin: 10px 0 0; }
+  .seo-tool-page .seo-doc > .seo-cta-row { order: 5; }
+  .seo-tool-page .seo-doc > .seo-fine { order: 6; }
+  .seo-tool-page .seo-doc > .seo-body { order: 7; }
+  .seo-tool-page .seo-doc > .seo-offer-wrap { order: 8; }
+  .seo-tool-page .seo-doc > .seo-faq { order: 9; }
+  .seo-tool-page .seo-doc > .seo-related { order: 10; }
+  .seo-tool-page .guide-tool .guide-calc-form .optional-fields { margin: 0 0 5px; }
+  .seo-tool-page .optional-fields summary .opt-full { display: none; }
+  .seo-tool-page .optional-fields summary .opt-compact { display: inline; font-size: 11px; }
+  .seo-tool-page .guide-calc-form .form-msg:empty { min-height: 0; margin-top: 0; }
+  .seo-tool-page .guide-value-anchor { margin-top: 6px; white-space: nowrap; text-align: center; }
+  .seo-tool-page .guide-value-anchor .gva-full { display: none; }
+  .seo-tool-page .guide-value-anchor .gva-short { display: inline; }
+  .seo-tool-page .guide-sample-row { margin-top: 6px; }
+  .seo-tool-page .guide-sample-row .guide-try { min-height: 40px; padding: 8px 12px; font-size: 12.5px; }
+}
+
 @media (max-width: 400px) and (max-height: 720px) {
   /* home hero */
   .hero-active .hook-eyebrow { margin-bottom: 5px; }
