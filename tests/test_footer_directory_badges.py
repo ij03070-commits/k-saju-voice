@@ -30,6 +30,12 @@ POWEREDBYAI_BADGE = (
     '<img src="https://poweredbyai.gumlet.io/pba-badge.gif" alt="Featured on Poweredbyai.app" '
     'width="250"></a>'
 )
+BROFINDAI_BADGE = (
+    '<a class="listed-badge listed-badge-brofindai" '
+    'href="https://brofindai.com/tools/k-saju-156a86" target="_blank" rel="noopener">'
+    '<img src="https://brofindai.com/api/badge/k-saju-156a86.svg" alt="K-Saju on Bro Find AI" '
+    'width="250" height="54"></a>'
+)
 
 
 def test_footer_carries_the_altern_and_nologin_badges(client):
@@ -38,6 +44,7 @@ def test_footer_carries_the_altern_and_nologin_badges(client):
     assert ALTERN_BADGE in foot
     assert NOLOGIN_BADGE in foot
     assert POWEREDBYAI_BADGE in foot
+    assert BROFINDAI_BADGE in foot
     # nologin.tools also reads the meta tag from the raw HTML (no JS).
     assert '<meta name="nologin-verified" content="ksajuvoice-com">' in body
 
@@ -46,12 +53,13 @@ def test_badge_row_is_its_own_listed_on_line_after_the_featured_line(client):
     body = client.get("/").text
     foot = body[body.index("<footer"):]
     first = foot.index('<div class="listed-on">')
-    second = foot.index('<div class="listed-on listed-on-dirs">')
+    second = foot.index('<div class="listed-on listed-on-dirs"')
     assert first < second
     row = foot[second:foot.index("</div>", second)]
     assert ">Listed on</span>" in row
     assert "altern.ai/ai/k-saju" in row and "nologin.tools/tool/ksajuvoice-com" in row
     assert "poweredbyai.gumlet.io/pba-badge.gif" in row
+    assert "brofindai.com/api/badge/k-saju-156a86.svg" in row
 
 
 def test_existing_footer_badges_links_and_legal_are_untouched(client):
@@ -81,9 +89,11 @@ def test_badge_row_styles_keep_the_badges_small_and_the_row_borderless():
     assert ".listed-on.listed-on-dirs a.listed-badge-altern img { height: 30px; }" in css
     assert ".listed-on.listed-on-dirs a.listed-badge-nologin img { height: 20px; }" in css
     assert ".listed-on.listed-on-dirs a.listed-badge-poweredbyai img { height: 26px; }" in css
-    # on a 390px phone the three badges stay on one line: smaller images and gaps
+    assert ".listed-on.listed-on-dirs a.listed-badge-brofindai img { height: 24px; }" in css
+    # on a 390px phone the four badges stay on one line: the label hides, images shrink, gaps tighten
     assert "@media (max-width: 480px) {" in css
-    assert ".listed-on.listed-on-dirs { gap: 6px 10px; }" in css
+    assert ".listed-on.listed-on-dirs { gap: 6px 9px; }" in css
+    assert ".listed-on.listed-on-dirs .listed-on-label { display: none; }" in css
 
 
 def test_no_old_launch_special_price_language_next_to_the_badges(client):
