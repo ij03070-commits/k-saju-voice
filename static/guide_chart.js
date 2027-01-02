@@ -311,12 +311,12 @@
       pending = opts || {};
       yearEl.value = ""; monthEl.value = ""; dayEl.value = "";
       syncDays();
-      if (goEl) goEl.textContent = pending.mode === "chat"
-        ? "Start my free 60-second chat \u2192" : "See my free 2027 chart \u2192";
+      if (goEl) goEl.textContent = pending.goText || (pending.mode === "chat"
+        ? "Start my free 60-second chat \u2192" : "See my free 2027 chart \u2192");
       const title = root.querySelector("#ksSheetTitle");
-      if (title) title.textContent = pending.mode === "chat"
+      if (title) title.textContent = pending.title || (pending.mode === "chat"
         ? "Pick your birth date \u2014 then your free 60-second chat opens"
-        : "Pick your birth date \u2014 3 taps, no typing";
+        : "Pick your birth date \u2014 3 taps, no typing");
       const sub = root.querySelector("#ksSheetSub");
       if (sub) sub.textContent = pending.mode === "chat"
         ? "Year, month, day \u2014 that\u2019s all the chat needs."
@@ -2109,6 +2109,65 @@
     }, { once: true });
   }
 
+  /* ---------- 2027-01-02 night: a phone tap on a date field opens the sheet ----
+   * The home first screen opens the one-tap sheet (#ksDateSheet: year / month /
+   * day selects, no keyboard) when the date field is tapped. The two tool pages
+   * had the same sheet only after an empty submit, so their date field still
+   * brought up an 8-digit keypad. Here the field tap opens the same sheet: on
+   * /bazi-calculator the picked date submits the free chart at once; on
+   * /bazi-compatibility a picked first date stays put while their date is still
+   * empty (the second field opens the sheet too), and the chart submits as soon
+   * as both dates are in. A desktop still types. */
+  function wirePhoneDateSheet() {
+    const phoneTouch = () => (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+      || ("ontouchstart" in window && window.innerWidth <= 640);
+    [["#birthDate", "#birthDateNative"], ["#partnerDate", "#partnerDateNative"]].forEach((ids) => {
+      const field = $(ids[0]);
+      if (!field) return;
+      ["pointerdown", "mousedown"].forEach((name) => field.addEventListener(name, (event) => {
+        if (phoneTouch()) event.preventDefault();
+      }));
+      field.addEventListener("click", (event) => {
+        if (!phoneTouch()) return;
+        event.preventDefault();
+        try { if (window.ksTrackOnce) window.ksTrackOnce("hook_dob_focus"); } catch (e) { /* fine */ }
+        try { field.blur(); } catch (e) { /* fine */ }
+        openSheetForDate(field, ids[1]);
+      });
+    });
+  }
+
+  function openSheetForDate(field, nativeSel) {
+    const isPartner = field.id === "partnerDate";
+    dateSheet.open({
+      mode: "chart",
+      field,
+      title: isPartner ? "Pick their birth date \u2014 3 taps, no typing" : undefined,
+      goText: isPartner ? "See our free couple chart \u2192" : undefined,
+      after: (iso) => {
+        field.value = iso;
+        field.removeAttribute("aria-invalid");
+        const native = $(nativeSel);
+        if (native) native.value = iso;
+        const partnerField = $("#partnerDate");
+        const partnerSet = !!(partnerField && partnerField.value.trim());
+        if (!isPartner && isCompatPage() && partnerField && partnerField.offsetParent !== null && !partnerSet) {
+          const msg = $("#chartMsg");
+          if (msg) {
+            msg.className = "form-msg";
+            msg.textContent = "Your date is set — now add theirs (optional), then tap the button below.";
+          }
+          return;
+        }
+        const form = $("#chartForm");
+        if (form) {
+          try { form.requestSubmit(); }
+          catch (e) { form.dispatchEvent(new Event("submit", { cancelable: true })); }
+        }
+      }
+    });
+  }
+
   /* A birth date carried in the address (?dob=1990-03-15): the guide pages
      (day-master guides, the day-master hub, the 2027 Fire Goat guide) take the
      date in their own top field and send it here, so the visitor types it once
@@ -2142,6 +2201,7 @@
     if (!guideTool()) return;
     wireDatePair("#birthDate", "#birthDateNative");
     wireDatePair("#partnerDate", "#partnerDateNative");
+    wirePhoneDateSheet();
     setupChips();
     wireShelfInPlace();
     restore();
