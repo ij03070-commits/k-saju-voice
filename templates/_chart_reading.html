@@ -109,11 +109,21 @@
                   data-track="demo-chat">Or ask one free question first — 60 seconds →</button>
           {% endif %}
 
+          <!-- Your chart in the old Korean words (2027-01-02 18:00): one or two
+               real terms from the chart that was just drawn — a symbolic star
+               (peach blossom, traveling horse or canopy) or the Day Master, and
+               yongsin — each with a one-line meaning beside it. Filled by the page
+               script from data.reading.marks; never in the static HTML. -->
+          <div class="cr-marks" id="crMarks" hidden>
+            <span class="cr-marks-kicker">Your chart in the old Korean words</span>
+            <ul class="cr-marks-list" id="crMarksList"></ul>
+          </div>
+
           <!-- The paywall, drawn as four locked preview rows. Each row names what
                the $4.99 opens; its sentence is a blurred shape (filter: blur), not
                the visitor's answer — the answer is not in the free payload at all.
                The 12-month strip carries the calendar's own twelve animals (public:
-               2027 丁未), with every Go / Wait / Hold word blurred. -->
+               2027 丁未), with every Go / Watch / Hold word blurred. -->
           <div class="cr-locked" id="crLocked" aria-label="Locked — opened by the $4.99 reading">
             <div class="cr-locked-head">
               <span class="lock-seal" aria-hidden="true">
@@ -172,7 +182,7 @@
                 <p class="cr-lock-blur" aria-hidden="true">Your own 9:16 lock-screen charm, washed in your Day Master's element and sealed with the one wish line for your 2027.</p>
               </li>
             </ol>
-            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute live voice or chat reading, the written Full Saju Summary Report (your chart and 2027 in full, ninety days of practice) and your own talisman. No $30–$60 report walls, no subscription.</p>
+            <p class="cr-locked-note">One payment of {{ price }} opens all four — the 5-minute live voice or chat reading, the written Full Saju Summary Report (your chart and 2027 in full, ninety days of practice) and your own talisman. Inside the report: your 2027 in ten seconds, all twelve months with dates and a 0–100 energy index, an .ics calendar for your phone, and your calculation receipt (계산 영수증). No $30–$60 report walls, no subscription.</p>
           </div>
 
           <!-- The bridge: the chart is drawn, so the next step is one tap. The
